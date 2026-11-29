@@ -486,6 +486,11 @@ fn migrate(state: &mut StoreDocument) {
             blocked_paths: Vec::new(),
             blocked_hosts: Vec::new(),
             requests_enabled: true,
+            // The two display capabilities are off unless the operator chose them in the
+            // global defaults. They are deliberately per project afterwards: a later change
+            // to the default must not turn a capability on in a project nobody touched.
+            present_html: self.state.settings.default_present_html,
+            show_image: self.state.settings.default_show_image,
             resume_on_launch: false,
             was_running: false,
             notes: String::new(),

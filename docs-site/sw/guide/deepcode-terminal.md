@@ -68,7 +68,15 @@ Baada ya kukatiza zamu na `Esc`, unaweza kuandika ombi lingine. Sanduku la mchan
 Buruta faili kwenye terminal na njia yake inaandikwa kwa ajili yako.
 
 - Faili iliyo ndani ya folda ya mradi, au ndani ya saraka ambayo umeshiriki na mradi, inarejelewa ambapo sanduku la mchanga tayari linaiona (`/workspace/...` au `/grants/...`). Hakuna kitu kinachonakiliwa.
-- Faili kutoka popote pengine inakiliwa katika `/tmp/deepsand-incoming` ndani ya kisanduku cha mchanga, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
+- Faili kutoka popote pengine inakiliwa katika `/tmp/deepsand-incoming` ndani ya sandbox, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
+
+## Muhtasari kutoka kwa msaidizi
+
+Kituo sio mahali pekee DeepCode inaweza kuwasiliana. Mradi ukiwasha **Zana → Kiolesura cha wakala**, mratibu anaweza kuonyesha onyesho la kukagua tuli la HTML, picha ya skrini, au jukwa la picha katika mwekeleo juu ya terminal. Inaweza kuongeza vitufe na sehemu za maandishi chini ya onyesho la kukagua, na lebo zake ni maneno yake yenyewe.
+
+Onyesho la kuchungulia sio kidirisha cha ruhusa. Haiwezi kuendesha JavaScript, kupakia maudhui ya mbali, kusoma faili za seva pangishi au kutoa ufikiaji. **×** nyekundu huifunga, kitufe cha pembe nne huifanya kuwa skrini nzima, na menyu ya **…** inaweza kuzuia uwezo huo wa kuonyesha kwa mradi. Skrini nzima inakumbukwa kando kwa HTML na picha.
+
+Tazama [Vipengele vya Desktop](./desktop#agent-previews) kwa tabia kamili na vidhibiti.
 
 ## Kukaa hadi sasa
 

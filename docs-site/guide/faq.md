@@ -76,6 +76,22 @@ The model needs its endpoint. With the `none` network mode, only that endpoint i
 
 Open **Settings**, then **Updates**, and check for a newer version. Release builds download signed updates and restart the app after installing one. Installing an update stops running sandboxes.
 
+## What are HTML previews and image display?
+
+They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. They are off by default and can be enabled separately in **Tools → Agent interface**. **Settings → New project defaults** controls what new projects start with.
+
+An HTML preview is sanitised on the host, runs no JavaScript, and cannot load remote pages or files from your computer. An image preview accepts PNG, JPEG, GIF and WebP from the project or a shared folder. A carousel can hold up to 12 images, browsable with arrows, dots or the arrow keys.
+
+The assistant may add buttons and text fields. They are optional, and their labels are the assistant's own wording. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
+
+## Why do buttons inside an HTML preview do nothing?
+
+They are part of a static page, not live controls. JavaScript is disabled deliberately, so an agent cannot run code in Deepsand's privileged window. If the assistant wants a choice, it must add host-rendered buttons or text fields below the preview; those are the controls that send an answer.
+
+## How do I quit Deepsand completely?
+
+Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The normal close button follows **Settings → Behaviour** instead.
+
 ## Is there a command-line interface?
 
 Yes. `deepsandctl` provides headless commands such as `doctor`, `plan`, `run`, `watch`, `requests` and `network`. The desktop app and the CLI share the same policy code in `deepsand-core`.

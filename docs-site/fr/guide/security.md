@@ -35,6 +35,14 @@ Tout le reste décrit ici est une défense en profondeur au-dessus de cette fron
 
 Un nom d'hôte sur liste verte passe par le proxy, qui résout le nom lui-même et refuse un résultat dans l'espace d'adressage privé. Une adresse sur liste verte est autorisée directement par les règles du conteneur, car un client de base de données ou un autre programme non HTTP ne peut pas utiliser le proxy. Un port nommé dans une entrée est également publié sur le bouclage de l'hôte, jamais sur chaque interface.
 
+## Les aperçus sont des données, pas du code
+
+Lorsque l'assistant affiche un aperçu HTML ou une image, le contenu est validé sur l'hôte avant que la fenêtre ne le voie. Le HTML est nettoyé, les scripts et les liens sont supprimés et il est rendu dans une iframe avec un attribut `sandbox` vide et sa propre politique `default-src 'none'`. JavaScript ne s'exécute pas et l'aperçu ne peut pas charger les ressources réseau ni lire les fichiers hôte.
+
+Une image doit être résolue à l'intérieur de `/workspace` ou d'une subvention, être un fichier PNG, JPEG, GIF ou WebP reconnu et être transmise à la fenêtre en tant que données plutôt qu'en tant que chemin d'hôte. Un carrousel applique la même validation à chaque diapositive et a une limite de taille totale.
+
+Les boutons et champs de texte qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ou d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet.
+
 ## Ce que tu décides
 
 Deepsand n’accorde jamais l’accès automatiquement. Une requête vous parvient avec le chemin, l'hôte, l'outil ou la ressource qu'elle demande, et le bac à sable reste en pause jusqu'à ce que vous décidiez.

@@ -18,6 +18,7 @@ Yi la'akari da shi azaman benci na aiki a wani ɗakin. Kuna kawo aikin da kuke s
 - Bayyana lambar da kuka gada ko ba ku gane ba.
 - Gwaje-gwajen rubutu, takardu, ko daftarin farko.
 - Binciko ma'ajiyar da ba a sani ba ba tare da baiwa mataimaki damar yin amfani da duk wani abu akan injin ku ba.
+- Yin bitar shafi da aka samar, hoton allo ko saitin hotuna da zabar abin da za a canza.
 
 Ba kwa buƙatar sanin yadda Docker ke aiki, kuma ba kwa buƙatar zama ƙwararren mai haɓakawa don farawa. Idan zaka iya zaɓar babban fayil kuma danna maɓalli, zaka iya amfani da ainihin kwarara.
 
@@ -26,6 +27,12 @@ Ba kwa buƙatar sanin yadda Docker ke aiki, kuma ba kwa buƙatar zama ƙwararren
 Tagar taɗi na iya ba da shawarar lamba, amma ba za ta iya gudanar da aikin ku ba, karanta fayilolin da ke kewaye da shi, ko duba ko da gaske shawararsa tana aiki.
 
 Deepsand yana bawa mataimaki na ainihi aiki da kayan aiki na gaske. Yana iya gudanar da umarni, shirya fayiloli, da gwada sakamakon, yayin da filin aiki ke kiyaye wannan aikin daga sauran kwamfutar ku.
+
+## Ganin abin da mataimakin ya yi
+
+Lokacin da aka kunna samfoti, mataimaki na iya nuna izgili na shafi, hoton allo, ko carousel na hotuna a cikin taga Deepsand. Hakanan yana iya ƙara maɓalli da filayen rubutu, don haka zaku iya zaɓar zaɓi ko bayyana canji maimakon buga shi a cikin tasha.
+
+Wannan wata hanya ce ta duba sakamakon, ba mai bincike kai tsaye ba. Shafukan samfoti ba za su iya tafiyar da JavaScript ba, ɗora abun ciki mai nisa ko isa ga fayilolinku, kuma amsa ɗaya baya ba da damar yin amfani da komai. Idan ba ku ƙara son iyawa, buɗe menu na **…** akan samfoti kuma toshe shi don aikin.
 
 ## Abin da "wurin aiki daban" ke nufi
 

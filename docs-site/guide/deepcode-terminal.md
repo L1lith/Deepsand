@@ -70,6 +70,14 @@ Drag a file onto the terminal and its path is typed in for you.
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
 - A file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
 
+## Previews from the assistant
+
+The terminal is not the only place DeepCode can communicate. If the project enables **Tools → Agent interface**, the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons and text fields below the preview, and their labels are its own wording.
+
+A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can block that display capability for the project. Fullscreen is remembered separately for HTML and images.
+
+See [Desktop features](./desktop#agent-previews) for the complete behaviour and the controls.
+
 ## Staying up to date
 
 The DeepCode CLI is installed inside the sandbox image, and the sandbox cannot update itself. Before each start Deepsand asks npm what the latest release is and, if the image has an older one, rebuilds that part of the image first — so the terminal never opens on a version that is already asking you to update. The answer is remembered for a quarter of an hour, so this is one request rather than one per run, and if npm cannot be reached the sandbox starts on the version it already has.

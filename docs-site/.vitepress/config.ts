@@ -20,6 +20,7 @@ function themeFor(code: LocaleCode): DefaultTheme.Config {
         items: [
           { text: text.navWhatIs, link: `${base}guide/what-is-deepsand` },
           { text: text.navApiKey, link: `${base}guide/deepseek-api` },
+          { text: text.navDesktop, link: `${base}guide/desktop` },
           { text: text.navSecurity, link: `${base}guide/security` },
           { text: text.navDevelopers, link: `${base}guide/for-developers` },
           { text: text.navFaq, link: `${base}guide/faq` },
@@ -29,6 +30,7 @@ function themeFor(code: LocaleCode): DefaultTheme.Config {
     sidebar: [
       { text: text.whatIsDeepsand, link: `${base}guide/what-is-deepsand` },
       { text: text.gettingStarted, link: `${base}guide/getting-started` },
+      { text: text.sidebarDesktop, link: `${base}guide/desktop` },
       ...terminalSidebar,
       ...apiKeySidebar,
       { text: text.security, link: `${base}guide/security` },

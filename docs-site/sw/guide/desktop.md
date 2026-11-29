@@ -1,0 +1,86 @@
+---
+title: Vipengele vya Desktop
+description: >-
+  Muhtasari wa ajenti, jukwa za picha, kuacha kabisa, tabia ya kuanza na trei, masasisho ya zana,
+  kushiriki kwa Docker Desktop na ufikiaji wa mbali.
+---
+
+# Vipengele vya Desktop
+
+Ukurasa huu unashughulikia vipengele ambavyo ni muhimu mara tu Deepsand inaposakinishwa. Ikiwa bado unasanidi mradi wako wa kwanza, anza na [Kuanza](./getting-started).
+
+## Muhtasari wa wakala
+
+Mratibu anaweza kuonyesha ukurasa au picha kwenye dirisha la Deepsand badala ya kuielezea kwenye terminal pekee. Yaliyomo yanatolewa na mwenyeji, sio sanduku la mchanga.
+
+Uhakiki ni **imezimwa kwa chaguo-msingi**. Washa kwa mradi katika **Zana → Kiolesura cha wakala**:
+
+- **Muhtasari wa HTML** — ukurasa tuli wa picha, chaguo la mpangilio au ulinganisho wa kuona.
+- **Onyesho la picha** — picha moja au jukwa la hadi picha 12 kutoka kwa mradi au folda iliyoshirikiwa.
+
+Miradi mipya inaweza kuanza ikiwa na uwezo tayari umewashwa. Weka chaguo-msingi katika **Mipangilio → Mipangilio mipya ya mradi**. Miradi iliyopo huweka swichi zao wenyewe.
+
+### Onyesho la kuchungulia linaweza kuonyesha nini
+
+Onyesho la kuchungulia la HTML husafishwa kwa seva pangishi. JavaScript haifanyi kazi kamwe, na onyesho la kuchungulia haliwezi kupakia kurasa za mbali, fomu au faili kutoka kwa kompyuta yako. Hii ni kwa makusudi: wakala anapaswa kuwa na uwezo wa kukuonyesha matokeo bila kupokea kivinjari cha moja kwa moja ndani ya dirisha la upendeleo.
+
+Onyesho la kukagua picha linakubali faili za PNG, JPEG, GIF na WebP kutoka `/workspace` au folda iliyoshirikiwa. Mpangishi huidhinisha faili na kutuma data ya picha ya dirisha, kamwe sio njia ya mwenyeji. Jukwaa linaweza kubeba picha kadhaa; tumia mishale, vitone au vitufe vya vishale vya kushoto na kulia ili kuvivinjari.
+
+### Vifungo, sehemu za maandishi na majibu
+
+Mratibu anaweza kuongeza vitufe na sehemu za maandishi chini ya onyesho la kukagua. Vidhibiti hivi ni vya hiari, na msaidizi huchagua lebo zao. Kitufe hutuma kitambulisho chake cha kitendo; sehemu ya maandishi hutuma unachoandika. Jibu la jukwa pia humwambia msaidizi ni picha gani ulikuwa unatazama.
+
+Majibu matatu yanayowezekana ni:
+
+- **Imewasilishwa** - ulichagua kitufe au ulituma sehemu ya maandishi. Msaidizi hupokea chaguo na maandishi yoyote.
+- **Imefungwa** — umetupilia mbali onyesho la kukagua bila kuchagua. Msaidizi anaambiwa asifungue tena ile ile.
+- **Imezuiwa** - pia umezima uwezo huu wa kuonyesha kwa mradi. Hiyo ni ya mwisho kwa mradi; iwashe tena katika **Zana** ikiwa utabadilisha nia yako.
+
+Onyesho la kukagua ni **si kidirisha cha ruhusa**. Kujibu moja hakutoi folda, mahali pa kufika mtandao au siri. Wakati mratibu anahitaji ufikiaji, hiyo bado hutumia ombi la ruhusa ya kawaida.
+
+### Skrini nzima na kuzuia
+
+Tumia kitufe cha kona nne kupanua onyesho la kukagua dirisha zima, na **×** nyekundu kuifunga. Menyu ya **…** ina **Zuia kwa mradi huu**. Deepsand hukumbuka skrini nzima kando kwa onyesho la kuchungulia na picha za HTML, kwa hivyo onyesho la kukagua linalofuata la aina ile ile hufungua jinsi ulivyoiacha mara ya mwisho.
+
+## Acha kwenye Desktop na tray
+
+Kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto hufungua menyu ndogo na **Acha kwa Kompyuta ya Mezani**. Hiyo ni exit halisi: huondoa icon ya tray, kufunga dirisha na kuacha masanduku ya mchanga. Haiachi mchakato uliofichwa kwenye upau wa kazi.
+
+Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia**:
+
+- **karibu na tray** ikiwa imezimwa, kufunga dirisha husimamisha sanduku za mchanga na kuacha.
+- Ikiwa imewashwa, dirisha linajificha na ikoni ya tray ndiyo njia ya kurudi.
+
+**Mipangilio → Kuanzisha** hudhibiti ikiwa Deepsand inaanza, kwa dirisha, au chinichini bila moja. Mwanzo wa mandharinyuma huweka ikoni ya trei inapatikana ili dirisha liweze kufunguliwa. Sanduku za mchanga bado huanza tu unapoziendesha.
+
+## Masasisho na zana zilizoakibishwa
+
+**Mipangilio → Sasisho** inaonyesha toleo la sasa, hukagua toleo jipya zaidi na kusakinisha masasisho yaliyotiwa saini. Kusakinisha sasisho huanzisha tena Deepsand na huacha kuendesha visanduku vya mchanga.
+
+Deepsand huweka zana inazounda kwenye kache ili muundo unaofuata wa picha uweze kuzinakili badala ya kuzikusanya au kuzipakua tena. Cache ni salama kuondoka peke yake:
+
+- Kiingilio kinajengwa upya baada ya wiki mbili.
+- Programu huuliza npm na crates.io wanachotoa kwa matoleo yaliyohifadhiwa muda mfupi baada ya kuanza na kila saa sita. **Angalia sasa** huendesha hundi sawa mara moja.
+- Ingizo la akiba ambalo si sahihi kwa muundo linatupwa, haliaminiki. DeepCode CLI huonyeshwa upya kando kabla ya kila kuanza.
+
+## Hisa za Docker Desktop
+
+Docker Desktop hurekodi kila folda inayotumiwa kama kufunga na haiondoi maingizo folda inapopotea. Orodha ndefu ya maingizo yaliyochakaa inaweza kufanya safu yake ya kushiriki faili ya Windows polepole na uwezekano wa kuning'inia.
+
+**Mipangilio → hisa za Docker Desktop** inaonyesha ni hisa ngapi zimesanidiwa na ngapi hazipo tena. **Punguza hisa za zamani** inasimamisha Docker Desktop, inahifadhi nakala ya faili ya mipangilio yake, inaondoa hisa tu ambazo njia zao hazipo, inaanza Docker Desktop tena na kuthibitisha kwamba injini inajibu. Njia zilizopo haziondolewi kamwe.
+
+Hiki ni kitendo cha matengenezo, sio kitu Deepsand hufanya wakati wa matumizi ya kawaida. Kupogoa husimamisha kila kontena kwenye mashine huku Docker Desktop ikiwaka tena.
+
+## Ufikiaji wa mbali
+
+**Mipangilio → Ufikiaji wa mbali** inaweza kutumika dirisha la Deepsand kwa kifaa kingine kupitia HTTP. Imezimwa kwa chaguo-msingi.
+
+Inapowashwa, kila msikilizaji ana tokeni ya mpokeaji, kufungia nje baada ya majaribio yasiyofaulu ya mara kwa mara na maisha ya hiari katika kuwashwa tena. Zima maisha chaguomsingi isipokuwa unahitaji kipindi cha mbali cha muda mrefu: dirisha lililofunguliwa kwa mchana mmoja bado halipaswi kufunguliwa mwezi ujao.
+
+Wateja wa mbali wanaweza kutumia mradi sawa na sehemu ya awali, lakini hawawezi kuchukua nafasi ya kitambulisho cha mfano wa mwenyeji, kusakinisha sasisho au kuacha mchakato wa seva pangishi. Hizo zinasalia kuwa vitendo vya kompyuta ya mezani pekee.
+
+## Kurasa zinazohusiana
+
+- [Kwa kutumia terminal ya DeepCode](./deepcode-terminal)
+- [Jinsi sandbox inavyofanya kazi](./security)
+- [Maswali yanayoulizwa mara kwa mara](./faq)

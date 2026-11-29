@@ -43,6 +43,15 @@ features:
     details: >-
       O código da política e o modelo de segurança são públicos. Os desenvolvedores podem
       inspecionar exatamente o que o sandbox pode ou não alcançar.
+  - title: Veja o que o assistente fez
+    details: >-
+      Ao ativar as visualizações, o DeepCode pode mostrar uma página estática, uma captura de tela
+      ou um carrossel de imagens na janela do aplicativo, com botões e campos de texto opcionais.
+      Uma visualização não pode executar código nem conceder acesso.
+  - title: Vá embora quando você quiser
+    details: >-
+      O menu de energia tem Sair para a área de trabalho. Ele remove o ícone da bandeja, fecha a
+      janela e interrompe as sandboxes, para que nenhuma cópia oculta fique para trás.
 ---
 
 ## Como é
@@ -58,5 +67,7 @@ A janela principal: seus projetos à esquerda, o terminal DeepCode à direita e 
 **Pronto para experimentar?** [Instale Deepsand e crie seu primeiro projeto](./guide/getting-started).
 
 **Confortável com Docker, terminais e modelos de ameaças?** Vá direto para [Sob o capô](./guide/for-developers) para ver a arquitetura e o limite de segurança.
+
+**Procurando por visualizações, bandeja, atualizações ou acesso remoto?** Consulte [Recursos da área de trabalho](./guide/desktop).
 
 **Precisa de uma resposta rápida?** Verifique o [perguntas frequentes](./guide/faq).

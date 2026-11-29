@@ -412,6 +412,24 @@ export function PermissionDialog(props: { request: PermissionRequestView; queued
               <span class="hint">{t("request.networkHint")}</span>
             </Show>
             <Show when={request().kind === "tool_install"}>
+              {/* The ids come from the sandbox; these label/description pairs come from the
+                  host's own catalogue, so the operator can judge what is being added rather
+                  than approve a name they do not recognise. */}
+              <Show when={request().toolDetails.length > 0}>
+                <ul class="request-tool-list">
+                  <For each={request().toolDetails}>
+                    {(tool) => (
+                      <li>
+                        <span class="mono">{tool.id}</span>
+                        <Show when={tool.description || tool.label !== tool.id}>
+                          {" — "}
+                          <span>{tool.description || tool.label}</span>
+                        </Show>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
               <span class="hint">{t("request.toolHint")}</span>
             </Show>
             <Show when={request().kind === "package_install"}>
@@ -2065,6 +2083,31 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
           <Show when={draft().default_network.mode === "full"}>
             <div class="callout callout-warn">{t("settings.fullWarning")}</div>
           </Show>
+        </div>
+
+        <div class="field">
+          <label>{t("settings.agentDefaults")}</label>
+          <label class="row-inline small">
+            <input
+              type="checkbox"
+              checked={draft().default_present_html}
+              onChange={(event) =>
+                setDraft({ ...draft(), default_present_html: event.currentTarget.checked })
+              }
+            />
+            {t("settings.defaultPresentHtml")}
+          </label>
+          <label class="row-inline small">
+            <input
+              type="checkbox"
+              checked={draft().default_show_image}
+              onChange={(event) =>
+                setDraft({ ...draft(), default_show_image: event.currentTarget.checked })
+              }
+            />
+            {t("settings.defaultShowImage")}
+          </label>
+          <span class="hint">{t("settings.agentDefaultsHint")}</span>
         </div>
 
         <div class="field">

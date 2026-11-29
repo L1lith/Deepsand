@@ -542,6 +542,13 @@ pub fn run() {
             commands::import_git_project,
             commands::update_project_settings,
             commands::set_requests_enabled,
+            // The agent's presentation capabilities. Desktop-only: turning one on widens what
+            // the agent can do, and the panel that shows the result is the operator's window.
+            commands::set_agent_interface,
+            commands::list_pending_presentations,
+            commands::answer_presentation,
+            // Development-only injection for screenshots and layout checks. Inert in release.
+            commands::dev_show_presentation,
             // Lifts one of the operator's permanent refusals. Desktop-only: it widens what
             // the sandbox can reach, and a remote client must not be able to do that.
             commands::unblock_resource,
@@ -574,6 +581,9 @@ pub fn run() {
             commands::get_startup_mode,
             commands::set_startup_mode,
             commands::set_close_to_tray,
+            // Desktop-only: this exits the host process, bypassing close-to-tray. A remote
+            // client must never be able to stop the host it reached.
+            commands::quit_to_desktop,
             commands::check_tool_updates_now,
             commands::list_secrets,
             commands::set_secret,

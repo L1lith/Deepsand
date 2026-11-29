@@ -11,7 +11,7 @@ Hapana. Sanduku la mchanga huona saraka ya mradi katika `/workspace` na saraka u
 
 ## Ni nini hufanyika ninapoidhinisha ombi la saraka?
 
-Deepsand huongeza saraka kama ruzuku, hutengeneza tena kontena na kipachiko kipya kilichoambatishwa, na kuanzisha tena kipindi cha DeepCode. Sanduku la mchanga linaloendesha haliwezi kupata sehemu ya kufunga bila kuundwa upya.
+Deepsand huongeza saraka kama ruzuku, hutengeneza tena kontena kwa kipachiko kipya kilichoambatishwa, na kuanzisha tena kipindi cha DeepCode. Sanduku la mchanga linaloendesha haliwezi kupata sehemu ya kufunga bila kuundwa upya.
 
 ## Mazungumzo yangu yamehifadhiwa wapi?
 
@@ -75,6 +75,22 @@ Mfano unahitaji mwisho wake. Ukiwa na hali ya mtandao ya `none`, mwisho huo peke
 ## Jinsi ya kusasisha Deepsand?
 
 Fungua **Mipangilio**, kisha **Sasisho**, na uangalie toleo jipya zaidi. Toleo hutengeneza sasisho zilizotiwa saini za upakuaji na kuanzisha upya programu baada ya kusakinisha. Kusakinisha sasisho huacha kuendesha sandbox.
+
+## Muhtasari wa HTML na onyesho la picha ni nini?
+
+Wanaruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Zimezimwa kwa chaguo-msingi na zinaweza kuwashwa kando katika **Zana → Kiolesura cha wakala**. **Mipangilio → Mipangilio mipya ya mradi** hudhibiti miradi mipya inaanza nayo.
+
+Onyesho la kuchungulia la HTML husafishwa kwenye seva pangishi, halitumii JavaScript, na haliwezi kupakia kurasa za mbali au faili kutoka kwa kompyuta yako. Onyesho la kukagua picha linakubali PNG, JPEG, GIF na WebP kutoka kwa mradi au folda iliyoshirikiwa. Jukwaa linaweza kushikilia hadi picha 12, zinazoweza kuvinjariwa kwa mishale, nukta au vitufe vya mishale.
+
+Mratibu anaweza kuongeza vifungo na sehemu za maandishi. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Jibu la onyesho la kukagua sio ruhusa: haitoi kamwe folda, lengwa la mtandao au siri. Tumia menyu ya **…** ili kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
+
+## Kwa nini vitufe ndani ya hakikisho la HTML havifanyi chochote?
+
+Ni sehemu ya ukurasa tuli, sio vidhibiti vya moja kwa moja. JavaScript imezimwa kimakusudi, kwa hivyo wakala hawezi kutekeleza msimbo katika dirisha la upendeleo la Deepsand. Ikiwa msaidizi anataka chaguo, ni lazima aongeze vitufe vinavyoonyeshwa na mpangishaji au sehemu za maandishi chini ya onyesho la kukagua; hizo ni vidhibiti vinavyotuma jibu.
+
+## Ninawezaje kuacha Deepsand kabisa?
+
+Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia** badala yake.
 
 ## Kuna kiolesura cha mstari wa amri?
 

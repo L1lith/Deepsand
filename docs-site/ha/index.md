@@ -42,6 +42,15 @@ features:
     details: >-
       Lambar manufofin da tsarin tsaro na jama'a ne. Masu haɓakawa na iya bincika ainihin abin da
       akwatin yashi zai iya kuma ba zai iya kaiwa ba.
+  - title: Dubi abin da mataimakin ya yi
+    details: >-
+      Lokacin da kuka kunna samfoti, DeepCode na iya nuna madaidaicin shafi, hoton allo ko carousel
+      na hotuna a cikin taga app, tare da maɓallin zaɓi da filayen rubutu. Samfoti ba zai iya
+      gudanar da lamba ko ba da damar shiga ba.
+  - title: Ka bar lokacin da kake nufi
+    details: >-
+      Menu na wuta yana da Quit to Desktop. Yana cire alamar tire, rufe taga kuma ya dakatar da
+      akwatunan yashi, don haka babu wani ɓoye da ke tsayawa a baya.
 ---
 
 ## Me yayi kama
@@ -56,6 +65,8 @@ Saukewa: </AppScreenshot>
 
 **Shirya don gwada shi?** [Shigar Deepsand kuma ƙirƙirar aikin ku na farko](./guide/getting-started).
 
-**Yana da daɗi tare da Docker, tashoshi, da ƙirar barazana?** Jeka kai tsaye zuwa [Karkashin kaho](./guide/for-developers) don gine-gine da iyakar tsaro.
+**Dadi tare da Docker, tashoshi, da samfurin barazana?** Jeka kai tsaye zuwa [Karkashin kaho](./guide/for-developers) don gine-gine da iyakar tsaro.
+
+**Ana neman samfoti, tire, sabuntawa ko isa ga nesa?** Duba [Fasalolin Desktop](./guide/desktop).
 
 **Kuna buƙatar amsa mai sauri?** Bincika [tambayoyi akai-akai](./guide/faq).

@@ -43,6 +43,15 @@ features:
     details: >-
       El código de política y el modelo de seguridad son públicos. Los desarrolladores pueden
       inspeccionar exactamente lo que el sandbox puede y no puede alcanzar.
+  - title: Mira lo que hizo el asistente.
+    details: >-
+      Cuando habilita las vistas previas, DeepCode puede mostrar una página estática, una captura de
+      pantalla o un carrusel de imágenes en la ventana de la aplicación, con botones y campos de
+      texto opcionales. Una vista previa no puede ejecutar código ni otorgar acceso.
+  - title: Vete cuando lo digas en serio
+    details: >-
+      El menú de encendido tiene Salir al escritorio. Elimina el icono de la bandeja, cierra la
+      ventana y detiene las zonas de pruebas, para que no quede ninguna copia oculta.
 ---
 
 ## lo que parece
@@ -58,5 +67,7 @@ La ventana principal: sus proyectos a la izquierda, el terminal DeepCode a la de
 **¿Listo para probarlo?** [Instala Deepsand y crea tu primer proyecto.](./guide/getting-started).
 
 **¿Se siente cómodo con Docker, terminales y modelos de amenazas?** Vaya directamente a [Debajo del capó](./guide/for-developers) para conocer la arquitectura y el límite de seguridad.
+
+**¿Busca vistas previas, la bandeja, actualizaciones o acceso remoto?** Véase [Funciones de escritorio](./guide/desktop).
 
 **¿Necesitas una respuesta rápida?** Verifique el [preguntas frecuentes](./guide/faq).

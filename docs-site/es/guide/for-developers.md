@@ -19,6 +19,14 @@ Deepsand es una aplicación de escritorio Tauri con tres capas principales:
 
 La aplicación de escritorio y el controlador de línea de comandos `deepsandctl` usan el mismo núcleo, por lo que no pueden separarse en una decisión de seguridad.
 
+## Vistas previas del agente
+
+El puente MCP expone dos herramientas de visualización cuando el proyecto las habilita: `deepsand_present_html` para una página estática y `deepsand_show_image` para una imagen o un carrusel. `deepsand_core::presentation` es la puerta entre el agente y la ventana privilegiada.
+
+El módulo desinfecta HTML, crea el documento iframe y su CSP, resuelve rutas de imágenes dentro de `/workspace` o una concesión, verifica el formato de la imagen y el tamaño total, y valida la respuesta de la acción. La ventana representa el HTML en un iframe de espacio aislado vacío y representa acciones de forma nativa fuera de él. Una respuesta de presentación lleva el índice de la imagen seleccionada y el recuento de un carrusel, y son datos para el modelo en lugar de una decisión de permiso.
+
+Las herramientas de visualización son capacidades por proyecto, están desactivadas de forma predeterminada y no forman parte de la cola de solicitud de permiso. Al bloquear uno se almacena la capacidad del proyecto y se responde inmediatamente a cualquier presentación en espera.
+
 ## Un proyecto, un contenedor
 
 Cada proyecto obtiene su propio contenedor Docker y su propio volumen de estado. El directorio del proyecto está montado en `/workspace`; otros directorios de host requieren concesiones explícitas.
@@ -39,7 +47,7 @@ El sandbox puede solicitar más acceso, pero no puede concedérselo. Una solicit
 
 Al aprobar una solicitud de directorio se vuelve a crear el contenedor con el nuevo montaje de enlace y se reanuda la sesión. Un rechazo es una de dos respuestas, y se le dice al modelo cuál: **no vuelvas a preguntar** es definitiva, mientras que **Ahora no** rechaza esta vez y dice que el modelo puede volver a preguntar más tarde. Un rechazo final se almacena en el proyecto y el host lo aplica: nunca se crea ningún montaje para la ruta ni nada debajo de él, y un host rechazado se convierte en una regla de denegación que cubre sus subdominios. Los bloqueos se enumeran en Permisos y pueden eliminarse allí, porque una decisión sin vuelta atrás es una trampa más que una elección.
 
-Una solicitud de algo que ya tiene el sandbox se rechaza con una explicación. No existe una ruta de aprobación automática, porque una aprobación silenciosa sería un consentimiento que el operador nunca dio.
+Una solicitud de algo que el sandbox ya tiene se rechaza con una explicación. No existe una ruta de aprobación automática, porque una aprobación silenciosa sería un consentimiento que el operador nunca dio.
 
 ## Redes
 

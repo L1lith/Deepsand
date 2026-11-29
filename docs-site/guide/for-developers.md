@@ -17,6 +17,14 @@ Deepsand is a Tauri desktop app with three main layers:
 
 The desktop app and the command-line driver `deepsandctl` use the same core, so they cannot drift apart on a security decision.
 
+## Agent previews
+
+The MCP bridge exposes two display tools when the project enables them: `deepsand_present_html` for a static page and `deepsand_show_image` for one image or a carousel. `deepsand_core::presentation` is the gate between the agent and the privileged window.
+
+The module sanitises HTML, builds the iframe document and its CSP, resolves image paths inside `/workspace` or a grant, checks the image format and total size, and validates the action answer. The window renders the HTML in an empty-sandbox iframe and renders actions natively outside it. A presentation answer carries the selected image index and count for a carousel, and it is data for the model rather than a permission decision.
+
+The display tools are per-project capabilities, default off, and are not part of the permission-request queue. Blocking one stores the capability off for the project and answers any waiting presentation immediately.
+
 ## One project, one container
 
 Each project gets its own Docker container and its own state volume. The project directory is mounted at `/workspace`; other host directories require explicit grants.

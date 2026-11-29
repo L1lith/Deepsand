@@ -187,14 +187,22 @@ deliberately powerless:
 The last two are mounted read-only, which is the entire security model of the
 permission system in one mount flag: the sandbox can ask, but it cannot answer.
 
-It exposes four tools:
+It exposes these tools:
 
 | Tool | Purpose |
 | --- | --- |
-| `deepsand_sandbox_info` | What can I currently reach? Also the network policy and why. |
+| `deepsand_sandbox_info` | What can I currently reach? Also the network policy, the image's tools and packages, and why. |
+| `deepsand_list_tools` | Enumerate the catalogue: ids, descriptions, installed status, availability and cost. The list is written by the host from its compiled-in table, so it cannot drift from the operator's Tools panel. |
 | `deepsand_request_directory_access` | "I need `C:\Users\me\brand`" — the operator sees the exact path. |
 | `deepsand_request_resource` | "I need the my-website repo but can't see where it is" — the operator gets a folder picker. |
-| `deepsand_check_request` | Collect the answer to a request that came back as `PENDING`. |
+| `deepsand_request_network_access` | "This destination is blocked" — the operator sees the host, the port and the command that failed. |
+| `deepsand_request_tool` | "I need a tool the image does not carry" — the operator approves an id from `deepsand_list_tools`, and the image is rebuilt. |
+| `deepsand_request_packages` | "I need a Debian package this image does not have" — installed by the next image build. |
+| `deepsand_request_secret` | "I need a key or token" — the operator approves the name and value. |
+| `deepsand_present_html` | Show a static preview with native buttons and text fields. Off unless the project enables it; scripts never run. |
+| `deepsand_show_image` | Show one image, or a carousel of up to 12, from the workspace or a grant. Captions and native actions are optional. Off unless the project enables it. |
+| `deepsand_check_request` | Collect the answer to a request or presentation that came back as `PENDING`. |
+| `deepsand_list_requests` | List this sandbox's requests and where each one stands. |
 
 Because DeepCode caps MCP `tools/call` at 60 s, the bridge waits ~45 s and then
 answers `PENDING` with a request id rather than failing the call.

@@ -1,0 +1,86 @@
+---
+title: Fonctionnalités du bureau
+description: >-
+  Aperçus des agents, carrousels d'images, fermeture complète, comportement au démarrage et dans la
+  barre d'état, mises à jour des outils, partages Docker Desktop et accès à distance.
+---
+
+# Fonctionnalités du bureau
+
+Cette page couvre les fonctionnalités utiles une fois Deepsand installé. Si vous êtes encore en train de configurer votre premier projet, commencez par [Commencer](./getting-started).
+
+## Aperçus des agents
+
+L'assistant peut afficher une page ou une image dans la propre fenêtre de Deepsand au lieu de la décrire uniquement dans le terminal. Le contenu est restitué par l'hôte et non par le bac à sable.
+
+Les aperçus sont **désactivé par défaut**. Activez-les pour un projet dans **Outils → Interface agent** :
+
+- **Aperçus HTML** — une page statique pour une maquette, un choix de mise en page ou une comparaison visuelle.
+- **Affichage des images** — une image ou un carrousel contenant jusqu'à 12 images du projet ou d'un dossier partagé.
+
+Les nouveaux projets peuvent démarrer avec l’une ou l’autre capacité déjà activée. Définissez les valeurs par défaut dans **Paramètres → Nouveaux paramètres par défaut du projet**. Les projets existants conservent leurs propres commutateurs.
+
+### Ce que l'aperçu peut montrer
+
+Un aperçu HTML est nettoyé sur l'hôte. JavaScript ne s'exécute jamais et l'aperçu ne peut pas charger de pages, de formulaires ou de fichiers distants depuis votre ordinateur. C'est délibéré : un agent doit pouvoir vous montrer un résultat sans recevoir de navigateur en direct dans la fenêtre privilégiée.
+
+Un aperçu d'image accepte les fichiers PNG, JPEG, GIF et WebP de `/workspace` ou d'un dossier partagé. L'hôte valide le fichier et envoie les données d'image de la fenêtre, jamais un chemin d'hôte. Un carrousel peut contenir plusieurs images ; utilisez les flèches, les points ou les touches fléchées gauche et droite pour les parcourir.
+
+### Boutons, champs de texte et réponses
+
+L'assistant peut ajouter des boutons et des champs de texte sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
+
+Les trois réponses possibles sont :
+
+- **Soumis** — vous avez choisi un bouton ou envoyé un champ de texte. L'assistant reçoit le choix et tout texte.
+- **Fermé** — vous avez fermé l'aperçu sans choisir. Il est demandé à l'assistant de ne pas rouvrir le même.
+- **Bloqué** — vous avez également désactivé cette fonctionnalité d'affichage pour le projet. C'est définitif pour le projet ; rallumez-le dans **Outils** si vous changez d'avis.
+
+Un aperçu est **pas une boîte de dialogue d'autorisation**. Répondre à une question n'accorde jamais un dossier, une destination réseau ou un secret. Lorsque l'assistant a besoin d'un accès, il utilise toujours la demande d'autorisation normale.
+
+### Plein écran et blocage
+
+Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtre et le **×** rouge pour le fermer. Le menu **…** contient **Bloquer pour ce projet**. Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé en dernier.
+
+## Quitter vers le bureau et la barre d'état
+
+Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Quitter vers le bureau**. C'est une véritable sortie : cela supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
+
+Le bouton de fermeture normal suit **Paramètres → Comportement** :
+
+- Avec **près du plateau** désactivé, la fermeture de la fenêtre arrête les bacs à sable et se ferme.
+- Lorsqu'elle est activée, la fenêtre se cache et l'icône de la barre d'état indique le chemin du retour.
+
+**Paramètres → Démarrage** contrôle si Deepsand démarre, avec une fenêtre ou en arrière-plan sans. Un démarrage en arrière-plan maintient l'icône de la barre d'état disponible afin que la fenêtre puisse être ouverte. Les bacs à sable ne démarrent toujours que lorsque vous les exécutez.
+
+## Mises à jour et outils en cache
+
+**Paramètres → Mises à jour** affiche la version actuelle, recherche une version plus récente et installe les mises à jour signées. L'installation d'une mise à jour redémarre Deepsand et arrête l'exécution des bacs à sable.
+
+Deepsand conserve les outils qu'il crée dans un cache afin que la prochaine génération d'image puisse les copier au lieu de les compiler ou de les télécharger à nouveau. La cache peut être laissée tranquille :
+
+- Une entrée est reconstruite au bout de deux semaines.
+- L'application demande à npm et à crates.io ce qu'ils proposent pour les versions mises en cache peu de temps après le démarrage et toutes les six heures. **Vérifiez maintenant** exécute immédiatement la même vérification.
+- Une entrée de cache incorrecte pour la construction est ignorée et n'est pas approuvée. Le DeepCode CLI est actualisé séparément avant chaque démarrage.
+
+## Actions Docker Desktop
+
+Docker Desktop enregistre chaque dossier utilisé comme montage de liaison et ne supprime pas les entrées lorsqu'un dossier disparaît. Une longue liste d'entrées obsolètes peut rendre sa couche de partage de fichiers Windows plus lente et plus susceptible de se bloquer.
+
+**Paramètres → Partages Docker Desktop** indique combien de partages sont configurés et combien n'existent plus. **Élaguer les actions périmées** arrête Docker Desktop, sauvegarde son fichier de paramètres, supprime uniquement les partages dont les chemins sont manquants, redémarre Docker Desktop et vérifie que le moteur répond. Les chemins existants ne sont jamais supprimés.
+
+Il s'agit d'une action de maintenance et non de quelque chose que Deepsand effectue lors d'une utilisation normale. L'élagage arrête tous les conteneurs de la machine pendant le redémarrage de Docker Desktop.
+
+## Accès à distance
+
+**Paramètres → Accès à distance** peut diffuser la fenêtre Deepsand sur un autre appareil via HTTP. Il est désactivé par défaut.
+
+Lorsqu'il est activé, chaque écouteur dispose d'un jeton de support, d'un verrouillage après des tentatives infructueuses répétées et d'une durée de vie facultative lors des redémarrages. Conservez la durée de vie par défaut désactivée, sauf si vous avez besoin d'une session à distance de longue durée : une fenêtre ouverte pendant un après-midi ne devrait pas encore être ouverte le mois prochain.
+
+Les clients distants peuvent utiliser le même projet et la même surface de terminal, mais ils ne peuvent pas remplacer les informations d'identification du modèle de l'hôte, installer une mise à jour ou quitter le processus hôte. Ces actions restent réservées au bureau.
+
+## Pages connexes
+
+- [Utilisation du terminal DeepCode](./deepcode-terminal)
+- [Comment fonctionne le bac à sable](./security)
+- [Questions fréquemment posées](./faq)

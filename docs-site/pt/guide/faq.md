@@ -76,10 +76,26 @@ O modelo precisa de seu ponto final. Com o modo de rede `none`, somente esse ter
 
 Abra **Configurações**, depois **Atualizações** e verifique se há uma versão mais recente. As compilações de versão baixam atualizações assinadas e reiniciam o aplicativo após instalar uma. A instalação de uma atualização interrompe a execução de sandboxes.
 
+## O que são visualizações HTML e exibição de imagens?
+
+Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrevê-lo apenas no terminal: uma maquete de página estática, uma captura de tela, um gráfico ou um carrossel de imagens. Eles estão desativados por padrão e podem ser ativados separadamente em **Ferramentas → Interface do agente**. **Configurações → Novos padrões de projeto** controla com que novos projetos começam.
+
+Uma visualização HTML é higienizada no host, não executa JavaScript e não pode carregar páginas ou arquivos remotos do seu computador. Uma visualização de imagem aceita PNG, JPEG, GIF e WebP do projeto ou de uma pasta compartilhada. Um carrossel pode conter até 12 imagens, navegáveis ​​com setas, pontos ou teclas de seta.
+
+O assistente pode adicionar botões e campos de texto. Eles são opcionais e seus rótulos são do próprio assistente. Uma resposta de visualização não é uma permissão: ela nunca concede uma pasta, destino de rede ou segredo. Use o menu **…** para bloquear um recurso de exibição para o projeto; o bloqueio é definitivo até que você o ative novamente em Ferramentas. Consulte [Recursos da área de trabalho](./desktop) para ver o fluxo completo.
+
+## Por que os botões dentro de uma visualização HTML não fazem nada?
+
+Eles fazem parte de uma página estática, não de controles ativos. O JavaScript é desativado deliberadamente, portanto, um agente não pode executar código na janela privilegiada do Deepsand. Se o assistente quiser uma escolha, ele deverá adicionar botões ou campos de texto renderizados pelo host abaixo da visualização; esses são os controles que enviam uma resposta.
+
+## Como faço para sair do Deepsand completamente?
+
+Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O botão fechar normal segue **Configurações → Comportamento**.
+
 ## Existe uma interface de linha de comando?
 
 Sim. `deepsandctl` fornece comandos sem cabeça, como `doctor`, `plan`, `run`, `watch`, `requests` e `network`. O aplicativo de desktop e o CLI compartilham o mesmo código de política em `deepsand-core`.
 
 ## Como faço para relatar um problema de segurança?
 
-Não abra um problema público por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.
+Não abra uma edição pública por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.

@@ -21,7 +21,7 @@ Menghapus proyek dari Deepsand tidak menghapus volume tersebut. Menghapus data D
 
 ## Di mana kunci dan rahasia API disimpan?
 
-Rahasia dienkripsi saat disimpan dengan kunci yang dipegang oleh keystore sistem operasi, dan dimasukkan ke dalam kotak pasir sebagai variabel lingkungan hanya ketika rahasia dimulai. Antarmuka menunjukkan nama dan panjangnya, bukan nilai yang disimpan.
+Rahasia dienkripsi saat disimpan dengan kunci yang disimpan oleh keystore sistem operasi, dan dimasukkan ke dalam kotak pasir sebagai variabel lingkungan hanya ketika rahasia dimulai. Antarmuka menunjukkan nama dan panjangnya, bukan nilai yang disimpan.
 
 Kredensial juga dapat diwarisi dari konfigurasi host DeepCode Anda. Mereka tidak disalin ke folder proyek.
 
@@ -62,7 +62,7 @@ Deepsand tidak dapat memulai sandbox tanpa mesin Docker. Jika Docker Desktop tid
 Terkadang Docker Desktop masih berjalan tetapi mesinnya berhenti merespons. Memulai ulang Deepsand tidak memperbaikinya; Docker Desktop sendiri perlu di-restart.
 
 - **Gunakan kontrol dalam aplikasi saat muncul.** Jika Deepsand mendeteksi Docker Desktop, **Mulai ulang Docker Desktop…** ditampilkan di strip status atau peringatan terminal. Kontrol tersebut memulai ulang mesin Docker, termasuk proses WSL yang digunakan pada Windows, dan menunggu hingga kontainer dapat dimulai kembali.
-- **Windows:** klik kanan paus Docker di area notifikasi dan pilih **Mulai ulang**. Jika opsi itu tidak ada, buka Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**.
+- **Windows:** klik kanan paus Docker di area notifikasi dan pilih **Mulai ulang**. Jika opsi tersebut tidak ada, buka Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**.
 - **macOS:** klik paus Docker di bilah menu dan pilih **Mulai ulang**.
 - **Linux:** buka menu Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**. Jika Anda menggunakan Docker Engine dan bukan Docker Desktop, mulai ulang layanannya, misalnya `sudo systemctl restart docker`.
 
@@ -75,6 +75,22 @@ Model ini membutuhkan titik akhirnya. Dengan mode jaringan `none`, hanya titik a
 ## Bagaimana cara memperbarui Deepsand?
 
 Buka **Pengaturan**, lalu **Pembaruan**, dan periksa versi yang lebih baru. Rilis build mengunduh pembaruan yang ditandatangani dan memulai ulang aplikasi setelah menginstalnya. Menginstal pembaruan akan menghentikan pengoperasian kotak pasir.
+
+## Apa itu pratinjau HTML dan tampilan gambar?
+
+Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mendeskripsikannya hanya di terminal: mockup halaman statis, tangkapan layar, bagan, atau carousel gambar. Mereka dinonaktifkan secara default dan dapat diaktifkan secara terpisah di **Alat → Antarmuka agen**. **Pengaturan → Default proyek baru** mengontrol proyek baru yang dimulai.
+
+Pratinjau HTML dibersihkan di host, tidak menjalankan JavaScript, dan tidak dapat memuat halaman atau file jarak jauh dari komputer Anda. Pratinjau gambar menerima PNG, JPEG, GIF dan WebP dari proyek atau folder bersama. Korsel dapat menampung hingga 12 gambar, dapat dijelajahi dengan panah, titik, atau tombol panah.
+
+Asisten dapat menambahkan tombol dan kolom teks. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
+
+## Mengapa tombol di dalam pratinjau HTML tidak melakukan apa pun?
+
+Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript sengaja dinonaktifkan, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol atau kolom teks yang dirender host di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
+
+## Bagaimana cara saya keluar sepenuhnya dari Deepsand?
+
+Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Tombol tutup normal mengikuti **Pengaturan → Perilaku**.
 
 ## Apakah ada antarmuka baris perintah?
 

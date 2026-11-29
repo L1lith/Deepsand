@@ -294,6 +294,37 @@ impl Broker {
         Ok(true)
     }
 
+    /// Tell a running sandbox which presentation tools it may offer.
+    ///
+    /// Like [`Self::set_requests_enabled`], this patches only the flags: the rest of the
+    /// snapshot describes the image that is actually running, and rebuilding it here would
+    /// replace real tool and package lists with this process's guess. `None` leaves a flag
+    /// alone, so turning one capability off cannot accidentally turn the other on.
+    ///
+    /// Returns whether there was a snapshot to patch. A project that has never been planned
+    /// has none; the flag lives on the project and the next plan writes it.
+    pub fn set_presentation_enabled(
+        &self,
+        present_html: Option<bool>,
+        show_image: Option<bool>,
+    ) -> Result<bool> {
+        let path = self.dirs.state.join("sandbox.json");
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            return Ok(false);
+        };
+        let Ok(mut snapshot) = serde_json::from_str::<SandboxSnapshot>(&raw) else {
+            return Ok(false);
+        };
+        if let Some(enabled) = present_html {
+            snapshot.present_html_enabled = enabled;
+        }
+        if let Some(enabled) = show_image {
+            snapshot.show_image_enabled = enabled;
+        }
+        write_json(&path, &snapshot)?;
+        Ok(true)
+    }
+
     /// Last `keep` audit lines for the diagnostics panel.
     pub fn tail_responses(&self, keep: usize) -> Vec<String> {
         let Ok(entries) = std::fs::read_dir(&self.dirs.responses) else {
@@ -864,6 +895,8 @@ mod tests {
             blocked_paths: vec![],
             blocked_hosts: vec![],
             requests_enabled: true,
+            present_html: false,
+            show_image: false,
             resume_on_launch: false,
             was_running: false,
             notes: String::new(),
@@ -913,6 +946,8 @@ mod tests {
             blocked_paths: vec![],
             blocked_hosts: vec![],
             requests_enabled: true,
+            present_html: false,
+            show_image: false,
             resume_on_launch: false,
             was_running: false,
             notes: String::new(),
@@ -949,6 +984,11 @@ mod tests {
         // Everything else survived.
         assert_eq!(parsed.image, "deepsand/runtime:0.1.0-tabc-rev");
         assert_eq!(parsed.tools, vec!["node".to_string(), "python".to_string()]);
+        assert!(
+            !parsed.tool_catalogue.is_empty(),
+            "the catalogue has to survive a live settings patch, or deepsand_list_tools would go \
+             blank until the next restart"
+        );
         assert_eq!(parsed.open_requests, vec!["req_open_1".to_string()]);
         assert_eq!(parsed.notes, vec!["note".to_string()]);
 

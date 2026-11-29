@@ -118,15 +118,24 @@ Two details follow from how DeepCode is built:
 
 ## The two prompts
 
-The bridge exposes four tools; two of them map exactly onto the product's two
-prompts.
+The bridge exposes one request tool per kind of need. The two prompts the product
+was built around are the first two; the rest are the same decision with different
+targets.
 
 | Tool | Dialog |
 | --- | --- |
 | `deepsand_request_directory_access` | **"DeepCode is trying to access C:\\Users\\me\\Documents\\brand"** — the sandbox named a path, so the dialog shows that exact path. |
 | `deepsand_request_resource` | **"DeepCode is requesting access to the my-website repo"** — the sandbox knows *what* but not *where*, so the operator gets a folder picker. It is told only where the result appears inside itself, never the host path. |
+| `deepsand_request_network_access` | **"DeepCode is asking to reach registry.npmjs.org"** — the operator sees the destination and the command that failed. |
+| `deepsand_request_tool` | **"DeepCode is asking for a tool: puppeteer"** — the dialog shows the catalogue's own description, and an approval means the next image build installs it. |
+| `deepsand_request_packages` | **"DeepCode is asking for Debian packages: graphviz"** — installed as root by the next image build. |
+| `deepsand_request_secret` | The operator supplies or confirms the name and value; the value is handed back to the sandbox. |
 | `deepsand_sandbox_info` | Not a prompt: lets the model see what it can currently reach instead of guessing or hunting. |
-| `deepsand_check_request` | Not a prompt: collects a late answer. |
+| `deepsand_list_tools` | Not a prompt: enumerates the host's tool catalogue with descriptions, installed status, availability and cost. The host writes it into the read-only snapshot, so the list cannot drift from the Tools panel. |
+| `deepsand_present_html` | Not a permission prompt: shows a sanitised, scriptless static preview with native buttons and text fields. Off unless the project enables it; the operator can close it or block the capability. |
+| `deepsand_show_image` | Not a permission prompt: shows one validated image or a carousel of up to 12, from the workspace or a grant, with optional captions and native actions. Off unless the project enables it. |
+| `deepsand_check_request` | Not a prompt: collects a late answer for a permission request or a presentation. |
+| `deepsand_list_requests` | Not a prompt: lists requests and where each one stands, for a call that timed out. |
 
 A path named in a request is only ever used to *prefill* a dialog. Whatever the
 operator approves is validated from scratch on the host.

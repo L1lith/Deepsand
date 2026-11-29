@@ -1,7 +1,7 @@
 ---
 title: Cara kerja kotak pasir
 description: >-
-  Apa yang Deepsand terapkan, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
+  Apa yang diberlakukan Deepsand, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
   sandbox.
 ---
 
@@ -36,6 +36,14 @@ Segala sesuatu yang dijelaskan di sini adalah pertahanan mendalam di atas batas 
 | Penuh | Akses internet tanpa blok jaringan lokal. Gunakan hanya ketika kotak pasir benar-benar membutuhkan jaringan lokal Anda. |
 
 Nama host yang diizinkan melewati proksi, yang menyelesaikan nama itu sendiri dan menolak hasilnya di ruang alamat pribadi. Alamat yang diizinkan diizinkan secara langsung berdasarkan aturan penampung, karena klien database atau program non-HTTP lainnya tidak dapat menggunakan proksi. Port yang disebutkan dalam entri juga dipublikasikan pada loopback host, tidak pernah pada setiap antarmuka.
+
+## Pratinjau adalah data, bukan kode
+
+Saat asisten menampilkan pratinjau HTML atau gambar, konten divalidasi di host sebelum jendela melihatnya. HTML dibersihkan, skrip dan tautan dihapus, dan dirender dalam iframe dengan atribut `sandbox` kosong dan kebijakan `default-src 'none'`-nya sendiri. JavaScript tidak berjalan, dan pratinjau tidak dapat memuat sumber daya jaringan atau membaca file host.
+
+Gambar harus diselesaikan di dalam `/workspace` atau hibah, berupa file PNG, JPEG, GIF, atau WebP yang dikenali, dan diteruskan ke jendela sebagai data, bukan sebagai jalur host. Carousel menerapkan validasi yang sama ke setiap slide dan memiliki batas ukuran total.
+
+Tombol dan bidang teks yang menjawab pratinjau adalah kontrol host asli di luar iframe. Asisten tidak dapat memberikan panggilan balik atau URL. Jawaban pratinjau adalah data untuk model, tidak pernah memberikan izin: jawaban tidak dapat menambahkan mount, mengizinkan host, atau mengungkap rahasia. Menutup dan memblokir adalah keputusan antarmuka; pemblokiran mematikan kemampuan tampilan untuk proyek tersebut.
 
 ## Apa yang Anda putuskan
 

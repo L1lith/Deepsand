@@ -66,6 +66,9 @@ pub fn already_covered(
         // sandbox already has, so this is always worth asking. (The request to *write* one
         // also carries the value, which the operator has to see before it is stored.)
         RequestKind::Secret => None,
+        // Showing something is never covered by "you already have it": the target is not a
+        // resource to compare, and the presentation kind has its own enable/disable gate.
+        RequestKind::PresentHtml | RequestKind::ShowImage => None,
     }
 }
 
@@ -222,6 +225,7 @@ mod tests {
             network_mode: "allowlisted".into(),
             egress_allowlist: allow.iter().map(|s| (*s).to_string()).collect(),
             tools: tools.iter().map(|s| (*s).to_string()).collect(),
+            tool_catalogue: Vec::new(),
             packages: Vec::new(),
             user_prompt: String::new(),
             started_at_ms: 0,
@@ -233,6 +237,8 @@ mod tests {
             }],
             open_requests: Vec::new(),
             requests_enabled: true,
+            present_html_enabled: false,
+            show_image_enabled: false,
             requests_disabled_message: String::new(),
             notes: Vec::new(),
         }

@@ -4,7 +4,7 @@ hero:
   name: Deepsand
   text: Jẹ ki AI ṣe iranlọwọ pẹlu koodu rẹ laisi fifun ni gbogbo kọnputa rẹ.
   tagline: >-
-    Deepsand n fun oluranlọwọ ifaminsi AI ni aabo tirẹ, aaye iṣẹ aladani. O le rii iṣẹ akanṣe ti o
+    Deepsand n fun oluranlọwọ ifaminsi AI ni ailewu tirẹ, aaye iṣẹ aladani. O le rii iṣẹ akanṣe ti o
     yan, beere ṣaaju ki o to de ohunkohun miiran, ki o fi iyoku awọn faili rẹ silẹ nikan.
   actions:
     - theme: brand
@@ -32,8 +32,8 @@ features:
   - title: Ibudo itọsọna, kii ṣe imọ-ipari
     details: >-
       Ṣẹda iṣẹ akanṣe kan, tẹ Ṣiṣe, ati ṣiṣẹ pẹlu oluranlọwọ ni ebute ti a ṣe sinu. O ko nilo lati
-      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn guide salaye DeepCode ase ti o yoo
-      kosi lo.
+      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn itọsọna salaye DeepCode ase ti o
+      yoo kosi lo.
   - title: Fun olubere ati amoye
     details: >-
       Bẹrẹ pẹlu ṣiṣan itọsọna. Ṣawari awọn awoṣe, awọn irinṣẹ, awọn ofin nẹtiwọọki, itọpa iṣayẹwo,
@@ -42,6 +42,15 @@ features:
     details: >-
       Koodu imulo ati awoṣe aabo jẹ ti gbogbo eniyan. Awọn olupilẹṣẹ le ṣayẹwo deede ohun ti apoti
       iyanrin le ati ko le de ọdọ.
+  - title: Wo ohun ti oluranlọwọ ṣe
+    details: >-
+      Nigbati o ba mu awọn awotẹlẹ ṣiṣẹ, DeepCode le ṣe afihan oju-iwe aimi kan, sikirinifoto tabi
+      carousel ti awọn aworan ninu ferese ohun elo, pẹlu awọn bọtini aṣayan ati awọn aaye ọrọ.
+      Awotẹlẹ ko le ṣiṣẹ koodu tabi fifun wiwọle.
+  - title: Fi silẹ nigbati o tumọ si
+    details: >-
+      Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tilekun window ati duro awọn apoti
+      iyanrin, nitorinaa ko si ẹda ti o farapamọ duro lẹhin.
 ---
 
 ## Kini o dabi
@@ -57,5 +66,7 @@ Ferese akọkọ: awọn iṣẹ akanṣe rẹ ni apa osi, ebute DeepCode ni apa
 **Ṣetan lati gbiyanju rẹ?** [Fi Deepsand sori ẹrọ ki o ṣẹda iṣẹ akanṣe akọkọ rẹ](./guide/getting-started).
 
 **Itunu pẹlu Docker, awọn ebute, ati awọn awoṣe irokeke?** Lọ taara si [Labẹ awọn Hood](./guide/for-developers) fun faaji ati aala aabo.
+
+**Ṣe o n wa awọn awotẹlẹ, atẹ, awọn imudojuiwọn tabi iraye si latọna jijin?** Wo [Awọn ẹya ara ẹrọ tabili](./guide/desktop).
 
 **Nilo kan awọn ọna idahun?** Ṣayẹwo awọn [nigbagbogbo beere ibeere](./guide/faq).

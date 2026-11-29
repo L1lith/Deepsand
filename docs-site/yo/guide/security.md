@@ -35,11 +35,19 @@ Ohun gbogbo miiran ti a ṣalaye nibi ni aabo ni ijinle lori oke ti aala naa.
 
 Orukọ ogun ti a gba laaye lọ nipasẹ aṣoju, eyiti o pinnu orukọ funrararẹ ati kọ abajade ni aaye adirẹsi ikọkọ. Adirẹsi ti a gba laaye ni a gba laaye taara nipasẹ awọn ofin eiyan, nitori alabara data tabi eto miiran ti kii ṣe HTTP ko le lo aṣoju naa. A ibudo ti a npè ni ni ohun titẹsi ti wa ni tun atejade lori awọn ogun ká loopback, ko lori gbogbo ni wiwo.
 
+## Awọn awotẹlẹ jẹ data, kii ṣe koodu
+
+Nigbati oluranlọwọ ba ṣafihan awotẹlẹ HTML tabi aworan kan, akoonu naa jẹ ifọwọsi lori agbalejo ṣaaju ki window naa rii. HTML naa ti di mimọ, awọn iwe afọwọkọ ati awọn ọna asopọ ti yọkuro, ati pe o ti ṣe ni iframe pẹlu ẹda `sandbox` ti o ṣofo ati eto imulo `default-src 'none'` tirẹ. JavaScript ko ṣiṣẹ, ati awotẹlẹ ko le fifuye awọn orisun nẹtiwọki tabi ka awọn faili ogun.
+
+Aworan kan gbọdọ yanju inu `/workspace` tabi ẹbun kan, jẹ PNG, JPEG, GIF tabi faili WebP ti a mọ, ati pe o kọja si window bi data dipo ọna ogun. Carousel kan kan afọwọsi kanna si gbogbo ifaworanhan ati pe o ni opin iwọn lapapọ.
+
+Awọn bọtini ati awọn aaye ọrọ ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ifunni igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa.
+
 ## Ohun ti o pinnu
 
 Deepsand ko funni ni iwọle laifọwọyi. Ibeere kan de ọdọ rẹ pẹlu ọna, agbalejo, irinṣẹ tabi orisun ti o n beere fun, ati pe apoti iyanrin duro ni idaduro titi iwọ o fi pinnu.
 
-Ibere ​​fun ohun kan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
+Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
 
 ## Ohun ti o ko ni aabo lodi si
 

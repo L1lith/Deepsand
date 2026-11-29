@@ -419,6 +419,64 @@ th.folder-cell {
   gap: 0.4rem;
 }
 
+.sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sidebar-actions > .btn:first-child {
+  flex: 1;
+  text-align: left;
+}
+
+.sidebar-power {
+  position: relative;
+}
+
+.sidebar-power-button {
+  width: 2rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+}
+
+.sidebar-power-button:hover:not(:disabled) {
+  color: var(--danger);
+}
+
+.sidebar-power-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.4rem);
+  z-index: 40;
+  min-width: 12rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  box-shadow: 0 12px 32px #000000a0;
+}
+
+.sidebar-power-item {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 1px);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-power-item:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -427,6 +485,18 @@ th.folder-cell {
   /* The toggle is positioned against this, so it stays in the same corner of the main area
      whether the sidebar's column is 17rem or 0. */
   position: relative;
+}
+
+/* Everything below the project header. The presentation overlay is positioned against this,
+   so it covers the tab strip and the active panel together, and the terminal does not have to
+   give up any height while a preview is open. */
+.main-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* The sidebar control. As a flex item in the header it lines up with the title; with no
@@ -1016,6 +1086,27 @@ pre.output {
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.6rem;
   word-break: break-all;
+}
+
+.request-tool-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+}
+
+.request-tool-list li {
+  line-height: 1.4;
+}
+
+.request-tool-list .mono {
+  font-weight: 600;
+  margin-right: 0.15rem;
 }
 
 .access-choice {
@@ -1938,4 +2029,339 @@ div:has(> .mode-segment) {
   color: var(--accent-text);
   font-weight: 700;
   text-align: right;
+}
+
+/* --------------------------------------------------------------------------
+   Agent presentation panel
+   -------------------------------------------------------------------------- */
+
+/* The popup covers the tab stack, not the whole app. `full` promotes it to the window, and
+   the scrim's backdrop blur is what makes the terminal behind it recede without a second
+   opaque background. */
+.presentation-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgb(4 6 11 / 0.62);
+  backdrop-filter: blur(7px) saturate(0.8);
+  -webkit-backdrop-filter: blur(7px) saturate(0.8);
+}
+
+.presentation-layer-full {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  padding: 0;
+}
+
+.presentation-card {
+  display: flex;
+  flex-direction: column;
+  width: min(56rem, 100%);
+  max-height: min(100%, 44rem);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--border-strong);
+  background: var(--bg-raised);
+  box-shadow: 0 30px 90px #000000cc;
+}
+
+.presentation-card-full {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.presentation-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.presentation-heading {
+  min-width: 0;
+}
+
+.presentation-eyebrow {
+  color: var(--text-faint);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.presentation-heading h3 {
+  margin: 0.15rem 0 0.25rem;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.presentation-note {
+  margin: 0;
+}
+
+.presentation-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.presentation-more {
+  position: relative;
+}
+
+.presentation-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.presentation-tool:hover:not(:disabled) {
+  background: var(--bg-panel);
+  color: var(--text);
+}
+
+.presentation-tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.presentation-close {
+  color: var(--danger);
+  font-size: 1.4rem;
+}
+
+.presentation-close:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.presentation-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 3;
+  min-width: 13rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  box-shadow: 0 12px 32px #000000a0;
+}
+
+.presentation-menu-item {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 1px);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.presentation-menu-item:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.presentation-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.presentation-surface {
+  margin-top: 0;
+}
+
+.presentation-frame {
+  display: block;
+  width: 100%;
+  height: clamp(260px, 38vh, 420px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #15171a;
+}
+
+.presentation-static-note {
+  margin-top: 0.4rem;
+}
+
+.presentation-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.presentation-slide-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.presentation-image {
+  max-width: 100%;
+  max-height: min(40vh, 380px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  object-fit: contain;
+}
+
+.presentation-slide-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.presentation-slide-prev {
+  left: 0.6rem;
+}
+
+.presentation-slide-next {
+  right: 0.6rem;
+}
+
+.presentation-slide-nav:hover:not(:disabled),
+.presentation-slide-nav:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.presentation-slide-count {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.55rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.presentation-dots {
+  display: flex;
+  align-self: center;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.presentation-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.presentation-dot:hover:not(:disabled) {
+  border-color: var(--accent-text);
+}
+
+.presentation-dot-active {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.presentation-fields {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.presentation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Fullscreen means the window, not the operating system's fullscreen mode. The preview gets
+   the height that used to belong to the terminal, so a page is read at its own proportions
+   instead of being squeezed into a 360px scroll box. */
+.presentation-card-full .presentation-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.presentation-card-full .presentation-surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.presentation-card-full .presentation-frame {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.presentation-card-full .presentation-figure {
+  flex: 1;
+  min-height: 0;
+}
+
+.presentation-card-full .presentation-slide-stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.presentation-card-full .presentation-image {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
 }

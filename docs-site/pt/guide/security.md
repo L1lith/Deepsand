@@ -35,6 +35,14 @@ Todo o resto descrito aqui é uma defesa profunda além desse limite.
 
 Um nome de host na lista de permissões passa pelo proxy, que resolve o próprio nome e recusa um resultado no espaço de endereço privado. Um endereço na lista de permissões é permitido diretamente pelas regras do contêiner, porque um cliente de banco de dados ou outro programa não HTTP não pode usar o proxy. Uma porta nomeada em uma entrada também é publicada no loopback do host, nunca em todas as interfaces.
 
+## As visualizações são dados, não código
+
+Quando o assistente mostra uma visualização HTML ou uma imagem, o conteúdo é validado no host antes que a janela o veja. O HTML é limpo, scripts e links são removidos e é renderizado em um iframe com um atributo `sandbox` vazio e sua própria política `default-src 'none'`. O JavaScript não é executado e a visualização não pode carregar recursos de rede nem ler arquivos host.
+
+Uma imagem deve ser resolvida dentro de `/workspace` ou uma concessão, ser um arquivo PNG, JPEG, GIF ou WebP reconhecido e ser passada para a janela como dados em vez de um caminho de host. Um carrossel aplica a mesma validação a cada slide e tem um limite de tamanho total.
+
+Os botões e campos de texto que respondem a uma visualização são controles de host nativos fora do iframe. O assistente não pode fornecer um retorno de chamada ou URL. Uma resposta de visualização são dados para o modelo, nunca uma concessão de permissão: ela não pode adicionar uma montagem, permitir um host ou expor um segredo. Fechar e bloquear são decisões de interface; o bloqueio desativa a capacidade de exibição do projeto.
+
 ## O que você decide
 
 Deepsand nunca concede acesso automaticamente. Uma solicitação chega até você com o caminho, host, ferramenta ou recurso solicitado, e o sandbox permanece pausado até você decidir.

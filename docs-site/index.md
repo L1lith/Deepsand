@@ -29,6 +29,10 @@ features:
     details: Start with the guided flow. Explore models, tools, network rules, the audit trail, and signed updates when you are ready.
   - title: Open and auditable
     details: The policy code and security model are public. Developers can inspect exactly what the sandbox can and cannot reach.
+  - title: See what the assistant made
+    details: When you enable previews, DeepCode can show a static page, a screenshot or a carousel of images in the app window, with optional buttons and text fields. A preview cannot run code or grant access.
+  - title: Leave when you mean it
+    details: The power menu has Quit to Desktop. It removes the tray icon, closes the window and stops the sandboxes, so no hidden copy stays behind.
 ---
 
 ## What it looks like
@@ -44,5 +48,7 @@ The main window: your projects on the left, the DeepCode terminal on the right, 
 **Ready to try it?** [Install Deepsand and create your first project](./guide/getting-started).
 
 **Comfortable with Docker, terminals, and threat models?** Go straight to [Under the hood](./guide/for-developers) for the architecture and security boundary.
+
+**Looking for previews, the tray, updates or remote access?** See [Desktop features](./guide/desktop).
 
 **Need a quick answer?** Check the [frequently asked questions](./guide/faq).

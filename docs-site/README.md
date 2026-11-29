@@ -33,9 +33,11 @@ frontmatter (hero copy, actions and feature cards), and writes:
 
 The main pages are **Download** for OS-detected release downloads, **What is
 Deepsand?** for a plain-language introduction, **Getting started** for the guided
-flow, **Get a DeepSeek API key** for the account and key setup, **Using the
-DeepCode terminal** for the main commands and shortcuts, **How the sandbox works**
-and **Under the hood** for technical readers, and the **FAQ** for quick answers.
+flow, **Desktop features** for agent previews, carousels, quitting, startup,
+tool updates, Docker Desktop shares and remote access, **Get a DeepSeek API key**
+for the account and key setup, **Using the DeepCode terminal** for the main
+commands and shortcuts, **How the sandbox works** and **Under the hood** for
+technical readers, and the **FAQ** for quick answers.
 
 All pages are translated into the 16 non-English locales. The generated files
 are committed, so a normal docs build does not need network access. Re-run

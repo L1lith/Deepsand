@@ -16,6 +16,7 @@ Think of it as a workbench in another room. You bring in the project you want he
 - Explaining code you inherited or do not recognize.
 - Writing tests, documentation, or a first draft.
 - Exploring an unfamiliar repository without giving an assistant access to everything else on your machine.
+- Reviewing a generated page, screenshot or set of images and choosing what to change.
 
 You do not need to know how Docker works, and you do not need to be a professional developer to start. If you can choose a folder and press a button, you can use the basic flow.
 
@@ -24,6 +25,12 @@ You do not need to know how Docker works, and you do not need to be a profession
 A chat window can suggest code, but it cannot run your project, read the files around it, or check whether its suggestion actually works.
 
 Deepsand gives the assistant a real project and real tools. It can run commands, edit files, and test the result, while the workspace keeps that work away from the rest of your computer.
+
+## Seeing what the assistant made
+
+When previews are enabled, the assistant can show a page mockup, a screenshot, or a carousel of images in Deepsand's window. It can also add buttons and text fields, so you can choose an option or describe a change instead of typing it in the terminal.
+
+This is a way to look at the result, not a live browser. Preview pages cannot run JavaScript, load remote content or reach your files, and answering one never grants access to anything. If you no longer want the capability, open the **…** menu on the preview and block it for the project.
 
 ## What "a separate workspace" means
 

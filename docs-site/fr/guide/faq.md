@@ -76,6 +76,22 @@ Le modèle a besoin de son point de terminaison. Avec le mode réseau `none`, se
 
 Ouvrez **Paramètres**, puis **Mises à jour** et recherchez une version plus récente. Les versions de version téléchargent les mises à jour signées et redémarrent l'application après en avoir installé une. L'installation d'une mise à jour arrête l'exécution des sandbox.
 
+## Que sont les aperçus HTML et l'affichage des images ?
+
+Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. Ils sont désactivés par défaut et peuvent être activés séparément dans **Outils → Interface agent**. **Paramètres → Nouveaux paramètres par défaut du projet** contrôle par quoi commencent les nouveaux projets.
+
+Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut pas charger de pages ou de fichiers distants depuis votre ordinateur. Un aperçu d'image accepte les formats PNG, JPEG, GIF et WebP du projet ou d'un dossier partagé. Un carrousel peut contenir jusqu'à 12 images, consultables avec des flèches, des points ou les touches fléchées.
+
+L'assistant peut ajouter des boutons et des champs de texte. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour bloquer une capacité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
+
+## Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
+
+Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons ou des champs de texte rendus par l'hôte sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
+
+## Comment puis-je quitter complètement Deepsand ?
+
+Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le bouton de fermeture normal suit plutôt **Paramètres → Comportement**.
+
 ## Existe-t-il une interface de ligne de commande ?
 
 Oui. `deepsandctl` fournit des commandes sans tête telles que `doctor`, `plan`, `run`, `watch`, `requests` et `network`. L'application de bureau et le CLI partagent le même code de stratégie dans `deepsand-core`.

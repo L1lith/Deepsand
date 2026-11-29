@@ -18,6 +18,7 @@ Anggap saja sebagai meja kerja di ruangan lain. Anda membawa proyek yang Anda in
 - Menjelaskan kode yang Anda warisi atau tidak kenali.
 - Tes menulis, dokumentasi, atau draf pertama.
 - Menjelajahi repositori asing tanpa memberikan asisten akses ke semua hal lain di mesin Anda.
+- Meninjau halaman, tangkapan layar, atau kumpulan gambar yang dihasilkan dan memilih apa yang akan diubah.
 
 Anda tidak perlu mengetahui cara kerja Docker, dan Anda tidak perlu menjadi pengembang profesional untuk memulai. Jika Anda dapat memilih folder dan menekan tombol, Anda dapat menggunakan aliran dasar.
 
@@ -25,7 +26,13 @@ Anda tidak perlu mengetahui cara kerja Docker, dan Anda tidak perlu menjadi peng
 
 Jendela obrolan dapat menyarankan kode, namun tidak dapat menjalankan proyek Anda, membaca file di sekitarnya, atau memeriksa apakah sarannya benar-benar berfungsi.
 
-Deepsand memberi asisten proyek nyata dan alat nyata. Itu dapat menjalankan perintah, mengedit file, dan menguji hasilnya, sementara ruang kerja menjauhkan pekerjaan itu dari komputer Anda yang lain.
+Deepsand memberi asisten proyek nyata dan alat nyata. Itu dapat menjalankan perintah, mengedit file, dan menguji hasilnya, sementara ruang kerja menjauhkan pekerjaan itu dari komputer Anda lainnya.
+
+## Melihat apa yang dibuat asistennya
+
+Saat pratinjau diaktifkan, asisten dapat menampilkan mockup halaman, tangkapan layar, atau carousel gambar di jendela Deepsand. Itu juga dapat menambahkan tombol dan kolom teks, sehingga Anda dapat memilih opsi atau menjelaskan perubahan alih-alih mengetiknya di terminal.
+
+Ini adalah cara untuk melihat hasilnya, bukan browser langsung. Halaman pratinjau tidak dapat menjalankan JavaScript, memuat konten jarak jauh, atau menjangkau file Anda, dan halaman yang menjawab tidak pernah memberikan akses ke apa pun. Jika Anda tidak menginginkan kemampuan tersebut lagi, buka menu **…** di pratinjau dan blokir untuk proyek tersebut.
 
 ## Apa yang dimaksud dengan "ruang kerja terpisah".
 

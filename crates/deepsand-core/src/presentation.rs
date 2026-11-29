@@ -1,0 +1,913 @@
+//! Validation for the agent's presentation requests.
+//!
+//! The contained model may want to show a page, an image, or a small set of choices. It may
+//! not put content into the privileged Deepsand webview: this module is the host's narrow gate
+//! between the two. Everything here treats the request as hostile input.
+//!
+//! # The rules
+//!
+//! * **No scripts.** The preview document is sanitised and is rendered inside an iframe with
+//!   an empty `sandbox` attribute and a `default-src 'none'` CSP. JavaScript would be blocked
+//!   twice over even if a sanitiser bug let an element through.
+//! * **No network.** Only `data:` images are permitted. Links, forms, frames, objects,
+//!   stylesheets from remote origins and every other resource are removed or blocked by CSP.
+//! * **No host filesystem.** An image names a path *inside the sandbox*; this module resolves
+//!   it against the project root or a grant, canonicalises it, and refuses anything outside.
+//! * **No grants.** A presentation answer is data for the agent. It is never a permission
+//!   approval, and an action id cannot be turned into one.
+//!
+//! The frontend still has to render safely — the document is put in a sandboxed iframe, not
+//! into the application DOM — but the expensive decisions are here so both halves cannot
+//! drift apart.
+
+use crate::model::PresentationAction;
+use crate::paths;
+use base64::Engine as _;
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+/// Largest markup the model may submit. A preview is a message, not a website build.
+pub const MAX_HTML_BYTES: usize = 48 * 1024;
+pub const MAX_TITLE_CHARS: usize = 120;
+pub const MAX_ACTIONS: usize = 16;
+pub const MAX_ACTION_ID_CHARS: usize = 32;
+pub const MAX_ACTION_LABEL_CHARS: usize = 120;
+pub const MAX_PLACEHOLDER_CHARS: usize = 120;
+pub const MAX_VALUES: usize = 16;
+pub const MAX_VALUE_CHARS: usize = 4000;
+pub const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
+/// A carousel is a short visual comparison, not an image library.
+pub const MAX_IMAGE_SLIDES: usize = 12;
+/// The raw-byte budget for one carousel. Data-URL encoding adds roughly a third.
+pub const MAX_IMAGE_TOTAL_BYTES: u64 = 24 * 1024 * 1024;
+pub const MAX_IMAGE_PATH_CHARS: usize = 1024;
+
+/// A validated HTML presentation, ready to be put in the host's presentation panel.
+#[derive(Debug, Clone)]
+pub struct HtmlPresentation {
+    pub title: String,
+    /// The complete `srcdoc` document, with the host's CSP and base styles.
+    pub document: String,
+    pub actions: Vec<PresentationAction>,
+}
+
+/// One slide in an image presentation. A single image is a one-slide carousel.
+#[derive(Debug, Clone)]
+pub struct ImageSlide {
+    pub data_url: String,
+    pub alt: String,
+    pub caption: String,
+}
+
+/// A validated image presentation, ready to be shown as data URLs.
+#[derive(Debug, Clone)]
+pub struct ImagePresentation {
+    pub title: String,
+    pub slides: Vec<ImageSlide>,
+    pub actions: Vec<PresentationAction>,
+}
+
+pub fn parse_html_args(args: &serde_json::Value) -> Result<HtmlPresentation, String> {
+    reject_nul(args, "html request")?;
+    let html = args
+        .get("html")
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| "html is required.".to_string())?;
+    if html.len() > MAX_HTML_BYTES {
+        return Err(format!(
+            "html is {} bytes, which is larger than the {MAX_HTML_BYTES} byte limit.",
+            html.len()
+        ));
+    }
+    let title = text(args, "title", MAX_TITLE_CHARS).unwrap_or_else(|| "Preview".to_string());
+    let actions = parse_actions(args.get("actions"))?;
+    let body = sanitize_html(html);
+    if body.trim().is_empty() {
+        return Err("html has no renderable content after sanitising.".to_string());
+    }
+    Ok(HtmlPresentation {
+        title,
+        document: document(&body),
+        actions,
+    })
+}
+
+pub fn parse_image_args(
+    args: &serde_json::Value,
+    project_root: &Path,
+    grants: &[crate::model::Grant],
+) -> Result<ImagePresentation, String> {
+    reject_nul(args, "image request")?;
+    let actions = parse_actions(args.get("actions"))?;
+    let mut total_bytes = 0u64;
+    let mut slides = Vec::new();
+
+    if let Some(value) = args.get("images") {
+        if args
+            .get("path")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .is_some_and(|path| !path.is_empty())
+        {
+            return Err("use either path or images, not both.".to_string());
+        }
+        let items = value
+            .as_array()
+            .ok_or_else(|| "images must be an array.".to_string())?;
+        if items.is_empty() {
+            return Err("images must contain at least one image.".to_string());
+        }
+        if items.len() > MAX_IMAGE_SLIDES {
+            return Err(format!(
+                "at most {MAX_IMAGE_SLIDES} images can be shown in one carousel."
+            ));
+        }
+        for (index, item) in items.iter().enumerate() {
+            let (path, alt, caption) = match item {
+                serde_json::Value::String(path) => (path.as_str(), None, None),
+                serde_json::Value::Object(_) => {
+                    let path = item
+                        .get("path")
+                        .and_then(|value| value.as_str())
+                        .map(str::trim)
+                        .filter(|path| !path.is_empty())
+                        .ok_or_else(|| "each image object needs a path.".to_string())?;
+                    (
+                        path,
+                        text(item, "alt", MAX_TITLE_CHARS),
+                        text(item, "caption", MAX_TITLE_CHARS),
+                    )
+                }
+                _ => {
+                    return Err(
+                        "each image must be a path string or an object with a path.".to_string(),
+                    )
+                }
+            };
+            let slide = load_image_slide(
+                path,
+                alt,
+                caption,
+                project_root,
+                grants,
+                &mut total_bytes,
+            )
+            .map_err(|err| format!("image {}: {err}", index + 1))?;
+            slides.push(slide);
+        }
+        let title = text(args, "title", MAX_TITLE_CHARS)
+            .unwrap_or_else(|| "Images from the sandbox".to_string());
+        return Ok(ImagePresentation {
+            title,
+            slides,
+            actions,
+        });
+    }
+
+    let path = args
+        .get("path")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .ok_or_else(|| "path is required; it must be a path inside this sandbox.".to_string())?;
+    let alt = text(args, "alt", MAX_TITLE_CHARS)
+        .or_else(|| text(args, "caption", MAX_TITLE_CHARS))
+        .unwrap_or_else(|| "Image from the sandbox".to_string());
+    let caption = text(args, "caption", MAX_TITLE_CHARS).unwrap_or_default();
+    let title = text(args, "title", MAX_TITLE_CHARS).unwrap_or_else(|| alt.clone());
+    let slide = load_image_slide(
+        &path,
+        Some(alt.clone()),
+        Some(caption),
+        project_root,
+        grants,
+        &mut total_bytes,
+    )?;
+    slides.push(slide);
+    Ok(ImagePresentation {
+        title,
+        slides,
+        actions,
+    })
+}
+
+/// Read, validate and encode one slide, keeping the carousel's total budget.
+fn load_image_slide(
+    path: &str,
+    alt: Option<String>,
+    caption: Option<String>,
+    project_root: &Path,
+    grants: &[crate::model::Grant],
+    total_bytes: &mut u64,
+) -> Result<ImageSlide, String> {
+    if path.chars().count() > MAX_IMAGE_PATH_CHARS {
+        return Err(format!(
+            "path is longer than the {MAX_IMAGE_PATH_CHARS} character limit."
+        ));
+    }
+    let file = resolve_sandbox_path(path, project_root, grants)?;
+    let metadata = std::fs::metadata(&file)
+        .map_err(|err| format!("the image could not be read: {err}"))?;
+    if !metadata.is_file() {
+        return Err("path is not a regular file.".to_string());
+    }
+    if metadata.len() == 0 {
+        return Err("the image is empty.".to_string());
+    }
+    if metadata.len() > MAX_IMAGE_BYTES {
+        return Err(format!(
+            "the image is {} bytes, which is larger than the {MAX_IMAGE_BYTES} byte limit.",
+            metadata.len()
+        ));
+    }
+    *total_bytes = total_bytes.saturating_add(metadata.len());
+    if *total_bytes > MAX_IMAGE_TOTAL_BYTES {
+        return Err(format!(
+            "the carousel is larger than the {MAX_IMAGE_TOTAL_BYTES} byte total limit."
+        ));
+    }
+    let bytes = std::fs::read(&file)
+        .map_err(|err| format!("the image could not be read: {err}"))?;
+    let mime = image_mime(&bytes)?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    let caption = caption.unwrap_or_default();
+    let alt = alt
+        .or_else(|| (!caption.is_empty()).then(|| caption.clone()))
+        .unwrap_or_else(|| "Image from the sandbox".to_string());
+    Ok(ImageSlide {
+        data_url: format!("data:{mime};base64,{encoded}"),
+        alt,
+        caption,
+    })
+}
+
+fn reject_nul(value: &serde_json::Value, what: &str) -> Result<(), String> {
+    let text = value.to_string();
+    if text.contains('\u{0}') {
+        return Err(format!("{what} contains a NUL byte."));
+    }
+    Ok(())
+}
+
+fn text(args: &serde_json::Value, key: &str, limit: usize) -> Option<String> {
+    let value = args.get(key)?.as_str()?.trim();
+    if value.is_empty() {
+        return None;
+    }
+    Some(truncate_chars(value, limit))
+}
+
+fn truncate_chars(value: &str, limit: usize) -> String {
+    value.chars().take(limit).collect()
+}
+
+fn parse_actions(value: Option<&serde_json::Value>) -> Result<Vec<PresentationAction>, String> {
+    let Some(value) = value else {
+        return Ok(Vec::new());
+    };
+    let Some(items) = value.as_array() else {
+        return Err("actions must be an array.".to_string());
+    };
+    if items.len() > MAX_ACTIONS {
+        return Err(format!("at most {MAX_ACTIONS} actions are allowed."));
+    }
+
+    let mut seen = HashSet::new();
+    let mut actions = Vec::with_capacity(items.len());
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| "every action needs an id.".to_string())?;
+        if !is_safe_action_id(id) {
+            return Err(format!(
+                "action id '{id}' must be 1-{MAX_ACTION_ID_CHARS} lowercase letters, digits, '-' or '_'."
+            ));
+        }
+        if !seen.insert(id.to_string()) {
+            return Err(format!("action id '{id}' is used more than once."));
+        }
+        let label = item
+            .get("label")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|label| !label.is_empty())
+            .map(|label| truncate_chars(label, MAX_ACTION_LABEL_CHARS))
+            .ok_or_else(|| format!("action '{id}' needs a label."))?;
+        let kind = match item.get("kind").and_then(|value| value.as_str()) {
+            None | Some("button") => crate::model::PresentationActionKind::Button,
+            Some("text") => crate::model::PresentationActionKind::Text,
+            Some(other) => {
+                return Err(format!(
+                    "action '{id}' has kind '{other}'; only 'button' and 'text' are understood."
+                ))
+            }
+        };
+        let placeholder = item
+            .get("placeholder")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| truncate_chars(value, MAX_PLACEHOLDER_CHARS))
+            .unwrap_or_default();
+        let multiline = item
+            .get("multiline")
+            .and_then(|value| value.as_bool())
+            .unwrap_or(false);
+        actions.push(PresentationAction {
+            id: id.to_string(),
+            kind,
+            label,
+            placeholder,
+            multiline,
+        });
+    }
+    Ok(actions)
+}
+
+fn is_safe_action_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_ACTION_ID_CHARS
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+/// Validate the answer the operator's window sends back.
+///
+/// `status` is from a fixed set. A submitted answer must name an action from this request,
+/// unless the request only had text fields, in which case the host's implicit `submit` is
+/// allowed. Values are only accepted for text actions, so a button click cannot smuggle a
+/// field the agent never rendered.
+pub fn validate_answer(
+    request: &crate::model::PermissionRequest,
+    status: &str,
+    action_id: Option<&str>,
+    image_index: Option<usize>,
+    values: &std::collections::BTreeMap<String, String>,
+) -> Result<crate::model::PresentationAnswer, String> {
+    let status = status.trim().to_ascii_lowercase();
+    if !matches!(status.as_str(), "submitted" | "closed" | "blocked") {
+        return Err("the answer status is not one this window can send.".to_string());
+    }
+    if values.len() > MAX_VALUES {
+        return Err(format!("at most {MAX_VALUES} values are allowed."));
+    }
+
+    let actions = match request.kind {
+        crate::model::RequestKind::PresentHtml => parse_actions(request.args.get("actions"))?,
+        crate::model::RequestKind::ShowImage => parse_actions(request.args.get("actions"))?,
+        _ => return Err("this request is not a presentation.".to_string()),
+    };
+    let text_ids: HashSet<&str> = actions
+        .iter()
+        .filter(|action| action.kind == crate::model::PresentationActionKind::Text)
+        .map(|action| action.id.as_str())
+        .collect();
+    let button_ids: HashSet<&str> = actions
+        .iter()
+        .filter(|action| action.kind == crate::model::PresentationActionKind::Button)
+        .map(|action| action.id.as_str())
+        .collect();
+
+    let mut cleaned = std::collections::BTreeMap::new();
+    for (key, value) in values {
+        if !text_ids.contains(key.as_str()) {
+            return Err(format!("'{key}' is not a text field in this presentation."));
+        }
+        let value = value.trim();
+        if value.chars().count() > MAX_VALUE_CHARS {
+            return Err(format!("'{key}' is longer than the {MAX_VALUE_CHARS} character limit."));
+        }
+        cleaned.insert(key.clone(), value.to_string());
+    }
+
+    let action_id = action_id.map(str::trim).filter(|id| !id.is_empty());
+    if status == "submitted" {
+        let chosen = match action_id {
+            Some(id) => id,
+            None if button_ids.is_empty() && !text_ids.is_empty() => "submit",
+            None => return Err("a submitted presentation must name an action.".to_string()),
+        };
+        if chosen != "submit" && !button_ids.contains(chosen) {
+            return Err(format!("'{chosen}' is not a button in this presentation."));
+        }
+    }
+
+    let slide_count = match request.kind {
+        crate::model::RequestKind::ShowImage => image_slide_count(&request.args),
+        _ => None,
+    };
+    let (image_index, image_count) = match (request.kind, image_index) {
+        (crate::model::RequestKind::ShowImage, Some(index)) => {
+            if status != "submitted" {
+                return Err("an image index is only valid for a submitted answer.".to_string());
+            }
+            let count = slide_count.ok_or_else(|| "this image presentation has no slides.".to_string())?;
+            if index >= count {
+                return Err(format!(
+                    "image index {index} is outside the {count}-image carousel."
+                ));
+            }
+            (Some(index), Some(count))
+        }
+        (crate::model::RequestKind::ShowImage, None) => (None, slide_count),
+        (_, Some(_)) => return Err("an HTML presentation has no image index.".to_string()),
+        _ => (None, None),
+    };
+
+    Ok(crate::model::PresentationAnswer {
+        status,
+        action_id: action_id.map(str::to_string),
+        values: cleaned,
+        image_index,
+        image_count,
+    })
+}
+
+/// The number of images a request declared, without reading any of them.
+fn image_slide_count(args: &serde_json::Value) -> Option<usize> {
+    if let Some(items) = args.get("images").and_then(|value| value.as_array()) {
+        if !items.is_empty() {
+            return Some(items.len());
+        }
+    }
+    if args
+        .get("path")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .is_some_and(|path| !path.is_empty())
+    {
+        return Some(1);
+    }
+    None
+}
+
+/// Strip everything a static preview must not contain.
+///
+/// The allowlist is intentionally small and semantic. No `a`, `form`, `input`, `button`,
+/// `iframe`, `object`, `embed`, `link`, `meta` or `base`; no event attributes; no external
+/// URL scheme. `<style>` is allowed because a preview without layout is not a preview, and
+/// the document's CSP stops it loading anything.
+pub fn sanitize_html(input: &str) -> String {
+    let tags: HashSet<&'static str> = HashSet::from([
+        "abbr", "article", "aside", "b", "blockquote", "br", "caption", "center", "cite",
+        "code", "col", "colgroup", "dd", "del", "details", "dfn", "div", "dl", "dt", "em",
+        "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+        "hgroup", "hr", "i", "img", "ins", "kbd", "li", "main", "mark", "nav", "ol", "p",
+        "pre", "q", "s", "samp", "section", "small", "span", "strike", "strong", "style",
+        "sub", "summary", "sup", "table", "tbody", "td", "th", "thead", "time", "tr", "u",
+        "ul", "var", "wbr",
+    ]);
+    let mut tag_attributes = HashMap::new();
+    tag_attributes.insert(
+        "img",
+        HashSet::from(["src", "alt", "width", "height"]),
+    );
+
+    let mut builder = ammonia::Builder::default();
+    builder
+        .tags(tags)
+        .tag_attributes(tag_attributes)
+        .generic_attributes(HashSet::from(["class", "style", "title", "lang", "dir"]))
+        .url_schemes(HashSet::from(["data"]))
+        .url_relative(ammonia::UrlRelative::Deny)
+        .link_rel(None)
+        .rm_clean_content_tags(&["style"])
+        .attribute_filter(|element, attribute, value| {
+            if element.eq_ignore_ascii_case("img") && attribute.eq_ignore_ascii_case("src") {
+                if is_safe_data_image(value) {
+                    return Some(Cow::Borrowed(value));
+                }
+                return None;
+            }
+            Some(Cow::Borrowed(value))
+        });
+    builder.clean(input).to_string()
+}
+
+fn is_safe_data_image(value: &str) -> bool {
+    const PREFIXES: &[&str] = &[
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/jpg;base64,",
+        "data:image/webp;base64,",
+        "data:image/gif;base64,",
+    ];
+    PREFIXES.iter().any(|prefix| {
+        value
+            .get(..prefix.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+    })
+}
+
+/// The complete document the iframe receives.
+///
+/// The CSP is part of the document rather than something the window remembers to set. A
+/// future component that forgets the `sandbox` attribute still gets a document that cannot
+/// load scripts or network resources.
+pub fn document(body: &str) -> String {
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\">\
+         <meta name=\"referrer\" content=\"no-referrer\">\
+         <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\">\
+         <style>\
+         :root{{color-scheme:dark;}}*{{box-sizing:border-box;}}\
+         html,body{{margin:0;padding:0;background:#15171a;color:#e7e9ec;}}\
+         body{{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5;padding:16px;font-size:14px;}}\
+         img{{max-width:100%;height:auto;border-radius:8px;}}\
+         h1,h2,h3,h4{{line-height:1.2;margin:0 0 .6em;}}p{{margin:0 0 .8em;}}\
+         code,pre{{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}}\
+         pre{{overflow:auto;padding:12px;border-radius:8px;background:#0f1114;border:1px solid #2c3138;}}\
+         table{{border-collapse:collapse;width:100%;}}td,th{{border:1px solid #2c3138;padding:6px 8px;text-align:left;}}\
+         blockquote{{margin:0 0 .8em;padding-left:12px;border-left:3px solid #3d4450;color:#b9bec7;}}\
+         </style></head><body>{body}</body></html>"
+    )
+}
+
+fn image_mime(bytes: &[u8]) -> Result<&'static str, String> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Ok("image/png");
+    }
+    if bytes.starts_with(b"\xFF\xD8\xFF") {
+        return Ok("image/jpeg");
+    }
+    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        return Ok("image/gif");
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Ok("image/webp");
+    }
+    Err("only PNG, JPEG, GIF and WebP images can be shown; SVG and unknown formats are refused."
+        .to_string())
+}
+
+/// Resolve a sandbox path (`/workspace/...` or `/grants/<slug>/...`) to a host file.
+///
+/// The path is text from the agent, so every step is checked: the mount name is matched on a
+/// separator boundary, both sides are canonicalised, and the result must still be inside the
+/// directory it claimed. A `..`, a symlink or a lookalike sibling cannot escape.
+pub fn resolve_sandbox_path(
+    path: &str,
+    project_root: &Path,
+    grants: &[crate::model::Grant],
+) -> Result<std::path::PathBuf, String> {
+    let path = path.trim().replace('\\', "/");
+    let path = path.trim_end_matches('/');
+    if path.is_empty() {
+        return Err("path is empty.".to_string());
+    }
+
+    let mut candidate: Option<std::path::PathBuf> = None;
+    let workspace = crate::model::Project::workspace_mount();
+    if path == workspace {
+        candidate = Some(project_root.to_path_buf());
+    } else if let Some(rest) = path.strip_prefix(&format!("{workspace}/")) {
+        candidate = Some(project_root.join(rest));
+    } else {
+        for grant in grants {
+            let mount = grant.container_path.trim_end_matches('/');
+            if path == mount {
+                candidate = Some(std::path::PathBuf::from(&grant.host_path));
+                break;
+            }
+            if let Some(rest) = path.strip_prefix(&format!("{mount}/")) {
+                candidate = Some(std::path::PathBuf::from(&grant.host_path).join(rest));
+                break;
+            }
+        }
+    }
+
+    let Some(candidate) = candidate else {
+        return Err(format!(
+            "'{path}' is not under /workspace or a directory shared with this sandbox."
+        ));
+    };
+
+    // The root the candidate claimed has to be carried alongside it. Recover it from the
+    // same match rather than trying to guess from the path text.
+    let root = if path == workspace || path.starts_with(&format!("{workspace}/")) {
+        project_root.to_path_buf()
+    } else {
+        grants
+            .iter()
+            .find(|grant| {
+                let mount = grant.container_path.trim_end_matches('/');
+                path == mount || path.starts_with(&format!("{mount}/"))
+            })
+            .map(|grant| std::path::PathBuf::from(&grant.host_path))
+            .unwrap_or_default()
+    };
+
+    let root = paths::canonicalize_lenient(&root);
+    let resolved = paths::canonicalize_lenient(&candidate);
+    if !paths::is_within(&root, &resolved) {
+        return Err(format!("'{path}' resolves outside the directory it names."));
+    }
+    Ok(resolved)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Grant, PresentationActionKind, RequestKind};
+    use serde_json::json;
+    use std::collections::BTreeMap;
+
+    fn temp_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-present-{tag}-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn png_bytes() -> Vec<u8> {
+        // A 1x1 PNG. Only the magic matters to this module; the browser decodes the rest.
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=")
+            .unwrap();
+        bytes
+    }
+
+    #[test]
+    fn scripts_event_handlers_frames_and_external_urls_are_removed() {
+        let html = sanitize_html(
+            r#"<div onclick="steal()">hi</div><script>alert(1)</script>
+               <iframe src="https://evil.example"></iframe>
+               <a href="https://evil.example">link</a>
+               <img src="https://evil.example/x.png" alt="x">
+               <form action="https://evil.example"><input name="q"></form>"#,
+        );
+        assert!(!html.contains("script"), "{html}");
+        assert!(!html.contains("onclick"), "{html}");
+        assert!(!html.contains("iframe"), "{html}");
+        assert!(!html.contains("href"), "{html}");
+        assert!(!html.contains("https://"), "{html}");
+        assert!(!html.contains("<form"), "{html}");
+        assert!(!html.contains("<input"), "{html}");
+        assert!(html.contains("hi"), "safe text survives: {html}");
+    }
+
+    #[test]
+    fn only_a_real_data_image_survives_an_img_src() {
+        let png = base64::engine::general_purpose::STANDARD.encode(png_bytes());
+        let safe = sanitize_html(&format!(r#"<img src="data:image/png;base64,{png}" alt="x">"#));
+        assert!(safe.contains("data:image/png;base64,"), "{safe}");
+
+        let svg = sanitize_html(
+            r#"<img src="data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PjF8MDwvc2NyaXB0Pjwvc3ZnPg==" alt="x">"#,
+        );
+        assert!(!svg.contains("svg"), "SVG is script-capable and is refused: {svg}");
+        assert!(!svg.contains("base64"), "{svg}");
+    }
+
+    #[test]
+    fn the_document_carries_its_own_csp_and_no_script_host() {
+        let doc = document("<p>hello</p>");
+        assert!(doc.starts_with("<!doctype html>"), "{doc}");
+        assert!(doc.contains("default-src 'none'"), "{doc}");
+        assert!(doc.contains("img-src data:"), "{doc}");
+        assert!(doc.contains("script-src") == false, "default-src none covers script: {doc}");
+        assert!(doc.contains("<p>hello</p>"));
+    }
+
+    #[test]
+    fn a_presentation_title_is_bounded_and_actions_are_checked() {
+        let title = "x".repeat(MAX_TITLE_CHARS + 40);
+        let parsed = parse_html_args(&json!({
+            "title": title,
+            "html": "<p>ok</p>",
+            "actions": [{ "id": "yes", "label": "Yes" }],
+        }))
+        .unwrap();
+        assert_eq!(parsed.title.chars().count(), MAX_TITLE_CHARS);
+        assert_eq!(parsed.actions.len(), 1);
+        assert_eq!(parsed.actions[0].kind, PresentationActionKind::Button);
+
+        for bad in [
+            json!({ "html": "<p>ok</p>", "actions": [{ "id": "../x", "label": "x" }] }),
+            json!({ "html": "<p>ok</p>", "actions": [{ "id": "x", "label": "x", "kind": "script" }] }),
+            json!({ "html": "<p>ok</p>", "actions": [{ "id": "x", "label": "x" }], "unused": true }),
+        ] {
+            // The third is valid; only the first two are expected to fail. Keep the loop
+            // explicit so a future action kind is noticed here.
+            let result = parse_html_args(&bad);
+            if bad.get("unused").is_none() {
+                assert!(result.is_err(), "{bad} should have been refused");
+            }
+        }
+
+        assert!(parse_html_args(&json!({ "html": "   " })).is_err());
+        assert!(parse_html_args(&json!({ "html": "<p>ok</p>", "actions": [] })).is_ok());
+    }
+
+    #[test]
+    fn a_path_in_the_workspace_is_resolved_and_a_sibling_is_not() {
+        let root = temp_dir("workspace");
+        let nested = root.join("shots");
+        std::fs::create_dir_all(&nested).unwrap();
+        std::fs::write(nested.join("shot.png"), png_bytes()).unwrap();
+
+        let resolved = resolve_sandbox_path("/workspace/shots/shot.png", &root, &[]).unwrap();
+        assert!(resolved.ends_with("shot.png"));
+        assert!(resolve_sandbox_path("/workspace/../outside.png", &root, &[]).is_err());
+        assert!(resolve_sandbox_path("/etc/passwd", &root, &[]).is_err());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_grant_path_is_resolved_through_its_mount() {
+        let root = temp_dir("root");
+        let shared = temp_dir("shared");
+        std::fs::write(shared.join("logo.png"), png_bytes()).unwrap();
+        let grant = Grant {
+            id: "g1".into(),
+            project_id: "p1".into(),
+            host_path: shared.to_string_lossy().to_string(),
+            container_path: "/grants/brand-assets".into(),
+            slug: "brand-assets".into(),
+            access: crate::model::Access::ReadOnly,
+            label: String::new(),
+            purpose: String::new(),
+            source: crate::model::GrantSource::User,
+            created_at_ms: 0,
+            expires_at_ms: None,
+        };
+        let resolved =
+            resolve_sandbox_path("/grants/brand-assets/logo.png", &root, &[grant.clone()]).unwrap();
+        assert!(resolved.ends_with("logo.png"));
+        assert!(resolve_sandbox_path("/grants/brand-assets-other/x.png", &root, &[grant]).is_err());
+
+        let _ = std::fs::remove_dir_all(root);
+        let _ = std::fs::remove_dir_all(shared);
+    }
+
+    #[test]
+    fn an_image_is_data_url_encoded_and_svg_or_text_is_refused() {
+        let root = temp_dir("images");
+        std::fs::write(root.join("shot.png"), png_bytes()).unwrap();
+        std::fs::write(root.join("notes.txt"), b"not an image").unwrap();
+        std::fs::write(root.join("vector.svg"), b"<svg><script>1</script></svg>").unwrap();
+
+        let parsed = parse_image_args(
+            &json!({ "path": "/workspace/shot.png", "alt": "A screenshot", "caption": "Before" }),
+            &root,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(parsed.slides.len(), 1);
+        assert!(parsed.slides[0].data_url.starts_with("data:image/png;base64,"));
+        assert_eq!(parsed.slides[0].alt, "A screenshot");
+        assert_eq!(parsed.slides[0].caption, "Before");
+
+        assert!(parse_image_args(&json!({ "path": "/workspace/notes.txt" }), &root, &[]).is_err());
+        assert!(parse_image_args(&json!({ "path": "/workspace/vector.svg" }), &root, &[]).is_err());
+        assert!(parse_image_args(&json!({ "path": "/workspace/missing.png" }), &root, &[]).is_err());
+        assert!(parse_image_args(&json!({}), &root, &[]).is_err());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn an_image_carousel_keeps_each_slide_and_the_agents_own_labels() {
+        let root = temp_dir("carousel");
+        std::fs::write(root.join("a.png"), png_bytes()).unwrap();
+        std::fs::write(root.join("b.png"), png_bytes()).unwrap();
+
+        let parsed = parse_image_args(
+            &json!({
+                "title": "Compare",
+                "images": [
+                    { "path": "/workspace/a.png", "caption": "Before" },
+                    { "path": "/workspace/b.png", "alt": "After" }
+                ],
+                "actions": [
+                    { "id": "looks-good", "label": "Ship it" },
+                    { "id": "looks-bad", "label": "Needs work" },
+                    { "id": "notes", "kind": "text", "label": "Change request", "placeholder": "What is wrong?" }
+                ]
+            }),
+            &root,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(parsed.slides.len(), 2);
+        assert_eq!(parsed.slides[0].caption, "Before");
+        assert_eq!(parsed.slides[1].alt, "After");
+        assert_eq!(parsed.actions.len(), 3);
+        assert_eq!(parsed.actions[0].label, "Ship it", "labels are the agent's");
+        assert_eq!(parsed.actions[1].label, "Needs work");
+        assert_eq!(parsed.actions[2].kind, PresentationActionKind::Text);
+
+        assert!(parse_image_args(
+            &json!({ "path": "/workspace/a.png", "images": ["/workspace/b.png"] }),
+            &root,
+            &[],
+        )
+        .is_err());
+        assert!(parse_image_args(&json!({ "images": [] }), &root, &[]).is_err());
+        let too_many: Vec<serde_json::Value> =
+            (0..=MAX_IMAGE_SLIDES).map(|_| json!("/workspace/a.png")).collect();
+        assert!(parse_image_args(&json!({ "images": too_many }), &root, &[]).is_err());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_carousel_answer_says_which_image_the_operator_was_on() {
+        let req = crate::model::PermissionRequest {
+            id: "req_carousel".into(),
+            kind: RequestKind::ShowImage,
+            project: "p1".into(),
+            workspace: "/workspace".into(),
+            args: json!({
+                "images": ["/workspace/a.png", "/workspace/b.png", "/workspace/c.png"],
+                "actions": [{ "id": "pick", "label": "Pick" }]
+            }),
+            created_at: "2026-11-27T00:00:00Z".into(),
+            pid: None,
+        };
+        let answer = validate_answer(
+            &req,
+            "submitted",
+            Some("pick"),
+            Some(1),
+            &BTreeMap::new(),
+        )
+        .unwrap();
+        assert_eq!(answer.image_index, Some(1));
+        assert_eq!(answer.image_count, Some(3));
+        assert!(
+            validate_answer(&req, "submitted", Some("pick"), Some(3), &BTreeMap::new()).is_err(),
+            "an index outside the carousel is refused"
+        );
+        assert!(
+            validate_answer(&req, "closed", None, Some(0), &BTreeMap::new()).is_err(),
+            "a dismissal carries no image choice"
+        );
+    }
+
+    fn request(kind: RequestKind, actions: serde_json::Value) -> crate::model::PermissionRequest {
+        crate::model::PermissionRequest {
+            id: "req_present_1".into(),
+            kind,
+            project: "p1".into(),
+            workspace: "/workspace".into(),
+            args: json!({ "actions": actions }),
+            created_at: "2026-11-27T00:00:00Z".into(),
+            pid: None,
+        }
+    }
+
+    #[test]
+    fn an_answer_may_only_name_an_action_the_request_declared() {
+        let req = request(
+            RequestKind::PresentHtml,
+            json!([
+                { "id": "compact", "label": "Compact" },
+                { "id": "notes", "label": "Notes", "kind": "text" }
+            ]),
+        );
+        let values = BTreeMap::from([("notes".to_string(), "  keep it short  ".to_string())]);
+        let answer =
+            validate_answer(&req, "submitted", Some("compact"), None, &values).unwrap();
+        assert_eq!(answer.action_id.as_deref(), Some("compact"));
+        assert_eq!(answer.values["notes"], "keep it short");
+
+        assert!(validate_answer(&req, "submitted", Some("other"), None, &values).is_err());
+        assert!(validate_answer(
+            &req,
+            "submitted",
+            Some("compact"),
+            None,
+            &BTreeMap::from([("other".into(), "x".into())])
+        )
+        .is_err());
+        assert!(validate_answer(&req, "maybe", None, None, &BTreeMap::new()).is_err());
+        assert!(validate_answer(&req, "closed", None, None, &BTreeMap::new()).is_ok());
+        assert!(validate_answer(&req, "blocked", None, None, &BTreeMap::new()).is_ok());
+    }
+
+    #[test]
+    fn a_text_only_presentation_gets_the_hosts_submit_action() {
+        let req = request(
+            RequestKind::ShowImage,
+            json!([{ "id": "notes", "label": "Notes", "kind": "text" }]),
+        );
+        let answer = validate_answer(
+            &req,
+            "submitted",
+            Some("submit"),
+            None,
+            &BTreeMap::from([("notes".into(), "hello".into())]),
+        )
+        .unwrap();
+        assert_eq!(answer.status, "submitted");
+    }
+}

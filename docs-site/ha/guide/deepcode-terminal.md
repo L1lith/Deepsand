@@ -72,16 +72,24 @@ Jawo fayil zuwa tashar tashar kuma an buga maka hanyarsa.
 - Fayil ɗin da ke cikin babban fayil ɗin aikin, ko cikin kundin adireshi da kuka raba tare da aikin, ana nufin inda akwatin yashi ya riga ya gan shi (`/workspace/...` ko `/grants/...`). Babu wani abu da aka kwafi.
 - Ana kwafin fayil daga ko'ina zuwa `/tmp/deepsand-incoming` a cikin akwatin yashi, kuma Deepsand ya fara tambaya. Wannan babban fayil ɗin baya cikin kowane ma'ajiya, don haka fayil ɗin da aka sauke ba zai iya ƙarewa cikin alƙawarin ba, kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwatin yashi. Maganar tana da maɓallin **Kar ku sake gargadeni**, wanda shine saiti ɗaya da **Saituna → Halayyar → Gargaɗi kafin zubar da fayiloli daga wajen aikin**.
 
+## Previews daga mataimaki
+
+Tashar ba ita ce kawai wurin da DeepCode ke iya sadarwa ba. Idan aikin yana ba da damar **Kayan aiki → Agent dubawa**, mataimaki na iya nuna samfoti na HTML, hoton allo, ko carousel na hotuna a cikin mai rufi a kan tasha. Yana iya ƙara maɓallai da filayen rubutu a ƙasan samfoti, kuma alamun su shine nasa kalmomin.
+
+Samfoti ba maganganun izini ba ne. Ba zai iya gudanar da JavaScript ba, ɗaukar abun ciki mai nisa, karanta fayilolin mai watsa shiri ko ba da damar shiga. **×** ja yana rufe shi, maɓallin kusurwa huɗu ya sa ya zama cikakken allo, kuma menu na **…** na iya toshe ikon nuni don aikin. Ana tunawa da cikakken allo daban don HTML da hotuna.
+
+Duba [Fasalolin Desktop](./desktop#agent-previews) don cikakken hali da sarrafawa.
+
 ## Ci gaba da sabuntawa
 
-An shigar da DeepCode CLI a cikin hoton sandbox, kuma akwatin yashi ba zai iya sabunta kansa ba. Kafin kowane farawa Deepsand ya tambayi npm menene sabon sakin kuma, idan hoton yana da tsoho, yana sake gina wannan ɓangaren hoton da farko - don haka tashar ba ta buɗe akan sigar da ta riga ta nemi sabuntawa. Ana tunawa da amsar na kwata na awa daya, don haka wannan buƙatu ɗaya ce maimakon ɗaya a kowace gudu, kuma idan npm ba za a iya isa ga akwatin yashi yana farawa akan sigar da ta rigaya yake da ita ba.
+An shigar da DeepCode CLI a cikin hoton yashi, kuma akwatin yashi ba zai iya sabunta kansa ba. Kafin kowane farawa Deepsand ya tambayi npm menene sabon sakin kuma, idan hoton yana da tsoho, yana sake gina wannan ɓangaren hoton da farko - don haka tashar ba ta buɗe akan sigar da ta riga ta nemi sabuntawa. Ana tunawa da amsar na kwata na awa daya, don haka wannan buƙatu ɗaya ce maimakon ɗaya a kowace gudu, kuma idan npm ba za a iya isa ga akwatin yashi yana farawa akan sigar da ta rigaya yake da ita ba.
 
 ## Zama, samfuri kuma gyara
 
 - `/new` yana farawa tare da tattaunawa mai tsafta. Ba a share fayilolin aikin ba.
 - `/resume` da `/continue` sun dawo da tattaunawa ta farko.
-- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin ƙira da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
-- `/undo` yana mayar da lamba, tattaunawar ko duka biyu zuwa wani batu na baya. Ita ce hanya mafi sauri don ficewa daga canjin da ba ku so.
+- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin samfuri da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
+- `/undo` yana mayar da lamba, tattaunawar ko duka biyun zuwa wani batu na baya. Ita ce hanya mafi sauri don ficewa daga canjin da ba ku so.
 
 Tarihin taɗi yana rayuwa a cikin ƙarar jihar Deepsand na aikin, ba cikin ma'ajiyar ku ba.
 

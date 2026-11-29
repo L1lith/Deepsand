@@ -17,7 +17,8 @@ Hãy nghĩ về nó như một bàn làm việc trong một căn phòng khác. B
 - Thêm một tính năng vào một dự án hiện có.
 - Giải thích mã bạn kế thừa hoặc không nhận ra.
 - Viết bài kiểm tra, tài liệu hoặc bản thảo đầu tiên.
-- Khám phá kho lưu trữ lạ mà không cấp cho trợ lý quyền truy cập vào mọi thứ khác trên máy của bạn.
+- Khám phá kho lưu trữ xa lạ mà không cấp cho trợ lý quyền truy cập vào mọi thứ khác trên máy của bạn.
+- Xem lại trang, ảnh chụp màn hình hoặc tập hợp hình ảnh đã tạo và chọn nội dung cần thay đổi.
 
 Bạn không cần biết Docker hoạt động như thế nào và bạn không cần phải là nhà phát triển chuyên nghiệp để bắt đầu. Nếu bạn có thể chọn một thư mục và nhấn nút, bạn có thể sử dụng quy trình cơ bản.
 
@@ -26,6 +27,12 @@ Bạn không cần biết Docker hoạt động như thế nào và bạn không
 Cửa sổ trò chuyện có thể đề xuất mã nhưng không thể chạy dự án của bạn, đọc các tệp xung quanh hoặc kiểm tra xem đề xuất của nó có thực sự hoạt động hay không.
 
 Deepsand cung cấp cho trợ lý một dự án thực tế và các công cụ thực tế. Nó có thể chạy lệnh, chỉnh sửa tệp và kiểm tra kết quả, trong khi không gian làm việc giúp bạn thực hiện công việc đó cách xa phần còn lại của máy tính.
+
+## Xem những gì trợ lý đã làm
+
+Khi bật chế độ xem trước, trợ lý có thể hiển thị mô hình trang, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong cửa sổ của Deepsand. Nó cũng có thể thêm các nút và trường văn bản để bạn có thể chọn một tùy chọn hoặc mô tả thay đổi thay vì nhập nó vào terminal.
+
+Đây là một cách để xem kết quả, không phải là một trình duyệt trực tiếp. Các trang xem trước không thể chạy JavaScript, tải nội dung từ xa hoặc truy cập các tệp của bạn và việc trả lời một trang không bao giờ cấp quyền truy cập vào bất kỳ thứ gì. Nếu bạn không muốn khả năng này nữa, hãy mở menu **…** trên bản xem trước và chặn nó cho dự án.
 
 ## "Không gian làm việc riêng biệt" nghĩa là gì
 

@@ -44,12 +44,21 @@ features:
     details: >-
       Le code de politique et le modèle de sécurité sont publics. Les développeurs peuvent inspecter
       exactement ce que le bac à sable peut et ne peut pas atteindre.
+  - title: Voyez ce que l'assistant a fait
+    details: >-
+      Lorsque vous activez les aperçus, DeepCode peut afficher une page statique, une capture
+      d'écran ou un carrousel d'images dans la fenêtre de l'application, avec des boutons et des
+      champs de texte facultatifs. Un aperçu ne peut pas exécuter de code ni accorder l'accès.
+  - title: Pars quand tu le penses
+    details: >-
+      Le menu d'alimentation contient Quitter vers le bureau. Il supprime l'icône de la barre
+      d'état, ferme la fenêtre et arrête les bacs à sable, afin qu'aucune copie cachée ne reste.
 ---
 
 ## A quoi ça ressemble
 
 <AppScreenshot>
-La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite et le statut Docker, le modèle et le contrôle d'exécution en haut. Il s'agit de l'application elle-même, dans cette langue.
+La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite et le statut, le modèle et le contrôle d'exécution Docker en haut. Il s'agit de l'application elle-même, dans cette langue.
 </AppScreenshot>
 
 ## Trouver le bon point de départ
@@ -59,5 +68,7 @@ La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite 
 **Prêt à l'essayer ?** [Installez Deepsand et créez votre premier projet](./guide/getting-started).
 
 **À l'aise avec Docker, les terminaux et les modèles de menaces ?** Accédez directement à [Sous le capot](./guide/for-developers) pour connaître l'architecture et les limites de sécurité.
+
+**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
 
 **Besoin d'une réponse rapide ?** Vérifiez le [questions fréquemment posées](./guide/faq).

@@ -67,8 +67,16 @@ Lẹhin idalọwọduro titan pẹlu `Esc`, o le tẹ ibeere miiran. Apoti iyanr
 
 Fa faili kan sori ebute naa ati pe ọna rẹ ti tẹ sinu rẹ.
 
-- Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe naa, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
+- Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
 - Faili kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
+
+## Awọn awotẹlẹ lati ọdọ oluranlọwọ
+
+Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti iṣẹ akanṣe naa ba mu **Awọn irinṣẹ → Aṣoju wiwo** ṣiṣẹ, oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini ati awọn aaye ọrọ ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
+
+Awotẹlẹ kii ṣe ajọṣọrọ igbanilaaye. Ko le ṣiṣe JavaScript, fifuye akoonu latọna jijin, ka awọn faili ogun tabi fifun ni iwọle. **×** pupa ti pa a, bọtini igun mẹrin jẹ ki o ni kikun iboju, ati **…** akojọ aṣayan le dènà agbara ifihan fun iṣẹ naa. Iboju ni kikun jẹ iranti lọtọ fun HTML ati awọn aworan.
+
+Wo [Awọn ẹya ara ẹrọ tabili](./desktop#agent-previews) fun ihuwasi pipe ati awọn idari.
 
 ## Duro titi di oni
 
@@ -79,7 +87,7 @@ DeepCode CLI ti fi sori ẹrọ inu aworan iyanrin, ati pe apoti iyanrin ko le �
 - `/new` bẹrẹ pẹlu ibaraẹnisọrọ mimọ. Awọn faili ise agbese ko ni paarẹ.
 - `/resume` ati `/continue` mu ibaraẹnisọrọ iṣaaju pada.
 - `/model` yipada awoṣe, ipo ero ati igbiyanju ero fun igba naa. Akọsori akanṣe naa tun ni yiyan awoṣe ati esun ironu; **Iwontunwonsi** jẹ iduro aarin ati eto iṣeduro fun iṣẹ pupọ julọ.
-- `/undo` mu koodu pada, ibaraẹnisọrọ tabi awọn mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
+- `/undo` mu koodu pada, ibaraẹnisọrọ tabi mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
 
 Itan ibaraẹnisọrọ n gbe ni iwọn ipo Deepsand ti iṣẹ akanṣe, kii ṣe si ibi ipamọ rẹ.
 

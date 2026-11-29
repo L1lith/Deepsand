@@ -66,11 +66,174 @@ const TOOLS = [
   {
     name: "deepsand_sandbox_info",
     description:
-      "Describe this sandbox: the workspace path, the network policy, and every host resource that has currently been " +
-      "shared into it. Call this before assuming a path does not exist, and call it again after the sandbox restarts " +
-      "to discover newly shared mount points. The sandbox cannot see anything that is not listed here, and there is no " +
-      "way to reach outside it by any other means.",
+      "Describe this sandbox: the workspace path, the network policy, every host resource that has currently been " +
+      "shared into it, and the tools and Debian packages its image actually carries. Call this before assuming a " +
+      "path does not exist, and call it again after the sandbox restarts to discover newly shared mount points. " +
+      "The sandbox cannot see anything that is not listed here, and there is no way to reach outside it by any " +
+      "other means. For what the image could carry, rather than what it has, call deepsand_list_tools.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "deepsand_list_tools",
+    description:
+      "List the tool catalogue: every tool this project's image can be built with, its id, what it is and does, " +
+      "whether it is already installed, whether it can be installed on this image at all, what it costs to add, " +
+      "and which network hosts it would open. Call this before asking for a tool, so you use a real id and know " +
+      "what you are asking the operator to pay for. This is a read-only description of what Deepsand offers, not " +
+      "a list of what is currently installed -- deepsand_sandbox_info answers that. An entry marked UNAVAILABLE " +
+      "cannot be installed here and must not be requested.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        category: {
+          type: "string",
+          description:
+            "Optional. Show only one category, for example 'capability', 'language', 'package_manager', " +
+            "'utility', 'reverse_engineering' or 'cyber_security'. The label and id both work, case-insensitively.",
+        },
+        installed_only: {
+          type: "boolean",
+          description: "Optional. Show only tools this sandbox's image already carries.",
+        },
+        include_unavailable: {
+          type: "boolean",
+          description:
+            "Optional, default true. Set false to omit entries this image cannot install, such as apk on the " +
+            "Debian runtime image.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_present_html",
+    description:
+      "Show a static HTML preview in the operator's Deepsand window, with optional buttons and text fields for a " +
+      "choice. JavaScript is not allowed and never runs: the host sanitises the markup, strips scripts, links, forms " +
+      "and remote URLs, and renders it in an isolated frame outside your process. Use this for a website mockup, a " +
+      "layout choice, a visual comparison or a short question. Actions are optional: with no actions the preview is " +
+      "read-only. A button submits its id; a text field submits its value; labels are your own text. A SUBMITTED " +
+      "result is the operator's answer, CLOSED means they dismissed it without choosing, and BLOCKED means they also " +
+      "turned this capability off for the project (do not retry). The operator can also use the fullscreen control; " +
+      "that does not change your request. This tool is only offered when the operator has enabled HTML previews for " +
+      "the project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: {
+          type: "string",
+          description: "A short title for the panel. Shown above the preview.",
+        },
+        html: {
+          type: "string",
+          description:
+            "The static markup to render. Use normal HTML and CSS. Scripts, event handlers, links, forms, iframes, " +
+            "objects, external stylesheets and remote images are removed; images must be data: URLs of type PNG, " +
+            "JPEG, GIF or WebP. Keep it under 48 KB.",
+        },
+        actions: {
+          type: "array",
+          description:
+            "Optional controls rendered outside the preview. Add a button for each choice; a text action collects a " +
+            "string from the operator. Ask for everything you need in one presentation.",
+          items: {
+            type: "object",
+            properties: {
+              id: {
+                type: "string",
+                description: "Lowercase letters, digits, '-' or '_'; returned as action_id.",
+              },
+              kind: {
+                type: "string",
+                enum: ["button", "text"],
+                description: "'button' (default) submits the current values; 'text' is a field.",
+              },
+              label: { type: "string", description: "The button or field label." },
+              placeholder: { type: "string", description: "Optional placeholder for a text field." },
+              multiline: { type: "boolean", description: "Render a text field as a textarea." },
+            },
+            required: ["id", "label"],
+            additionalProperties: false,
+          },
+        },
+        purpose: {
+          type: "string",
+          description: "One short sentence explaining what you are showing and why.",
+        },
+      },
+      required: ["html", "purpose"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_show_image",
+    description:
+      "Show one image or a carousel of images from inside this sandbox in the operator's Deepsand window, with " +
+      "optional captions, buttons or text fields. This is the simple path for screenshots, charts or generated " +
+      "pictures: you do not need to build an HTML scene. Use `path` for one image or `images` for a carousel of up " +
+      "to 12; each path must be inside /workspace or a shared /grants directory, and remote URLs are refused. The " +
+      "host validates every file as PNG, JPEG, GIF or WebP, re-encodes it as a data URL and never gives the window a " +
+      "filesystem path. Actions are optional and entirely your choice: no buttons or fields are added for you, and " +
+      "the labels are your text. A SUBMITTED result carries the action id, any typed values, and (for a carousel) " +
+      "the image index and count the operator was looking at; CLOSED means they dismissed it; BLOCKED means they " +
+      "also turned image display off for the project (do not retry). The operator can browse the carousel with the " +
+      "arrows or dots, and can use the fullscreen control without changing your request.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: {
+          type: "string",
+          description:
+            "Container path to one image, for example '/workspace/shot.png' or '/grants/brand/logo.png'. Use " +
+            "`images` instead for a carousel. Host paths and remote URLs are not accepted.",
+        },
+        images: {
+          type: "array",
+          maxItems: 12,
+          description:
+            "A carousel of images. Each entry is a path string or an object with path, alt and caption. Use this " +
+            "when the operator should compare several pictures; the window shows arrows and dots to browse them.",
+          items: {
+            type: "object",
+            properties: {
+              path: { type: "string" },
+              alt: { type: "string" },
+              caption: { type: "string" },
+            },
+            required: ["path"],
+            additionalProperties: false,
+          },
+        },
+        title: { type: "string", description: "Optional panel title. Defaults to the alt text." },
+        alt: { type: "string", description: "Alternative text and a short description of a single image." },
+        caption: { type: "string", description: "Optional caption shown under a single image." },
+        actions: {
+          type: "array",
+          description:
+            "Optional buttons and text fields, the same shape as deepsand_present_html. Labels are your own text. " +
+            "A button submits its id; a text field contributes a string.",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              kind: { type: "string", enum: ["button", "text"] },
+              label: { type: "string" },
+              placeholder: { type: "string" },
+              multiline: { type: "boolean" },
+            },
+            required: ["id", "label"],
+            additionalProperties: false,
+          },
+        },
+        purpose: {
+          type: "string",
+          description: "One short sentence explaining what you are showing and why.",
+        },
+      },
+      required: ["purpose"],
+      anyOf: [{ required: ["path"] }, { required: ["images"] }],
+      additionalProperties: false,
+    },
   },
   {
     name: "deepsand_request_directory_access",
@@ -212,10 +375,12 @@ const TOOLS = [
   {
     name: "deepsand_request_tool",
     description:
-      "Ask the operator to install a tool into this sandbox's container image. Only a fixed catalogue exists; call " +
-      "deepsand_sandbox_info first to see which ids there are and which are already installed. A tool is baked into " +
-      "the image, so it is NOT usable until the operator rebuilds and restarts the sandbox. Do not try to install it " +
-      "yourself in the meantime - it would not persist, and for a package manager it would not even be the same thing.",
+      "Ask the operator to install a tool into this sandbox's container image. Call deepsand_list_tools first: it " +
+      "gives the ids, what each tool is, whether it is already installed, whether this image can install it, and " +
+      "what adding it costs. Only ids from that catalogue exist, and an entry marked UNAVAILABLE cannot be granted. " +
+      "A tool is baked into the image, so it is NOT usable until the operator approves it, the image is rebuilt and " +
+      "the sandbox is restarted. Do not try to install it yourself in the meantime - it would not persist, and for " +
+      "a package manager it would not even be the same thing.",
     inputSchema: {
       type: "object",
       properties: {
@@ -265,8 +430,10 @@ const TOOLS = [
   {
     name: "deepsand_check_request",
     description:
-      "Check the result of a permission request that previously returned 'pending'. Returns the operator's decision and, " +
-      "if granted, the container path where the resource can now be found.",
+      "Collect a request or presentation that previously returned 'pending'. For a permission request it returns the " +
+      "operator's decision and, if granted, the container path where the resource can now be found. For a " +
+      "presentation it returns the chosen action id and any values the operator typed, or says that it was closed " +
+      "or blocked. Use the same request_id either call returned.",
     inputSchema: {
       type: "object",
       properties: {
@@ -414,10 +581,21 @@ async function operatorInstructions() {
  * Built rather than returned as the constant so the operator's instructions can ride the one
  * channel no file in the project can shadow (see `operatorInstructions`).
  */
+/** The two tools whose presence is a per-project operator decision, not a constant. */
+const PERMISSION_SCOPED_TOOLS = new Set(["deepsand_present_html", "deepsand_show_image"]);
+
 async function toolList() {
+  const state = await readState();
+  const enabled = new Set();
+  if (state.sandbox?.present_html_enabled === true) enabled.add("deepsand_present_html");
+  if (state.sandbox?.show_image_enabled === true) enabled.add("deepsand_show_image");
+  const visible = TOOLS.filter(
+    (tool) => !PERMISSION_SCOPED_TOOLS.has(tool.name) || enabled.has(tool.name),
+  );
+
   const instructions = await operatorInstructions();
-  if (!instructions) return TOOLS;
-  return TOOLS.map((tool) =>
+  if (!instructions) return visible;
+  return visible.map((tool) =>
     tool.name === "deepsand_sandbox_info"
       ? {
           ...tool,
@@ -463,6 +641,19 @@ function summariseRequest(kind, args) {
       return a.name || "a secret";
     case "tool_install":
       return Array.isArray(a.tools) ? a.tools.join(", ") : "a tool";
+    case "package_install":
+      return Array.isArray(a.packages) ? a.packages.join(", ") : "a package";
+    case "present_html":
+      return a.title || "an HTML preview";
+    case "show_image": {
+      if (Array.isArray(a.images) && a.images.length > 0) {
+        const first = a.images[0] ?? {};
+        const label =
+          typeof first === "string" ? first.trim() : String(first.caption || first.alt || first.path || "").trim();
+        return `${a.images.length} images${label ? `: ${label}` : ""}`;
+      }
+      return a.alt || a.caption || a.path || "an image";
+    }
     default:
       return kind;
   }
@@ -548,11 +739,24 @@ async function sandboxInfoText() {
     lines.push(
       `tools       : ${tools.length > 0 ? tools.join(", ") : "none (the image was built without any)"}`,
     );
+    // A count rather than the catalogue itself: this answer is about what the sandbox *is*,
+    // and enumerating every description here would bury the network and grant lines below.
+    // The list tool is the place the model goes to choose something it does not have.
+    const catalogue = Array.isArray(s.tool_catalogue) ? s.tool_catalogue : [];
+    if (catalogue.length > 0) {
+      lines.push(
+        `catalogue   : ${catalogue.length} tools; call deepsand_list_tools for descriptions, installed status and cost`,
+      );
+    }
     // Always shown, even when empty: this is the answer to "did the package I asked for
     // arrive", and an absent line would be indistinguishable from a list nobody filled in.
     const packages = s.packages ?? [];
     lines.push(
       `packages    : ${packages.length > 0 ? packages.join(", ") : "none (no extra Debian packages)"}   <- installed at the project's request, by the image build`,
+    );
+    lines.push(
+      `display     : HTML previews ${s.present_html_enabled === true ? "ON" : "off"}, ` +
+        `images ${s.show_image_enabled === true ? "ON" : "off"}   <- per-project operator capabilities`,
     );
     // Said here as well as at submit time, because this is what the model reads first:
     // learning it before composing a request is better than learning it afterwards.
@@ -616,12 +820,13 @@ async function sandboxInfoText() {
     "enforced by the container runtime, not by policy, so there is no alternative path to those paths - do not",
     "go looking for one.",
     "",
-    "Need something more? Six tools, one per kind of need:",
+    "Need something more? These tools each cover one kind of need:",
     "",
+    "  deepsand_list_tools               - the catalogue: ids, descriptions, installed status and cost",
     "  deepsand_request_directory_access  - you can name the host path",
     "  deepsand_request_resource          - you know what you need but not where it lives",
     "  deepsand_request_network_access    - a destination the network policy is blocking",
-    "  deepsand_request_tool              - a program the catalogue has, that is not installed",
+    "  deepsand_request_tool              - a tool from the catalogue that is not installed",
     "  deepsand_request_packages          - a Debian package this image does not have",
     "  deepsand_request_secret            - a key, token or password this project needs",
     "",
@@ -629,6 +834,133 @@ async function sandboxInfoText() {
     "Approved network access takes effect at once. An approved tool or package is installed into the",
     "image, which has to be rebuilt first, so it will not be usable until then. `apt-get install`",
     "cannot run here at all: no root, and a read-only root filesystem.",
+  );
+  return lines.join("\n");
+}
+
+/** Category ids and labels both work, with spaces or hyphens or underscores. */
+function normaliseCategory(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+}
+
+function toolStatus(tool, installed) {
+  if (tool.unavailable) return `UNAVAILABLE HERE - ${tool.unavailable}`;
+  if (installed.has(tool.id)) return "INSTALLED";
+  return "AVAILABLE (not installed)";
+}
+
+/**
+ * The catalogue and the installed set, read from the same snapshot.
+ *
+ * `catalogue.length === 0` means the host sent none (an older build, or a sandbox started
+ * before the field existed). Callers must treat that as "cannot check", not as "no tools".
+ */
+async function readToolState() {
+  const state = await readState();
+  const catalogue = Array.isArray(state.sandbox?.tool_catalogue) ? state.sandbox.tool_catalogue : [];
+  const installed = new Set(
+    (Array.isArray(state.sandbox?.tools) ? state.sandbox.tools : []).map((id) => String(id)),
+  );
+  return { catalogue, installed };
+}
+
+/**
+ * The catalogue, as the model needs it to choose.
+ *
+ * The host writes `tool_catalogue` from its compiled-in table, which is the same list the
+ * operator's Tools panel shows. Nothing here trusts the sandbox to describe itself: this
+ * function only formats what the read-only snapshot already said. `installed` is taken
+ * from `sandbox.tools`, which the host refreshes from the image's own label, so the status
+ * is what the running image has rather than what the project asked for.
+ *
+ * A catalogue-less snapshot is a real possibility (an older host, or a sandbox started
+ * before this field existed). Saying so is better than printing an empty list that looks
+ * like "Deepsand has no tools": the request tool still works by id.
+ */
+async function toolCatalogueText(args) {
+  const { catalogue, installed } = await readToolState();
+  if (catalogue.length === 0) {
+    return [
+      "# Tool catalogue",
+      "",
+      "This sandbox's host did not provide a tool catalogue in its snapshot, so the descriptions and",
+      "availability of individual tools are unavailable here. `deepsand_sandbox_info` still lists the",
+      "tools this image carries, and `deepsand_request_tool` still asks the operator for an id you",
+      "already know -- but do not guess at ids, and do not assume one is installable.",
+    ].join("\n");
+  }
+
+  const category = normaliseCategory(args?.category);
+  const installedOnly = args?.installed_only === true;
+  const includeUnavailable = args?.include_unavailable !== false;
+
+  const entries = catalogue.filter((tool) => {
+    if (category) {
+      const id = normaliseCategory(tool.category);
+      const label = normaliseCategory(tool.categoryLabel);
+      if (category !== id && category !== label) return false;
+    }
+    if (installedOnly && !installed.has(tool.id)) return false;
+    if (!includeUnavailable && tool.unavailable) return false;
+    return true;
+  });
+
+  const lines = [
+    "# Tool catalogue",
+    "",
+    `These are the tools this project's image could be built with -- ${entries.length} of ${catalogue.length} shown.`,
+    "They are not necessarily installed: `deepsand_sandbox_info` says what the running image has.",
+  ];
+  if (category) lines.push(`Category filter: ${args.category}`);
+  if (installedOnly) lines.push("Showing only tools this image already carries.");
+
+  if (entries.length === 0) {
+    const categories = [...new Set(catalogue.map((tool) => tool.categoryLabel || tool.category))];
+    lines.push(
+      "",
+      "Nothing matches that filter. Categories in the catalogue: " + categories.join(", ") + ".",
+      "Call deepsand_list_tools with no arguments for the whole list.",
+    );
+    return lines.join("\n");
+  }
+
+  // Group in catalogue order, which the host derived from the Tools panel's own display
+  // order. A Map keeps the first-seen order, so no second ordering rule is needed here.
+  const groups = new Map();
+  for (const tool of entries) {
+    const key = tool.categoryLabel || tool.category || "Other";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(tool);
+  }
+
+  for (const [label, tools] of groups) {
+    lines.push("", `## ${label}`);
+    for (const tool of tools) {
+      const name = tool.label && tool.label !== tool.id ? `\`${tool.id}\` (${tool.label})` : `\`${tool.id}\``;
+      lines.push("", `- ${name} -- ${toolStatus(tool, installed)}`);
+      if (tool.description) lines.push(`  ${tool.description}`);
+      if (tool.cost) lines.push(`  Cost: ${tool.cost}`);
+      if (Array.isArray(tool.hosts) && tool.hosts.length > 0) {
+        lines.push(`  Opens these hosts in the network filter while enabled: ${tool.hosts.join(", ")}`);
+      }
+    }
+  }
+
+  lines.push(
+    "",
+    "## Asking for one",
+    "",
+    "Use `deepsand_request_tool` with `tools: [\"<id>\"]` and a one-sentence `purpose`. Ask for every",
+    "tool you know you need in one request rather than one at a time. Only entries whose status is",
+    "AVAILABLE (not installed) can be granted. An entry marked UNAVAILABLE HERE cannot be installed",
+    "on this image at all -- do not request it, and do not try to install it yourself.",
+    "",
+    "An approved tool is added to the project's image. It is NOT usable until the image has been",
+    "rebuilt and the sandbox restarted, which the operator does from the Tools tab. The reply says",
+    "so; report that it is approved and pending a rebuild rather than retrying the command.",
   );
   return lines.join("\n");
 }
@@ -712,6 +1044,64 @@ function renderDecision(kind, response) {
 }
 
 /**
+ * Render the operator's answer to a presentation.
+ *
+ * A plain `deny` is what the host writes when the capability was already off, or when the
+ * request was refused before it reached the window; `renderDecision` carries that reason.
+ * The structured answer is the normal path and is what the model acts on.
+ */
+function renderPresentation(response) {
+  const answer = response?.presentation;
+  if (!answer) {
+    if (response?.decision === "deny" || response?.decision === "defer") {
+      return renderDecision("presentation", response);
+    }
+    return textResult(
+      "The presentation ended without an answer. Continue without it and say what you could not show.",
+      true,
+    );
+  }
+
+  if (answer.status === "submitted") {
+    const lines = [
+      "SUBMITTED. The operator answered the presentation.",
+      `action_id: ${answer.actionId ?? "submit"}`,
+    ];
+    if (Number.isInteger(answer.imageIndex)) {
+      lines.push(
+        `image: ${answer.imageIndex + 1}${Number.isInteger(answer.imageCount) ? ` of ${answer.imageCount}` : ""}`,
+      );
+    }
+    const values = Object.entries(answer.values ?? {});
+    if (values.length > 0) {
+      lines.push("", "Values:");
+      for (const [key, value] of values) lines.push(`  ${key}: ${String(value).trim()}`);
+    }
+    return textResult(lines.join("\n"));
+  }
+
+  if (answer.status === "blocked") {
+    return textResult(
+      "BLOCKED. The operator closed this and turned this display capability off for this project. " +
+        "Do not try to show anything this way again in this project, and do not look for another " +
+        "route to it. Continue in the terminal, and say plainly what you could not show.",
+    );
+  }
+
+  if (answer.status === "closed") {
+    return textResult(
+      "CLOSED. The operator dismissed the presentation without choosing. Do not reopen the same " +
+        "one; continue with what you have, and ask another way only if it still matters.",
+    );
+  }
+
+  return textResult(
+    `The presentation was not shown (${answer.status}). Continue without it and do not retry the same one.`,
+    true,
+  );
+}
+
+/**
  * Accept either a single string or an array of them, trimmed and without blanks.
  *
  * A model that sends one value instead of a list should still produce a usable
@@ -764,6 +1154,67 @@ async function callTool(name, args) {
   switch (name) {
     case "deepsand_sandbox_info":
       return textResult(await sandboxInfoText());
+
+    case "deepsand_list_tools":
+      return textResult(await toolCatalogueText(args));
+
+    case "deepsand_present_html": {
+      const state = await readState();
+      if (state.sandbox?.present_html_enabled !== true) {
+        return textResult(
+          "HTML previews are off for this project. Do not retry, and do not build a preview in the terminal; " +
+            "continue with text and say what you could not show.",
+          true,
+        );
+      }
+      const html = String(args?.html ?? "").trim();
+      const purpose = String(args?.purpose ?? "").trim();
+      if (!html) return textResult("html is required.", true);
+      if (!purpose) return textResult("purpose is required.", true);
+      const actions = Array.isArray(args?.actions) ? args.actions : [];
+      const title = String(args?.title ?? "").trim();
+      const outcome = await submitAndWait("present_html", { title, html, actions, purpose });
+      const early = earlyOutcome(outcome, "presentation", "the answer");
+      if (early) return early;
+      return renderPresentation(outcome.response);
+    }
+
+    case "deepsand_show_image": {
+      const state = await readState();
+      if (state.sandbox?.show_image_enabled !== true) {
+        return textResult(
+          "Image display is off for this project. Do not retry; continue with text and say what you could not show.",
+          true,
+        );
+      }
+      const imagePath = String(args?.path ?? "").trim();
+      const images = Array.isArray(args?.images) ? args.images : [];
+      const purpose = String(args?.purpose ?? "").trim();
+      if (imagePath && images.length > 0) {
+        return textResult("use either path or images, not both.", true);
+      }
+      if (!imagePath && images.length === 0) {
+        return textResult("path or images is required.", true);
+      }
+      if (!purpose) return textResult("purpose is required.", true);
+      const actions = Array.isArray(args?.actions) ? args.actions : [];
+      const title = String(args?.title ?? "").trim();
+      const alt = String(args?.alt ?? "").trim();
+      const caption = String(args?.caption ?? "").trim();
+      const payload = {
+        title,
+        alt,
+        caption,
+        actions,
+        purpose,
+      };
+      if (images.length > 0) payload.images = images;
+      else payload.path = imagePath;
+      const outcome = await submitAndWait("show_image", payload);
+      const early = earlyOutcome(outcome, "image", "the answer");
+      if (early) return early;
+      return renderPresentation(outcome.response);
+    }
 
     case "deepsand_request_directory_access": {
       const hostPath = String(args?.host_path ?? "").trim();
@@ -874,6 +1325,35 @@ async function callTool(name, args) {
       if (!purpose) return textResult("purpose is required.", true);
       const tools = normaliseStrings(args?.tools);
       if (tools.length === 0) return textResult("tools must name at least one tool id.", true);
+
+      // The same courtesy the network request makes for '*': a dialog the operator cannot
+      // grant is not put in front of them. The host checks both again when the answer is
+      // approved; this only saves a turn and tells the model which ids are real. It is also
+      // skipped when the host sent no catalogue, because "cannot check" is not "none exist".
+      const { catalogue } = await readToolState();
+      if (catalogue.length > 0) {
+        const byId = new Map(catalogue.map((tool) => [tool.id, tool]));
+        const unknown = tools.filter((id) => !byId.has(id));
+        if (unknown.length > 0) {
+          return textResult(
+            `Unknown tool id(s): ${unknown.join(", ")}. Call deepsand_list_tools for the ids this ` +
+              `catalogue actually has; do not guess.`,
+            true,
+          );
+        }
+        const blocked = tools.map((id) => byId.get(id)).filter((tool) => tool.unavailable);
+        if (blocked.length > 0) {
+          return textResult(
+            blocked
+              .map((tool) => `'${tool.id}' cannot be installed on this image: ${tool.unavailable}`)
+              .join("\n") +
+              "\n\nDo not ask the operator for an entry this image can never install. " +
+              "Use deepsand_list_tools with include_unavailable: false to see what can be added.",
+            true,
+          );
+        }
+      }
+
       const outcome = await submitAndWait("tool_install", { tools, purpose });
       const early = earlyOutcome(outcome, "tool", "the decision");
       if (early) return early;
@@ -917,6 +1397,10 @@ async function callTool(name, args) {
           true,
         );
       }
+      // A presentation answer has `presentation` instead of a permission decision: a click,
+      // some typed values, or a dismissal. The same collection call serves both so a model
+      // that timed out does not have to remember which tool it called.
+      if (response.presentation) return renderPresentation(response);
       return renderDecision("request", response);
     }
 

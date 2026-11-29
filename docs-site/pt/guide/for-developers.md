@@ -19,11 +19,19 @@ Deepsand é um aplicativo de desktop Tauri com três camadas principais:
 
 O aplicativo de desktop e o driver de linha de comando `deepsandctl` usam o mesmo núcleo, portanto, não podem se separar em uma decisão de segurança.
 
+## Visualizações do agente
+
+A ponte MCP expõe duas ferramentas de exibição quando o projeto as habilita: `deepsand_present_html` para uma página estática e `deepsand_show_image` para uma imagem ou carrossel. `deepsand_core::presentation` é a porta entre o agente e a janela privilegiada.
+
+O módulo limpa HTML, constrói o documento iframe e seu CSP, resolve caminhos de imagem dentro de `/workspace` ou uma concessão, verifica o formato da imagem e o tamanho total e valida a resposta da ação. A janela renderiza o HTML em um iframe de sandbox vazio e renderiza ações nativamente fora dele. Uma resposta de apresentação carrega o índice e a contagem da imagem selecionada para um carrossel e são dados para o modelo, e não uma decisão de permissão.
+
+As ferramentas de exibição são recursos por projeto, desativadas por padrão e não fazem parte da fila de solicitação de permissão. O bloqueio armazena a capacidade do projeto e responde imediatamente a qualquer apresentação em espera.
+
 ## Um projeto, um contêiner
 
 Cada projeto obtém seu próprio contêiner Docker e seu próprio volume de estado. O diretório do projeto é montado em `/workspace`; outros diretórios de host exigem concessões explícitas.
 
-`policy::plan_run` constrói o argv `docker run` completo em um só lugar. A guia Atividade mostra esse plano exato, incluindo montagens, recursos, modo de rede e caminhos somente leitura.
+`policy::plan_run` cria o argv `docker run` completo em um só lugar. A guia Atividade mostra esse plano exato, incluindo montagens, recursos, modo de rede e caminhos somente leitura.
 
 O contêiner é deliberadamente restrito:
 

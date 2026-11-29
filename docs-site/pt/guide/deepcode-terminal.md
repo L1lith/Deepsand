@@ -72,6 +72,14 @@ Arraste um arquivo para o terminal e seu caminho será digitado para você.
 - Um arquivo dentro da pasta do projeto, ou dentro de um diretório que você compartilhou com o projeto, é referenciado onde o sandbox já o vê (`/workspace/...` ou `/grants/...`). Nada é copiado.
 - Um arquivo de qualquer outro lugar é copiado para `/tmp/deepsand-incoming` dentro da sandbox e Deepsand pergunta primeiro. Essa pasta não faz parte de nenhum repositório, portanto, um arquivo descartado não pode acabar em um commit e desaparece quando o sandbox é recriado. A caixa de diálogo possui uma opção **Não me avise novamente**, que tem a mesma configuração de **Configurações → Comportamento → Avisar antes de descartar arquivos de fora do projeto**.
 
+## Prévias do assistente
+
+O terminal não é o único lugar onde DeepCode pode se comunicar. Se o projeto habilitar **Ferramentas → Interface do agente**, o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões e campos de texto abaixo da visualização, e seus rótulos têm seu próprio texto.
+
+Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode bloquear essa capacidade de exibição para o projeto. A tela cheia é lembrada separadamente para HTML e imagens.
+
+Consulte [Recursos da área de trabalho](./desktop#agent-previews) para obter o comportamento completo e os controles.
+
 ## Manter-se atualizado
 
 O DeepCode CLI está instalado dentro da imagem do sandbox e o sandbox não pode ser atualizado sozinho. Antes de cada inicialização, Deepsand pergunta a npm qual é a versão mais recente e, se a imagem tiver uma versão mais antiga, reconstrói primeiro essa parte da imagem - para que o terminal nunca abra em uma versão que já esteja solicitando a atualização. A resposta é lembrada por um quarto de hora, portanto, esta é uma solicitação em vez de uma por execução e, se npm não puder ser alcançado, o sandbox será iniciado na versão que já possui.

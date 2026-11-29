@@ -17,6 +17,14 @@ Deepsand là ứng dụng máy tính để bàn Tauri với ba lớp chính:
 
 Ứng dụng dành cho máy tính để bàn và trình điều khiển dòng lệnh `deepsandctl` sử dụng cùng một lõi nên chúng không thể tách rời nhau trong một quyết định bảo mật.
 
+## Xem trước đại lý
+
+Cầu MCP hiển thị hai công cụ hiển thị khi dự án kích hoạt chúng: `deepsand_present_html` cho một trang tĩnh và `deepsand_show_image` cho một hình ảnh hoặc băng chuyền. `deepsand_core::presentation` là cổng giữa tác nhân và cửa sổ đặc quyền.
+
+Mô-đun này lọc HTML, xây dựng tài liệu iframe và CSP của nó, giải quyết các đường dẫn hình ảnh bên trong `/workspace` hoặc một khoản trợ cấp, kiểm tra định dạng hình ảnh và tổng kích thước cũng như xác thực câu trả lời hành động. Cửa sổ hiển thị HTML trong iframe hộp cát trống và hiển thị các hành động nguyên bản bên ngoài nó. Câu trả lời của bản trình bày chứa chỉ mục hình ảnh đã chọn và được tính cho băng chuyền, đồng thời đó là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
+
+Các công cụ hiển thị là các khả năng của từng dự án, được tắt theo mặc định và không nằm trong hàng đợi yêu cầu cấp phép. Việc chặn một tài khoản sẽ tắt khả năng của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
+
 ## Một dự án, một container
 
 Mỗi dự án có vùng chứa Docker riêng và khối lượng trạng thái riêng. Thư mục dự án được gắn tại `/workspace`; các thư mục máy chủ khác yêu cầu trợ cấp rõ ràng.
@@ -25,7 +33,7 @@ Mỗi dự án có vùng chứa Docker riêng và khối lượng trạng thái 
 
 Thùng chứa bị hạn chế có chủ ý:
 
-- Hệ thống tập tin gốc ở chế độ chỉ đọc, với các giá trị gắn tmpfs có kích thước dành cho `/tmp` và `/run`.
+- Hệ thống tập tin gốc ở chế độ chỉ đọc, với các giá trị gắn kết tmpfs có kích thước dành cho `/tmp` và `/run`.
 - Bộ đệm phản hồi và thư mục trạng thái được gắn ở chế độ chỉ đọc.
 - Ổ cắm thời gian chạy vùng chứa bị từ chối theo tên.
 - Khả năng bị loại bỏ trước khi DeepCode chạy và `no-new-privileges` được thiết lập.
@@ -71,7 +79,7 @@ deepsandctl requests <project>
 deepsandctl network <project> <mode>
 ```
 
-`plan --offline` in argv `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
+`plan --offline` in đối số `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
 
 ## Đọc thêm
 

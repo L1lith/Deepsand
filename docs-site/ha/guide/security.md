@@ -37,6 +37,14 @@ Duk abin da aka kwatanta anan shine tsaro a cikin zurfin kan iyakar.
 
 Sunan mai ba da izini yana wucewa ta hanyar wakili, wanda ke warware sunan da kansa kuma ya ƙi sakamako a sararin adireshi na sirri. Ana ba da izinin adireshin da aka ba da izini kai tsaye ta dokokin kwantena, saboda abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba zai iya amfani da wakili. Hakanan ana buga tashar jiragen ruwa mai suna a cikin shigarwa akan madaidaicin madaidaicin mai watsa shiri, ba a kan kowane ma'amala ba.
 
+## Previews bayanai ne, ba lamba ba
+
+Lokacin da mataimaki ya nuna samfotin HTML ko hoto, abun ciki yana inganta akan mai watsa shiri kafin taga ya gan shi. An tsabtace HTML, an cire rubutun da hanyoyin haɗin gwiwa, kuma ana yin shi a cikin iframe tare da sifa `sandbox` mara komai da manufofinta na `default-src 'none'`. JavaScript ba ya aiki, kuma samfotin ba zai iya loda albarkatun cibiyar sadarwa ko karanta fayilolin mai watsa shiri ba.
+
+Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman jimla.
+
+Maɓallai da filayen rubutu waɗanda ke amsa samfoti su ne ikon sarrafa baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa shine yanke shawara; tarewa yana kashe ikon nuni don aikin.
+
 ## Abin da kuka yanke shawara
 
 Deepsand baya bada dama ta atomatik. Buƙatar ta isa gare ku da hanya, mai masaukin baki, kayan aiki ko albarkatun da ake nema, kuma akwatin yashi yana tsayawa har sai kun yanke shawara.

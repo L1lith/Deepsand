@@ -474,6 +474,21 @@ pub struct Project {
     /// authenticated".
     #[serde(default = "yes")]
     pub requests_enabled: bool,
+    /// Whether the agent may show a static HTML preview in the Deepsand window.
+    ///
+    /// Off by default. This is a display capability rather than an image tool: the host
+    /// sanitises the markup and renders it in a sandboxed, scriptless document. The bridge
+    /// reads the snapshot copy of this flag to decide whether to offer the tool, and the
+    /// host refuses a request written straight into the spool that ignores it.
+    #[serde(default)]
+    pub present_html: bool,
+    /// Whether the agent may show one image from the sandbox in the Deepsand window.
+    ///
+    /// Off by default, and separate from `present_html`: a project may want one and not
+    /// the other, and the binary that reads the file is not the same decision as rendering
+    /// arbitrary markup.
+    #[serde(default)]
+    pub show_image: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
     /// Start this project again when Deepsand starts, if it was running when it last ended.
@@ -823,6 +838,16 @@ pub struct AppSettings {
     /// CLI. This is the other direction: what is true for every session, said once.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub user_prompt: String,
+    /// What a **new** project starts with for [`Project::present_html`].
+    ///
+    /// Global rather than copied into every project at creation and forgotten: the project
+    /// field is the live decision, this is only the initial value. Changing it never touches
+    /// an existing project, which is the difference between a default and a policy.
+    #[serde(default)]
+    pub default_present_html: bool,
+    /// What a **new** project starts with for [`Project::show_image`].
+    #[serde(default)]
+    pub default_show_image: bool,
 }
 
 fn default_image() -> String {
@@ -871,6 +896,8 @@ impl Default for AppSettings {
             close_to_tray: false,
             check_tool_updates: true,
             user_prompt: String::new(),
+            default_present_html: false,
+            default_show_image: false,
         }
     }
 }
@@ -932,10 +959,32 @@ pub struct SandboxSnapshot {
     /// drift from the ones used when the host refuses an incoming request.
     #[serde(default)]
     pub requests_disabled_message: String,
+    /// Whether the bridge should offer the static HTML preview tool.
+    ///
+    /// The bridge reads this from the read-only snapshot; the host enforces the project
+    /// flag again when a request arrives, because the spool is writable by anything in
+    /// the sandbox. Off by default.
+    #[serde(default)]
+    pub present_html_enabled: bool,
+    /// Whether the bridge should offer the image display tool. Off by default.
+    #[serde(default)]
+    pub show_image_enabled: bool,
     /// Tools this sandbox's image was built with, so the agent can check what it has
     /// instead of guessing or trying to install something itself.
     #[serde(default)]
     pub tools: Vec<String>,
+    /// Every tool the catalogue offers, with the description the operator sees and
+    /// whether this image can install it.
+    ///
+    /// The catalogue is compiled into the host, so this field is how the contained
+    /// model can enumerate it at all. It travels host-to-sandbox in the read-only
+    /// state mount, next to `tools`: the agent may ask for an entry, but it may not
+    /// invent one, change a description, or decide for itself that an unavailable
+    /// tool is installable. Additive and defaulted, so a snapshot written before
+    /// this field existed still loads (and the bridge says the catalogue is
+    /// unavailable rather than running a model's guess).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_catalogue: Vec<crate::tools::ToolSummary>,
     /// Debian packages this image was built with at the project's request.
     ///
     /// Read from the image's own label at start, like `tools`, so this is what the image
@@ -1024,6 +1073,15 @@ pub enum RequestKind {
     /// name and value the operator settled on travel in the response, because the
     /// point of a project secret is that the sandbox is given it.
     Secret,
+    /// "Show this static markup in the Deepsand window."
+    ///
+    /// A request kind rather than a direct bridge-to-window channel because the response
+    /// is data the sandbox needs back: a click, a text value, or a dismissal. It uses the
+    /// same writable-request/read-only-response spool as a permission request, so the
+    /// same "the sandbox can ask but never answer" property holds.
+    PresentHtml,
+    /// "Show this image in the Deepsand window."
+    ShowImage,
 }
 
 impl RequestKind {
@@ -1035,7 +1093,23 @@ impl RequestKind {
             RequestKind::ToolInstall => "tool_install",
             RequestKind::PackageInstall => "package_install",
             RequestKind::Secret => "secret",
+            RequestKind::PresentHtml => "present_html",
+            RequestKind::ShowImage => "show_image",
         }
+    }
+
+    /// Whether this is a permission decision, the kind that freezes the sandbox.
+    ///
+    /// Presentations are not decisions about access: nothing is granted and the agent is
+    /// not blocked from continuing while the operator reads one. Keeping them out of this
+    /// set is what stops a displayed preview from pausing somebody else's work.
+    pub fn is_permission(self) -> bool {
+        !self.is_presentation()
+    }
+
+    /// Whether this request is about showing something rather than granting something.
+    pub fn is_presentation(self) -> bool {
+        matches!(self, RequestKind::PresentHtml | RequestKind::ShowImage)
     }
 }
 
@@ -1124,7 +1198,28 @@ impl PermissionRequest {
                 }
                 None => from("description").unwrap_or_else(|| "(unnamed secret)".to_string()),
             },
+            RequestKind::PresentHtml => from("title")
+                .or_else(|| from("purpose"))
+                .unwrap_or_else(|| "(untitled preview)".to_string()),
+            RequestKind::ShowImage => from("alt")
+                .or_else(|| from("caption"))
+                .or_else(|| from("path"))
+                .unwrap_or_else(|| "(unnamed image)".to_string()),
         }
+    }
+
+    /// A trimmed string from this request's untrusted arguments.
+    ///
+    /// The presentation renderer needs a handful of named fields; keeping the trimming and
+    /// blank handling here means the HTML path and the image path cannot disagree about what
+    /// an absent field looks like.
+    pub fn arg_text(&self, key: &str) -> Option<String> {
+        self.args
+            .get(key)
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
     }
 
     pub fn purpose(&self) -> Option<String> {
@@ -1252,6 +1347,55 @@ pub const REQUESTS_DISABLED_MESSAGE: &str =
      another way in: continue with what you have, and say plainly what you could not \
      do. Requests can be turned back on in the project's Permissions tab.";
 
+/// What a presentation control is.
+///
+/// The two kinds are deliberately not "anything HTML can do": a button submits the current
+/// values, and a text field contributes a string. The host renders both natively, outside the
+/// preview document, so agent markup never owns the thing that actually sends an answer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PresentationActionKind {
+    #[default]
+    Button,
+    Text,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationAction {
+    pub id: String,
+    #[serde(default)]
+    pub kind: PresentationActionKind,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub placeholder: String,
+    #[serde(default)]
+    pub multiline: bool,
+}
+
+/// The operator's answer to a presentation.
+///
+/// `status` is the whole decision: `submitted` carries the chosen action and typed values,
+/// `closed` means the operator dismissed it, `blocked` means they also turned this
+/// presentation kind off for the project, and `refused`/`expired` are the host's own
+/// outcomes. The model reads this, not a permission `decision`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationAnswer {
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_id: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, String>,
+    /// Zero-based index of the image the operator was looking at in a carousel. The model
+    /// needs this to know which of several screenshots a button or note refers to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_index: Option<usize>,
+    /// How many images the carousel had, so the index arrives with its context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_count: Option<usize>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PermissionResponse {
     pub v: u32,
@@ -1273,6 +1417,9 @@ pub struct PermissionResponse {
     /// the secret ended up being called and what it holds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret: Option<SecretSpec>,
+    /// Present when this answers a presentation request rather than a permission one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<PresentationAnswer>,
     #[serde(default)]
     pub restart_required: bool,
     pub answered_at_ms: i64,
@@ -1285,6 +1432,30 @@ impl PermissionResponse {
         self
     }
 
+    /// Answer a presentation request.
+    ///
+    /// The presentation payload is the thing the model reads. `decision` is kept only so
+    /// every response document has the same shape; `allow` for a submission and `deny` for
+    /// a dismissal or block are the closest permission vocabulary, not a grant of anything.
+    pub fn presentation(
+        id: impl Into<String>,
+        message: impl Into<String>,
+        answer: PresentationAnswer,
+    ) -> Self {
+        let decision = if answer.status == "submitted" { "allow" } else { "deny" };
+        Self {
+            v: 1,
+            id: id.into(),
+            decision: decision.to_string(),
+            message: message.into(),
+            grant: None,
+            secret: None,
+            presentation: Some(answer),
+            restart_required: false,
+            answered_at_ms: crate::now_ms(),
+        }
+    }
+
     pub fn allow(id: impl Into<String>, message: impl Into<String>, grant: Option<GrantSpec>, restart_required: bool) -> Self {
         Self {
             v: 1,
@@ -1293,6 +1464,7 @@ impl PermissionResponse {
             message: message.into(),
             grant,
             secret: None,
+            presentation: None,
             restart_required,
             answered_at_ms: crate::now_ms(),
         }
@@ -1306,6 +1478,7 @@ impl PermissionResponse {
             message: message.into(),
             grant: None,
             secret: None,
+            presentation: None,
             restart_required: false,
             answered_at_ms: crate::now_ms(),
         }
@@ -1324,6 +1497,7 @@ impl PermissionResponse {
             message: message.into(),
             grant: None,
             secret: None,
+            presentation: None,
             restart_required: false,
             answered_at_ms: crate::now_ms(),
         }
@@ -1860,6 +2034,82 @@ mod agents_md_gate_tests {
             "a sandbox that can ask must not be told otherwise: {on}"
         );
         assert!(on.contains("deepsand_request_directory_access"));
+    }
+
+    /// The presentation section is a capability statement, so it appears only for a project
+    /// that has the capability. Telling every sandbox about tools it cannot call is the same
+    /// drift as a skill for a tool the image does not carry.
+    #[test]
+    fn the_generated_instructions_offer_presentation_only_when_the_project_allows_it() {
+        let mut allowed = project(true);
+        allowed.present_html = true;
+        allowed.show_image = true;
+        let md = crate::settings::build_agents_md(
+            &allowed,
+            &[],
+            &NetworkPolicy::Internet,
+            &creds(),
+            &AppSettings::default(),
+        );
+        assert!(md.contains("## Showing something to the operator"), "{md}");
+        assert!(md.contains("deepsand_present_html"), "{md}");
+        assert!(md.contains("deepsand_show_image"), "{md}");
+        assert!(md.contains("JavaScript never runs"), "{md}");
+        assert!(
+            md.contains("never for approval"),
+            "a presentation must not become a consent surface: {md}"
+        );
+
+        let off = crate::settings::build_agents_md(
+            &project(true),
+            &[],
+            &NetworkPolicy::Internet,
+            &creds(),
+            &AppSettings::default(),
+        );
+        assert!(
+            !off.contains("## Showing something to the operator"),
+            "a project with both capabilities off is not told about them: {off}"
+        );
+    }
+
+    /// A new project takes the global defaults at creation time and keeps its own answer
+    /// afterwards: changing the default is not a policy applied to existing projects.
+    #[test]
+    fn a_new_project_inherits_the_global_display_defaults() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-display-default-{}",
+            uuid::Uuid::new_v4()
+        ));
+        // Outside the data directory: a project that overlaps the state directory is refused,
+        // because the sandbox must never be able to read or rewrite its own grants.
+        let root = std::env::temp_dir().join(format!(
+            "deepsand-display-root-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+
+        let mut store = crate::store::Store::load(&dir).expect("a first run");
+        store.settings_mut().default_present_html = true;
+        store.settings_mut().default_show_image = false;
+        store.save().expect("save the defaults");
+        let project = store
+            .create_project("demo", &root.to_string_lossy())
+            .expect("create a project");
+        assert!(project.present_html);
+        assert!(!project.show_image);
+
+        // Changing the global default afterwards is not a policy applied to a project that
+        // already exists; its own stored answer is what runs.
+        store.settings_mut().default_present_html = false;
+        store.save().expect("save the changed default");
+        assert!(
+            store.project(&project.id).unwrap().present_html,
+            "a later change to the default does not rewrite an existing project"
+        );
+
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// The allowlist has two enforcement paths, and the description the sandbox reads has

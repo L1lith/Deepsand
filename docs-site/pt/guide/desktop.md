@@ -1,0 +1,87 @@
+---
+title: Recursos da área de trabalho
+description: >-
+  Pré-visualizações de agentes, carrosséis de imagens, encerramento completo, comportamento de
+  inicialização e bandeja, atualizações de ferramentas, compartilhamentos Docker Desktop e acesso
+  remoto.
+---
+
+# Recursos da área de trabalho
+
+Esta página aborda recursos que são úteis após a instalação do Deepsand. Se você ainda estiver configurando seu primeiro projeto, comece com [Começando](./getting-started).
+
+## Visualizações do agente
+
+O assistente pode mostrar uma página ou imagem na própria janela do Deepsand em vez de descrevê-la apenas no terminal. O conteúdo é renderizado pelo host, não pela sandbox.
+
+As visualizações são **desativado por padrão**. Ative-os para um projeto em **Ferramentas → Interface do agente**:
+
+- **Visualizações HTML** — uma página estática para uma maquete, uma escolha de layout ou uma comparação visual.
+- **Exibição de imagem** — uma imagem ou carrossel de até 12 imagens do projeto ou de uma pasta compartilhada.
+
+Novos projetos podem começar com qualquer um dos recursos já ativados. Defina os padrões em **Configurações → Novos padrões de projeto**. Os projetos existentes mantêm seus próprios switches.
+
+### O que a visualização pode mostrar
+
+Uma visualização HTML é higienizada no host. O JavaScript nunca é executado e a visualização não pode carregar páginas, formulários ou arquivos remotos do seu computador. Isso é deliberado: um agente deve ser capaz de mostrar um resultado sem receber um navegador ativo dentro da janela privilegiada.
+
+Uma visualização de imagem aceita arquivos PNG, JPEG, GIF e WebP de `/workspace` ou de uma pasta compartilhada. O host valida o arquivo e envia os dados da imagem da janela, nunca um caminho do host. Um carrossel pode conter diversas imagens; use as setas, os pontos ou as teclas de seta esquerda e direita para navegar por eles.
+
+### Botões, campos de texto e respostas
+
+O assistente pode adicionar botões e campos de texto abaixo de uma visualização. Esses controles são opcionais e o assistente escolhe seus rótulos. Um botão envia seu ID de ação; um campo de texto envia o que você digita. Uma resposta em carrossel também informa ao assistente qual imagem você estava vendo.
+
+As três respostas possíveis são:
+
+- **Enviado** — você escolheu um botão ou enviou um campo de texto. O assistente recebe a escolha e qualquer texto.
+- **Fechado** – você descartou a visualização sem escolher. O assistente é orientado a não reabrir o mesmo.
+- **Bloqueado** — você também desativou esse recurso de exibição para o projeto. Isso é definitivo para o projeto; ligue-o novamente em **Ferramentas** se mudar de ideia.
+
+Uma prévia é **não é uma caixa de diálogo de permissão**. Responder nunca concede uma pasta, um destino de rede ou um segredo. Quando o assistente precisa de acesso, ele ainda usa a solicitação de permissão normal.
+
+### Tela cheia e bloqueio
+
+Use o botão de quatro cantos para expandir a visualização para toda a janela e o **×** vermelho para fechá-la. O menu **…** contém **Bloquear para este projeto**. Deepsand lembra a tela inteira separadamente para visualizações e imagens HTML, então a próxima visualização do mesmo tipo abre do jeito que você a deixou pela última vez.
+
+## Saia para a área de trabalho e a bandeja
+
+O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Sair para a área de trabalho**. Essa é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
+
+O botão de fechamento normal segue **Configurações → Comportamento**:
+
+- Com **perto da bandeja** desativado, fechar a janela interrompe os sandboxes e sai.
+- Com ele ativado, a janela fica oculta e o ícone da bandeja é o caminho de volta.
+
+**Configurações → Iniciando** controla se Deepsand inicia com uma janela ou em segundo plano sem ela. Uma inicialização em segundo plano mantém o ícone da bandeja disponível para que a janela possa ser aberta. Os sandboxes ainda iniciam somente quando você os executa.
+
+## Atualizações e ferramentas em cache
+
+**Configurações → Atualizações** mostra a versão atual, verifica uma versão mais recente e instala atualizações assinadas. A instalação de uma atualização reinicia Deepsand e interrompe a execução de sandboxes.
+
+Deepsand mantém as ferramentas que constrói em um cache para que a próxima imagem construída possa copiá-las em vez de compilá-las ou baixá-las novamente. É seguro deixar o cache sozinho:
+
+- Uma entrada é reconstruída após duas semanas.
+- O aplicativo pergunta ao npm e ao crates.io o que eles oferecem para as versões em cache logo após a inicialização e a cada seis horas. **Verifique agora** executa a mesma verificação imediatamente.
+- Uma entrada de cache errada para a construção é descartada e não é confiável. O DeepCode CLI é atualizado separadamente antes de cada inicialização.
+
+## Ações Docker Desktop
+
+Docker Desktop registra todas as pastas usadas como montagem de ligação e não remove entradas quando uma pasta desaparece. Uma longa lista de entradas obsoletas pode tornar sua camada de compartilhamento de arquivos Windows mais lenta e com maior probabilidade de travar.
+
+**Configurações → Compartilhamentos Docker Desktop** mostra quantos compartilhamentos estão configurados e quantos não existem mais. **Podar compartilhamentos obsoletos** para Docker Desktop, faz backup de seu arquivo de configurações, remove apenas compartilhamentos cujos caminhos estão faltando, inicia Docker Desktop novamente e verifica se o mecanismo responde. Os caminhos existentes nunca são removidos.
+
+Esta é uma ação de manutenção, não algo que o Deepsand faz durante o uso normal. A remoção interrompe todos os contêineres na máquina enquanto Docker Desktop é reiniciado.
+
+## Acesso remoto
+
+**Configurações → Acesso remoto** pode servir a janela Deepsand para outro dispositivo por HTTP. Está desativado por padrão.
+
+Quando ativado, cada ouvinte possui um token de portador, um bloqueio após repetidas tentativas fracassadas e um tempo de vida opcional entre reinicializações. Mantenha o tempo de vida padrão desativado, a menos que você precise de uma sessão remota de longa duração: uma janela aberta durante uma tarde não deve continuar aberta no mês seguinte.
+
+Os clientes remotos podem usar o mesmo projeto e superfície de terminal, mas não podem substituir a credencial do modelo do host, instalar uma atualização ou encerrar o processo do host. Essas permanecem ações apenas para desktop.
+
+## Páginas relacionadas
+
+- [Usando o terminal DeepCode](./deepcode-terminal)
+- [Como funciona a caixa de areia](./security)
+- [Perguntas frequentes](./faq)

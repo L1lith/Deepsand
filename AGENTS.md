@@ -60,6 +60,8 @@ npm run app:dev         # app with hot reload
 | `crates/deepsand-core/src/seccomp.rs` | The profile's digest, the runtime-tree resolver, and the check that the applied profile is the shipped one. |
 | `crates/deepsand-core/tests/seccomp_profile.rs` | Claims about the profile itself: address families, `CLONE_NEW*` bits, the ptrace family. Reads the repo artifact, so no Docker needed. |
 | `crates/deepsand-core/src/docker_shares.rs` | Docker Desktop's host file-sharing allowlist: reports stale entries and prunes only missing ones, with a backup. |
+| `crates/deepsand-core/src/presentation.rs` | Host validation for agent presentations: HTML sanitisation and the scriptless CSP document, image path resolution and format checks, and action-answer validation. |
+| `src/components/PresentationPanel.tsx` | The native presentation surface: a sandboxed iframe, host-rendered actions, Close, and Block for this project. |
 | `crates/deepsand-core/src/bin/deepsandctl.rs` | Headless driver: `doctor`, `project`, `grants`, `plan`, `run`, `watch`, `requests`, `network`, `docker-shares`, `images`. |
 | `src-tauri/src/commands.rs` | The ~30 desktop commands, and `runtime_revision`. |
 | `src-tauri/src/remote_server.rs` | HTTP translation of the command surface. Binds loopback, bearer token. |
@@ -225,6 +227,24 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     update replaces the binary, which is the most powerful thing a frontend could
     ask for. The commands are absent from the remote command table on purpose: a
     remote client must not be able to replace the binary on the host it reached.
+
+19. **Agent presentation content is data, never code.** `deepsand_present_html`
+    accepts untrusted markup and `deepsand_show_image` accepts one sandbox path or
+    a bounded carousel of them; both are validated in
+    `deepsand_core::presentation` before the window sees them. The rules that must
+    not be relaxed: the HTML is sanitised on the host; it is rendered only in an
+    iframe with an empty `sandbox` attribute and its own `default-src 'none'` CSP;
+    every action and text field is an optional native control outside that iframe,
+    never a callback or URL from the agent, and the host adds none the agent did not
+    ask for; images must resolve inside `/workspace` or a grant, be
+    PNG/JPEG/GIF/WebP, and travel as re-validated data URLs, never as filesystem
+    paths. A carousel answer carries the selected image's index and count, because
+    otherwise the model cannot tell which screenshot a click refers to. Both
+    capabilities are off by default, can be blocked per project, and a presentation
+    can never approve a permission — a button click is data for the model, not
+    consent. Fullscreen is remembered separately for HTML and images in the window;
+    that is presentation state, not a host policy decision. `dev_show_presentation`
+    exists only for debug screenshots and is inert in a release build.
 
 ## Conventions
 
@@ -483,8 +503,14 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   the image tag already changes on every runtime edit and the tools must not be recompiled for
   a fixed comment. The cache is filled *from an image that built successfully*, never by a
   parallel install, so what is in it is what an image actually has; and a build that fails while
-  using it drops it, so a bad entry heals itself. Freshness is the second half -- a key cannot
-  see time passing -- so an entry older than `TOOL_CACHE_MAX_AGE` (two weeks) is emptied before
+  using it drops it, so a bad entry heals itself. **A symlink in the cache is not a file.** The
+  cache is a Windows bind mount, where Docker Desktop writes a Linux symlink as an `XSym` text
+  placeholder; copying that back into an image made `/usr/local/bin/nodejs` execute `XSym` and
+  broke every `node` call in the build. The fill now copies with `cp -aL` and leaves the base
+  Node runtime (`node`, `nodejs`, `npm`, `npx`, `corepack`) out, the Dockerfile ignores any cache
+  containing an `XSym` file, and version 2 of the cache key retires entries filled before that.
+  Freshness is the second half -- a key cannot see time passing -- so an entry older than
+  `TOOL_CACHE_MAX_AGE` (two weeks) is emptied before
   the build, which installs the tools again and refills it. That is "up to date, only when
   necessary": immediate when the selection or the installer changes, fortnightly otherwise. The
   DeepCode CLI is not cached here at all: it is resolved from npm and pinned on every start, as
@@ -558,7 +584,9 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   through the ordinary exit, so it does stop them. Startup has three modes rather than the
   boolean it replaced, and the boolean is still read: `start_at_login: true` becomes
   `Foreground`, which is what it meant, and the field keeps the old name as an alias so an
-  existing state file is understood rather than silently ignored.
+  existing state file is understood rather than silently ignored. The sidebar's power menu is
+  the explicit exit: **Quit to Desktop** removes the tray icon and calls `app.exit(0)`, so a
+  close-to-tray setting cannot leave a process alive that the operator believes they quit.
 * **A build that stops talking is stopped.** The readers are blocked on the child's pipe, so
   the only thing that can interrupt a `docker build` which has stopped producing output is
   ending the process: `BUILD_SILENCE_LIMIT` (ten minutes of *silence*, not of elapsed time, and
@@ -1135,6 +1163,39 @@ permission protocol, `runtime/bin/deepsand-mcp-bridge.mjs` and
 `crates/deepsand-core/src/broker.rs` have to move together; the two facts worth
 preserving are that the bridge writes requests atomically and that the answer
 directory stays read-only.
+
+## Releases
+
+Do not create a release by hand in the GitHub UI. The release workflow reads the version and
+notes from the repository, builds and signs every platform, and creates a **draft**. Use this
+sequence:
+
+1. **Bump the three version fields together** — `package.json`, `src-tauri/tauri.conf.json`
+   and `[workspace.package].version` in `Cargo.toml`. Run `cargo check --workspace` so
+   `Cargo.lock` follows. A mismatch makes installed copies believe they are already current.
+2. **Write the release notes before the release exists.** Create
+   `docs/release-notes/v<version>.md`. Its first line must be `# ` followed by the release
+   title suffix; the rest is the description. The workflow turns that into
+   `Deepsand v<version> - <title>` and appends the standard download sentence. Keep the file
+   in the release commit; never edit the draft body by hand.
+3. **Update the user-facing story in the same change.** The README, the English docs under
+   `docs-site/`, and the affected locale trees belong in the release commit. Translate with
+   `npm run docs:translate`, check with `npm run docs:check`, and build with
+   `npm run docs:build`.
+4. **Run the definition of done** from the section above, plus `npm run docs:check` when the
+   docs changed. Fix failures before tagging; the release workflow repeats the version check
+   but not the rest.
+5. **Commit everything and push `master`.** The release workflow is triggered by a push to
+   the `release` branch or by `workflow_dispatch`. The normal route is
+   `git push origin master` followed by `git push origin master:release`.
+6. **Review the draft.** The workflow creates the GitHub release as a draft and uploads the
+   installers. Check that all five platforms are present and that the notes and title are the
+   ones from `docs/release-notes/v<version>.md`. Publish only after that; `latest.json` and
+   the installer downloads do not go live until the draft is published.
+
+The private updater key stays in `~/.tauri/deepsand.key` and the repository secret, never in
+the tree. A version that is not greater than the installed one produces no update even if it
+builds, so a re-release needs a new version rather than a rebuilt tag.
 
 ## Two AGENTS.md files
 

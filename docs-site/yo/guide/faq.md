@@ -76,6 +76,22 @@ Awoṣe naa nilo aaye ipari rẹ. Pẹlu ipo nẹtiwọọki `none`, aaye ipari 
 
 Ṣii **Eto**, lẹhinna **Awọn imudojuiwọn**, ki o ṣayẹwo fun ẹya tuntun. Itusilẹ ṣe igbasilẹ awọn imudojuiwọn fowo si ati tun bẹrẹ app lẹhin fifi ọkan sii. Fifi imudojuiwọn imudojuiwọn duro ṣiṣiṣẹ awọn apoti iyanrin.
 
+## Kini awọn awotẹlẹ HTML ati ifihan aworan?
+
+Wọn jẹ ki oluranlọwọ ṣe afihan ohun kan ninu window Deepsand dipo ki o ṣe apejuwe rẹ nikan ni ebute: oju-iwe oju-iwe aimi, sikirinifoto, aworan apẹrẹ, tabi carousel ti awọn aworan. Wọn wa ni pipa nipasẹ aiyipada ati pe o le mu ṣiṣẹ lọtọ ni **Awọn irinṣẹ → Aṣoju wiwo**. **Eto → Awọn aiyipada iṣẹ akanṣe tuntun** n ṣakoso kini awọn iṣẹ akanṣe tuntun bẹrẹ pẹlu.
+
+Awotẹlẹ HTML jẹ mimọ lori agbalejo, nṣiṣẹ ko si JavaScript, ko si le gbe awọn oju-iwe jijin tabi awọn faili lati kọnputa rẹ. Awotẹlẹ aworan gba PNG, JPEG, GIF ati WebP lati inu iṣẹ akanṣe tabi folda ti o pin. Carousel le gbe to awọn aworan 12, lilọ kiri pẹlu awọn ọfa, awọn aami tabi awọn bọtini itọka.
+
+Oluranlọwọ le ṣafikun awọn bọtini ati awọn aaye ọrọ. Wọn jẹ iyan, ati awọn aami wọn jẹ ọrọ ti arannilọwọ. Idahun awotẹlẹ kii ṣe igbanilaaye: ko funni ni folda kan rara, opin irin ajo nẹtiwọọki tabi aṣiri. Lo akojọ aṣayan **…** lati dènà agbara ifihan fun iṣẹ akanṣe; Idilọwọ jẹ ipari titi ti o fi tan-an pada ni Awọn irinṣẹ. Wo [Awọn ẹya ara ẹrọ tabili](./desktop) fun sisan ni kikun.
+
+## Kini idi ti awọn bọtini inu awotẹlẹ HTML ko ṣe nkankan?
+
+Wọn jẹ apakan ti oju-iwe aimi, kii ṣe awọn idari laaye. JavaScript jẹ alaabo mọọmọ, nitorinaa aṣoju ko le ṣiṣẹ koodu ni awọn anfani ti Deepsand. Ti oluranlọwọ ba fẹ yiyan, o gbọdọ ṣafikun awọn bọtini ifilọlẹ ogun tabi awọn aaye ọrọ ni isalẹ awotẹlẹ; awon ni idari ti o fi idahun.
+
+## Bawo ni MO ṣe fi Deepsand silẹ patapata?
+
+Lo bọtini agbara ni isalẹ ti osi legbe ko si yan **Jade si Ojú-iṣẹ**. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **sunmo si atẹ** wa ni titan. Bọtini sunmọ deede tẹle **Eto → Iwa** dipo.
+
 ## Njẹ wiwo laini aṣẹ kan wa?
 
 Bẹẹni. `deepsandctl` n pese awọn aṣẹ laini ori gẹgẹbi `doctor`, `plan`, `run`, `watch`, `requests` ati `network`. Ohun elo tabili tabili ati CLI pin koodu eto imulo kanna ni `deepsand-core`.

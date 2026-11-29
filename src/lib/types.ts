@@ -308,6 +308,10 @@ export interface AppSettings {
    * "undefined" in the text box. Read it as `?? ""`.
    */
   user_prompt?: string;
+  /** What a new project starts with for the agent's HTML preview capability. Off by default. */
+  default_present_html: boolean;
+  /** What a new project starts with for the agent's image display capability. Off by default. */
+  default_show_image: boolean;
 }
 
 export interface ProjectView {
@@ -330,6 +334,10 @@ export interface ProjectView {
   userPrompt: string;
   /** Whether the sandbox may ask for permissions at all. On unless turned off. */
   requestsEnabled: boolean;
+  /** Whether the agent may show a static HTML preview. Off by default. */
+  presentHtml: boolean;
+  /** Whether the agent may show an image from the sandbox. Off by default. */
+  showImage: boolean;
   /**
    * Host paths the operator refused with "Don't ask again", each covering everything
    * beneath it. Absent when there are none, because the backend skips empty lists.
@@ -489,6 +497,14 @@ export interface SessionStatus {
   warnings: string[];
 }
 
+/** One catalogue entry a tool request names, as the operator's dialog shows it. */
+export interface RequestedToolDetail {
+  id: string;
+  label: string;
+  /** The catalogue's description; empty when the id is not in the catalogue. */
+  description: string;
+}
+
 export interface PermissionRequestView {
   id: string;
   projectId: string;
@@ -515,12 +531,49 @@ export interface PermissionRequestView {
   hasClaimedPath: boolean;
   claimedPath: string | null;
   claimedPathRejection: string | null;
+  /** For a tool request: what each requested id is, from the host's catalogue. */
+  toolDetails: RequestedToolDetail[];
   receivedAt: string;
   surfacedAtMs: number;
   provenance: string;
   /** A secret a request named, so the dialog can show and confirm it. */
   secretName: string | null;
   secretValue: string | null;
+}
+
+export interface PresentationActionView {
+  id: string;
+  kind: "button" | "text";
+  label: string;
+  placeholder?: string;
+  multiline: boolean;
+}
+
+/** One slide in an image presentation. A single image is a one-slide carousel. */
+export interface PresentationImageView {
+  dataUrl: string;
+  alt: string;
+  caption?: string;
+}
+
+/**
+ * One thing the agent wants shown in this window.
+ *
+ * `document` is a complete, host-sanitised HTML document with its own CSP; it is rendered in
+ * a sandboxed iframe with no scripts. `images` are host-validated data URLs, never paths.
+ */
+export interface PresentationView {
+  id: string;
+  projectId: string;
+  projectName: string;
+  kind: "html" | "image";
+  title: string;
+  note: string | null;
+  document?: string;
+  /** Present for an image presentation; one entry is a normal image, several are a carousel. */
+  images?: PresentationImageView[];
+  actions: PresentationActionView[];
+  receivedAtMs: number;
 }
 
 export interface RejectedRequestView {

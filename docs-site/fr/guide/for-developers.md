@@ -19,6 +19,14 @@ Deepsand est une application de bureau Tauri avec trois couches principales :
 
 L'application de bureau et le pilote de ligne de commande `deepsandctl` utilisent le même noyau, ils ne peuvent donc pas se séparer sur une décision de sécurité.
 
+## Aperçus des agents
+
+Le pont MCP expose deux outils d'affichage lorsque le projet les permet : `deepsand_present_html` pour une page statique et `deepsand_show_image` pour une image ou un carrousel. `deepsand_core::presentation` est la porte entre l'agent et la fenêtre privilégiée.
+
+Le module nettoie le HTML, construit le document iframe et son CSP, résout les chemins d'image à l'intérieur de `/workspace` ou d'une subvention, vérifie le format de l'image et la taille totale et valide la réponse à l'action. La fenêtre restitue le HTML dans une iframe de bac à sable vide et restitue les actions de manière native en dehors de celle-ci. Une réponse de présentation contient l'index et le nombre d'images sélectionnés pour un carrousel, et il s'agit de données pour le modèle plutôt que d'une décision d'autorisation.
+
+Les outils d'affichage sont des capacités par projet, désactivées par défaut et ne font pas partie de la file d'attente des demandes d'autorisation. En bloquer un stocke la capacité du projet et répond immédiatement à toute présentation en attente.
+
 ## Un projet, un conteneur
 
 Chaque projet obtient son propre conteneur Docker et son propre volume d'état. Le répertoire du projet est monté sur `/workspace` ; d'autres répertoires hôtes nécessitent des subventions explicites.
@@ -31,11 +39,11 @@ Le conteneur est volontairement contraint :
 - Le spool de réponse et le répertoire d'état sont montés en lecture seule.
 - Les sockets d’exécution du conteneur sont rejetées par leur nom.
 - Les capacités sont supprimées avant l'exécution de DeepCode et `no-new-privileges` est défini.
-- Les sockets d'exécution du conteneur et autres montages interdits échouent à la fermeture plutôt que de produire un plan plus faible.
+- Les sockets d'exécution du conteneur et autres montages interdits ne se ferment pas plutôt que de produire un plan plus faible.
 
 ## Autorisations
 
-Le bac à sable peut demander plus d'accès, mais il ne peut pas l'accorder. Une demande d'autorisation est écrite dans un spool ; le courtier hôte le valide et met le conteneur en pause. L'opérateur voit la demande et décide.
+Le bac à sable peut demander un accès supplémentaire, mais il ne peut pas l'accorder. Une demande d'autorisation est écrite dans un spool ; le courtier hôte le valide et met le conteneur en pause. L'opérateur voit la demande et décide.
 
 L'approbation d'une demande de répertoire recrée le conteneur avec le nouveau montage de liaison et reprend la session. Un refus est l'une des deux réponses possibles, et on indique au modèle laquelle : **Ne demande plus** est définitive, tandis que **Pas maintenant** refuse cette fois et indique que le modèle pourra demander à nouveau plus tard. Un refus final est stocké sur le projet et appliqué par l'hôte : aucun montage n'est jamais créé pour le chemin ou quoi que ce soit en dessous, et un hôte refusé devient une règle de refus couvrant ses sous-domaines. Les blocages sont répertoriés dans les autorisations et peuvent y être levés, car une décision sans retour est un piège plutôt qu'un choix.
 
@@ -77,6 +85,6 @@ deepsandctl network <project> <mode>
 
 ## En savoir plus
 
-- [Le modèle de sécurité totale](https://github.com/L1lith/Deepsand/blob/master/docs/SECURITY.md)
+- [Le modèle de sécurité complète](https://github.com/L1lith/Deepsand/blob/master/docs/SECURITY.md)
 - [Notes d'architecture](https://github.com/L1lith/Deepsand/blob/master/docs/ARCHITECTURE.md)
 - [Comment fonctionne le bac à sable](./security)

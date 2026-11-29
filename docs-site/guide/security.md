@@ -35,6 +35,14 @@ Everything else described here is defence in depth on top of that boundary.
 
 An allowlisted hostname goes through the proxy, which resolves the name itself and refuses a result in private address space. An allowlisted address is allowed directly by the container's rules, because a database client or other non-HTTP program cannot use the proxy. A port named in an entry is also published on the host's loopback, never on every interface.
 
+## Previews are data, not code
+
+When the assistant shows an HTML preview or an image, the content is validated on the host before the window sees it. The HTML is sanitised, scripts and links are removed, and it is rendered in an iframe with an empty `sandbox` attribute and its own `default-src 'none'` policy. JavaScript does not run, and the preview cannot load network resources or read host files.
+
+An image must resolve inside `/workspace` or a grant, be a recognised PNG, JPEG, GIF or WebP file, and be passed to the window as data rather than a host path. A carousel applies the same validation to every slide and has a total size limit.
+
+The buttons and text fields that answer a preview are native host controls outside the iframe. The assistant cannot supply a callback or a URL. A preview answer is data for the model, never a permission grant: it cannot add a mount, allow a host or expose a secret. Closing and blocking are interface decisions; blocking turns the display capability off for the project.
+
 ## What you decide
 
 Deepsand never grants access automatically. A request reaches you with the path, host, tool or resource it is asking for, and the sandbox stays paused until you decide.

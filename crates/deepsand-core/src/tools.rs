@@ -143,6 +143,19 @@ impl ToolCategory {
         }
     }
 
+    /// A stable identifier for the wire, so the sandbox can filter on a category
+    /// without having to match the English label a person reads.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ToolCategory::Utility => "utility",
+            ToolCategory::Language => "language",
+            ToolCategory::PackageManager => "package_manager",
+            ToolCategory::Capability => "capability",
+            ToolCategory::ReverseEngineering => "reverse_engineering",
+            ToolCategory::CyberSecurity => "cyber_security",
+        }
+    }
+
     /// The order the Tools panel puts these sections in.
     ///
     /// Stated rather than inherited from the catalogue: sections used to appear in the order
@@ -675,6 +688,62 @@ pub fn find(id: &str) -> Option<&'static Tool> {
     CATALOG.iter().find(|tool| tool.id == id)
 }
 
+/// What the sandbox is told about one catalogue entry.
+///
+/// The catalogue itself is compiled in, so the only way the contained model can
+/// see it is if the host writes it into the read-only snapshot the bridge reads.
+/// That direction matters: the agent may *ask* for a tool, but it may never be the
+/// authority on which tools exist or which of them this image can install. The
+/// availability verdict is therefore computed here, from the same
+/// [`unavailable_reason`] the operator's Tools panel uses, and not accepted from
+/// the sandbox.
+///
+/// `installed` deliberately is **not** a field: which tools the running image
+/// carries is already in [`crate::model::SandboxSnapshot::tools`], refreshed from
+/// the image's own `deepsand.tools` label. Two answers to that question would
+/// eventually disagree.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolSummary {
+    pub id: String,
+    pub label: String,
+    pub description: String,
+    /// Stable category id, for filtering ("capability", "language", ...).
+    pub category: String,
+    /// The category as a person reads it ("Capabilities", "Languages", ...).
+    pub category_label: String,
+    /// What switching this on costs, when that is more than a moment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<String>,
+    /// Hosts the tool opens in the egress filter while it is enabled.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
+    /// Why this image cannot install it, or `None` when it can.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unavailable: Option<String>,
+}
+
+/// The whole catalogue, in the order the Tools panel shows it.
+///
+/// This is what `build_sandbox_snapshot` puts in `state/sandbox.json`, so
+/// `deepsand_list_tools` can enumerate the same catalogue the operator sees,
+/// descriptions included, without a second hand-written copy drifting from it.
+pub fn summaries() -> Vec<ToolSummary> {
+    catalogue_in_display_order()
+        .into_iter()
+        .map(|tool| ToolSummary {
+            id: tool.id.to_string(),
+            label: tool.label.to_string(),
+            description: tool.description.to_string(),
+            category: tool.category.as_str().to_string(),
+            category_label: tool.category.label().to_string(),
+            cost: tool.cost.map(str::to_string),
+            hosts: tool.hosts.iter().map(|host| (*host).to_string()).collect(),
+            unavailable: unavailable_reason(tool),
+        })
+        .collect()
+}
+
 /// The tools a new project starts with.
 ///
 /// Empty, deliberately. A tool is minutes of build time and a larger image, and most of the
@@ -880,6 +949,80 @@ mod tests {
                 tool.id
             );
         }
+    }
+
+    /// The sandbox's enumeration is derived from the same catalogue, so it cannot offer a
+    /// tool the panel does not or omit one the panel has. Descriptions matter as much as
+    /// ids here: the model chooses what to ask for from this text.
+    #[test]
+    fn the_summaries_are_the_catalogue_with_its_descriptions_and_verdicts() {
+        let summaries = summaries();
+        assert_eq!(
+            summaries.len(),
+            CATALOG.len(),
+            "every catalogue entry has to reach the sandbox"
+        );
+        let displayed = catalogue_in_display_order();
+        assert_eq!(
+            summaries.iter().map(|tool| tool.id.as_str()).collect::<Vec<_>>(),
+            displayed.iter().map(|tool| tool.id).collect::<Vec<_>>(),
+            "display order, the same list the operator's Tools panel shows"
+        );
+
+        for (summary, tool) in summaries.iter().zip(displayed) {
+            assert_eq!(summary.description, tool.description);
+            assert_eq!(summary.category, tool.category.as_str());
+            assert_eq!(summary.category_label, tool.category.label());
+            assert!(
+                !summary.description.trim().is_empty(),
+                "{} reaches the sandbox with no description",
+                tool.id
+            );
+        }
+
+        let apk = summaries
+            .iter()
+            .find(|tool| tool.id == "apk")
+            .expect("apk is still in the catalogue");
+        assert!(
+            apk.unavailable
+                .as_deref()
+                .is_some_and(|reason| reason.contains("Alpine") && reason.contains("Debian")),
+            "an unavailable tool has to carry the reason, or the model will ask for it anyway"
+        );
+        let jq = summaries
+            .iter()
+            .find(|tool| tool.id == "jq")
+            .expect("jq is still in the catalogue");
+        assert_eq!(jq.unavailable, None);
+    }
+
+    /// A summary crosses the host/sandbox boundary as JSON. A rename on either side
+    /// would leave `deepsand_list_tools` reading fields that are no longer there, so
+    /// the names it depends on are asserted rather than assumed.
+    #[test]
+    fn a_tool_summary_keeps_the_wire_names_the_bridge_reads() {
+        let summary = find("puppeteer")
+            .map(|tool| {
+                summaries()
+                    .into_iter()
+                    .find(|summary| summary.id == tool.id)
+                    .expect("puppeteer is in the catalogue")
+            })
+            .expect("puppeteer is in the catalogue");
+        let json = serde_json::to_value(&summary).unwrap();
+        for key in ["id", "label", "description", "category", "categoryLabel", "cost"] {
+            assert!(
+                json.get(key).is_some(),
+                "the bridge reads {key}, and the payload no longer has it: {json}"
+            );
+        }
+        assert!(
+            json["cost"].as_str().is_some_and(|cost| cost.contains("MB")),
+            "the cost note is what lets the model warn the operator before asking: {json}"
+        );
+        let back: ToolSummary = serde_json::from_value(json).unwrap();
+        assert_eq!(back, summary);
     }
 
     /// The one tool that adds most of a gigabyte says so, before it is switched on.

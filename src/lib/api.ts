@@ -30,6 +30,7 @@ import type {
   NetworkPolicy,
   PathCheck,
   PermissionRequestView,
+  PresentationView,
   PlanPreview,
   ProjectDiskUsage,
   ProjectView,
@@ -52,6 +53,8 @@ export const EVENTS = {
   brokerRequest: "broker://request",
   brokerResolved: "broker://resolved",
   brokerRejected: "broker://rejected",
+  presentationRequest: "presentation://request",
+  presentationResolved: "presentation://resolved",
   buildLog: "build://log",
   buildDone: "build://done",
   buildProgress: "build://progress",
@@ -173,6 +176,9 @@ export const setStartupMode = (mode: StartupMode) =>
 export const setCloseToTray = (enabled: boolean) =>
   call<boolean>("set_close_to_tray", { enabled });
 
+/** Exit completely, bypassing close-to-tray. The window disappears before this settles. */
+export const quitToDesktop = () => call<void>("quit_to_desktop");
+
 export const listSecrets = (projectId: string) =>
   call<SecretListView>("list_secrets", { projectId });
 export const setSecret = (projectId: string, name: string, value: string) =>
@@ -197,6 +203,33 @@ export const listTools = (projectId: string) =>
   call<ToolCatalogView>("list_tools", { projectId });
 export const setProjectTools = (projectId: string, ids: string[]) =>
   call<ToolCatalogView>("set_project_tools", { projectId, ids });
+
+/**
+ * The agent interface switches: HTML previews and image display.
+ *
+ * `undefined` leaves a switch alone, so the Tools panel can turn one off without asserting
+ * anything about the other. The backend patches a running sandbox's snapshot immediately.
+ */
+export const setAgentInterface = (
+  projectId: string,
+  presentHtml?: boolean,
+  showImage?: boolean,
+) => call<ProjectView>("set_agent_interface", { projectId, presentHtml, showImage });
+
+export const listPendingPresentations = (projectId: string) =>
+  call<PresentationView[]>("list_pending_presentations", { projectId });
+
+export interface PresentationAnswer {
+  requestId: string;
+  status: "submitted" | "closed" | "blocked";
+  actionId?: string | null;
+  values?: Record<string, string>;
+  /** Zero-based slide index when the operator answers from an image carousel. */
+  imageIndex?: number | null;
+}
+
+export const answerPresentation = (payload: PresentationAnswer) =>
+  call<boolean>("answer_presentation", { payload });
 
 /**
  * Open a tool's project page in the machine's browser.
@@ -462,6 +495,21 @@ export function onSessionStatus(handler: (payload: SessionStatusEvent) => void):
 
 export function onBrokerRequest(handler: (payload: PermissionRequestView) => void): Promise<UnlistenFn> {
   return subscribe<PermissionRequestView>(EVENTS.brokerRequest, (event) => handler(event.payload));
+}
+
+export function onPresentationRequest(handler: (payload: PresentationView) => void): Promise<UnlistenFn> {
+  return subscribe<PresentationView>(EVENTS.presentationRequest, (event) =>
+    handler(event.payload),
+  );
+}
+
+export function onPresentationResolved(
+  handler: (payload: { requestId: string; projectId: string; status: string }) => void,
+): Promise<UnlistenFn> {
+  return subscribe<{ requestId: string; projectId: string; status: string }>(
+    EVENTS.presentationResolved,
+    (event) => handler(event.payload),
+  );
 }
 
 export function onBrokerResolved(

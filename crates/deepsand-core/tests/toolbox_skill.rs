@@ -46,6 +46,28 @@ fn the_skill_documents_every_tool_in_the_catalogue() {
     );
 }
 
+/// The hand-written tables are orientation; the live catalogue is the authority. If the skill
+/// only described a snapshot, a tool added to the catalogue would be invisible to the agent
+/// until somebody remembered to edit this file -- which is the drift the enumeration tool
+/// exists to remove.
+#[test]
+fn the_skill_sends_the_agent_to_the_live_catalogue_before_requesting() {
+    let text = skill();
+    for expected in [
+        "deepsand_list_tools",
+        "deepsand_request_tool",
+        "the tool is right",
+        "UNAVAILABLE HERE",
+        "installed_only",
+    ] {
+        assert!(
+            text.contains(expected),
+            "the toolbox skill no longer says {expected:?}. An agent that does not know it can \
+             enumerate the catalogue will guess at ids or conclude a tool does not exist."
+        );
+    }
+}
+
 /// The two capabilities that are useless apart are described as two things, and the skill says how
 /// to check and how to launch rather than what to assume. Each of these is a wall an agent hit
 /// here: it concluded there was no browser at all, and even with one it could not have started it

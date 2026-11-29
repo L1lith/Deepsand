@@ -7,7 +7,7 @@ description: Lo que Deepsand aplica, lo que usted decide y lo que el sandbox no 
 
 En términos sencillos: el asistente puede trabajar en el proyecto que usted elija y en las carpetas que usted apruebe, y en ningún otro lugar de su computadora.
 
-La promesa de Deepsand es limitada y comprobable: la zona de pruebas puede llegar al directorio del proyecto y a los directorios que usted otorga explícitamente, y nada más.
+La promesa de Deepsand es estrecha y comprobable: el sandbox puede llegar al directorio del proyecto y a los directorios que usted otorga explícitamente, y nada más.
 
 ## El límite
 
@@ -34,6 +34,14 @@ Todo lo demás que se describe aquí es defensa en profundidad por encima de ese
 | Completo | Acceso a Internet sin el bloqueo de la red local. Úselo sólo cuando el sandbox realmente necesite su red local. |
 
 Un nombre de host incluido en la lista permitida pasa por el proxy, que resuelve el nombre por sí mismo y rechaza un resultado en un espacio de direcciones privado. Las reglas del contenedor permiten directamente una dirección incluida en la lista de permitidos, porque un cliente de base de datos u otro programa que no sea HTTP no puede usar el proxy. Un puerto nombrado en una entrada también se publica en el loopback del host, nunca en todas las interfaces.
+
+## Las vistas previas son datos, no código
+
+Cuando el asistente muestra una vista previa HTML o una imagen, el contenido se valida en el host antes de que la ventana lo vea. El HTML se desinfecta, se eliminan scripts y enlaces y se representa en un iframe con un atributo `sandbox` vacío y su propia política `default-src 'none'`. JavaScript no se ejecuta y la vista previa no puede cargar recursos de red ni leer archivos host.
+
+Una imagen debe resolverse dentro de `/workspace` o una concesión, ser un archivo PNG, JPEG, GIF o WebP reconocido y pasarse a la ventana como datos en lugar de una ruta de host. Un carrusel aplica la misma validación a cada diapositiva y tiene un límite de tamaño total.
+
+Los botones y campos de texto que responden a una vista previa son controles de host nativos fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto.
 
 ## lo que tu decidas
 

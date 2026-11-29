@@ -18,6 +18,7 @@ Considérez-le comme un établi dans une autre pièce. Vous apportez le projet p
 - Expliquer le code dont vous avez hérité ou que vous ne reconnaissez pas.
 - Rédaction de tests, de documentation ou d'une première ébauche.
 - Explorer un référentiel inconnu sans donner à un assistant accès à tout le reste sur votre machine.
+- Examiner une page générée, une capture d'écran ou un ensemble d'images et choisir ce qu'il faut modifier.
 
 Vous n'avez pas besoin de savoir comment fonctionne Docker et vous n'avez pas besoin d'être un développeur professionnel pour commencer. Si vous pouvez choisir un dossier et appuyer sur un bouton, vous pouvez utiliser le flux de base.
 
@@ -26,6 +27,12 @@ Vous n'avez pas besoin de savoir comment fonctionne Docker et vous n'avez pas be
 Une fenêtre de discussion peut suggérer du code, mais elle ne peut pas exécuter votre projet, lire les fichiers qui l'entourent ou vérifier si sa suggestion fonctionne réellement.
 
 Deepsand donne à l'assistant un vrai projet et de vrais outils. Il peut exécuter des commandes, modifier des fichiers et tester le résultat, tandis que l'espace de travail éloigne ce travail du reste de votre ordinateur.
+
+## Voir ce que l'assistant a fait
+
+Lorsque les aperçus sont activés, l'assistant peut afficher une maquette de page, une capture d'écran ou un carrousel d'images dans la fenêtre de Deepsand. Il peut également ajouter des boutons et des champs de texte, afin que vous puissiez choisir une option ou décrire une modification au lieu de la saisir dans le terminal.
+
+C'est une façon de voir le résultat, pas un navigateur en direct. Les pages d'aperçu ne peuvent pas exécuter JavaScript, charger du contenu distant ou accéder à vos fichiers, et y répondre ne donne jamais accès à quoi que ce soit. Si vous ne souhaitez plus cette fonctionnalité, ouvrez le menu **…** dans l'aperçu et bloquez-la pour le projet.
 
 ## Que signifie « un espace de travail séparé »
 
@@ -37,7 +44,7 @@ Lorsqu’il a besoin de quelque chose en dehors de l’espace de travail, il doi
 
 - **Les personnes qui débutent dans le codage :** obtient de l'aide pour un petit projet sans apprendre au préalable un outil de conteneur.
 - **Développeurs expérimentés :** offre à un agent IA un environnement limité, inspecte la commande Docker exacte et contrôle l'accès au réseau et aux outils.
-- **Quiconque souhaite une deuxième paire de mains :** permet à l'assistant de se concentrer sur un projet au lieu d'exposer une machine entière.
+- **Quiconque souhaite une deuxième paire de mains :** permet à l'assistant de se concentrer sur un seul projet au lieu d'exposer une machine entière.
 
 ## Ce dont vous gardez le contrôle
 

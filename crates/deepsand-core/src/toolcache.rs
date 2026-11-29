@@ -23,11 +23,17 @@
 //! not. That second half matters: the image tag changes on every runtime edit, and without a
 //! narrower key the tools would be recompiled every time somebody fixed a comment.
 
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 /// Bump this when the *install steps* change in a way the fingerprint cannot see, or when a
 /// cached entry would otherwise be wrong for a reason no input describes.
-pub const TOOL_CACHE_VERSION: u32 = 1;
+///
+/// Version 2 exists because version 1 wrote the image's symlinks to a Windows bind mount. Docker
+/// Desktop represents a symlink there as an `XSym` text file, and the next build copied that
+/// file over `/usr/local/bin/nodejs`; executing it made the shell read `XSym` as a command. The
+/// fill now dereferences everything it copies and leaves the base Node runtime out entirely.
+pub const TOOL_CACHE_VERSION: u32 = 2;
 
 /// Where the cache lives for one key, inside the app's data directory.
 pub fn cache_dir(data_dir: &Path, key: &str) -> PathBuf {
@@ -107,10 +113,34 @@ pub fn prepare_entry(data_dir: &Path, key: &str, now_ms: i64) -> PathBuf {
     let dir = cache_dir(data_dir, key);
     let _ = std::fs::create_dir_all(dir.join("bin"));
     let _ = std::fs::create_dir_all(dir.join("node_modules"));
-    if dir.join(FILLED_MARKER).exists() && !cache_is_usable(&dir, now_ms) {
+    if dir.join(FILLED_MARKER).exists()
+        && (!cache_is_usable(&dir, now_ms) || contains_symlink_placeholder(&dir))
+    {
         clear_entry(&dir);
     }
     dir
+}
+
+/// Whether the entry's launchers include a Docker Desktop `XSym` placeholder.
+///
+/// A Linux symlink written to a Windows bind mount becomes a small text file beginning with
+/// `XSym`. Copying that back into an image makes `/usr/local/bin/nodejs` a shell script whose
+/// first command is `XSym`, which is the failure this check exists to stop before the build.
+/// Only the first four bytes of each launcher are read; a real binary is left alone.
+fn contains_symlink_placeholder(dir: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir.join("bin")) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let Ok(mut file) = std::fs::File::open(entry.path()) else {
+            continue;
+        };
+        let mut head = [0u8; 4];
+        if file.read_exact(&mut head).is_ok() && &head == b"XSym" {
+            return true;
+        }
+    }
+    false
 }
 
 /// Empty an entry, keeping the directory the build context points at.
@@ -137,6 +167,33 @@ pub const TOOL_CACHE_MAX_AGE: std::time::Duration =
 
 /// The file whose contents say when an entry was filled.
 pub const FILLED_MARKER: &str = "filled-at";
+
+/// The script that fills one cache entry from an image that built successfully.
+///
+/// Two rules here are load-bearing:
+///
+/// * **Dereference every copy (`cp -aL`).** The cache is a Windows bind mount. A symlink written
+///   to it becomes an `XSym` text placeholder, and copying that back into an image puts a text
+///   file where `/usr/local/bin/nodejs` used to be. The shell then tries to execute `XSym`.
+/// * **Leave the base Node runtime out.** `node`, `nodejs`, `npm`, `npx` and `corepack` belong to
+///   the `node:` base image; caching them can only overwrite a working runtime with a cached
+///   copy. The DeepCode CLI is installed by its own layer, and npm/corepack's own packages are
+///   base-image files too, so none of them belong in the cache.
+///
+/// What remains is what the tools step actually installs: cargo binaries, npm global packages
+/// and their launchers. The two listings are recorded from the same image, so a later check can
+/// tell whether a package has moved.
+pub const FILL_SCRIPT: &str = r#"set -e
+mkdir -p /cache/bin /cache/node_modules
+find /usr/local/bin -mindepth 1 -maxdepth 1 \
+  ! -name node ! -name nodejs ! -name npm ! -name npx ! -name corepack ! -name deepcode \
+  -exec cp -aL {} /cache/bin/ \;
+find /usr/local/lib/node_modules -mindepth 1 -maxdepth 1 \
+  ! -name npm ! -name corepack ! -name @vegamo \
+  -exec cp -aL {} /cache/node_modules/ \;
+npm ls -g --depth=0 --json > /cache/versions-npm.json 2>/dev/null || true
+cargo install --list > /cache/versions-cargo.txt 2>/dev/null || true
+"#;
 
 /// Whether an entry of this age is still worth using.
 pub fn cache_is_fresh(age: std::time::Duration) -> bool {
@@ -605,6 +662,29 @@ RUN npm install -g something-else
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The host half of the same rule: a placeholder left by an older fill is not a usable
+    /// cache, even though its marker and age are fine. Clearing it is what lets the next build
+    /// install the tools again instead of repeating the `XSym: not found` failure.
+    #[test]
+    fn an_entry_with_a_windows_symlink_placeholder_is_emptied() {
+        let root = fresh_dir("toolcache-xsym");
+        let key = "xsym000000000000";
+        let dir = prepare_entry(&root, key, 1_000);
+        std::fs::write(
+            dir.join("bin").join("nodejs"),
+            b"XSym\n0019\nd5e32ae2a2872a4594814c21514057b0\n/usr/local/bin/node\n",
+        )
+        .unwrap();
+        mark_filled(&dir, 1_000).unwrap();
+        assert!(cache_is_usable(&dir, 1_000), "the age and marker alone say yes");
+
+        let again = prepare_entry(&root, key, 1_100);
+        assert!(!again.join("bin").join("nodejs").exists());
+        assert!(!again.join(FILLED_MARKER).exists());
+        assert!(again.join("bin").is_dir(), "the build context still exists");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// An entry that was never filled is just a directory waiting to be one, and nothing is
     /// removed from it: there is nothing to remove.
     #[test]
@@ -615,6 +695,33 @@ RUN npm install -g something-else
         assert!(dir.join("node_modules").is_dir());
         assert!(!cache_is_usable(&dir, 1_000), "and it is still not a cache");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A Windows bind mount writes a symlink as an `XSym` text placeholder. Copying that back
+    /// into an image replaced `/usr/local/bin/nodejs` with a shell script whose first word was
+    /// `XSym`, so every `node` invocation printed three "not found" lines and the build failed.
+    /// The cache fill must therefore dereference, and must never carry the base Node runtime.
+    #[test]
+    fn the_cache_fill_dereferences_symlinks_and_leaves_the_node_runtime_out() {
+        assert!(TOOL_CACHE_VERSION >= 2, "version 1 wrote XSym placeholders");
+        assert!(
+            FILL_SCRIPT.contains("cp -aL"),
+            "the cache is a Windows bind mount; every copy must follow its symlinks: {FILL_SCRIPT}"
+        );
+        for name in ["node", "nodejs", "npm", "npx", "corepack"] {
+            assert!(
+                FILL_SCRIPT.contains(&format!("! -name {name}")),
+                "the base runtime entry {name} must not be cached: {FILL_SCRIPT}"
+            );
+        }
+        assert!(
+            FILL_SCRIPT.contains("! -name @vegamo"),
+            "the DeepCode CLI has its own layer: {FILL_SCRIPT}"
+        );
+        assert!(
+            !FILL_SCRIPT.contains("cp -a /usr/local/bin"),
+            "an archive copy is what preserved the symlinks: {FILL_SCRIPT}"
+        );
     }
 
     /// A directory of its own under the system temp directory, so tests do not collide.

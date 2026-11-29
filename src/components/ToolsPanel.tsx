@@ -9,7 +9,7 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import * as api from "../lib/api";
 import type { EffortView, ModelChoice, ModelView, ToolCatalogView, ToolView } from "../lib/types";
-import { describeError, selectedProject, store, toast } from "../store";
+import { describeError, refreshProjects, selectedProject, store, toast } from "../store";
 import { t, tOptional } from "../i18n";
 import { Modal } from "./Dialogs";
 
@@ -530,8 +530,35 @@ function hostsOf(tools: ToolView[]): string[] {
 export function ToolsPanel() {
   const [catalog, setCatalog] = createSignal<ToolCatalogView | null>(null);
   const [busy, setBusy] = createSignal(false);
+  /** The two host capabilities have their own request, so one can change without the other. */
+  const [agentBusy, setAgentBusy] = createSignal(false);
 
   const project = () => selectedProject();
+
+  async function toggleAgent(kind: "html" | "image", enabled: boolean) {
+    const current = project();
+    if (!current || agentBusy()) return;
+    setAgentBusy(true);
+    try {
+      await api.setAgentInterface(
+        current.id,
+        kind === "html" ? enabled : undefined,
+        kind === "image" ? enabled : undefined,
+      );
+      await refreshProjects();
+      toast(
+        "ok",
+        t(enabled ? "tools.agentOn" : "tools.agentOff", {
+          name: t(kind === "html" ? "tools.presentHtml" : "tools.showImage"),
+        }),
+        t(enabled ? "tools.agentOnDetail" : "tools.agentOffDetail"),
+      );
+    } catch (error) {
+      toast("error", t("tools.couldNotChange"), describeError(error));
+    } finally {
+      setAgentBusy(false);
+    }
+  }
 
   onMount(() => {
     const current = project();
@@ -774,6 +801,56 @@ export function ToolsPanel() {
                     {t("tools.notForImage", { count: unavailable() })}
                   </Show>
                 </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>{t("tools.agentInterface")}</h3>
+                <span class="chip chip-quiet">{t("tools.agentInterfaceChip")}</span>
+              </div>
+              <p class="muted small">{t("tools.agentInterfaceDetail")}</p>
+              <div class="tool-list">
+                <div class="tool-row">
+                  <div class="tool-body">
+                    <div class="tool-head">
+                      <span class="tool-name">{t("tools.presentHtml")}</span>
+                    </div>
+                    <p class="tool-desc">{t("tools.presentHtmlDetail")}</p>
+                  </div>
+                  <button
+                    class="switch"
+                    role="switch"
+                    aria-checked={project()?.presentHtml ?? false}
+                    aria-label={t("tools.presentHtml")}
+                    title={
+                      project()?.presentHtml ? t("tools.switchOff") : t("tools.switchOn")
+                    }
+                    disabled={agentBusy()}
+                    onClick={() => void toggleAgent("html", !(project()?.presentHtml ?? false))}
+                  >
+                    <span class="switch-knob" />
+                  </button>
+                </div>
+                <div class="tool-row">
+                  <div class="tool-body">
+                    <div class="tool-head">
+                      <span class="tool-name">{t("tools.showImage")}</span>
+                    </div>
+                    <p class="tool-desc">{t("tools.showImageDetail")}</p>
+                  </div>
+                  <button
+                    class="switch"
+                    role="switch"
+                    aria-checked={project()?.showImage ?? false}
+                    aria-label={t("tools.showImage")}
+                    title={project()?.showImage ? t("tools.switchOff") : t("tools.switchOn")}
+                    disabled={agentBusy()}
+                    onClick={() => void toggleAgent("image", !(project()?.showImage ?? false))}
+                  >
+                    <span class="switch-knob" />
+                  </button>
+                </div>
               </div>
             </div>
 

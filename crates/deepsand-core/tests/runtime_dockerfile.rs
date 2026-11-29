@@ -107,6 +107,11 @@ fn a_tools_cache_is_only_used_when_the_app_says_it_is_filled() {
         "the tools step must not decide from the cache directories: the app creates them before \
          every build, so that test is always true"
     );
+    assert!(
+        text.contains("grep -Rl '^XSym' /toolcache/bin"),
+        "a cache filled on Windows can contain XSym symlink placeholders. Copying one over \
+         /usr/local/bin/nodejs makes the shell execute `XSym`; the entry has to be ignored."
+    );
 }
 
 /// A cache entry is an accelerator, not an authority.

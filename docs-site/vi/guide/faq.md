@@ -33,7 +33,7 @@ Thông tin xác thực cũng có thể được kế thừa từ cấu hình Dee
 
 Sử dụng mô hình flash cho hầu hết các nhiệm vụ. Deepsand mặc định là `deepseek-v4-flash`, đây là lựa chọn rẻ hơn cho việc viết mã, giải thích và chỉnh sửa hàng ngày. Dự trữ `deepseek-v4-pro` cho công việc mà đèn flash rõ ràng đang gặp khó khăn hoặc bạn cần khả năng bổ sung của nó vì mẫu chuyên nghiệp tốn nhiều chi phí hơn để chạy.
 
-Chuyển mô hình từ tiêu đề dự án hoặc với `/model` trong thiết bị đầu cuối DeepCode. Nếu bạn đang dùng thử Deepsand lần đầu tiên, hãy bắt đầu với flash và chỉ chuyển sang chuyên nghiệp khi bạn có nhiệm vụ cần đến nó.
+Chuyển mô hình từ tiêu đề dự án hoặc với `/model` trong thiết bị đầu cuối DeepCode. Nếu bạn đang thử Deepsand lần đầu tiên, hãy bắt đầu với flash và chỉ chuyển sang chuyên nghiệp khi bạn có nhiệm vụ cần đến nó.
 
 ## Thanh trượt suy nghĩ làm gì?
 
@@ -75,6 +75,22 @@ Mô hình cần điểm cuối của nó. Với chế độ mạng `none`, chỉ
 ## Làm cách nào để cập nhật Deepsand?
 
 Mở **Cài đặt**, sau đó là **Cập nhật** và kiểm tra phiên bản mới hơn. Bản phát hành tải xuống các bản cập nhật đã ký và khởi động lại ứng dụng sau khi cài đặt bản cập nhật. Việc cài đặt bản cập nhật sẽ ngừng chạy hộp cát.
+
+## Xem trước HTML và hiển thị hình ảnh là gì?
+
+Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Chúng bị tắt theo mặc định và có thể được bật riêng trong **Công cụ → Giao diện đại lý**. **Cài đặt → Mặc định dự án mới** kiểm soát những dự án mới bắt đầu.
+
+Bản xem trước HTML được làm sạch trên máy chủ, không chạy JavaScript và không thể tải các trang hoặc tệp từ xa từ máy tính của bạn. Bản xem trước hình ảnh chấp nhận PNG, JPEG, GIF và WebP từ dự án hoặc thư mục dùng chung. Băng chuyền có thể chứa tối đa 12 hình ảnh, có thể duyệt bằng mũi tên, dấu chấm hoặc phím mũi tên.
+
+Trợ lý có thể thêm các nút và trường văn bản. Chúng là tùy chọn và nhãn của chúng là cách diễn đạt riêng của trợ lý. Câu trả lời xem trước không phải là quyền: nó không bao giờ cấp thư mục, đích mạng hoặc bí mật. Sử dụng menu **…** để chặn khả năng hiển thị cho dự án; việc chặn là cuối cùng cho đến khi bạn bật lại tính năng này trong Công cụ. Xem [Tính năng máy tính để bàn](./desktop) để biết toàn bộ luồng.
+
+## Tại sao các nút bên trong bản xem trước HTML không có tác dụng gì?
+
+Chúng là một phần của trang tĩnh, không phải trang điều khiển trực tiếp. JavaScript bị vô hiệu hóa có chủ ý, do đó tác nhân không thể chạy mã trong cửa sổ đặc quyền của Deepsand. Nếu trợ lý muốn lựa chọn, trợ lý phải thêm các nút hoặc trường văn bản do máy chủ hiển thị bên dưới bản xem trước; đó là những điều khiển gửi câu trả lời.
+
+## Làm cách nào để thoát hoàn toàn Deepsand?
+
+Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Hành vi**.
 
 ## Có giao diện dòng lệnh không?
 

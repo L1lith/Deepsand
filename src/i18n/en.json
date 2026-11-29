@@ -37,7 +37,6 @@
   "common.select": "Select",
   "common.continue": "Continue",
   "context.copyLink": "Copy link address",
-
   "language.title": "Choose your language",
   "language.subtitle": "Deepsand detected your system language. Choose the language you want to use; you can change it later in Settings.",
   "language.detected": "Detected from your system",
@@ -48,7 +47,6 @@
   "language.changed": "Language changed",
   "language.changedBody": "Deepsand is now shown in {language}.",
   "language.nativeHint": "Languages are listed in their own writing system.",
-
   "network.none": "no network",
   "network.internet": "internet only",
   "network.allowlisted": "allowlisted",
@@ -60,14 +58,12 @@
   "network.label": "Network access",
   "access.readOnly": "read-only",
   "access.readWrite": "read-write",
-
   "build.starting": "Starting the build…",
   "build.runtimeImageFallback": "the runtime image",
   "build.installingTools": "Installing tools",
   "build.waiting": "Waiting for the image build",
   "build.aria": "Building {image}",
   "build.stepOf": "Step {step} of {total}",
-
   "docker.restartTitle": "Restart Docker's engine — including the WSL process it runs in — and wait until a container can start again.",
   "docker.restartButton": "Restart Docker Desktop…",
   "docker.restartCompact": "Ends every container on this machine, then restarts Docker Desktop and its WSL process.",
@@ -78,14 +74,12 @@
   "docker.detailNoAnswer": "Docker Desktop is running, but its daemon is not answering. It can take a minute to come up after starting; if it stays like this, restart Docker Desktop.",
   "docker.detailNoMemory": "Docker Desktop could not start its VM because this machine did not have enough free memory. Close memory-heavy applications, then start Docker Desktop again.",
   "docker.detailDesktopLimited": "Docker Desktop detected: the daemon runs inside a VM, so limited hardening options are available.",
-
   "format.unknown": "unknown",
   "format.justNow": "just now",
   "format.secondsAgo": "{count}s ago",
   "format.minutesAgo": "{count}m ago",
   "format.hoursAgo": "{count}h ago",
   "format.daysAgo": "{count}d ago",
-
   "app.starting": "Starting Deepsand…",
   "app.title": "Deepsand",
   "app.showSidebar": "Show project sidebar",
@@ -107,6 +101,8 @@
   "app.dockerVersion": "Docker {version}",
   "app.imageMissing": "image missing",
   "app.settings": "Settings",
+  "app.powerMenu": "Application menu",
+  "app.quitToDesktop": "Quit to Desktop",
   "app.noProjectSelected": "No project selected",
   "app.noProjectSelectedDetail": "Create a project, give it a working directory, and run DeepCode inside a container that can only see that directory.",
   "app.sharedCount": "{count} shared",
@@ -145,7 +141,6 @@
   "app.sandboxRestarted": "Sandbox restarted",
   "app.sandboxRestartedBody": "The session resumed where it left off.",
   "app.couldNotRestartSandbox": "Could not restart the sandbox",
-
   "toast.reorderFailedTitle": "Could not reorder the projects",
   "toast.revealProjectFailed": "Could not open the project folder",
   "toast.revealGrantFailed": "Could not open that folder",
@@ -173,7 +168,6 @@
   "toast.updateAvailableTitle": "Deepsand {version} is available",
   "toast.updateInstallNow": "Install now",
   "toast.updateAvailableBody": "Install it now, or open Settings to read the release notes first.",
-
   "activity.whatRuns": "What Deepsand runs",
   "activity.whatRunsDetail": "The sandbox is one docker run command. This is the whole of it — there is no second path that starts a container, and nothing in it depends on the sandbox's own good behaviour.",
   "activity.showCommand": "Show the exact command",
@@ -246,7 +240,6 @@
   "activity.abandonedProjectMissing": "Its project no longer exists",
   "activity.abandonedNoSession": "No session owns it",
   "activity.abandonedPreviousRun": "Left over from a previous run",
-
   "perm.selectProject": "Select a project first.",
   "perm.permissionRequests": "Permission requests",
   "perm.letAsk": "Let {name} ask for permissions",
@@ -336,7 +329,6 @@
   "drop.confirm": "Copy in anyway",
   "perm.couldNotChangeSetting": "Could not change that setting",
   "perm.browseTitle": "Choose a directory to share with this sandbox",
-
   "secrets.couldNotRead": "Could not read this project's secrets",
   "secrets.loading": "Loading secrets…",
   "secrets.title": "Secrets for this project",
@@ -388,7 +380,6 @@
   "secrets.removed": "{name} removed",
   "secrets.removedBody": "Removed from the store and from the sandbox environment.",
   "secrets.couldNotRemove": "Could not remove the secret",
-
   "tools.modelFollowing": "Model: following configuration",
   "tools.modelSet": "Model: {name}",
   "tools.modelFromConfig": "Using {name} from your configuration.",
@@ -470,7 +461,6 @@
   "tools.provider.aptRepo": "apt (third-party repository)",
   "tools.provider.builtIn": "built in",
   "tools.provider.sourceBuild": "source build",
-
   "terminal.couldNotSendInput": "Could not send input",
   "terminal.couldNotCopy": "Could not copy",
   "terminal.noProject": "No project selected",
@@ -510,7 +500,6 @@
   "terminal.toolsCopiedWhenReady": "The tools will be copied in when the build finishes.",
   "terminal.stopped": "Could not stop the sandbox",
   "terminal.restartedDocker": "Restarted Docker and started {name}",
-
   "request.title.directory": "DeepCode is trying to access {target}",
   "request.title.locate": "DeepCode is requesting access to {target}",
   "request.title.network": "DeepCode is asking to reach {target}",
@@ -569,7 +558,6 @@
   "request.requestsOffTitle": "DeepCode will not ask again",
   "request.requestsOffBody": "{name} cannot request permissions until you turn it back on, in Permissions.",
   "request.couldNotTurnOff": "Could not turn requests off",
-
   "newProject.importGit": "Import with Git",
   "newProject.subtitle": "A project is a working directory plus the permissions DeepCode has inside it.",
   "newProject.cloneHint": "Clone a repository and use the clone as the project.",
@@ -598,7 +586,6 @@
   "newProject.imported": "Imported {name}",
   "newProject.importedBody": "The cloned folder is the project's working directory.",
   "newProject.couldNotImport": "Could not import the repository",
-
   "projectSettings.title": "{name} settings",
   "projectSettings.removeProject": "Remove project",
   "projectSettings.deepcodePrompts": "DeepCode's own permission prompts inside the sandbox",
@@ -642,7 +629,6 @@
   "projectSettings.wiped": "DeepCode data wiped",
   "projectSettings.wipedBody": "The sandbox was stopped and its conversation history was removed. {path} was not touched.",
   "projectSettings.couldNotWipe": "Could not wipe the DeepCode data",
-
   "settings.title": "Settings",
   "settings.data": "Data: {path}",
   "settings.entryIgnored": "{count} entry ignored",
@@ -772,7 +758,6 @@
   "settings.addServerLabel": "Remote access",
   "settings.serverN": "Server {count}",
   "settings.remove": "Remove",
-
   "tools.tool.jq.label": "jq",
   "tools.tool.jq.description": "Command-line JSON processor, for reading and reshaping API responses.",
   "tools.tool.ripgrep.label": "ripgrep",
@@ -838,5 +823,41 @@
   "settings.dockerPruned": "Docker shares pruned",
   "settings.dockerPrunedBody": "Removed {removed}; {kept} kept. Backup: {backup}",
   "settings.dockerNothingToPrune": "No stale Docker shares. Nothing to prune.",
-  "settings.couldNotPruneDocker": "Could not prune Docker shares"
+  "settings.couldNotPruneDocker": "Could not prune Docker shares",
+  "tools.agentInterface": "Agent interface",
+  "tools.agentInterfaceChip": "No rebuild needed",
+  "tools.agentInterfaceDetail": "Let the agent show content in this window instead of only in its terminal. Both are off until you turn them on. Previews never run JavaScript or load anything from the network.",
+  "tools.presentHtml": "HTML previews",
+  "tools.presentHtmlDetail": "A static page preview rendered in an isolated frame. Scripts, forms, links and remote resources are removed.",
+  "tools.showImage": "Image display",
+  "tools.showImageDetail": "One image from this sandbox, with an optional caption. The host validates and re-encodes it.",
+  "tools.agentOn": "{name} is on",
+  "tools.agentOff": "{name} is off",
+  "tools.agentOnDetail": "The agent can use it in its next request. No image rebuild is needed.",
+  "tools.agentOffDetail": "The agent will no longer be offered it. A running sandbox is told immediately.",
+  "presentation.generatedBy": "Generated by the agent for this project",
+  "presentation.staticNote": "Static preview: JavaScript is disabled, and the preview cannot load network resources or read host files.",
+  "presentation.inputWarning": "What you type here is sent to the agent. Do not enter passwords or API keys; use a secret request instead.",
+  "presentation.send": "Send",
+  "presentation.block": "Block for this project",
+  "presentation.closeTitle": "Close this preview without answering.",
+  "presentation.blockTitle": "Turn {kind} off for this project. The agent is told not to use it again.",
+  "presentation.blockedTitle": "Blocked for this project",
+  "presentation.blockedBody": "{project} will no longer be offered this display capability. You can turn it back on in Tools.",
+  "presentation.couldNotAnswer": "Could not send that answer",
+  "presentation.kindHtml": "HTML previews",
+  "presentation.kindImage": "image display",
+  "presentation.previousImage": "Previous image",
+  "presentation.nextImage": "Next image",
+  "presentation.imagePosition": "{current} / {total}",
+  "presentation.imageNumber": "Show image {number}",
+  "presentation.moreActions": "More actions",
+  "presentation.fullscreen": "Fullscreen",
+  "presentation.exitFullscreen": "Exit fullscreen",
+  "presentation.looksGood": "Looks good",
+  "presentation.looksBad": "Looks bad",
+  "settings.agentDefaults": "New project defaults",
+  "settings.defaultPresentHtml": "Allow HTML previews in new projects",
+  "settings.defaultShowImage": "Allow image display in new projects",
+  "settings.agentDefaultsHint": "These apply only to projects created from now on. Existing projects keep their own switches in Tools."
 }

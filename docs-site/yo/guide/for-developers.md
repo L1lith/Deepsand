@@ -17,6 +17,14 @@ Deepsand jẹ ohun elo tabili tabili Tauri pẹlu awọn fẹlẹfẹlẹ akọk
 
 Ohun elo tabili tabili ati awakọ laini aṣẹ `deepsandctl` lo mojuto kanna, nitorinaa wọn ko le ya sọtọ lori ipinnu aabo kan.
 
+## Awọn awotẹlẹ aṣoju
+
+Afara MCP ṣafihan awọn irinṣẹ ifihan meji nigbati iṣẹ akanṣe naa fun wọn laaye: `deepsand_present_html` fun oju-iwe aimi ati `deepsand_show_image` fun aworan kan tabi carousel kan. `deepsand_core::presentation` ni ẹnu-ọna laarin aṣoju ati window ti o ni anfani.
+
+Module naa sọ HTML di mimọ, kọ iwe iframe ati CSP rẹ, ṣe ipinnu awọn ọna aworan inu `/workspace` tabi ẹbun kan, ṣayẹwo ọna kika aworan ati iwọn lapapọ, ati pe o jẹri idahun iṣe. Ferese ṣe HTML ni iframe apoti iyanrin ṣofo ati pe o ṣe awọn iṣe ni abinibi ni ita rẹ. Idahun igbejade gbejade atọka aworan ti o yan ati kika fun carousel kan, ati pe o jẹ data fun awoṣe dipo ipinnu igbanilaaye.
+
+Awọn irinṣẹ ifihan jẹ awọn agbara iṣẹ akanṣe, aiyipada ni pipa, ati pe kii ṣe apakan ti isinyi ibeere-aṣẹ. Dinamọ ọkan tọju agbara ni pipa fun iṣẹ akanṣe ati dahun eyikeyi igbejade idaduro lẹsẹkẹsẹ.
+
 ## Ise agbese kan, eiyan kan
 
 Ise agbese kọọkan gba eiyan Docker tirẹ ati iwọn didun ipinlẹ tirẹ. Ilana ise agbese ti wa ni gbigbe ni `/workspace`; miiran ogun ilana nilo fojuhan igbeowosile.
@@ -26,7 +34,7 @@ Ise agbese kọọkan gba eiyan Docker tirẹ ati iwọn didun ipinlẹ tirẹ. 
 Epo naa ti ni ihamọ mọọmọ:
 
 - Eto faili gbongbo jẹ kika-nikan, pẹlu iwọn tmpfs gbeko fun `/tmp` ati `/run`.
-- Idahun spool ati iwe ilana ipinle ti wa ni gbigbe kika-nikan.
+- Idahun spool ati iwe ilana ipinle ti wa ni agesin kika-nikan.
 - Awọn ibọsẹ igba-akoko apoti jẹ kọ nipasẹ orukọ.
 - Awọn agbara ti lọ silẹ ṣaaju ṣiṣe DeepCode, ati `no-new-privileges` ti ṣeto.
 - Awọn ibọsẹ-akoko asiko eiyan ati awọn igbeko eewọ miiran kuna ni pipade kuku ju iṣelọpọ ero alailagbara kan jade.
@@ -35,7 +43,7 @@ Epo naa ti ni ihamọ mọọmọ:
 
 Apoti iyanrin le beere fun iraye si diẹ sii, ṣugbọn ko le fun ni. A fun igbanilaaye ìbéèrè ti kọ si a spool; alagbata ile-iṣẹ fọwọsi rẹ ati da duro eiyan naa. Oniṣẹ n wo ibeere naa o pinnu.
 
-Gbigba ibeere itọsọna kan tun ṣe eiyan naa pẹlu oke dipọ tuntun ati tun bẹrẹ igba naa. A aigba jẹ ọkan ninu awọn meji idahun, ati awọn awoṣe ti wa ni so fun eyi ti: **Maṣe beere lẹẹkansi** ni ik, nigba ti **Ko bayi** kọ akoko yi o si wi pe awọn awoṣe le beere lẹẹkansi nigbamii. Ijusilẹ ikẹhin ti wa ni ipamọ lori iṣẹ akanṣe ati fi agbara mu nipasẹ agbalejo: ko si oke ti a ṣẹda lailai fun ọna tabi ohunkohun labẹ rẹ, ati pe agbalejo kan ti o kọ di ofin atako ti o bo awọn subdomains rẹ. Awọn bulọọki ti wa ni atokọ ni Awọn igbanilaaye ati pe o le gbe soke nibẹ, nitori ipinnu ti ko si ọna pada jẹ ẹgẹ ju yiyan lọ.
+Gbigba ibeere itọsọna kan tun ṣe eiyan naa pẹlu oke dipọ tuntun ati tun bẹrẹ igba naa. A aigba jẹ ọkan ninu awọn meji idahun, ati awọn awoṣe ti wa ni so fun eyi ti: **Maṣe beere lẹẹkansi** ni ik, nigba ti **Ko bayi** kọ akoko yi o si wi pe awọn awoṣe le beere lẹẹkansi nigbamii. Ijẹkẹlẹ ikẹhin ti wa ni ipamọ lori iṣẹ akanṣe ati fi agbara mu nipasẹ agbalejo: ko si oke ti a ṣẹda lailai fun ọna tabi ohunkohun labẹ rẹ, ati pe agbalejo ti a kọ di ofin sẹ ti o bo awọn subdomains rẹ. Awọn ohun amorindun ti wa ni atokọ ni Awọn igbanilaaye ati pe o le gbe soke nibẹ, nitori ipinnu ti ko si ọna pada jẹ ẹgẹ ju yiyan lọ.
 
 Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan. Ko si ipa-ọna alafọwọsi aifọwọyi, nitori ifọwọsi ipalọlọ yoo jẹ ifọwọsi oniṣẹ ẹrọ ko funni.
 
@@ -48,7 +56,7 @@ Ilana nẹtiwọki ni awọn ọna mẹrin:
 | `none` | Nikan aaye ipari awoṣe nipasẹ aṣoju egress Deepsand. |
 | `allowlisted` | Ojuami ipari awoṣe, aṣoju, ati awọn ogun ti a npè ni, awọn adirẹsi ati awọn ebute oko oju omi. |
 | `internet` | Wiwọle Intanẹẹti, pẹlu agbegbe ati awọn sakani ikọkọ ti dina mọ inu eiyan naa. |
-| `full` | Wiwọle Ayelujara laisi bulọki-nẹtiwọọki agbegbe. |
+| `full` | Wiwọle Ayelujara laisi bulọọki-nẹtiwọọki agbegbe. |
 
 Titẹwọle orukọ olupin ni ipinnu nipasẹ aṣoju, eyiti o kọ ikọkọ, loopback, ọna asopọ-agbegbe ati awọn abajade ti a fi pamọ. Titẹ sii adirẹsi kan ni ipa taara nipasẹ apo eiyan, eyiti o jẹ ki alabara data data tabi eto miiran ti kii ṣe HTTP sopọ. A ti a npè ni ibudo ti wa ni atejade lori ogun loopback nikan.
 

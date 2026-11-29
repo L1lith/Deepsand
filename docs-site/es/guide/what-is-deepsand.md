@@ -18,6 +18,7 @@ Piense en ello como un banco de trabajo en otra habitación. Traes el proyecto c
 - Explicando el código que heredaste o no reconoces.
 - Redacción de pruebas, documentación o un primer borrador.
 - Explorar un repositorio desconocido sin darle acceso a un asistente a todo lo demás en su máquina.
+- Revisar una página generada, una captura de pantalla o un conjunto de imágenes y elegir qué cambiar.
 
 No necesita saber cómo funciona Docker y no necesita ser un desarrollador profesional para comenzar. Si puede elegir una carpeta y presionar un botón, puede usar el flujo básico.
 
@@ -26,6 +27,12 @@ No necesita saber cómo funciona Docker y no necesita ser un desarrollador profe
 Una ventana de chat puede sugerir código, pero no puede ejecutar su proyecto, leer los archivos que lo rodean ni comprobar si su sugerencia realmente funciona.
 
 Deepsand le brinda al asistente un proyecto real y herramientas reales. Puede ejecutar comandos, editar archivos y probar el resultado, mientras que el espacio de trabajo mantiene ese trabajo alejado del resto de su computadora.
+
+## Viendo lo que hizo el asistente
+
+Cuando las vistas previas están habilitadas, el asistente puede mostrar una maqueta de página, una captura de pantalla o un carrusel de imágenes en la ventana de Deepsand. También puede agregar botones y campos de texto, para que puedas elegir una opción o describir un cambio en lugar de escribirlo en la terminal.
+
+Esta es una forma de ver el resultado, no un navegador en vivo. Las páginas de vista previa no pueden ejecutar JavaScript, cargar contenido remoto ni acceder a sus archivos, y responder una nunca otorga acceso a nada. Si ya no desea la capacidad, abra el menú **…** en la vista previa y bloquéelo para el proyecto.
 
 ## Qué significa "un espacio de trabajo separado"
 

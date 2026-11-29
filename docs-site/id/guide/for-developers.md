@@ -17,6 +17,14 @@ Deepsand adalah aplikasi desktop Tauri dengan tiga lapisan utama:
 
 Aplikasi desktop dan driver baris perintah `deepsandctl` menggunakan inti yang sama, sehingga keduanya tidak dapat terpisah dalam keputusan keamanan.
 
+## Pratinjau agen
+
+Jembatan MCP memperlihatkan dua alat tampilan ketika proyek mengaktifkannya: `deepsand_present_html` untuk halaman statis dan `deepsand_show_image` untuk satu gambar atau carousel. `deepsand_core::presentation` adalah gerbang antara agen dan jendela istimewa.
+
+Modul ini membersihkan HTML, membuat dokumen iframe dan CSP-nya, menyelesaikan jalur gambar di dalam `/workspace` atau hibah, memeriksa format gambar dan ukuran total, dan memvalidasi jawaban tindakan. Jendela merender HTML dalam iframe kotak pasir kosong dan merender tindakan secara asli di luarnya. Jawaban presentasi membawa indeks gambar yang dipilih dan menghitung carousel, dan merupakan data untuk model, bukan keputusan izin.
+
+Alat tampilan adalah kemampuan per proyek, tidak aktif secara default, dan bukan bagian dari antrean permintaan izin. Memblokir satu akan menyimpan kemampuan proyek dan menjawab presentasi yang menunggu dengan segera.
+
 ## Satu proyek, satu kontainer
 
 Setiap proyek mendapatkan wadah Docker dan volume statusnya sendiri. Direktori proyek dipasang di `/workspace`; direktori host lain memerlukan hibah eksplisit.
@@ -33,7 +41,7 @@ Wadahnya sengaja dibatasi:
 
 ## Izin
 
-Sandbox dapat meminta akses lebih banyak, namun tidak dapat memberikannya. Permintaan izin ditulis ke spul; broker tuan rumah memvalidasinya dan menghentikan sementara container. Operator melihat permintaan tersebut dan memutuskan.
+Sandbox dapat meminta akses lebih banyak, namun tidak dapat memberikannya. Permintaan izin ditulis ke spul; broker tuan rumah memvalidasinya dan menjeda container. Operator melihat permintaan tersebut dan memutuskan.
 
 Menyetujui permintaan direktori akan membuat ulang kontainer dengan pengikatan pengikatan baru dan melanjutkan sesi. Penolakan adalah salah satu dari dua jawaban, dan model diberi tahu yang mana: **Jangan bertanya lagi** sudah final, sedangkan **Tidak sekarang** menolak kali ini dan mengatakan bahwa model mungkin akan bertanya lagi nanti. Penolakan terakhir disimpan di proyek dan diterapkan oleh host: tidak ada mount yang dibuat untuk jalur atau apa pun di bawahnya, dan host yang ditolak menjadi aturan penolakan yang mencakup subdomainnya. Pemblokiran tercantum dalam Izin dan dapat dicabut di sana, karena keputusan tanpa jalan kembali adalah jebakan, bukan pilihan.
 

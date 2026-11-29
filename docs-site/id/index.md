@@ -21,7 +21,7 @@ features:
     details: >-
       Mintalah perbaikan bug, fitur baru, tes, atau penjelasan sederhana dalam bahasa Inggris.
       DeepCode berfungsi di proyek yang Anda pilih, dengan alat yang dibutuhkan.
-  - title: Jaga kerahasiaan komputer Anda
+  - title: Jaga privasi komputer Anda yang lain
     details: >-
       Dokumen, foto, kata sandi, dan proyek Anda lainnya tidak ada di dalam ruang kerja. DeepCode
       tidak dapat menjelajahinya kecuali Anda mengizinkannya secara eksplisit.
@@ -42,6 +42,15 @@ features:
     details: >-
       Kode kebijakan dan model keamanan bersifat publik. Pengembang dapat memeriksa dengan tepat apa
       yang dapat dan tidak dapat dijangkau oleh kotak pasir.
+  - title: Lihat apa yang dibuat asistennya
+    details: >-
+      Saat Anda mengaktifkan pratinjau, DeepCode dapat menampilkan halaman statis, tangkapan layar,
+      atau carousel gambar di jendela aplikasi, dengan tombol opsional dan bidang teks. Pratinjau
+      tidak dapat menjalankan kode atau memberikan akses.
+  - title: Tinggalkan saat Anda bersungguh-sungguh
+    details: >-
+      Menu daya memiliki Keluar ke Desktop. Ini menghilangkan ikon baki, menutup jendela dan
+      menghentikan kotak pasir, sehingga tidak ada salinan tersembunyi yang tertinggal.
 ---
 
 ## Seperti apa bentuknya
@@ -57,5 +66,7 @@ Jendela utama: proyek Anda di sebelah kiri, terminal DeepCode di sebelah kanan, 
 **Siap mencobanya?** [Instal Deepsand dan buat proyek pertama Anda](./guide/getting-started).
 
 **Nyaman dengan Docker, terminal, dan model ancaman?** Langsung ke [Di bawah tenda](./guide/for-developers) untuk arsitektur dan batas keamanan.
+
+**Mencari pratinjau, baki, pembaruan, atau akses jarak jauh?** Lihat [Fitur desktop](./guide/desktop).
 
 **Butuh jawaban cepat?** Periksa [pertanyaan yang sering diajukan](./guide/faq).

@@ -384,6 +384,8 @@ mod tests {
             blocked_paths: vec![],
             blocked_hosts: vec![],
             reasoning_effort: Default::default(),
+            present_html: false,
+            show_image: false,
             tools: None,
             packages: Vec::new(),
             requests_enabled: true,

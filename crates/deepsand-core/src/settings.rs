@@ -280,8 +280,8 @@ pub fn build_operator_skill_md(prompt: &str, shadowing_path: &str) -> String {
          \n\
          These are set in Deepsand, outside this container, and they are about this project rather\n\
          than about the task in front of you. They cannot widen what you can reach: if one of them\n\
-         asks for something the sandbox does not have, ask for it -- the tools are listed in\n\
-         `deepsand_sandbox_info` -- rather than working around it.\n\
+         asks for something the sandbox does not have, ask for it rather than working around it. Start with `deepsand_sandbox_info` for what this image has, and use `deepsand_list_tools` to find the id of a tool you could ask for.\n\
+         Both are host-written reports, so they cannot be edited from inside the sandbox.\n\
          \n\
          ## What the operator asked for\n\
          \n\
@@ -434,6 +434,43 @@ pub fn build_agents_md(
          `deepsand_request_packages`.\n",
     );
 
+    if project.present_html || project.show_image {
+        out.push_str(
+            "\n## Showing something to the operator\n\n\
+             This project lets you present outside the terminal:\n\n",
+        );
+        if project.present_html {
+            out.push_str(
+                "* `deepsand_present_html` - a static page preview with optional buttons and text\n\
+                 fields. The host sanitises it and renders it in an isolated, scriptless frame:\n\
+                 JavaScript never runs, and the preview cannot load network resources or host\n\
+                 files. Use it for a mockup, a visual comparison or a short choice.\n",
+            );
+        }
+        if project.show_image {
+            out.push_str(
+                "* `deepsand_show_image` - one image from the workspace or a grant, or a\n\
+                 carousel of up to 12 images. Use `path` for one; use `images` (objects with\n\
+                 path, optional alt and caption) when the operator should compare several.\n\
+                 They browse with arrows, dots or the arrow keys.\n",
+            );
+        }
+        out.push_str(
+            "Actions are optional and entirely yours: no buttons or text fields are added\n\
+             unless you ask, and the labels are your own text. A button sends its id; text\n\
+             fields send their values. A typical image review is two buttons, for example\n\
+             “Looks good” and “Looks bad”, plus a text field for a change request. If text\n\
+             fields have no buttons, the host adds one Send button.\n\n\
+             The answer is `SUBMITTED` (the operator chose; you get the action id, values and,\n\
+             for a carousel, the image index and count), `CLOSED` (dismissed without a choice;\n\
+             do not reopen it) or `BLOCKED` (they also turned the capability off for the\n\
+             project; that is final, so do not retry or look for another route). The operator\n\
+             can use fullscreen; that choice is remembered separately for HTML and images and\n\
+             does not change your request. These surfaces are for showing and asking, never for approval:\n\
+             do not ask for a password, API key or permission decision through one.\n\n",
+        );
+    }
+
     // Said before the list of request tools rather than after it: a sandbox that cannot ask
     // should not be told how to, or it spends the turn composing a request that is refused
     // on arrival.
@@ -451,10 +488,16 @@ pub fn build_agents_md(
          Do **not** hunt for it. Do not guess that it does not exist. Ask:\n\n\
          * `deepsand_sandbox_info` - see what you can currently reach. Call this before concluding a\n  \
            path is missing.\n\
+         * `deepsand_list_tools` - the catalogue this project's image could be built with: every id,\n  \
+           what it is, whether it is already installed, and whether it can be installed here. Call\n  \
+           this before asking for a tool, and ask using an id it prints.\n\
          * `deepsand_request_directory_access` - you know the path on the operator's machine (for\n  \
            example `C:\\\\Users\\\\me\\\\Documents\\\\brand`). The operator sees a dialog naming that exact path.\n\
          * `deepsand_request_resource` - you know what you need but not where it lives (\"the\n  \
            my-website repo\"). The operator gets a folder picker so they can locate it for you.\n\
+         * `deepsand_request_tool` - a tool from `deepsand_list_tools` that this image does not\n  \
+           already have. It is installed into the *image*, so it is not usable until the operator\n  \
+           approves it and the image is rebuilt and the sandbox restarted.\n\
          * `deepsand_request_packages` - a Debian package this image does not have. It is installed\n  \
            into the *image*, which has to be rebuilt first, so it is not on `PATH` until then and\n  \
            `apt-get install` inside this sandbox can never work.\n\
@@ -525,10 +568,22 @@ pub fn build_sandbox_snapshot(
         } else {
             crate::model::REQUESTS_DISABLED_MESSAGE.to_string()
         },
+        // Advertised to the bridge, which uses them to decide whether to put the two
+        // presentation tools in `tools/list` at all. The host checks the project flags
+        // again when a request arrives; this copy exists so an honest bridge does not
+        // offer a tool that would immediately be refused.
+        present_html_enabled: project.present_html,
+        show_image_enabled: project.show_image,
         tools: crate::tools::resolve(project.tools.as_deref())
             .iter()
             .map(|tool| tool.id.to_string())
             .collect(),
+        // The whole catalogue, not just the selection: the sandbox has to be able to
+        // name a tool it does not have in order to ask for it. Descriptions and the
+        // availability verdict come from the host's compiled-in table, so the model
+        // can discover a tool without a hand-written list inside the container that
+        // could drift from what the image actually offers.
+        tool_catalogue: crate::tools::summaries(),
         // What the project has been granted, not what the build produced: this value is
         // replaced from the image's own `deepsand.packages` label once the image is known.
         // It is here so a snapshot built without an image (a plan, a test) still says what
@@ -906,6 +961,55 @@ mod project_settings_tests {
         assert_eq!(
             serde_json::to_value(&for_project).unwrap()["image"],
             serde_json::json!(for_project.image)
+        );
+    }
+
+    /// The sandbox has to be able to name a tool it does not have, so the snapshot carries
+    /// the whole catalogue rather than the selection. The descriptions travel with it because
+    /// they are what the model chooses from; the availability verdict travels with it because
+    /// a model that asks for `apk` on this image would only be refused later.
+    #[test]
+    fn the_snapshot_gives_the_sandbox_the_whole_catalogue_not_only_what_is_installed() {
+        let mut project: Project = serde_json::from_str(
+            r#"{"id":"p1","name":"n","slug":"s","root_dir":"/w","created_at_ms":0,
+                "tools":["jq"]}"#,
+        )
+        .unwrap();
+        project.tools = Some(vec!["jq".to_string()]);
+
+        let snapshot = build_sandbox_snapshot(
+            &project,
+            &[],
+            &NetworkPolicy::Internet,
+            Vec::new(),
+            Vec::new(),
+            &AppSettings::default(),
+        );
+
+        assert_eq!(snapshot.tools, ["jq"], "this is what the image has, not the catalogue");
+        assert_eq!(
+            snapshot.tool_catalogue.len(),
+            crate::tools::CATALOG.len(),
+            "every catalogue entry has to reach the sandbox, or the model cannot ask for one"
+        );
+        let python = snapshot
+            .tool_catalogue
+            .iter()
+            .find(|tool| tool.id == "python")
+            .expect("an uninstalled tool is still in the catalogue");
+        assert!(
+            !python.description.is_empty(),
+            "a catalogue the model cannot read descriptions from is a list of strings"
+        );
+        assert_eq!(python.unavailable, None, "python is installable on this image");
+        let apk = snapshot
+            .tool_catalogue
+            .iter()
+            .find(|tool| tool.id == "apk")
+            .expect("apk is in the catalogue");
+        assert!(
+            apk.unavailable.is_some(),
+            "the sandbox has to be told apk cannot be installed here"
         );
     }
 

@@ -1,362 +1,142 @@
 <div align="center">
 
+<img src="assets/icon.png" width="96" height="96" alt="Deepsand icon" />
+
 # Deepsand
 
-**Run [DeepCode](https://github.com/lessweb/deepcode-cli) inside a container it cannot escape.**
+**A coding assistant with its own room.**
 
-Deepsand is a desktop app that gives each project its own Docker-contained DeepCode instance. The container sees the project directory and whatever you explicitly share with it — nothing else. When DeepCode needs more, it has to ask, and you decide.
+Deepsand runs [DeepCode](https://github.com/lessweb/deepcode-cli) inside a Docker container that sees one project and only what you explicitly share with it. When the assistant needs more, it has to ask.
+
+[![Latest release](https://img.shields.io/github/v/release/L1lith/Deepsand?label=release)](https://github.com/L1lith/Deepsand/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-2dd4bf)](#install)
+[![Docs](https://img.shields.io/badge/docs-deepsand.webslc.com-2dd4bf)](https://deepsand.webslc.com)
+[![License](https://img.shields.io/badge/license-ESMV-4d6bfe)](https://github.com/L1lith/ESMV)
+
+[Download](https://deepsand.webslc.com/download) · [Documentation](https://deepsand.webslc.com) · [Security model](docs/SECURITY.md) · [Architecture](docs/ARCHITECTURE.md)
 
 </div>
 
----
+![Deepsand's main window](assets/readme/app.png)
 
-## What it does
+## Why Deepsand
 
-Create a project, name it, point it at a working directory:
+A chat window can suggest a patch. It cannot run the tests, look at the rendered page, or tell you which file it changed.
 
-```
-┌─ Deepsand ──────────────────────────────────────────────────────────────┐
-│  Projects            │  my-website                                      │
-│  ▸ my-website  ●run  │  D:\work\my-website → /workspace                 │
-│  ▸ api-server        │  [Terminal] [Permissions 2] [Tools]              │
-│                      │  [Secrets] [Activity]                            │
-│  [+ New project]     │   Deep Code  v0.4.3                              │
-│                      │   > add a dark mode toggle to the header         │
-│                      │                                                  │
-│                      │   ● DeepCode is trying to access                 │
-│                      │     C:\Users\me\Documents\brand                  │
-│                      │     [Not now] [Don't ask again] [Grant access]   │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+Deepsand gives the assistant a **real project, real tools and a real terminal** without handing it the rest of your computer. The project is mounted at `/workspace`. Your grants are mounted separately and read-only unless you say otherwise. Everything else is absent, not merely hidden.
 
-Press **Run** and Deepsand:
+- **Contained by default.** A read-only root filesystem, a hardened seccomp profile, no container-runtime socket and no host home directory.
+- **Ask first.** A folder, a host or a tool outside the sandbox reaches you as a prompt. Approving a folder recreates the container with the mount and resumes the conversation.
+- **Useful, not locked down.** A real PTY, npm and Rust tools, screenshots through Xvfb and Puppeteer, Debian packages on request, and a headless driver for everything.
+- **Auditable.** The whole security boundary lives in `deepsand-core`, and the Activity tab shows the exact `docker run` arguments.
 
-1. builds one `docker run` command (you can read it in full — see the Activity tab),
-2. starts the DeepCode CLI inside it under a real PTY, which the terminal pane renders,
-3. answers any permission request DeepCode makes by asking you first.
+## What you can do
 
-## The two questions DeepCode can ask you
-
-DeepCode knows it cannot see everything, and it has an API for saying so:
-
-| It says | You get |
+| | |
 | --- | --- |
-| *"I need `C:\Users\me\Documents\brand`"* | **"DeepCode is trying to access C:\\Users\\me\\Documents\\brand"** with that exact path shown, read-only pre-selected |
-| *"I need the my-website repo — but this sandbox can't tell me where that is"* | **"DeepCode is requesting access to the my-website repo"** with a folder picker, because only you know where it lives |
+| **Work in a real project** | Choose a folder, press Run, and talk to DeepCode in the built-in terminal. It can edit, run commands and test the result. |
+| **Share only what is needed** | Grant another directory, a hostname or one address and port. A hostname goes through the filtering proxy; an address can be reached directly for a database or other non-HTTP client. |
+| **Give it tools** | Pick from the capability catalogue or ask for a Debian package. The selection is baked into the project image and rebuilt when it changes. |
+| **Keep credentials out of the repository** | The app-wide API key lives in the operating system keystore, and project secrets are encrypted at rest. Keys never enter the project folder. |
+| **See the result** | With previews enabled, the assistant can show a static page, a screenshot or an image carousel in the app window, with optional buttons and text fields. |
+| **Leave cleanly** | Close to the tray when you want a background session, or use **Quit to Desktop** to remove the tray icon, close the window and stop every sandbox. |
 
-Approving recreates the container with the new mount attached and resumes the
-session, so the conversation continues where it left off. Refusing has two forms:
-**Don't ask again** is final and DeepCode is told so, while **Not now** refuses
-this time and says DeepCode may ask again later.
+## See what the assistant made
 
-## What you control per project
+Agent previews are off by default. Turn them on per project in **Tools → Agent interface**, or choose defaults for new projects in **Settings → New project defaults**.
 
-Every project carries its own policy, so a throwaway repository and a client
-codebase do not have to share one.
+- **HTML previews** are sanitised on the host and rendered in a scriptless, networkless iframe. The agent cannot run code in Deepsand's window.
+- **Images** can be a single PNG, JPEG, GIF or WebP from the project or a grant, or a carousel of up to 12 with captions.
+- **Buttons and text fields** are rendered natively below the preview. Their labels are the agent's own wording, and they are entirely optional.
+- **Fullscreen** is remembered separately for HTML and images. The red **×** closes a preview, and the **…** menu can block the capability for the project.
 
-| Setting | Where | Notes |
-| --- | --- | --- |
-| Network mode | `deepsandctl network <project> <mode>`, with the app-wide default in **Settings** | `allowlisted` (default), with a list of hostnames, addresses and ports; `internet` for anything; `none` for nothing; or `full`. |
-| DeepCode mode | Project settings | `strict` additionally makes DeepCode prompt for network, MCP and out-of-workspace access in the terminal, on top of the container boundary. |
-| Tools | Tools tab | Per-tool switches, plus **Enable all** / **Disable all** for each section and globally. **Nothing is enabled by default**: a new project installs no tools until you choose. Sections are ordered Capabilities, Languages, Package managers, Utilities, Reverse Engineering. The selection decides how the image is built, so the next Run rebuilds it — with its progress shown. |
-| Model | Header dropdown | **Defer to Config** by default, which runs whatever your configuration resolves to. Otherwise one of the models the configured API reports, or a name you type in yourself. Saved and pushed into a running sandbox, like the thinking intensity. |
-| Thinking intensity | Tools tab | `none` / `low` / `high` / `max`, or deferring to your host `settings.json`. Pushed into a running sandbox as well as saved for the next start. |
-| Secrets | Secrets tab | Per project. Encrypted at rest with the operating system's keystore, injected as environment variables at start. Values travel one way only: the interface shows names and lengths, never the value. |
-| Limits | Project settings | Memory, CPUs, pids. |
-| Credentials | Project settings | Inherit your host DeepCode configuration, or give this project its own model, base URL and key. |
+![An image carousel shown by the assistant](assets/readme/preview.png)
 
-## Pasting and dropping into the terminal
+A preview is data for the model, never a permission grant. Answering one cannot add a mount, allow a host or reveal a secret.
 
-A terminal cannot paste a picture: the keystroke goes to the program inside it, and a clipboard
-image is never mentioned to anybody. Deepsand takes those pastes and drops instead and puts the
-file *inside* the sandbox, then types the path where the CLI can read it.
+## How it works
 
-- **Paste** (Ctrl+V, or right-click → Paste) with a file or an image on the clipboard: it is
-  copied in and its path is typed. Text pastes as text.
-- **Drop** a file on the terminal: a file already in the project folder is named where the
-  sandbox already sees it (`/workspace/...`), and anything else is copied in.
-- Files land in the sandbox's own `~/.deepcode/attachments`, not in your repository, and
-  anything over 25 MB is refused with a message rather than copied.
-- Nothing is attached unless a sandbox is running, and a file that fails is reported on its own
-  rather than losing the files that worked.
+1. Deepsand builds one `docker run` command from the project policy. You can read it in **Activity**.
+2. The DeepCode CLI starts inside the container under a real PTY.
+3. Permission requests go through a write-only spool. The host validates the request, pauses the container and asks you.
+4. Grants, tools, network rules, secrets and model credentials stay with the project.
 
-## Copying and interrupting in the terminal
-
-Ctrl+C copies the terminal's selection (Ctrl+Shift+C does the same). It is no longer passed to the
-program inside the sandbox. To send the interrupt that Ctrl+C used to send, press **Ctrl+T** -- the
-escape hatch is still there for a process that needs stopping.
-
-If DeepCode exits on its own -- a crash, or `exit` typed into it -- Deepsand starts it again
-automatically and resumes the session. A session that exits again almost immediately is retried a
-few times and then left stopped with a message; use **Stop** whenever you mean to end the sandbox.
-
-## Keeping the cached tools current
-
-Deepsand keeps the tools it builds (Rust binaries, npm globals) in a cache so a build copies them
-instead of compiling them again. A cache only helps if it can go stale safely, so:
-
-- A key covers everything a build can see — platform, tool selection, and a fingerprint of the
-  install steps — and changes the moment any of those do.
-- An entry older than two weeks is rebuilt.
-- **Every six hours**, and once shortly after startup, Deepsand asks npm and crates.io what they
-  offer for the versions the cache holds. If something has moved, that entry is emptied and the
-  next build installs it again. It never builds anything by itself.
-- The DeepCode CLI is exempt: it is refreshed on every build regardless.
-- **Settings → Updates** has the switch that turns those automatic checks off, and a *Check now*
-  button that works either way. When the check finds something, the window says so — a cache
-  quietly emptying itself would otherwise show up as a mysteriously slow build.
-
-## Starting, closing, and the tray
-
-Two settings, both off by default, in Settings:
-
-- **Starting up** — *Off*, *In the background*, or *With the window*. In the background Deepsand
-  starts with your computer and no window at all: the tray icon opens it, and it is running so
-  your sandboxes can be.
-- **Closing** — off, the close button does what it always did: the sandboxes stop and Deepsand
-  quits. On, the window hides and everything keeps running.
-
-The tray icon appears exactly when hiding is possible, and its menu has **Open Deepsand** and
-**Quit and stop the sandboxes** — the honest pair, because those are the two things an operator
-wants from a tray: get back to it, or actually finish.
+The sandbox can ask. It can never answer its own request: the answer directory is mounted read-only.
 
 ## Install
 
-Requires **Docker Desktop** (or Docker Engine on Linux) and, to build from
-source, **Node.js ≥ 22** and **Rust ≥ 1.90** — the self-updater plugin is what sets
-that floor.
+Download the installer for Windows, macOS or Linux from the [downloads page](https://deepsand.webslc.com/download). The page detects your operating system and lists the assets from the latest published release.
+
+You need **Docker Desktop**, or Docker Engine on Linux. Docker must be running before a sandbox can start.
+
+### Build from source
+
+Requires Node.js 22 or newer and Rust 1.90 or newer.
 
 ```bash
 git clone https://github.com/L1lith/Deepsand
 cd Deepsand
 npm install
-
-npm run runtime:build     # build the sandbox image (once, ~3 min)
-npm run app:build         # produce the installer for your platform
+npm run runtime:build   # build the sandbox image once, ~3 minutes
+npm run app:dev         # development window with hot reload
+npm run app:build       # signed installer for this platform
 ```
 
-For development, `npm run app:dev` starts the app with hot reload.
-
-A local release build signs its update bundles, so it needs the key in the environment or
-it stops with an error about updater artifacts. `TAURI_SIGNING_PRIVATE_KEY` may be the key
-itself or a path to it:
-
-```powershell
-$env:TAURI_SIGNING_PRIVATE_KEY = "C:\Users\you\.tauri\deepsand.key"
-npm run app:build
-```
-
-```bash
-export TAURI_SIGNING_PRIVATE_KEY=~/.tauri/deepsand.key
-npm run app:build
-```
-
-> `npm run runtime:build` uses `runtime/Dockerfile`, which installs
-> `@vegamo/deepcode-cli` from npm. Set `DEEPSAND_BUILD_TOOLS=1` in
-> `DEEPSAND_BUILD_ARGS` if you want compilers inside the sandbox as well.
-
-### First run
-
-Deepsand reads your existing DeepCode configuration for the model, base URL and
-API key:
-
-```
-~/.deepcode/settings.json          (Linux/macOS)
-%USERPROFILE%\.deepcode\settings.json   (Windows)
-```
-
-If that file does not exist, set the values per project under **Project
-settings → Model credentials**. The key is copied into Deepsand's own data
-directory and injected into the sandbox at start; it is never written into your
-project.
+A release build signs its updater artifacts. Set `TAURI_SIGNING_PRIVATE_KEY` to the key file or its contents before running `npm run app:build`; the build stops rather than producing an update nobody can verify.
 
 ## Headless use
 
-The desktop app is a shell over `deepsand-core`, and everything is available
-without a display:
+The desktop app is a shell over `deepsand-core`. The same policy is available without a display:
 
 ```bash
-deepsandctl doctor                          # Docker, image, credentials, hardening
-deepsandctl project add my-website D:\work\my-website
-deepsandctl plan my-website                 # print the exact docker run command
-deepsandctl run my-website                  # attach the sandbox to this terminal
-deepsandctl watch my-website                # in a second terminal: be the broker
-deepsandctl grants my-website add D:\work\brand --purpose "site palette"
+deepsandctl doctor
+deepsandctl project add my-website /path/to/my-website
+deepsandctl plan my-website --offline
+deepsandctl run my-website
+deepsandctl watch my-website
+deepsandctl grants my-website add /path/to/brand --purpose "site palette"
 deepsandctl network my-website restricted
+deepsandctl requests my-website
 ```
 
-`deepsandctl plan --offline <project>` prints the command and the generated
-configuration without needing Docker running, which is the easiest way to review
-what the sandbox will be.
+`deepsandctl plan --offline` prints the complete container plan without needing Docker running, and is the easiest way to audit a project's boundary.
 
-## How the containment works
+## Security model
 
-The container has **no reference to the host filesystem** other than the mounts
-Deepsand chose. That is the whole guarantee — everything else is defence in
-depth.
+The promise is narrow and testable: **the sandbox can reach the project, the directories you grant and the destinations you allow, and nothing else.**
 
-* **Mounts.** `/workspace`, the directories you granted (under `/grants`, `:ro`
-  unless you said otherwise), Deepsand's own generated config and state
-  (`:ro`), a write-only request spool, and a named volume for session history.
-  Nothing else. No home directory, no `/var/run/docker.sock`.
-* **Privileges.** The entrypoint runs as root just long enough to install egress
-  rules and adopt a volume, then drops every capability, the bounding set and
-  uid 0. DeepCode runs as uid 1000 with `--read-only` and
-  `--security-opt=no-new-privileges`.
-* **Network.** Default is **allowlisted**: an allowlist through a filtering proxy,
-  plus any address you name reached directly, and everything else refused. List a
-  hostname — any port, or `host:port` for one — and it goes through the proxy; list
-  an **address** such as `192.168.1.50:5432` and the sandbox reaches it directly,
-  which is what a database or any non-HTTP client needs. A port you name is also
-  published on this machine's loopback, so you can reach a server the sandbox runs.
-  A hostname that resolves into local or private address space stays refused — list
-  the address itself to reach it on purpose. `internet` is one click away for work
-  that needs the open web, and `none` leaves only the model API reachable.
-* **Requests you never see.** Asking for something the sandbox already has — a
-  directory inside `/workspace` or inside a directory you already shared, a host
-  already on the allowlist, a tool already in the image — is refused automatically,
-  with a note saying where it already is. It is a refusal rather than an automatic
-  approval, because an approval is yours to give; anything ambiguous still reaches
-  you.
-* **Turning the questions off.** One checkbox in the Permissions tab stops a project
-  being asked anything, and the request dialog has a quiet "Stop asking" button that
-  sets it. Off means off: every request already waiting is refused with the reason,
-  the sandbox is told not to ask, and a request written straight into its spool is
-  refused on arrival rather than shown to you. On is the default.
-* **Kernel hardening.** A hardened seccomp profile is **on by default** and
-  attached with `--security-opt=seccomp=`. Its 16 rules deny 69 syscalls, among them
-  `mount`, `unshare`, `setns`, `pivot_root`, `chroot`, `bpf`, `ptrace`, `keyctl`,
-  `pidfd_getfd`, `init_module`, `open_by_handle_at`, `userfaultfd`,
-  `perf_event_open`, `io_uring_*`, every `CLONE_NEW*` flag, and the exotic socket
-  families (`AF_VSOCK`, `AF_ALG`, `AF_PACKET`, `AF_TIPC`, `AF_XDP`). The image also
-  carries the profile's digest, and a sandbox refuses to start unless the profile
-  being applied is byte-for-byte the one the image was built with. If the profile
-  cannot be found, no plan is built at all rather than a weaker container starting.
-* **Permissions.** The sandbox can *write* requests and *read* answers. The
-  answer directory is mounted read-only, so a compromised sandbox cannot forge
-  an approval or rewrite its own grant list. It can only ask. The request file
-  itself is not authenticated — it cannot be, since the bridge is the agent's own
-  child process — so the prompt you answer *is* the control, and there is
-  deliberately no auto-approve path that could turn a forged request into a silent
-  grant. See [docs/SECURITY.md](docs/SECURITY.md#the-request-spool-is-not-authenticated).
+- `/workspace` and grants are the only host mounts.
+- Container-runtime sockets are rejected by name.
+- The root filesystem is read-only; the reply spool and state are mounted `:ro`.
+- Privileges are dropped before DeepCode runs, with `no-new-privileges`.
+- A hardened seccomp profile is applied by default, and the applied profile is checked against the image's recorded digest.
+- A refused permission is enforced by the host, not just by the model's compliance.
+- An allowlisted hostname goes through the proxy, which refuses private-address results; an allowlisted address is reached directly for non-HTTP clients.
 
-Every one of those claims has tests. See [docs/SECURITY.md](docs/SECURITY.md),
-which also lists what this does **not** protect against.
+Read [docs/SECURITY.md](docs/SECURITY.md) for the full model and the tests that assert it. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 
-## Repository layout
+## Documentation
 
-```
-Deepsand/
-├─ AGENTS.md                 how to work on this repository
-├─ crates/deepsand-core/     Rust: path guards, policy, store, broker, proxy, secrets
-│  └─ src/bin/deepsandctl.rs headless driver
-├─ src-tauri/                Tauri app: the commands, PTY hosting, remote server
-├─ src/                      SolidJS UI: terminal, permissions, tools, secrets, activity
-├─ runtime/                  The in-container half
-│  ├─ Dockerfile
-│  ├─ bin/entrypoint.sh      settings, egress rules, privilege drop
-│  ├─ bin/netfilter.sh       the network policy
-│  ├─ bin/deepsand-mcp-bridge.mjs   the API DeepCode asks through
-│  ├─ skills/                Agent Skills installed into the sandbox
-│  └─ seccomp-hardened.json  the hardened profile, attached by default
-├─ probe/                    escape probes to compile and run inside the sandbox
-└─ docs/                     ARCHITECTURE.md, SECURITY.md
-```
+The user guide is at [deepsand.webslc.com](https://deepsand.webslc.com), in English and 16 other languages.
 
-The GUI contains no policy: that lives in `deepsand-core`, which is why the
-desktop app and the headless CLI cannot behave differently.
-
-## Development
-
-```bash
-npm run app:dev              # app with hot reload
-npm run core:test            # 374 core tests: paths, policy, broker, proxy, credentials, seccomp, durability
-npm run app:test             # 13 tests in the app crate: the zombie guard, and the log file
-npm run test:bridge          # 55 checks: the permission protocol end to end
-npm test                     # both suites
-npm run core:check           # cargo check --workspace
-npm run build                # typecheck + bundle the frontend
-npm run runtime:icons        # regenerate src-tauri/icons from code
-```
-
-### Building an installer locally
-
-`npm run app:build` produces what you would ship, and it is slow on purpose: the release
-profile is `lto = true` with `codegen-units = 1`, which makes the final link a
-whole-program one. The other three exist because most local builds are not shipping:
-
-| Command | What it does | When it is right |
-| --- | --- | --- |
-| `npm run app:dev` | dev profile, hot reload, no bundling | iterating on code — seconds, not minutes |
-| `npm run app:build:debug` | debug profile, NSIS installer only | you want to *install* your change and click around |
-| `npm run app:build:fast` | release profile with **LTO off**, NSIS only, unsigned | you want something close to the real thing, quickly |
-| `npm run app:build:binary` | builds the executable, packages nothing | checking that it compiles |
-| `npm run app:build` | release, every bundle target, LTO on, signed | making a release |
-
-On Windows the release build makes **two** installers (MSI and NSIS) because
-`bundle.targets` is `"all"` so that each platform in the release matrix builds its own.
-The `--bundles nsis` in the fast variants skips WiX and the MSI entirely.
-
-`app:build:fast` turns LTO off because that is the only thing that measurably helps.
-Swapping the *linker* does not: a release relink after touching one file measures 219 s
-with the MSVC linker and 212 s with `rust-lld`, because with `lto = true` the time is LLVM
-optimizing across every crate *before* a linker is invoked. Turning LTO off is what takes
-the minutes out. It produces a slightly larger, slightly slower binary, which is why the
-shipping build keeps `lto = true`.
-
-A release build also needs the updater key in the environment, or it stops with an error
-about updater artifacts (see [Install](#install)).
-
-The interesting tests are the ones that assert containment rather than behaviour — `a_plan_never_mounts_a_container_runtime_socket`, `the_reply_channel_can_never_be_written_by_the_sandbox`, `symlinks_are_resolved_before_guards_run`. They are listed in [docs/SECURITY.md](docs/SECURITY.md).
-
-Contributors and coding agents should read [AGENTS.md](AGENTS.md) first: it lists the invariants that are load-bearing, the platform quirks that will otherwise cost you an afternoon, and what counts as done.
-
-## When something goes wrong
-
-Everything the app says about itself is written to `deepsand.log` in its data directory
-(`%LOCALAPPDATA%\Deepsand\data` on Windows; the Activity tab shows the path and copies it on
-request). That includes every error the window showed in a corner box, every command that
-failed, and any panic. A Windows release build has no console, so this file is the only place
-those are readable after the fact — and the boxes themselves can be copied with the button in
-the corner, or selected directly.
-
-If your project list comes back smaller than you left it, the notice at the top says which file
-it was read from: Deepsand keeps a dated copy of its configuration once a day, and falls back to
-the live file, then its rolling backup, then a dated copy, then anything it previously set
-aside. It only ever tells you about a copy it actually used.
-
-A build that stops producing output for ten minutes is stopped and reported, rather than left
-running until you close the app -- and there is a **Stop build** button while one is running, in
-the header and on the progress bar, so you do not have to wait for that. Stopping is safe:
-finished steps are kept, so starting again carries on from where it stopped. That is a limit on *silence*, not on how long a build may take:
-apt, npm and cargo all print as they go, so a build that has said nothing for ten minutes is not
-one that is about to finish. Closing Deepsand also ends any `docker` command it started, so a
-stuck build cannot hold the image tag the next one needs.
-
-If a runtime file is damaged — a crash can leave a file the right size and full of NULs — the
-next build repairs it from the copy inside the app and says which files it replaced, rather
-than failing with Docker's `unknown instruction` on a Dockerfile you never wrote.
-
-If Docker Desktop itself misbehaves — its volumes flagged, its daemon not answering while the
-window is up, a build dying with an RPC error — that is Docker Desktop's VM rather than
-Deepsand. Restarting Docker Desktop cleared all three here, and the five `deepsand-state-*`
-volumes came back readable with their contents intact. Nothing in Deepsand deletes a volume.
+- [What is Deepsand?](https://deepsand.webslc.com/guide/what-is-deepsand)
+- [Getting started](https://deepsand.webslc.com/guide/getting-started)
+- [Using the DeepCode terminal](https://deepsand.webslc.com/guide/deepcode-terminal)
+- [Desktop features](https://deepsand.webslc.com/guide/desktop) — previews, carousels, quitting, startup, updates, Docker shares and remote access
+- [How the sandbox works](https://deepsand.webslc.com/guide/security)
+- [Under the hood](https://deepsand.webslc.com/guide/for-developers)
+- [FAQ](https://deepsand.webslc.com/guide/faq)
 
 ## Releases and updates
 
-Pushing to the `release` branch, or running the **release** workflow from the Actions tab, builds installers for Windows, Linux (x86_64 and ARM64) and macOS (Apple Silicon and Intel), signs them, and opens a **draft** GitHub release. Review the artifacts and the notes, then publish the draft — the update manifest (`latest.json`) is only served from a published release, so nothing is offered to installed copies until you do.
+Pushing to the `release` branch, or running the **release** workflow from the Actions tab, builds installers for Windows, Linux (x86_64 and ARM64) and macOS (Apple Silicon and Intel), signs them, and opens a **draft** GitHub release. The installer downloads and the update manifest only go live when that draft is published.
 
-The app updates itself. It checks a few seconds after startup and says so if something newer exists; **Settings → Updates** has the current version, a *Check for updates* button, and the install button. Installing restarts Deepsand, which stops any running sandbox, so the dialog says that before you click rather than after.
+The app checks for updates itself; **Settings → Updates** has the current version, a check button and the install control. Installing an update restarts Deepsand and stops running sandboxes.
 
-Two things are worth knowing before the first release:
+Release notes live in [`docs/release-notes`](docs/release-notes). The three version fields — `package.json`, `src-tauri/tauri.conf.json` and the workspace `Cargo.toml` — must move together. See [AGENTS.md](AGENTS.md#releases) for the release checklist.
 
-* **The signing key is a secret, and losing it is permanent.** `npm run tauri signer generate -- -w ~/.tauri/deepsand.key` creates it; the public half goes in `src-tauri/tauri.conf.json` and the private half goes in the repository's `TAURI_SIGNING_PRIVATE_KEY` secret (and, only if you set one, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). The workflow refuses to build without it. Whoever holds that key can sign an update that every installed copy will accept, and if it is lost, no already-installed copy can ever be updated again.
-* **Bump all three version fields together** — `src-tauri/tauri.conf.json`, `package.json` and the workspace `Cargo.toml`. The tag, the release name and the update manifest all come from them, and the workflow fails early if they disagree, because a mismatch produces a release that tells installed copies they are already up to date.
+## Credits
 
-macOS builds are ad-hoc signed, not notarised: there is no Apple Developer certificate here, so macOS will warn about the first launch of a downloaded copy. Windows builds are unsigned, so SmartScreen will warn too. Neither warning is about the update signature, which is separate and always enforced.
-
-## Credits and licensing
-
-Deepsand is an independent wrapper and is not affiliated with the DeepCode project. It drives the published `@vegamo/deepcode-cli` package from inside a container; the DeepCode source is never vendored into this repository (a checkout under `reference/` is gitignored).
+Deepsand is an independent wrapper and is not affiliated with the DeepCode project. It drives the published `@vegamo/deepcode-cli` package inside a container; DeepCode source is never vendored into this repository.
 
 [ESMV licensed](https://github.com/L1lith/ESMV).

@@ -796,6 +796,8 @@ mod tests {
                 blocked_paths: vec![],
                 blocked_hosts: vec![],
                 requests_enabled: true,
+                present_html: false,
+                show_image: false,
                 resume_on_launch: false,
                 was_running: false,
                 notes: String::new(),

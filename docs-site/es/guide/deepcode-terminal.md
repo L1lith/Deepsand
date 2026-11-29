@@ -72,6 +72,14 @@ Arrastre un archivo al terminal y su ruta se escribirá automáticamente.
 - Un archivo dentro de la carpeta del proyecto, o dentro de un directorio que haya compartido con el proyecto, se refiere al lugar donde el sandbox ya lo ve (`/workspace/...` o `/grants/...`). No se copia nada.
 - Un archivo de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
 
+## Vistas previas del asistente
+
+La terminal no es el único lugar donde DeepCode puede comunicarse. Si el proyecto habilita **Herramientas → Interfaz del agente**, el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones y campos de texto debajo de la vista previa, y sus etiquetas tienen su propio texto.
+
+Una vista previa no es un cuadro de diálogo de permiso. No puede ejecutar JavaScript, cargar contenido remoto, leer archivos host ni otorgar acceso. El **×** rojo lo cierra, el botón de cuatro esquinas lo convierte en pantalla completa y el menú **…** puede bloquear esa capacidad de visualización para el proyecto. La pantalla completa se recuerda por separado para HTML e imágenes.
+
+Consulte [Funciones de escritorio](./desktop#agent-previews) para conocer el comportamiento completo y los controles.
+
 ## Mantenerse actualizado
 
 DeepCode CLI está instalado dentro de la imagen del entorno sandbox y el entorno sandbox no puede actualizarse por sí solo. Antes de cada inicio, Deepsand le pregunta a npm cuál es la última versión y, si la imagen tiene una anterior, primero reconstruye esa parte de la imagen, de modo que el terminal nunca se abre en una versión que ya le solicita que actualice. La respuesta se recuerda durante un cuarto de hora, por lo que se trata de una solicitud en lugar de una por ejecución, y si no se puede acceder a npm, el entorno de pruebas se inicia en la versión que ya tiene.

@@ -13,6 +13,7 @@ import type {
   BlockedEgressView,
   GrantView,
   PermissionRequestView,
+  PresentationView,
   ProjectView,
   RejectedRequestView,
 } from "./lib/types";
@@ -43,6 +44,13 @@ export interface Toast {
 
 interface Store {
   ready: boolean;
+  /**
+   * Presentations the selected project's agent is waiting on.
+   *
+   * Kept separate from `requests`: these are not permission decisions, they do not freeze the
+   * sandbox, and they are rendered by the presentation panel rather than a dialog.
+   */
+  presentations: PresentationView[];
   fatal: string | null;
   startupNotice: string | null;
   info: AppInfo | null;
@@ -101,6 +109,7 @@ const [store, setStore] = createStore<Store>({
   selectedId: null,
   grants: [],
   requests: [],
+  presentations: [],
   rejected: [],
   blockedEgress: [],
   audit: [],
@@ -153,6 +162,14 @@ export function selectedProject(): ProjectView | undefined {
   const id = store.selectedId;
   if (!id) return undefined;
   return store.projects.find((project) => project.id === id);
+}
+
+/** The oldest presentation waiting for this project, or nothing. */
+export function presentationFor(projectId: string | null | undefined): PresentationView | undefined {
+  if (!projectId) return undefined;
+  return store.presentations
+    .filter((presentation) => presentation.projectId === projectId)
+    .sort((a, b) => a.receivedAtMs - b.receivedAtMs)[0];
 }
 
 /** Human-readable explanation for a thrown command error. */
@@ -401,8 +418,14 @@ export function clearBlockedEgress(host?: string) {
 }
 
 export async function refreshProjectData(projectId: string) {
-  const [grants, audit] = await Promise.all([api.listGrants(projectId), api.auditLog(projectId, 200)]);
-  setStore({ grants, audit });
+  const [grants, audit, presentations] = await Promise.all([
+    api.listGrants(projectId),
+    api.auditLog(projectId, 200),
+    // A missing presentation list must not stop the Permissions tab loading; the panel is
+    // an enhancement over the terminal, not a dependency of it.
+    api.listPendingPresentations(projectId).catch(() => [] as PresentationView[]),
+  ]);
+  setStore({ grants, audit, presentations });
 }
 
 export async function refreshSettings() {
@@ -580,6 +603,18 @@ export async function wireEvents(): Promise<() => void> {
         list.some((entry) => entry.id === request.id) ? list : [...list, request],
       );
       void refreshProjects();
+    }),
+
+    api.onPresentationRequest((presentation) => {
+      setStore("presentations", (list) =>
+        list.some((entry) => entry.id === presentation.id) ? list : [...list, presentation],
+      );
+    }),
+
+    api.onPresentationResolved((payload) => {
+      setStore("presentations", (list) =>
+        list.filter((entry) => entry.id !== payload.requestId),
+      );
     }),
 
     api.onBrokerResolved((payload) => {

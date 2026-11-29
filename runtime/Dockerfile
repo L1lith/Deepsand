@@ -259,7 +259,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     # browser the image had told it it had. The app's own rule for using an entry is that same
     # marker (`toolcache::FILLED_MARKER`), and the two answers have to agree.
     TOOLS_CACHED=0; \
-    if [ -f /toolcache/filled-at ]; then \
+    if [ -f /toolcache/filled-at ] && grep -Rl '^XSym' /toolcache/bin >/dev/null 2>&1; then \
+      # A cache filled before version 2 contains Docker Desktop's XSym symlink placeholders.
+      # Copying one over /usr/local/bin/nodejs makes the next `node` invocation read `XSym`
+      # as a command, so this entry is ignored and the tools are installed again.
+      echo "deepsand: ignoring the tools cache: it contains Windows symlink placeholders"; \
+    elif [ -f /toolcache/filled-at ]; then \
       echo "deepsand: using the cached tools"; \
       mkdir -p /usr/local/bin /usr/local/lib/node_modules; \
       cp -a /toolcache/bin/. /usr/local/bin/ 2>/dev/null || true; \

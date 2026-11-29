@@ -30,6 +30,7 @@ import {
   wireEvents,
 } from "./store";
 import { ActivityPanel } from "./components/ActivityPanel";
+import { PresentationPanel } from "./components/PresentationPanel";
 import { EffortSwitch, ModelSelect, ToolsPanel } from "./components/ToolsPanel";
 import { SecretsPanel } from "./components/SecretsPanel";
 import { BuildProgress } from "./components/BuildProgress";
@@ -89,6 +90,21 @@ function SidebarToggle(props: { hidden: boolean; floating?: boolean; onToggle: (
   );
 }
 
+/** The sidebar's power control: a real exit, not a window hide. */
+function PowerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16">
+      <path
+        d="M12 3v9M6.2 6.2a8 8 0 1 0 11.6 0"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   const [tab, setTab] = createSignal<Tab>("terminal");
   const [showNewProject, setShowNewProject] = createSignal(false);
@@ -107,6 +123,24 @@ export default function App() {
   const renamingProject = () => store.projects.find((entry) => entry.id === renaming()) ?? null;
   /** Whether the project sidebar is slid out of the way. */
   const [sidebarHidden, setSidebarHidden] = createSignal(sidebarStartsHidden());
+  /** The power menu at the bottom of the sidebar. */
+  const [powerOpen, setPowerOpen] = createSignal(false);
+  let powerRef: HTMLDivElement | undefined;
+
+  createEffect(() => {
+    if (!powerOpen()) return;
+    const close = (event: PointerEvent) => {
+      if (powerRef && !powerRef.contains(event.target as Node)) setPowerOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    onCleanup(() => document.removeEventListener("pointerdown", close));
+  });
+
+  function quitToDesktop() {
+    setPowerOpen(false);
+    // The process exits before this can resolve; there is nothing useful to show if it does not.
+    void api.quitToDesktop();
+  }
 
   function toggleSidebar() {
     const hidden = !sidebarHidden();
@@ -565,9 +599,41 @@ export default function App() {
                 </Show>
               )}
             </Show>
-            <button class="btn btn-ghost btn-sm" onClick={() => setShowSettings(true)}>
-              {t("app.settings")}
-            </button>
+            <div class="sidebar-actions">
+              <button class="btn btn-ghost btn-sm" onClick={() => setShowSettings(true)}>
+                {t("app.settings")}
+              </button>
+              <div
+                class="sidebar-power"
+                ref={(node) => {
+                  powerRef = node;
+                }}
+              >
+                <button
+                  class="btn btn-ghost btn-sm sidebar-power-button"
+                  type="button"
+                  aria-label={t("app.powerMenu")}
+                  aria-haspopup="menu"
+                  aria-expanded={powerOpen()}
+                  title={t("app.powerMenu")}
+                  onClick={() => setPowerOpen((open) => !open)}
+                >
+                  <PowerIcon />
+                </button>
+                <Show when={powerOpen()}>
+                  <div class="sidebar-power-menu" role="menu">
+                    <button
+                      class="sidebar-power-item"
+                      type="button"
+                      role="menuitem"
+                      onClick={quitToDesktop}
+                    >
+                      {t("app.quitToDesktop")}
+                    </button>
+                  </div>
+                </Show>
+              </div>
+            </div>
           </div>
         </aside>
 
@@ -667,67 +733,74 @@ export default function App() {
                   </div>
                 </header>
 
-                {/* Above the tabs rather than inside one: a first Run builds the
-                    image before the sandbox exists, so this is visible whichever tab
-                    the operator happens to be on. */}
-                <BuildProgress />
+                {/* The tabs and the active panel live in one positioned stack. A presentation
+                    is an overlay on this stack rather than a block above the tabs: the
+                    terminal keeps its exact box, so opening a preview cannot resize the PTY
+                    behind it. */}
+                <div class="main-stack">
+                  {/* Above the tabs rather than inside one: a first Run builds the
+                      image before the sandbox exists, so this is visible whichever tab
+                      the operator happens to be on. */}
+                  <BuildProgress />
 
-                <nav class="tabs">
-                  <button
-                    class="tab"
-                    aria-selected={tab() === "terminal"}
-                    onClick={() => setTab("terminal")}
-                  >
-                    {t("app.tabTerminal")}
-                  </button>
-                  <button
-                    class="tab"
-                    aria-selected={tab() === "permissions"}
-                    onClick={() => setTab("permissions")}
-                  >
-                    {t("app.tabPermissions")}
-                    <Show when={current().grantCount > 0}>
-                      <span class="tab-badge">{current().grantCount}</span>
-                    </Show>
-                  </button>
-                  <button class="tab" aria-selected={tab() === "tools"} onClick={() => setTab("tools")}>
-                    {t("app.tabTools")}
-                  </button>
-                  <button
-                    class="tab"
-                    aria-selected={tab() === "secrets"}
-                    onClick={() => setTab("secrets")}
-                  >
-                    {t("app.tabSecrets")}
-                  </button>
-                  <button class="tab" aria-selected={tab() === "activity"} onClick={() => setTab("activity")}>
-                    {t("app.tabActivity")}
-                    <Show when={store.requests.length > 0}>
-                      <span class="count">{store.requests.length}</span>
-                    </Show>
-                  </button>
-                </nav>
+                  <nav class="tabs">
+                    <button
+                      class="tab"
+                      aria-selected={tab() === "terminal"}
+                      onClick={() => setTab("terminal")}
+                    >
+                      {t("app.tabTerminal")}
+                    </button>
+                    <button
+                      class="tab"
+                      aria-selected={tab() === "permissions"}
+                      onClick={() => setTab("permissions")}
+                    >
+                      {t("app.tabPermissions")}
+                      <Show when={current().grantCount > 0}>
+                        <span class="tab-badge">{current().grantCount}</span>
+                      </Show>
+                    </button>
+                    <button class="tab" aria-selected={tab() === "tools"} onClick={() => setTab("tools")}>
+                      {t("app.tabTools")}
+                    </button>
+                    <button
+                      class="tab"
+                      aria-selected={tab() === "secrets"}
+                      onClick={() => setTab("secrets")}
+                    >
+                      {t("app.tabSecrets")}
+                    </button>
+                    <button class="tab" aria-selected={tab() === "activity"} onClick={() => setTab("activity")}>
+                      {t("app.tabActivity")}
+                      <Show when={store.requests.length > 0}>
+                        <span class="count">{store.requests.length}</span>
+                      </Show>
+                    </button>
+                  </nav>
 
-                {/* The terminal stays mounted while another tab is showing, and is
-                    hidden rather than unmounted. Recreating it per tab switch threw away
-                    the scrollback and re-measured the pane mid-layout, which is what made
-                    the terminal refuse to scroll until something resized it. Hidden, the
-                    buffer survives and the pane re-fits when it is shown again. */}
-                <div class="tab-host" classList={{ "tab-host-hidden": tab() !== "terminal" }}>
-                  <TerminalPane />
+                  {/* The terminal stays mounted while another tab is showing, and is
+                      hidden rather than unmounted. Recreating it per tab switch threw away
+                      the scrollback and re-measured the pane mid-layout, which is what made
+                      the terminal refuse to scroll until something resized it. Hidden, the
+                      buffer survives and the pane re-fits when it is shown again. */}
+                  <div class="tab-host" classList={{ "tab-host-hidden": tab() !== "terminal" }}>
+                    <TerminalPane />
+                  </div>
+                  <Show when={tab() === "tools"}>
+                    <ToolsPanel />
+                  </Show>
+                  <Show when={tab() === "secrets"}>
+                    <SecretsPanel />
+                  </Show>
+                  <Show when={tab() === "permissions"}>
+                    <PermissionsPanel />
+                  </Show>
+                  <Show when={tab() === "activity"}>
+                    <ActivityPanel />
+                  </Show>
+                  <PresentationPanel />
                 </div>
-                <Show when={tab() === "tools"}>
-                  <ToolsPanel />
-                </Show>
-                <Show when={tab() === "secrets"}>
-                  <SecretsPanel />
-                </Show>
-                <Show when={tab() === "permissions"}>
-                  <PermissionsPanel />
-                </Show>
-                <Show when={tab() === "activity"}>
-                  <ActivityPanel />
-                </Show>
               </>
             )}
           </Show>

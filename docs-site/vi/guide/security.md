@@ -13,7 +13,7 @@ Lời hứa của Deepsand rất hẹp và có thể kiểm tra được: hộp 
 
 Vùng chứa không có chế độ xem hệ thống tệp máy chủ ngoài các giá trị gắn kết mà Deepsand đã chọn. Các đường dẫn máy chủ khác không tồn tại bên trong không gian tên gắn kết của vùng chứa, do đó không có tệp máy chủ nào để thoát tới.
 
-Mọi thứ khác được mô tả ở đây là phòng thủ theo chiều sâu trên ranh giới đó.
+Mọi thứ khác được mô tả ở đây là phòng thủ có chiều sâu trên ranh giới đó.
 
 ## Những gì được thi hành
 
@@ -34,6 +34,14 @@ Mọi thứ khác được mô tả ở đây là phòng thủ theo chiều sâu
 | Đầy đủ | Truy cập Internet mà không bị chặn mạng cục bộ. Chỉ sử dụng nó khi hộp cát thực sự cần mạng cục bộ của bạn. |
 
 Tên máy chủ có trong danh sách cho phép sẽ đi qua proxy, proxy này sẽ tự phân giải tên đó và từ chối kết quả trong không gian địa chỉ riêng tư. Quy tắc của vùng chứa cho phép trực tiếp một địa chỉ trong danh sách cho phép vì máy khách cơ sở dữ liệu hoặc chương trình không phải HTTP khác không thể sử dụng proxy. Cổng có tên trong một mục cũng được xuất bản trên loopback của máy chủ, không bao giờ có trên mọi giao diện.
+
+## Bản xem trước là dữ liệu, không phải mã
+
+Khi trợ lý hiển thị bản xem trước HTML hoặc hình ảnh, nội dung sẽ được xác thực trên máy chủ trước khi cửa sổ nhìn thấy nội dung đó. HTML được làm sạch, các tập lệnh và liên kết bị xóa và được hiển thị trong iframe với thuộc tính `sandbox` trống và chính sách `default-src 'none'` của riêng nó. JavaScript không chạy và bản xem trước không thể tải tài nguyên mạng hoặc đọc tệp máy chủ.
+
+Hình ảnh phải phân giải bên trong `/workspace` hoặc một khoản trợ cấp, là tệp PNG, JPEG, GIF hoặc WebP được công nhận và được chuyển đến cửa sổ dưới dạng dữ liệu thay vì đường dẫn máy chủ. Băng chuyền áp dụng cùng một xác thực cho mọi trang trình bày và có tổng giới hạn kích thước.
+
+Các nút và trường văn bản trả lời bản xem trước là các điều khiển máy chủ gốc bên ngoài iframe. Trợ lý không thể cung cấp lệnh gọi lại hoặc URL. Câu trả lời xem trước là dữ liệu cho mô hình, không bao giờ là cấp quyền: nó không thể thêm giá trị gắn kết, cho phép máy chủ lưu trữ hoặc tiết lộ bí mật. Đóng và chặn là các quyết định về giao diện; chặn sẽ tắt khả năng hiển thị cho dự án.
 
 ## Những gì bạn quyết định
 

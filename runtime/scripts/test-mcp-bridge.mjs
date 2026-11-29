@@ -62,6 +62,37 @@ class HostBroker {
     }
     await this.writeState("sandbox.json", {
       network_mode: "internet",
+      // What the running image carries, as the host refreshes it from the image label.
+      tools: ["jq"],
+      // What the host's compiled-in catalogue says. The shape here is the bridge's contract
+      // with `ToolSummary`; the Rust test asserts the producer writes these keys.
+      tool_catalogue: [
+        {
+          id: "jq",
+          label: "jq",
+          description: "Command-line JSON processor, for reading and reshaping API responses.",
+          category: "utility",
+          categoryLabel: "Utilities",
+        },
+        {
+          id: "puppeteer",
+          label: "Puppeteer",
+          description:
+            "A browser controlled from Node, with its own copy of Chromium. Renders into the virtual display.",
+          category: "capability",
+          categoryLabel: "Capabilities",
+          cost: "Adds about 850 MB to this project's image, and a couple of minutes to the next build.",
+          hosts: ["registry.npmjs.org", "storage.googleapis.com"],
+        },
+        {
+          id: "apk",
+          label: "apk",
+          description: "Alpine's package manager.",
+          category: "package_manager",
+          categoryLabel: "Package managers",
+          unavailable: "'apk' needs a Alpine image. The Deepsand runtime image is Debian, so it cannot be installed here.",
+        },
+      ],
       open_requests: [],
       notes: ["simulated by the smoke test"],
     });
@@ -243,6 +274,7 @@ async function main() {
     assert.deepEqual(tools.tools.map((t) => t.name).sort(), [
       "deepsand_check_request",
       "deepsand_list_requests",
+      "deepsand_list_tools",
       "deepsand_request_directory_access",
       "deepsand_request_network_access",
       "deepsand_request_packages",
@@ -305,6 +337,253 @@ async function main() {
   const withPackages = textOf(await bridge.callTool("deepsand_sandbox_info", {}));
   check("names the extra Debian packages the image carries", () =>
     assert.match(withPackages, /packages\s*:\s*graphviz/));
+  check("points at the catalogue for tools the image does not have", () => {
+    assert.match(withPackages, /catalogue\s*:\s*3 tools/);
+    assert.match(withPackages, /deepsand_list_tools/);
+  });
+
+  /* --------------------------------------------------------------------- */
+  section("enumerating the tool catalogue");
+
+  const catalogue = textOf(await bridge.callTool("deepsand_list_tools", {}));
+  check("lists every catalogue entry the host sent, in its order", () => {
+    assert.match(catalogue, /3 of 3 shown/);
+    assert.ok(catalogue.indexOf("`jq`") < catalogue.indexOf("`puppeteer`"));
+    assert.ok(catalogue.indexOf("`puppeteer`") < catalogue.indexOf("`apk`"));
+  });
+  check("carries the descriptions, which are what the model chooses from", () => {
+    assert.match(catalogue, /Command-line JSON processor, for reading and reshaping API responses\./);
+    assert.match(catalogue, /A browser controlled from Node/);
+    assert.match(catalogue, /Alpine's package manager\./);
+  });
+  check("marks what is already installed from the image's own tool list", () =>
+    assert.match(catalogue, /- `jq` -- INSTALLED/));
+  check("marks what can be added", () =>
+    assert.match(catalogue, /- `puppeteer` \(Puppeteer\) -- AVAILABLE \(not installed\)/));
+  check("gives the host's reason for a tool this image cannot install", () => {
+    assert.match(catalogue, /- `apk` -- UNAVAILABLE HERE - 'apk' needs a Alpine image/);
+    assert.match(catalogue, /do not request it/);
+  });
+  check("says what an addition costs and which hosts it opens", () => {
+    assert.match(catalogue, /Cost: Adds about 850 MB/);
+    assert.match(catalogue, /Opens these hosts in the network filter while enabled: registry\.npmjs\.org, storage\.googleapis\.com/);
+  });
+  check("points the model at the request tool and says approval is not installation", () => {
+    assert.match(catalogue, /deepsand_request_tool/);
+    assert.match(catalogue, /NOT usable until the image has been\s+rebuilt/);
+  });
+
+  const capabilities = textOf(await bridge.callTool("deepsand_list_tools", { category: "Capabilities" }));
+  check("filters by category label", () => {
+    assert.match(capabilities, /`puppeteer`/);
+    assert.doesNotMatch(capabilities, /- `jq`/);
+    assert.doesNotMatch(capabilities, /- `apk`/);
+  });
+  const capabilityId = textOf(await bridge.callTool("deepsand_list_tools", { category: "capability" }));
+  check("and by the stable category id", () => assert.match(capabilityId, /`puppeteer`/));
+
+  const installedOnly = textOf(await bridge.callTool("deepsand_list_tools", { installed_only: true }));
+  check("installed_only answers what the image already has", () => {
+    assert.match(installedOnly, /- `jq` -- INSTALLED/);
+    assert.doesNotMatch(installedOnly, /- `puppeteer`/);
+  });
+
+  const availableOnly = textOf(
+    await bridge.callTool("deepsand_list_tools", { include_unavailable: false }),
+  );
+  check("include_unavailable=false omits what this image can never install", () => {
+    assert.match(availableOnly, /2 of 3 shown/);
+    assert.doesNotMatch(availableOnly, /- `apk`/);
+    assert.doesNotMatch(availableOnly, /-- UNAVAILABLE HERE/);
+  });
+
+  const noMatch = textOf(await bridge.callTool("deepsand_list_tools", { category: "does_not_exist" }));
+  check("an unknown category explains the categories there are rather than pretending there are no tools", () => {
+    assert.match(noMatch, /Nothing matches that filter/);
+    assert.match(noMatch, /Utilities, Capabilities, Package managers/);
+  });
+
+  // An older host, or a sandbox started before the field existed, sends no catalogue. The
+  // bridge has to say that instead of printing an empty list that reads as "no tools".
+  const withCatalogue = JSON.parse(
+    await fsp.readFile(path.join(broker.spool, "state", "sandbox.json"), "utf8"),
+  );
+  await broker.writeState("sandbox.json", { ...withCatalogue, tool_catalogue: [] });
+  const missingCatalogue = textOf(await bridge.callTool("deepsand_list_tools", {}));
+  check("a snapshot without a catalogue says so and does not invent one", () => {
+    assert.match(missingCatalogue, /did not provide a tool catalogue/);
+    assert.match(missingCatalogue, /deepsand_sandbox_info/);
+  });
+  await broker.writeState("sandbox.json", withCatalogue);
+
+  /* --------------------------------------------------------------------- */
+  section("presentation capabilities");
+
+  const withoutDisplay = await bridge.send("tools/list", {});
+  check("display tools are absent until the project enables them", () => {
+    const names = withoutDisplay.tools.map((tool) => tool.name);
+    assert.ok(!names.includes("deepsand_present_html"));
+    assert.ok(!names.includes("deepsand_show_image"));
+  });
+
+  const withDisplayState = {
+    ...withCatalogue,
+    present_html_enabled: true,
+    show_image_enabled: true,
+  };
+  await broker.writeState("sandbox.json", withDisplayState);
+
+  const withDisplay = await bridge.send("tools/list", {});
+  check("enabling either capability offers its tool", () => {
+    const names = withDisplay.tools.map((tool) => tool.name);
+    assert.ok(names.includes("deepsand_present_html"));
+    assert.ok(names.includes("deepsand_show_image"));
+  });
+  check("the presentation tools describe the no-JavaScript boundary", () => {
+    const html = withDisplay.tools.find((tool) => tool.name === "deepsand_present_html");
+    assert.match(html.description, /JavaScript is not allowed and never runs/);
+    assert.match(html.description, /static HTML preview/);
+    const image = withDisplay.tools.find((tool) => tool.name === "deepsand_show_image");
+    assert.match(image.description, /one image or a carousel of images/);
+  });
+
+  const infoWithDisplay = textOf(await bridge.callTool("deepsand_sandbox_info", {}));
+  check("sandbox_info reports the two per-project display switches", () => {
+    assert.match(infoWithDisplay, /display\s*:\s*HTML previews ON, images ON/);
+  });
+
+  const publishHtml = broker.answer("present_html", {
+    decision: "allow",
+    presentation: {
+      status: "submitted",
+      actionId: "compact",
+      values: { notes: "  keep it short  " },
+    },
+  });
+  const htmlResult = await bridge.callTool("deepsand_present_html", {
+    title: "Which layout?",
+    html: "<div class='preview'><p>Two options.</p></div>",
+    actions: [
+      { id: "compact", label: "Compact" },
+      { id: "notes", kind: "text", label: "Notes" },
+    ],
+    purpose: "choosing a layout",
+  });
+  const htmlReq = await publishHtml;
+  const htmlText = textOf(await htmlResult);
+
+  check("a presentation request reaches the operator with its markup and actions", () => {
+    assert.equal(htmlReq.kind, "present_html");
+    assert.match(htmlReq.args.html, /Two options/);
+    assert.equal(htmlReq.args.actions.length, 2);
+    assert.equal(htmlReq.args.purpose, "choosing a layout");
+  });
+  check("a submitted answer returns the action id and typed values", () => {
+    assert.match(htmlText, /SUBMITTED/);
+    assert.match(htmlText, /action_id: compact/);
+    assert.match(htmlText, /notes: keep it short/);
+  });
+
+  const publishClosed = broker.answer("show_image", {
+    decision: "allow",
+    presentation: { status: "closed" },
+  });
+  const closedResult = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    alt: "A screenshot",
+    caption: "Before",
+    purpose: "showing the result",
+  });
+  const imageReq = await publishClosed;
+  check("the image tool sends a path, not a URL, and carries its caption", () => {
+    assert.equal(imageReq.kind, "show_image");
+    assert.equal(imageReq.args.path, "/workspace/shot.png");
+    assert.equal(imageReq.args.caption, "Before");
+  });
+  check("closing a presentation is reported as a dismissal, not a denial", () =>
+    assert.match(textOf(closedResult), /CLOSED/));
+
+  const publishCarousel = broker.answer("show_image", {
+    decision: "allow",
+    presentation: {
+      status: "submitted",
+      actionId: "pick",
+      values: {},
+      imageIndex: 1,
+      imageCount: 3,
+    },
+  });
+  const carouselResult = await bridge.callTool("deepsand_show_image", {
+    images: [
+      { path: "/workspace/a.png", caption: "First" },
+      { path: "/workspace/b.png", caption: "Second" },
+      { path: "/workspace/c.png", caption: "Third" },
+    ],
+    actions: [{ id: "pick", label: "Pick this one" }],
+    purpose: "comparing three screenshots",
+  });
+  const carouselReq = await publishCarousel;
+  const carouselText = textOf(await carouselResult);
+  check("a carousel request carries the images and no single path", () => {
+    assert.equal(carouselReq.kind, "show_image");
+    assert.equal(carouselReq.args.images.length, 3);
+    assert.equal(carouselReq.args.images[1].caption, "Second");
+    assert.equal(carouselReq.args.path, undefined);
+    assert.equal(carouselReq.args.actions[0].label, "Pick this one");
+  });
+  check("a carousel answer tells the model which image was being viewed", () => {
+    assert.match(carouselText, /SUBMITTED/);
+    assert.match(carouselText, /action_id: pick/);
+    assert.match(carouselText, /image: 2 of 3/);
+  });
+
+  const bothImages = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/a.png",
+    images: [{ path: "/workspace/b.png" }],
+    purpose: "testing an ambiguous request",
+  });
+  check("path and images together are refused before the spool", () => {
+    assert.equal(bothImages.isError, true);
+    assert.match(textOf(bothImages), /use either path or images/);
+  });
+
+  const publishBlocked = broker.answer("present_html", {
+    decision: "allow",
+    presentation: { status: "blocked" },
+  });
+  const blockedResult = await bridge.callTool("deepsand_present_html", {
+    html: "<p>blocked</p>",
+    purpose: "testing block",
+  });
+  await publishBlocked;
+  check("a block tells the model the capability is off and not to retry", () => {
+    const text = textOf(blockedResult);
+    assert.match(text, /BLOCKED/);
+    assert.match(text, /turned this display capability off/);
+    assert.match(text, /Do not try to show anything this way again/);
+  });
+
+  await broker.writeState("sandbox.json", withCatalogue);
+  const offHtml = await bridge.callTool("deepsand_present_html", {
+    html: "<p>not offered</p>",
+    purpose: "testing the switch",
+  });
+  const offImage = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    purpose: "testing the switch",
+  });
+  check("calling a disabled presentation tool is refused before the spool", () => {
+    assert.equal(offHtml.isError, true);
+    assert.match(textOf(offHtml), /HTML previews are off/);
+    assert.equal(offImage.isError, true);
+    assert.match(textOf(offImage), /Image display is off/);
+  });
+  const afterDisplayOff = await bridge.send("tools/list", {});
+  check("and the tools disappear from the list again", () => {
+    const names = afterDisplayOff.tools.map((tool) => tool.name);
+    assert.ok(!names.includes("deepsand_present_html"));
+    assert.ok(!names.includes("deepsand_show_image"));
+  });
 
   /* --------------------------------------------------------------------- */
   section("the operator's standing instructions");
@@ -566,6 +845,26 @@ async function main() {
   check("a tool request without a purpose is rejected", () =>
     assert.equal(toolNoPurpose.isError, true));
 
+  const unknownToolId = await bridge.callTool("deepsand_request_tool", {
+    tools: ["not-a-catalogue-id"],
+    purpose: "testing validation",
+  });
+  check("an unknown tool id is refused before a dialog appears", () => {
+    assert.equal(unknownToolId.isError, true);
+    assert.match(textOf(unknownToolId), /Unknown tool id/);
+    assert.match(textOf(unknownToolId), /deepsand_list_tools/);
+  });
+
+  const unavailableTool = await bridge.callTool("deepsand_request_tool", {
+    tools: ["apk"],
+    purpose: "testing validation",
+  });
+  check("an entry the image can never install is refused with the host's own reason", () => {
+    assert.equal(unavailableTool.isError, true);
+    assert.match(textOf(unavailableTool), /cannot be installed on this image/);
+    assert.match(textOf(unavailableTool), /Alpine/);
+  });
+
   // A well-formed request has to actually reach the operator, or the tools would be
   // useless: the point is that the popup appears.
   const networkPending = await bridge.callTool("deepsand_request_network_access", {
@@ -579,8 +878,8 @@ async function main() {
   });
 
   const toolPending = await bridge.callTool("deepsand_request_tool", {
-    tools: ["python"],
-    purpose: "running a build script",
+    tools: ["puppeteer"],
+    purpose: "taking a screenshot of the rendered page",
   });
   check("a well-formed tool request reaches the operator", () => {
     assert.notEqual(toolPending.isError, true);

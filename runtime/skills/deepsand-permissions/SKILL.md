@@ -1,6 +1,6 @@
 ---
 name: deepsand-permissions
-description: Ask the operator for access to files, directories, network destinations, tools or other resources that are outside this Deepsand sandbox, and interpret the answer. Use when a needed path is not under /workspace or /grants, when a file or directory seems to be missing, when you need something whose location on the operator's machine you do not know, when a command fails because of the network policy (an unreachable host, a blocked npm install or git clone), when you need a tool that is not installed, or before concluding that something is unavailable and giving up.
+description: Ask the operator for access to files, directories, network destinations, tools or other resources that are outside this Deepsand sandbox, and interpret the answer. Use when a needed path is not under /workspace or /grants, when a file or directory seems to be missing, when you need something whose location on the operator's machine you do not know, when a command fails because of the network policy (an unreachable host, a blocked npm install or git clone), when you need a tool that is not installed, or before concluding that something is unavailable and giving up. Enumerate what the image could carry with deepsand_list_tools, and ask for it with deepsand_request_tool.
 ---
 
 # Requesting access in a Deepsand sandbox
@@ -11,7 +11,7 @@ This means "not found" almost never means "broken". It usually means "not shared
 
 ## Decide which request to make
 
-Four tools cover every case. Choosing correctly matters, because the operator sees a different prompt for each, and asking with the wrong one means the question they are shown does not match what you actually need.
+These tools cover every case. Choosing correctly matters, because the operator sees a different prompt for each, and asking with the wrong one means the question they are shown does not match what you actually need.
 
 **`deepsand_request_resource`** — use this when you know *what* you need but not *where* it lives on the operator's machine. You cannot see their disk, so you generally cannot know a host path. Examples:
 
@@ -30,20 +30,19 @@ Do not guess at host paths. A guessed path wastes the operator's attention and c
 
 **`deepsand_request_network_access`** — use this when a command failed because a destination is blocked: an unreachable host, a package install that cannot reach its registry, a `git clone` that hangs. Include the blocked command verbatim and ask for the narrowest pattern that will work. See the network section below.
 
-**`deepsand_request_tool`** — use this when you need a program that is not installed. You cannot install it yourself at all: the sandbox has no root and a read-only root filesystem, so `apt-get install` and friends fail rather than being undone later. Ask instead. See the toolbox skill for what is available.
+**`deepsand_request_tool`** — use this when you need a program that is not installed. Enumerate the catalogue first with **`deepsand_list_tools`**: it gives every id, what the tool does, whether it is already installed, whether this image can install it, what it costs, and which hosts it would open. Ask with an id from that list. You cannot install it yourself at all: the sandbox has no root and a read-only root filesystem, so `apt-get install` and friends fail rather than being undone later. This is an operator decision like any other — it can be approved, denied for good, or deferred — and the toolbox skill covers the details.
 
 **`deepsand_request_packages`** — use this when you need a Debian package that is not in the image, including a library, a compiler or a command-line tool the catalogue does not list. Name the packages exactly as apt does (`graphviz`, `libpq-dev`, `ffmpeg`). Each request is one operator decision, so ask for everything you need at once. An approved package is installed into the image at the next build and needs a restart before it is on `PATH` — see "Packages" below.
 
 ## Before you ask
 
-Call **`deepsand_sandbox_info`** first. It lists the workspace, every granted directory, the network policy and whether requests are on, in plain language. Its output is the current truth. Asking for something you already have, or for a directory that is already mounted under a different name, is the most common way to annoy the operator — and asking at all, when requests are off, only wastes a turn.
+Call **`deepsand_sandbox_info`** first. It lists the workspace, every granted directory, the network policy, what tools and packages the image has, and whether requests are on, in plain language. Its output is the current truth. For a tool or a program, also call **`deepsand_list_tools`**: it enumerates the whole catalogue with descriptions, installed status, availability and cost, so you can choose a real id instead of guessing. Asking for something you already have, or for a directory that is already mounted under a different name, is the most common way to annoy the operator — and asking at all, when requests are off, only wastes a turn.
 
 ## Asking, and what comes back
 
 A request returns one of five things:
 
-- **`APPROVED`** — the directory is now mounted and the reply tells you the path
-  it appears at, under `/grants/<name>`. **Use the path from the reply, not one you predicted.** The name is chosen by the operator's Deepsand instance, so it may not match what you asked for.
+- **`APPROVED`** — the request was granted. For a directory, the reply tells you the path it appears at, under `/grants/<name>`: **use the path from the reply, not one you predicted.** The name is chosen by the operator's Deepsand instance, so it may not match what you asked for. For a network destination it takes effect at once. For a tool or package it is approved for the *next image build*, so it is not usable until the operator rebuilds and restarts — the reply says which kind you got.
 - **`DENIED`** — the decision is final. Do not retry it, do not rephrase it, do not look for another route to the same place. Report the limitation and continue with what you have, or ask the operator what they would prefer.
 - **`NOT NOW`** — a refusal that is not final. The operator was unsure, or not ready to decide, and has not ruled the request out. Carry on without it, and do not retry it in this turn. If it still matters later you may ask once more, with a concrete reason rather than a repetition — once, not in a loop.
 - **`REQUESTS ARE OFF`** — the operator has turned permission requests off for this project,
@@ -163,7 +162,7 @@ The refusal may come with a reason. You get **one** further attempt, and only wi
 
 If a program you need is not on `PATH`, do not try to install it yourself: the image's filesystem is read-only and nothing runs as root, so `apt-get install`, `dpkg` and a system-wide `pip` cannot write where they would have to.
 
-Call **`deepsand_sandbox_info`** to see which tools are already present, then **`deepsand_request_tool`** with the ids you need. Ask for several at once if you know you need them together.
+Call **`deepsand_sandbox_info`** to see which tools are already present, and **`deepsand_list_tools`** to enumerate every tool the image could carry with its description, availability and cost. Then call **`deepsand_request_tool`** with ids from that catalogue. Ask for several at once if you know you need them together. Do not request an entry marked **UNAVAILABLE HERE**: it cannot be installed on this image.
 
 An approved tool is added to the project's image, which means it is **not usable yet**. The reply says so. Do not retry the original command expecting it to work; report that the tool has been approved and needs the image rebuilt, and continue with what you can do.
 

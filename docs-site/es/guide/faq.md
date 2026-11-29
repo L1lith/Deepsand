@@ -31,7 +31,7 @@ Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la
 
 ## ¿Qué modelo debo utilizar para mantener bajos los costos?
 
-Utilice un modelo flash para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
+Utilice un modelo flash para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
 
 Cambie de modelo desde la cabecera del proyecto o con `/model` en el terminal DeepCode. Si está probando Deepsand por primera vez, comience con flash y solo pase a pro cuando tenga una tarea que lo necesite.
 
@@ -75,6 +75,22 @@ El modelo necesita su punto final. Con el modo de red `none`, solo se puede acce
 ## ¿Cómo actualizo Deepsand?
 
 Abra **Ajustes**, luego **Actualizaciones** y busque una versión más reciente. Las versiones de lanzamiento descargan actualizaciones firmadas y reinician la aplicación después de instalar una. La instalación de una actualización detiene la ejecución de entornos sandbox.
+
+## ¿Qué son las vistas previas HTML y la visualización de imágenes?
+
+Permiten que el asistente muestre algo en la ventana Deepsand en lugar de describirlo solo en la terminal: una maqueta de página estática, una captura de pantalla, un gráfico o un carrusel de imágenes. Están desactivados de forma predeterminada y se pueden habilitar por separado en **Herramientas → Interfaz del agente**. **Configuración → Nuevos valores predeterminados del proyecto** controla con qué comienzan los nuevos proyectos.
+
+Una vista previa HTML se desinfecta en el host, no ejecuta JavaScript y no puede cargar páginas o archivos remotos desde su computadora. Una vista previa de imagen acepta PNG, JPEG, GIF y WebP del proyecto o de una carpeta compartida. Un carrusel puede contener hasta 12 imágenes, navegables con flechas, puntos o teclas de flecha.
+
+El asistente podrá agregar botones y campos de texto. Son opcionales y sus etiquetas son redacción del propio asistente. Una respuesta de vista previa no es un permiso: nunca otorga una carpeta, un destino de red o un secreto. Utilice el menú **…** para bloquear una capacidad de visualización para el proyecto; el bloqueo es definitivo hasta que lo vuelvas a activar en Herramientas. Consulte [Funciones de escritorio](./desktop) para conocer el flujo completo.
+
+## ¿Por qué los botones dentro de una vista previa HTML no hacen nada?
+
+Son parte de una página estática, no de controles en vivo. JavaScript está deshabilitado deliberadamente, por lo que un agente no puede ejecutar código en la ventana privilegiada de Deepsand. Si el asistente quiere elegir, debe agregar botones renderizados por el host o campos de texto debajo de la vista previa; esos son los controles que envían una respuesta.
+
+## ¿Cómo salgo de Deepsand por completo?
+
+Utilice el botón de encendido en la parte inferior de la barra lateral izquierda y elija **Salir al escritorio**. Elimina el icono de la bandeja, cierra la ventana y detiene las zonas de pruebas, incluso cuando **cerca de la bandeja** está activado. En su lugar, el botón de cierre normal sigue a **Configuración → Comportamiento**.
 
 ## ¿Existe una interfaz de línea de comandos?
 

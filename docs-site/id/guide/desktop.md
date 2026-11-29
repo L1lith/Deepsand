@@ -1,0 +1,86 @@
+---
+title: Fitur desktop
+description: >-
+  Pratinjau agen, carousel gambar, berhenti sepenuhnya, perilaku startup dan baki, pembaruan alat,
+  pembagian Docker Desktop, dan akses jarak jauh.
+---
+
+# Fitur desktop
+
+Halaman ini mencakup fitur-fitur yang berguna setelah Deepsand diinstal. Jika Anda masih menyiapkan proyek pertama Anda, mulailah dengan [Memulai](./getting-started).
+
+## Pratinjau agen
+
+Asisten dapat menampilkan halaman atau gambar di jendela Deepsand sendiri alih-alih menjelaskannya hanya di terminal. Konten dirender oleh host, bukan oleh sandbox.
+
+Pratinjaunya adalah **mati secara default**. Aktifkan untuk proyek di **Alat → Antarmuka agen**:
+
+- **Pratinjau HTML** — halaman statis untuk mockup, pilihan tata letak, atau perbandingan visual.
+- **Tampilan gambar** — satu gambar atau carousel hingga 12 gambar dari proyek atau folder bersama.
+
+Proyek baru dapat dimulai dengan salah satu kemampuan yang sudah ada. Tetapkan default di **Pengaturan → Default proyek baru**. Proyek yang ada mempunyai saklarnya sendiri.
+
+### Apa yang dapat ditampilkan oleh pratinjau
+
+Pratinjau HTML dibersihkan di host. JavaScript tidak pernah berjalan, dan pratinjau tidak dapat memuat halaman, formulir, atau file jarak jauh dari komputer Anda. Hal ini disengaja: agen harus dapat menunjukkan hasilnya kepada Anda tanpa menerima browser langsung di dalam jendela istimewa.
+
+Pratinjau gambar menerima file PNG, JPEG, GIF dan WebP dari `/workspace` atau folder bersama. Host memvalidasi file dan mengirimkan data gambar jendela, bukan jalur host. Korsel dapat memuat beberapa gambar; gunakan panah, titik, atau tombol panah kiri dan kanan untuk menelusurinya.
+
+### Tombol, bidang teks, dan jawaban
+
+Asisten dapat menambahkan tombol dan bidang teks di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+
+Tiga kemungkinan jawaban adalah:
+
+- **Dikirim** — Anda memilih tombol atau mengirim kolom teks. Asisten menerima pilihan dan teks apa pun.
+- **Tertutup** — Anda menutup pratinjau tanpa memilih. Asisten diberitahu untuk tidak membuka kembali yang sama.
+- **Diblokir** — Anda juga menonaktifkan kemampuan tampilan ini untuk proyek tersebut. Itu adalah final untuk proyek ini; nyalakan kembali di **Peralatan** jika Anda berubah pikiran.
+
+Pratinjaunya adalah **bukan dialog izin**. Menjawabnya tidak akan pernah memberikan folder, tujuan jaringan, atau rahasia. Saat asisten memerlukan akses, itu masih menggunakan permintaan izin normal.
+
+### Layar penuh dan pemblokiran
+
+Gunakan tombol empat sudut untuk memperluas pratinjau ke seluruh jendela, dan **×** merah untuk menutupnya. Menu **…** berisi **Blokir untuk proyek ini**. Deepsand mengingat layar penuh secara terpisah untuk pratinjau HTML dan gambar, sehingga pratinjau berikutnya yang sejenis akan terbuka seperti terakhir kali Anda meninggalkannya.
+
+## Keluar ke Desktop dan baki
+
+Tombol power di bagian bawah sidebar kiri membuka menu kecil dengan **Keluar dari Desktop**. Itu adalah jalan keluar yang sebenarnya: menghapus ikon baki, menutup jendela dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
+
+Tombol tutup normal mengikuti **Pengaturan → Perilaku**:
+
+- Dengan **dekat dengan nampan** nonaktif, menutup jendela akan menghentikan kotak pasir dan keluar.
+- Dengan mengaktifkannya, jendela akan tersembunyi dan ikon baki akan kembali.
+
+**Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka. Sandbox masih mulai hanya ketika Anda menjalankannya.
+
+## Pembaruan dan alat yang di-cache
+
+**Pengaturan → Pembaruan** menampilkan versi saat ini, memeriksa rilis yang lebih baru, dan menginstal pembaruan yang ditandatangani. Menginstal pembaruan akan memulai ulang Deepsand dan berhenti menjalankan kotak pasir.
+
+Deepsand menyimpan alat yang dibuatnya dalam cache sehingga pembuatan gambar berikutnya dapat menyalinnya alih-alih mengkompilasi atau mengunduhnya lagi. Cache aman untuk dibiarkan saja:
+
+- Entri dibuat ulang setelah dua minggu.
+- Aplikasi ini menanyakan npm dan crates.io apa yang mereka tawarkan untuk versi cache segera setelah startup dan setiap enam jam. **Periksa sekarang** segera menjalankan pemeriksaan yang sama.
+- Entri cache yang salah untuk build akan dibuang, tidak dipercaya. DeepCode CLI disegarkan secara terpisah sebelum setiap permulaan.
+
+## Saham Docker Desktop
+
+Docker Desktop mencatat setiap folder yang digunakan sebagai pengikatan pengikatan dan tidak menghapus entri ketika folder hilang. Daftar panjang entri basi dapat membuat lapisan berbagi file Windows lebih lambat dan lebih mungkin macet.
+
+**Pengaturan → Berbagi Docker Desktop** menunjukkan berapa banyak share yang dikonfigurasi dan berapa banyak yang sudah tidak ada lagi. **Pangkas bagian yang sudah basi** menghentikan Docker Desktop, mencadangkan file pengaturannya, hanya menghapus share yang jalurnya hilang, memulai Docker Desktop lagi dan memverifikasi bahwa mesin menjawab. Jalur yang ada tidak pernah dihapus.
+
+Ini adalah tindakan pemeliharaan, bukan sesuatu yang dilakukan Deepsand selama penggunaan normal. Pemangkasan menghentikan setiap kontainer pada mesin saat Docker Desktop dimulai ulang.
+
+## Akses jarak jauh
+
+**Pengaturan → Akses jarak jauh** dapat menyajikan jendela Deepsand ke perangkat lain melalui HTTP. Ini dinonaktifkan secara default.
+
+Jika diaktifkan, setiap pendengar memiliki token pembawa, penguncian setelah upaya gagal berulang kali, dan masa pakai opsional saat dimulai ulang. Nonaktifkan masa pakai default kecuali Anda memerlukan sesi jarak jauh yang berjalan lama: jendela yang dibuka untuk suatu sore tidak akan tetap terbuka bulan depan.
+
+Klien jarak jauh dapat menggunakan proyek dan permukaan terminal yang sama, namun mereka tidak dapat mengganti kredensial model host, menginstal pembaruan, atau keluar dari proses host. Itu tetap merupakan tindakan desktop saja.
+
+## Halaman terkait
+
+- [Menggunakan terminal DeepCode](./deepcode-terminal)
+- [Cara kerja kotak pasir](./security)
+- [Pertanyaan yang sering diajukan](./faq)

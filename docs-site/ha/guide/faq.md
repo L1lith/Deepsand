@@ -15,13 +15,13 @@ Deepsand yana ƙara kundin adireshi azaman kyauta, yana sake ƙirƙirar akwati t
 
 ## A ina ake ajiye hirara?
 
-Tarihin tattaunawa, zama, haɗe-haɗe da ƙwarewar da aka ƙirƙira suna rayuwa a cikin kowane aikin Docker. Babban fayil ɗin aikin akan faifai ya ƙunshi lambar ku da fayilolinku kawai.
+Tarihin tattaunawa, zama, haɗe-haɗe da ƙwarewar da aka ƙirƙira suna rayuwa a cikin kowane aikin Docker girma. Babban fayil ɗin aikin akan faifai ya ƙunshi lambar ku da fayilolinku kawai.
 
 Cire aiki daga Deepsand baya share wannan ƙarar. Shafa bayanan DeepCode na aikin yana cire ƙarar amma yana barin babban fayil ɗin aikin ba a taɓa shi ba.
 
 ## Ina ake adana maɓallai da sirrikan API?
 
-Ana rufaffen sirri yayin hutawa tare da maɓalli da ke riƙe da maɓalli na tsarin aiki, kuma ana allura a cikin akwatin yashi azaman masu canjin yanayi kawai idan ya fara. Keɓancewar yana nuna sunaye da tsayi, ba koyaushe ana adana ƙimar ba.
+Ana rufaffen sirri yayin hutawa tare da maɓalli da ke riƙe da maɓalli na tsarin aiki, kuma ana allura a cikin akwatin yashi azaman masu canjin yanayi kawai idan ya fara. Keɓancewar yana nuna sunaye da tsayi, ba za a taɓa adana ƙimar ba.
 
 Hakanan za'a iya gadon takaddun shaida daga tsarin DeepCode mai masaukin ku. Ba a kwafi su cikin babban fayil ɗin aikin.
 
@@ -31,7 +31,7 @@ Ee. Aiki na iya gaji daidaitawar mai masaukin baki ko ƙetare samfurin, URL tush
 
 ## Wane samfurin zan yi amfani da shi don rage farashi?
 
-Yi amfani da ƙirar walƙiya don yawancin ayyuka. Deepsand ya sabawa `deepseek-v4-flash`, wanda shine mafi arha zaɓi don yin rikodin yau da kullun, bayani da gyarawa. Ajiye `deepseek-v4-pro` don aiki inda walƙiya ke fafitikar fafitika ko kuna buƙatar ƙarin ƙarfinsa, saboda ƙirar ƙirar ƙira don aiki.
+Yi amfani da samfurin walƙiya don yawancin ayyuka. Deepsand ya sabawa `deepseek-v4-flash`, wanda shine mafi arha zaɓi don yin rikodin yau da kullun, bayani da gyarawa. Ajiye `deepseek-v4-pro` don aiki inda walƙiya ke fafitikar fafitika ko kuna buƙatar ƙarin ƙarfinsa, saboda ƙirar ƙirar ƙira don aiki.
 
 Canja samfuri daga kan aikin ko tare da `/model` a cikin tashar DeepCode. Idan kuna ƙoƙarin Deepsand a karon farko, fara da walƙiya kuma kawai matsa zuwa pro lokacin da kuke da aikin da ke buƙatar sa.
 
@@ -74,7 +74,23 @@ Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `n
 
 ## Ta yaya zan sabunta Deepsand?
 
-Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+Bude **Saituna**, sannan ****, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+
+## Menene samfotin HTML da nunin hoto?
+
+Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. An kashe su ta tsohuwa kuma ana iya kunna su daban a cikin **Kayan aiki → Agent dubawa**. **Saituna → Sabbin gazawar aikin** yana sarrafa abin da sabbin ayyuka ke farawa da su.
+
+Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma ba zai iya loda shafuka masu nisa ko fayiloli daga kwamfutarka ba. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
+
+Mataimakin na iya ƙara maɓalli da filayen rubutu. Ba na zaɓi ba ne, kuma tambarin su shine nasa kalmomin mataimaki. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
+
+## Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
+
+Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da shi ko filayen rubutu a ƙasan samfoti; waɗancan ne masu sarrafa ke aika amsa.
+
+## Ta yaya zan bar Deepsand gaba daya?
+
+Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Maɓallin rufewa na al'ada yana bin **Saituna → Hali** maimakon.
 
 ## Akwai layin umarni?
 

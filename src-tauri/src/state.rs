@@ -32,6 +32,10 @@ pub mod events {
     pub const BROKER_RESOLVED: &str = "broker://resolved";
     /// A request file was discarded: `RejectedRequestView`
     pub const BROKER_REJECTED: &str = "broker://rejected";
+    /// The agent wants to show something: `PresentationView`
+    pub const PRESENTATION_REQUEST: &str = "presentation://request";
+    /// A presentation was answered, closed or blocked: `{ requestId, status, projectId }`
+    pub const PRESENTATION_RESOLVED: &str = "presentation://resolved";
     /// Image build output: `{ line }`
     pub const BUILD_LOG: &str = "build://log";
     /// Image build finished: `{ ok, detail }`
@@ -88,6 +92,12 @@ pub struct ProjectView {
     /// Whether the sandbox may ask for permissions at all. Surfaced so the Permissions
     /// tab can show and change it, and so a request dialog can offer to turn it off.
     pub requests_enabled: bool,
+    /// Whether the agent may show a static HTML preview. Off by default and settable in the
+    /// Tools tab, where the agent's other capabilities live.
+    pub present_html: bool,
+    /// Whether the agent may show one image from the sandbox. Off by default, separately
+    /// settable from HTML previews.
+    pub show_image: bool,
     /// Host paths the operator refused permanently, and everything beneath them. Shown in
     /// Permissions so a block is something they can see and undo, rather than a rule they
     /// have to remember making.
@@ -138,6 +148,8 @@ impl ProjectView {
             user_prompt: project.user_prompt.clone(),
             notes: project.notes.clone(),
             requests_enabled: project.requests_enabled,
+            present_html: project.present_html,
+            show_image: project.show_image,
             // The operator's permanent refusals, so the Permissions tab can show what is
             // blocked and offer the only way back. Skipped when empty in the JSON.
             blocked_paths: project.blocked_paths.clone(),
@@ -202,6 +214,19 @@ pub struct SessionStatus {
     pub warnings: Vec<String>,
 }
 
+/// One catalogue entry a tool request names, as the operator's dialog shows it.
+///
+/// The id is the sandbox's claim; the label and description are the host's own catalogue,
+/// looked up rather than accepted from the request. An id that is not in the catalogue is
+/// still shown (so the operator can see what was asked for), with an empty description.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestedToolView {
+    pub id: String,
+    pub label: String,
+    pub description: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionRequestView {
@@ -221,6 +246,12 @@ pub struct PermissionRequestView {
     /// Populated when a path was named and it is refused by policy, so the
     /// dialog can explain *why* before the operator even tries.
     pub claimed_path_rejection: Option<String>,
+    /// For a tool request: what each requested id is, from the host's catalogue.
+    ///
+    /// A tool request used to show only the ids, which asks the operator to approve a
+    /// name they may not recognise. The description is data from the catalogue, not
+    /// text the sandbox wrote, so it is safe to show as the reason to decide.
+    pub tool_details: Vec<RequestedToolView>,
     /// The secret a request named, so the dialog can prefill the fields the operator
     /// confirms or replaces. Both are claims by the sandbox.
     pub secret_name: Option<String>,
@@ -235,6 +266,41 @@ pub struct PermissionRequestView {
     /// anything is granted, but none of that can make the content true, and a dialog that
     /// does not say so invites the operator to read it as a finding.
     pub provenance: String,
+}
+
+/// One image in a carousel. `data_url` is re-validated on the host, never a filesystem path.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationImageView {
+    pub data_url: String,
+    pub alt: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub caption: String,
+}
+
+/// One thing the agent wants the operator to see.
+///
+/// `document` is a complete HTML document built by `deepsand_core::presentation`, not a
+/// fragment: it carries its own CSP, and the window puts it in an iframe with an empty
+/// `sandbox` attribute. An image presentation carries one or more `PresentationImageView`s;
+/// a single image is a one-slide carousel. The two kinds are mutually exclusive.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationView {
+    pub id: String,
+    pub project_id: String,
+    pub project_name: String,
+    /// `html` or `image`.
+    pub kind: String,
+    pub title: String,
+    /// The agent's one-sentence explanation, shown above the preview.
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<PresentationImageView>,
+    pub actions: Vec<deepsand_core::model::PresentationAction>,
+    pub received_at_ms: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -608,6 +674,26 @@ pub struct DecisionPayload {
     /// Restart the sandbox immediately so the new mount takes effect.
     #[serde(default)]
     pub restart: Option<bool>,
+}
+
+/// What the presentation panel sends back.
+///
+/// `values` is keyed by text-action id. A button click sends its id and the current values;
+/// closing sends `closed`; blocking sends `blocked` and also turns that capability off for
+/// the project. The host validates every id against the stored request, not against what the
+/// window says the request contained.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationAnswerPayload {
+    pub request_id: String,
+    pub status: String,
+    #[serde(default)]
+    pub action_id: Option<String>,
+    #[serde(default)]
+    pub values: std::collections::BTreeMap<String, String>,
+    /// Zero-based image index from a carousel, when the operator submitted from one.
+    #[serde(default)]
+    pub image_index: Option<usize>,
 }
 
 /* ------------------------------------------------------------------------- */

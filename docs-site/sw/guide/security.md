@@ -35,9 +35,17 @@ Kila kitu kingine kilichoelezewa hapa ni ulinzi wa kina juu ya mpaka huo.
 
 Jina la mpangishi lililoorodheshwa hupitia seva mbadala, ambayo hutatua jina lenyewe na kukataa tokeo katika nafasi ya anwani ya faragha. Anwani iliyoorodheshwa inaruhusiwa moja kwa moja na sheria za chombo, kwa sababu mteja wa hifadhidata au programu nyingine isiyo ya HTTP haiwezi kutumia seva mbadala. Lango lililopewa jina la ingizo pia linachapishwa kwenye mpangilio wa nyuma wa seva pangishi, kamwe kwenye kila kiolesura.
 
+## Uhakiki ni data, sio msimbo
+
+Mratibu anapoonyesha onyesho la kukagua HTML au picha, maudhui yanathibitishwa kwenye seva pangishi kabla ya dirisha kuiona. HTML imesafishwa, hati na viungo huondolewa, na inatolewa kwa iframe yenye sifa tupu ya `sandbox` na sera yake ya `default-src 'none'`. JavaScript haifanyiki, na onyesho la kuchungulia haliwezi kupakia rasilimali za mtandao au kusoma faili za mwenyeji.
+
+Picha lazima iamuliwe ndani ya `/workspace` au ruzuku, iwe faili inayotambulika ya PNG, JPEG, GIF au WebP, na ipitishwe kwenye dirisha kama data badala ya njia ya seva pangishi. Jukwaa linatumia uthibitishaji sawa kwa kila slaidi na ina kikomo cha ukubwa wa jumla.
+
+Vifungo na sehemu za maandishi zinazojibu onyesho la kukagua ni vidhibiti asili vilivyo nje ya iframe. Mratibu hawezi kusambaza simu au URL. Jibu la onyesho la kukagua ni data ya modeli, kamwe sio ruzuku: haiwezi kuongeza paa, kuruhusu seva pangishi au kufichua siri. Kufunga na kuzuia ni maamuzi ya kiolesura; kuzuia huzima uwezo wa kuonyesha kwa mradi.
+
 ## Unachoamua
 
-Deepsand haitoi ufikiaji kiotomatiki. Ombi linakufikia kwa njia, seva pangishi, zana au nyenzo inayouliza, na sanduku la mchanga hukaa kusimamishwa hadi uamue.
+Deepsand haitoi ufikiaji kiotomatiki. Ombi linakufikia kwa njia, seva pangishi, zana au nyenzo inayouliza, na sanduku la mchanga husalia kusitishwa hadi uamue.
 
 Ombi la kitu ambacho sanduku la mchanga tayari linayo limekataliwa kwa maelezo, kwa sababu kibali kiotomatiki kitakuwa kibali ambacho hukutoa kamwe. Kitu chochote kisichoeleweka kinakufikia.
 

@@ -33,6 +33,7 @@ pub mod model;
 pub mod models;
 pub mod packages;
 pub mod paths;
+pub mod presentation;
 pub mod remote;
 pub mod policy;
 pub mod proxy;

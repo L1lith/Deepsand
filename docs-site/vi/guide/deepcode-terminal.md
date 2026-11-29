@@ -28,7 +28,7 @@ Nhập một yêu cầu bình thường và nhấn **Đi vào**. Ví dụ:
 Find the failing test in this project and explain what is wrong.
 ```
 
-DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
+DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi nó cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
 
 ## Các lệnh gạch chéo chính
 
@@ -68,7 +68,15 @@ Sau khi tạm dừng một lượt bằng `Esc`, bạn có thể nhập một y�
 Kéo một tệp vào thiết bị đầu cuối và đường dẫn của nó sẽ được nhập cho bạn.
 
 - Một tệp bên trong thư mục dự án hoặc bên trong thư mục bạn đã chia sẻ với dự án sẽ được tham chiếu đến nơi hộp cát đã nhìn thấy nó (`/workspace/...` hoặc `/grants/...`). Không có gì được sao chép.
-- Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị rơi không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+- Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị thả không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+
+## Bản xem trước từ trợ lý
+
+Thiết bị đầu cuối không phải là nơi duy nhất DeepCode có thể giao tiếp. Nếu dự án kích hoạt **Công cụ → Giao diện đại lý**, trợ lý có thể hiển thị bản xem trước HTML tĩnh, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong lớp phủ trên thiết bị đầu cuối. Nó có thể thêm các nút và trường văn bản bên dưới bản xem trước và nhãn của chúng là cách diễn đạt riêng.
+
+Bản xem trước không phải là hộp thoại cấp phép. Nó không thể chạy JavaScript, tải nội dung từ xa, đọc tệp máy chủ hoặc cấp quyền truy cập. **×** màu đỏ đóng nó lại, nút bốn góc làm cho nó ở chế độ toàn màn hình và menu **…** có thể chặn khả năng hiển thị đó cho dự án. Toàn màn hình được ghi nhớ riêng cho HTML và hình ảnh.
+
+Xem [Tính năng máy tính để bàn](./desktop#agent-previews) để biết hành vi hoàn chỉnh và các điều khiển.
 
 ## Luôn cập nhật
 
@@ -79,7 +87,7 @@ DeepCode CLI được cài đặt bên trong hình ảnh hộp cát và hộp c�
 - `/new` bắt đầu lại bằng một cuộc trò chuyện rõ ràng. Các tập tin dự án không bị xóa.
 - `/resume` và `/continue` gợi lại cuộc trò chuyện trước đó.
 - `/model` thay đổi mô hình, phương thức tư duy và nỗ lực suy luận cho buổi học. Tiêu đề dự án cũng có bộ chọn mô hình và thanh trượt tư duy; **Cân bằng** là điểm dừng giữa và cài đặt được đề xuất cho hầu hết công việc.
-- `/undo` khôi phục mã, cuộc trò chuyện hoặc cả hai về điểm trước đó. Đó là cách nhanh nhất để rút lui khỏi sự thay đổi mà bạn không mong muốn.
+- `/undo` khôi phục mã, cuộc trò chuyện hoặc cả hai về điểm trước đó. Đó là cách nhanh nhất để thoát khỏi sự thay đổi mà bạn không mong muốn.
 
 Lịch sử hội thoại nằm trong ổ trạng thái Deepsand của dự án chứ không phải trong kho lưu trữ của bạn.
 

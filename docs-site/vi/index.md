@@ -24,7 +24,7 @@ features:
   - title: Giữ phần còn lại của máy tính của bạn ở chế độ riêng tư
     details: >-
       Tài liệu, ảnh, mật khẩu và các dự án khác của bạn không nằm trong không gian làm việc.
-      DeepCode không thể duyệt chúng trừ khi bạn cho phép nó một cách rõ ràng.
+      DeepCode không thể duyệt chúng trừ khi bạn cho phép rõ ràng.
   - title: Chịu trách nhiệm
     details: >-
       Khi trợ lý cần một thư mục khác hoặc một trang web, Deepsand sẽ tạm dừng và hỏi. Bạn chấp
@@ -42,6 +42,15 @@ features:
     details: >-
       Mã chính sách và mô hình bảo mật được công khai. Nhà phát triển có thể kiểm tra chính xác
       những gì sandbox có thể và không thể tiếp cận.
+  - title: Xem những gì trợ lý đã làm
+    details: >-
+      Khi bạn bật xem trước, DeepCode có thể hiển thị một trang tĩnh, ảnh chụp màn hình hoặc băng
+      chuyền hình ảnh trong cửa sổ ứng dụng, với các nút và trường văn bản tùy chọn. Bản xem trước
+      không thể chạy mã hoặc cấp quyền truy cập.
+  - title: Rời đi khi bạn có ý đó
+    details: >-
+      Menu nguồn có Quit to Desktop. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng các hộp cát để
+      không có bản sao ẩn nào còn sót lại.
 ---
 
 ## Nó trông như thế nào
@@ -56,6 +65,8 @@ Cửa sổ chính: các dự án của bạn ở bên trái, thiết bị đầu
 
 **Sẵn sàng để thử nó?** [Cài đặt Deepsand và tạo dự án đầu tiên của bạn](./guide/getting-started).
 
-**Bạn có thoải mái với Docker, thiết bị đầu cuối và mô hình mối đe dọa không?** Đi thẳng tới [Dưới mui xe](./guide/for-developers) để biết ranh giới kiến ​​trúc và bảo mật.
+**Bạn có thoải mái với Docker, thiết bị đầu cuối và mô hình mối đe dọa không?** Đi thẳng đến [Dưới mui xe](./guide/for-developers) để biết ranh giới kiến ​​trúc và bảo mật.
+
+**Bạn đang tìm kiếm bản xem trước, khay, bản cập nhật hoặc truy cập từ xa?** Xem [Tính năng máy tính để bàn](./guide/desktop).
 
 **Cần một câu trả lời nhanh chóng?** Kiểm tra [câu hỏi thường gặp](./guide/faq).

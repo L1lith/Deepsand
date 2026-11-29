@@ -190,7 +190,7 @@ fn project_view(state: &impl AsAppState, project: &Project) -> ProjectView {
         .app_state()
         .pending_requests()
         .into_iter()
-        .filter(|request| request.project == project.id)
+        .filter(|request| request.project == project.id && request.kind.is_permission())
         .count();
     let paused = state.app_state().is_frozen(&project.id);
     ProjectView::new(project, running, starting, paused, grant_count, pending)
@@ -514,6 +514,290 @@ pub fn unblock_resource_impl(
     Ok(changed)
 }
 
+/// Turn the agent's two display capabilities on or off for one project.
+///
+/// This is the setting behind the Tools tab's switches and the presentation panel's "Block"
+/// button. It takes effect on a running sandbox immediately: the read-only snapshot the bridge
+/// reads is patched, so an honest bridge stops offering the tool rather than letting the model
+/// compose a request that will be refused on arrival. Turning one off answers any presentation
+/// of that kind that is already waiting, because a capability that has just been disabled should
+/// not leave a panel on screen asking for an answer.
+///
+/// Desktop-only: this widens what the agent can do, and a remote client must not be able to do
+/// that any more than it can grant a directory.
+#[tauri::command]
+pub fn set_agent_interface(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    present_html: Option<bool>,
+    show_image: Option<bool>,
+) -> CmdResult<ProjectView> {
+    set_agent_interface_impl(&app, &state, &project_id, present_html, show_image)
+}
+
+pub fn set_agent_interface_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: &str,
+    present_html: Option<bool>,
+    show_image: Option<bool>,
+) -> CmdResult<ProjectView> {
+    let project = {
+        let mut guard = state.store.lock().unwrap_or_else(|p| p.into_inner());
+        let project = guard.project_mut(project_id).map_err(fail)?;
+        if let Some(enabled) = present_html {
+            project.present_html = enabled;
+        }
+        if let Some(enabled) = show_image {
+            project.show_image = enabled;
+        }
+        guard.save().map_err(fail)?;
+        guard.project(project_id).cloned().map_err(fail)?
+    };
+
+    // Push the change into a running sandbox. `None` leaves the other flag untouched, which
+    // matters: switching image display off must not silently tell the bridge HTML is off too.
+    let broker = state.broker(project_id);
+    let _ = broker.set_presentation_enabled(present_html, show_image);
+
+    // A presentation of a capability that has just been turned off has nothing left to decide.
+    // Answer it now so the model is not left waiting and the panel does not linger.
+    for (kind, turned_off) in [
+        (RequestKind::PresentHtml, present_html == Some(false)),
+        (RequestKind::ShowImage, show_image == Some(false)),
+    ] {
+        if !turned_off {
+            continue;
+        }
+        let waiting: Vec<PermissionRequest> = state
+            .pending_requests()
+            .into_iter()
+            .filter(|request| request.project == project_id && request.kind == kind)
+            .collect();
+        for request in waiting {
+            let answer = PresentationAnswer {
+                status: "blocked".to_string(),
+                action_id: None,
+                values: Default::default(),
+                image_index: None,
+                image_count: None,
+            };
+            let message = "The operator turned this display capability off for the project.";
+            let _ = broker.answer(&PermissionResponse::presentation(&request.id, message, answer));
+            broker.clear_request(&request.id);
+            state.resolve_request(&request.id);
+            let _ = app.emit(
+                events::PRESENTATION_RESOLVED,
+                serde_json::json!({
+                    "requestId": request.id,
+                    "projectId": project_id,
+                    "status": "blocked",
+                }),
+            );
+        }
+    }
+
+    let _ = app.emit(
+        events::STATE_CHANGED,
+        serde_json::json!({ "reason": "agent-interface" }),
+    );
+    Ok(project_view(state, &project))
+}
+
+/// The operator's answer to a presentation, sent by the panel in the window.
+///
+/// The window does not get to say what the request contained: action ids and value keys are
+/// validated against the stored request. Closing is `closed`; the panel's Block button sends
+/// `blocked`, which also turns the capability off for this project and answers any other
+/// presentation of the same kind.
+#[tauri::command]
+pub fn answer_presentation(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    payload: PresentationAnswerPayload,
+) -> CmdResult<bool> {
+    answer_presentation_impl(&app, &state, payload)
+}
+
+pub fn answer_presentation_impl(
+    app: &AppHandle,
+    state: &AppState,
+    payload: PresentationAnswerPayload,
+) -> CmdResult<bool> {
+    // Find it without removing it: a malformed answer must leave the panel open so the
+    // operator can correct it, rather than dropping a presentation nobody has decided.
+    let request = state
+        .pending_requests()
+        .into_iter()
+        .find(|request| request.id == payload.request_id)
+        .ok_or_else(|| format!("presentation {} is no longer waiting", payload.request_id))?;
+    if !request.kind.is_presentation() {
+        return Err("that request is not a presentation.".to_string());
+    }
+
+    let answer = deepsand_core::presentation::validate_answer(
+        &request,
+        &payload.status,
+        payload.action_id.as_deref(),
+        payload.image_index,
+        &payload.values,
+    )?;
+
+    // Blocking is stored before the answer is written: if the setting cannot be saved, the
+    // operator sees the error and can try again, rather than the panel disappearing with a
+    // promise that this will not be shown again.
+    if answer.status == "blocked" {
+        let (present_html, show_image) = match request.kind {
+            RequestKind::PresentHtml => (Some(false), None),
+            RequestKind::ShowImage => (None, Some(false)),
+            _ => (None, None),
+        };
+        {
+            let mut guard = state.store.lock().unwrap_or_else(|p| p.into_inner());
+            let project = guard.project_mut(&request.project).map_err(fail)?;
+            if let Some(enabled) = present_html {
+                project.present_html = enabled;
+            }
+            if let Some(enabled) = show_image {
+                project.show_image = enabled;
+            }
+            guard.save().map_err(fail)?;
+        }
+        let _ = state
+            .broker(&request.project)
+            .set_presentation_enabled(present_html, show_image);
+    }
+
+    let broker = state.broker(&request.project);
+    let message = match answer.status.as_str() {
+        "submitted" => "The operator submitted the presentation.",
+        "blocked" => "The operator closed this and turned the capability off for the project.",
+        _ => "The operator dismissed the presentation.",
+    };
+    broker
+        .answer(&PermissionResponse::presentation(&request.id, message, answer.clone()))
+        .map_err(fail)?;
+    broker.clear_request(&request.id);
+    state.resolve_request(&request.id);
+
+    if let Ok(guard) = state.store.lock() {
+        guard.append_audit(
+            &request.project,
+            &format!("{}  presentation {}", answer.status.to_uppercase(), request.id),
+        );
+    }
+
+    let _ = app.emit(
+        events::PRESENTATION_RESOLVED,
+        serde_json::json!({
+            "requestId": request.id,
+            "projectId": request.project,
+            "status": answer.status,
+        }),
+    );
+    let _ = app.emit(
+        events::STATE_CHANGED,
+        serde_json::json!({ "reason": "presentation-answered" }),
+    );
+    Ok(true)
+}
+
+/// Development-only: put a presentation on screen without starting a sandbox.
+///
+/// The UI is otherwise only reachable through a running session's broker watcher, which makes
+/// screenshots and layout checks need Docker and a real model call. This injects the same
+/// validated `PresentationView` through the same registration and event, so the window path is
+/// the production path. Release builds return an error and the command is inert; the local
+/// webview cannot use it to display anything.
+#[tauri::command]
+pub fn dev_show_presentation(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    kind: String,
+    html: Option<String>,
+    image_path: Option<String>,
+    image_paths: Option<Vec<String>>,
+    title: Option<String>,
+    actions: Option<Vec<PresentationAction>>,
+) -> CmdResult<PresentationView> {
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = (
+            &app,
+            &state,
+            &project_id,
+            &kind,
+            &html,
+            &image_path,
+            &image_paths,
+            &title,
+            &actions,
+        );
+        return Err("dev_show_presentation is only available in a development build".to_string());
+    }
+
+    #[cfg(debug_assertions)]
+    {
+        let (kind, args) = match kind.as_str() {
+            "html" => (
+                RequestKind::PresentHtml,
+                serde_json::json!({
+                    "title": title.unwrap_or_default(),
+                    "html": html.ok_or_else(|| "html is required for a development preview".to_string())?,
+                    "actions": actions.unwrap_or_default(),
+                    "purpose": "Development preview",
+                }),
+            ),
+            "image" => {
+                let title = title.unwrap_or_else(|| "Development image".to_string());
+                let mut args = serde_json::Map::new();
+                if let Some(paths) = image_paths.filter(|paths| !paths.is_empty()) {
+                    args.insert(
+                        "images".to_string(),
+                        serde_json::json!(paths
+                            .into_iter()
+                            .map(|path| serde_json::json!({ "path": path }))
+                            .collect::<Vec<_>>()),
+                    );
+                } else {
+                    args.insert(
+                        "path".to_string(),
+                        serde_json::json!(image_path.ok_or_else(|| {
+                            "image_path or image_paths is required for a development image"
+                                .to_string()
+                        })?),
+                    );
+                    args.insert("alt".to_string(), serde_json::json!(title.clone()));
+                }
+                args.insert("title".to_string(), serde_json::json!(title));
+                args.insert("actions".to_string(), serde_json::json!(actions.unwrap_or_default()));
+                args.insert(
+                    "purpose".to_string(),
+                    serde_json::json!("Development preview"),
+                );
+                (RequestKind::ShowImage, serde_json::Value::Object(args))
+            }
+            other => return Err(format!("unknown development presentation kind '{other}'")),
+        };
+
+        let request = PermissionRequest {
+            id: format!("req_dev_{}", uuid::Uuid::new_v4().simple()),
+            kind,
+            project: project_id,
+            workspace: Project::workspace_mount().to_string(),
+            args,
+            created_at: deepsand_core::now_ms().to_string(),
+            pid: None,
+        };
+        let view = presentation_view(&state, &request)?;
+        state.register_request(request);
+        let _ = app.emit(events::PRESENTATION_REQUEST, &view);
+        Ok(view)
+    }
+}
+
 /// Turn permission requests on or off for one project.
 ///
 /// Turning it off also answers every request that is already waiting, with the
@@ -557,21 +841,33 @@ pub fn set_requests_enabled_impl(
         for request in &pending {
             let _ = broker.answer(&PermissionResponse::deny(&request.id, message));
             broker.clear_request(&request.id);
+            state.resolve_request(&request.id);
             if let Ok(store) = state.store.lock() {
                 store.append_audit(
                     &project_id,
                     &format!("DENY  {} (requests turned off)", request.description()),
                 );
             }
-            let _ = app.emit(
-                events::BROKER_RESOLVED,
-                serde_json::json!({
-                    "requestId": request.id,
-                    "decision": "deny",
-                    "auto": true,
-                    "reason": message,
-                }),
-            );
+            if request.kind.is_presentation() {
+                let _ = app.emit(
+                    events::PRESENTATION_RESOLVED,
+                    serde_json::json!({
+                        "requestId": request.id,
+                        "projectId": project_id,
+                        "status": "refused",
+                    }),
+                );
+            } else {
+                let _ = app.emit(
+                    events::BROKER_RESOLVED,
+                    serde_json::json!({
+                        "requestId": request.id,
+                        "decision": "deny",
+                        "auto": true,
+                        "reason": message,
+                    }),
+                );
+            }
         }
     }
 
@@ -2581,6 +2877,30 @@ fn auto_refusal(
         )
     };
 
+    if request.kind.is_presentation() {
+        if !project.requests_enabled {
+            return Some((
+                deepsand_core::model::REQUESTS_DISABLED_MESSAGE.to_string(),
+                "requests are turned off",
+            ));
+        }
+        let (enabled, what) = match request.kind {
+            RequestKind::PresentHtml => (project.present_html, "HTML previews"),
+            RequestKind::ShowImage => (project.show_image, "image display"),
+            _ => unreachable!(),
+        };
+        if !enabled {
+            return Some((
+                format!(
+                    "The operator has turned off {what} for this project. Do not ask again; \
+                     continue in the terminal and say what you could not show."
+                ),
+                "presentation capability is off",
+            ));
+        }
+        return None;
+    }
+
     if !project.requests_enabled {
         return Some((
             deepsand_core::model::REQUESTS_DISABLED_MESSAGE.to_string(),
@@ -2657,7 +2977,9 @@ fn blocked_refusal(
         RequestKind::LocateResource
         | RequestKind::ToolInstall
         | RequestKind::PackageInstall
-        | RequestKind::Secret => None,
+        | RequestKind::Secret
+        | RequestKind::PresentHtml
+        | RequestKind::ShowImage => None,
     }
 }
 
@@ -2757,6 +3079,37 @@ fn request_view(state: &impl AsAppState, request: &PermissionRequest) -> Permiss
             Some(name) => format!("DeepCode is asking for a secret: {name}"),
             None => "DeepCode is asking for a secret to be added to this project".to_string(),
         },
+        // Presentation requests are filtered out of the permission queue and rendered by
+        // the presentation panel. These arms exist so the match stays exhaustive and a
+        // mistake that lets one through still produces text rather than a panic.
+        RequestKind::PresentHtml => format!("DeepCode wants to show: {}", request.description()),
+        RequestKind::ShowImage => format!("DeepCode wants to show an image: {}", request.description()),
+    };
+
+    // The ids are the sandbox's claim; the label and description are the host's own
+    // catalogue. Looking them up here is what lets the dialog say "Puppeteer -- a browser
+    // controlled from Node" instead of asking the operator to approve an opaque id.
+    let tool_details: Vec<crate::state::RequestedToolView> = if request.kind == RequestKind::ToolInstall {
+        request
+            .requested_tools()
+            .into_iter()
+            .map(|id| match deepsand_core::tools::find(&id) {
+                Some(tool) => crate::state::RequestedToolView {
+                    id,
+                    label: tool.label.to_string(),
+                    description: tool.description.to_string(),
+                },
+                // Still shown, so an unknown id cannot hide behind the dialog's absence.
+                // The approve path refuses it with the catalogue's own reason.
+                None => crate::state::RequestedToolView {
+                    id: id.clone(),
+                    label: id,
+                    description: String::new(),
+                },
+            })
+            .collect()
+    } else {
+        Vec::new()
     };
 
     PermissionRequestView {
@@ -2775,6 +3128,7 @@ fn request_view(state: &impl AsAppState, request: &PermissionRequest) -> Permiss
         has_claimed_path: claimed_path.is_some(),
         claimed_path,
         claimed_path_rejection,
+        tool_details,
         secret_name: claimed_secret_name,
         secret_value: claimed_secret_value,
         received_at: request.created_at.clone(),
@@ -2788,6 +3142,96 @@ fn request_view(state: &impl AsAppState, request: &PermissionRequest) -> Permiss
     }
 }
 
+/// Build the host-side view of a presentation request.
+///
+/// This is where the untrusted arguments become something the window can render: HTML is
+/// sanitised into a complete CSP-bearing document, and an image is resolved inside the
+/// sandbox and encoded as a data URL. Any failure is a refusal, never a best-effort render.
+fn presentation_view(
+    state: &impl AsAppState,
+    request: &PermissionRequest,
+) -> CmdResult<PresentationView> {
+    let (project_name, root_dir, grants) = {
+        let guard = store(state);
+        let project = guard.project(&request.project).map_err(fail)?;
+        (
+            project.name.clone(),
+            project.root_dir.clone(),
+            guard.active_grants(&request.project),
+        )
+    };
+
+    let common = |kind: &str, title: String, actions| PresentationView {
+        id: request.id.clone(),
+        project_id: request.project.clone(),
+        project_name: project_name.clone(),
+        kind: kind.to_string(),
+        title,
+        note: request.purpose(),
+        document: None,
+        images: Vec::new(),
+        actions,
+        received_at_ms: now_ms(),
+    };
+
+    match request.kind {
+        RequestKind::PresentHtml => {
+            let parsed = deepsand_core::presentation::parse_html_args(&request.args)?;
+            Ok(PresentationView {
+                document: Some(parsed.document),
+                ..common("html", parsed.title, parsed.actions)
+            })
+        }
+        RequestKind::ShowImage => {
+            let parsed = deepsand_core::presentation::parse_image_args(
+                &request.args,
+                Path::new(&root_dir),
+                &grants,
+            )?;
+            let images = parsed
+                .slides
+                .into_iter()
+                .map(|slide| PresentationImageView {
+                    data_url: slide.data_url,
+                    alt: slide.alt,
+                    caption: slide.caption,
+                })
+                .collect();
+            Ok(PresentationView {
+                images,
+                ..common("image", parsed.title, parsed.actions)
+            })
+        }
+        _ => Err("this request is not a presentation.".to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn list_pending_presentations(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CmdResult<Vec<PresentationView>> {
+    list_pending_presentations_impl(&state, &project_id)
+}
+
+fn list_pending_presentations_impl(
+    state: &AppState,
+    project_id: &str,
+) -> CmdResult<Vec<PresentationView>> {
+    Ok(state
+        .pending_requests()
+        .into_iter()
+        .filter(|request| request.project == project_id && request.kind.is_presentation())
+        .filter_map(|request| match presentation_view(state, &request) {
+            Ok(view) => Some(view),
+            Err(err) => {
+                tracing::warn!(request = %request.id, error = %err, "a pending presentation could not be rendered");
+                None
+            }
+        })
+        .collect())
+}
+
 #[tauri::command]
 pub fn list_pending_requests(state: State<'_, AppState>) -> CmdResult<Vec<PermissionRequestView>> {
     list_pending_requests_impl(&state)
@@ -2798,6 +3242,10 @@ pub fn list_pending_requests_impl(state: &AppState) -> CmdResult<Vec<PermissionR
     Ok(state
         .pending_requests()
         .iter()
+        // Presentations share the spool and the pending map, but they are not permission
+        // dialogs: they have their own panel, their own answer command, and must never
+        // freeze the sandbox or appear in this list.
+        .filter(|request| request.kind.is_permission())
         .map(|request| request_view(&state, request))
         .collect())
 }
@@ -3350,6 +3798,15 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
             return Ok(true);
         }
 
+        // A presentation is not a permission decision and has its own answer command.
+        // Reaching here means a caller used the wrong command; refuse rather than turn a
+        // click into a directory grant.
+        RequestKind::PresentHtml | RequestKind::ShowImage => {
+            drop(guard);
+            return Err("a presentation is answered with answer_presentation, not answer_request."
+                .to_string());
+        }
+
         // Directory needs were already handled above.
         RequestKind::DirectoryAccess | RequestKind::LocateResource => {}
     }
@@ -3477,7 +3934,10 @@ async fn restart_after_grant(app: AppHandle, project_id: String) {
 /// invocation per tick; the `frozen` set is the memory of what Docker agreed to.
 fn sync_frozen_sandbox(app: &AppHandle, project_id: &str) {
     let state = app.state::<AppState>();
-    let has_pending = state.pending_requests().iter().any(|request| request.project == project_id);
+    let has_pending = state
+        .pending_requests()
+        .iter()
+        .any(|request| request.project == project_id && request.kind.is_permission());
     // The rule lives in the core, where it is tested: it is what keeps this from being a Docker
     // invocation on every 400 ms tick of the watcher.
     let Some(freeze) =
@@ -3591,6 +4051,39 @@ fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
                                     "reason": message,
                                 }),
                             );
+                            continue;
+                        }
+
+                        if request.kind.is_presentation() {
+                            let request_id = request.id.clone();
+                            let kind = request.kind.as_str().to_string();
+                            match presentation_view(&state, &request) {
+                                Ok(view) => {
+                                    state.register_request(request);
+                                    let _ = app.emit(events::PRESENTATION_REQUEST, &view);
+                                }
+                                Err(message) => {
+                                    let _ = broker.answer(&PermissionResponse::deny(
+                                        &request_id,
+                                        &message,
+                                    ));
+                                    broker.clear_request(&request_id);
+                                    if let Ok(store) = state.store.lock() {
+                                        store.append_audit(
+                                            &project_id,
+                                            &format!("DENY  {kind} (bad presentation: {message})"),
+                                        );
+                                    }
+                                    let _ = app.emit(
+                                        events::PRESENTATION_RESOLVED,
+                                        serde_json::json!({
+                                            "requestId": request_id,
+                                            "projectId": project_id,
+                                            "status": "refused",
+                                        }),
+                                    );
+                                }
+                            }
                             continue;
                         }
 
@@ -5393,6 +5886,19 @@ pub fn set_close_to_tray(
     Ok(enabled)
 }
 
+/// Exit the application completely, even when closing the window would normally hide it.
+///
+/// This is the power menu's "Quit to Desktop". It removes the tray icon first and then goes
+/// through Tauri's normal exit path, so `shutdown_cleanup` still stops the sandboxes and the
+/// window does not leave a tray icon or a taskbar entry behind.
+#[tauri::command]
+pub fn quit_to_desktop(app: tauri::AppHandle) -> CmdResult<()> {
+    tracing::info!("quitting to desktop from the window");
+    crate::tray::remove(&app);
+    app.exit(0);
+    Ok(())
+}
+
 /// Ask the registries now, whatever the cadence says.
 ///
 /// This is the button in Settings: the operator asking rather than the app deciding, so it works
@@ -5885,15 +6391,9 @@ fn fill_tool_cache(
     image: &str,
     dir: &std::path::Path,
 ) -> bool {
-    // The DeepCode CLI is removed after the copy. Its own layer installs the version
-    // `cli_refresh` resolved, so a copy here saves nothing; it would only let the tools layer
-    // preinstall a stale CLI, and it made the cache claim to hold a tool that is not one.
-    let script = "mkdir -p /cache/bin /cache/node_modules \
-                  && cp -a /usr/local/bin/. /cache/bin/ \
-                  && cp -a /usr/local/lib/node_modules/. /cache/node_modules/ \
-                  && rm -rf /cache/node_modules/@vegamo /cache/bin/deepcode \
-                  && { npm ls -g --depth=0 --json > /cache/versions-npm.json 2>/dev/null || true; } \
-                  && { cargo install --list > /cache/versions-cargo.txt 2>/dev/null || true; }";
+    // The script lives in `toolcache` so its two load-bearing rules -- dereference every copy,
+    // and leave the base Node runtime out -- are covered by a test that does not need Docker.
+    let script = deepsand_core::toolcache::FILL_SCRIPT;
     let args: Vec<String> = [
         "run",
         "--rm",
