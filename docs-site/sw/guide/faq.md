@@ -144,7 +144,7 @@ Baada ya dakika tano za utulivu Deepsand inasitisha kisanduku cha mchanga ili ku
 
 ### Muhtasari wa HTML na onyesho la picha ni nini?
 
-Huruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Zimezimwa kwa chaguo-msingi na zinaweza kuwashwa kando katika **Zana → Kiolesura cha wakala**. **Mipangilio → Mipangilio mipya ya mradi** hudhibiti miradi mipya inaanza nayo.
+Huruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Onyesho la picha limewashwa kwa chaguo-msingi; Uhakiki wa HTML umezimwa kwa chaguomsingi. Kila moja ina majibu matatu katika **Zana → Kiolesura cha wakala**: **Chaguomsingi**, **Imewashwa** na **Imezimwa**. **Chaguomsingi** hufuata chaguomsingi lako maalum la kimataifa katika **Mipangilio → Mipangilio mipya ya mradi**, kisha chaguomsingi iliyojengewa ndani ya Deepsand, na chaguo la mradi la **Imewashwa** au **Imezimwa** hushinda.
 
 Onyesho la kuchungulia la HTML husafishwa kwenye seva pangishi, halitumii JavaScript, na haliwezi kupakia kurasa za mbali au faili kutoka kwa kompyuta yako. Onyesho la kukagua picha linakubali PNG, JPEG, GIF na WebP kutoka kwa mradi au folda iliyoshirikiwa. Jukwaa linaweza kushikilia hadi picha 12, zinazoweza kuvinjariwa kwa mishale, nukta au vitufe vya mishale.
 

@@ -106,7 +106,7 @@ Lea [Cómo funciona la caja de arena](./security) antes de otorgar acceso a un d
 | --- | --- |
 | Terminales | La sesión DeepCode en vivo dentro del sandbox. |
 | Permisos | Directorios compartidos, la lista de permitidos de la red y la pista de auditoría. |
-| Herramientas | Herramientas integradas en la imagen del proyecto, capacidades agrupadas, idiomas, administradores de paquetes, utilidades, ingeniería inversa. No hay nada activado de forma predeterminada y al cambiar la selección se reconstruye la imagen. |
+| Herramientas | Herramientas integradas en la imagen del proyecto, capacidades agrupadas, idiomas, administradores de paquetes, utilidades, ingeniería inversa. Cada herramienta puede ser **Por defecto**, **Activado** o **Desactivado**; **Por defecto** sigue sus valores predeterminados globales personalizados y luego los valores predeterminados de la aplicación Deepsand. Las herramientas del catálogo están desactivadas de forma predeterminada, la visualización de imágenes está activada y al cambiar una herramienta se reconstruye la imagen. |
 | Secretos | Valores cifrados inyectados como variables de entorno al inicio. |
 | Actividad | Los argumentos exactos de `docker run`, el registro de compilación y los intentos de salida bloqueados. |
 

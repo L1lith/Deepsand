@@ -21,11 +21,11 @@ La aplicación de escritorio y el controlador de línea de comandos `deepsandctl
 
 ## Vistas previas del agente
 
-El puente MCP expone dos herramientas de visualización cuando el proyecto las habilita: `deepsand_present_html` para una página estática y `deepsand_show_image` para una imagen o un carrusel. `deepsand_core::presentation` es la puerta entre el agente y la ventana privilegiada.
+El puente MCP expone dos herramientas de visualización cuando el modo resuelto del proyecto las habilita: `deepsand_present_html` para una página estática y `deepsand_show_image` para una imagen o un carrusel. `deepsand_core::presentation` es la puerta entre el agente y la ventana privilegiada.
 
 El módulo desinfecta HTML, crea el documento iframe y su CSP, resuelve rutas de imágenes dentro de `/workspace` o una subvención, verifica el formato de la imagen y el tamaño total, y valida la respuesta a la acción. La ventana representa el HTML en un iframe de espacio aislado vacío y representa acciones de forma nativa fuera de él. Ambas herramientas aceptan los mismos controles nativos: `actions` para botones y campos de texto, y `questions` como abreviatura de un comentario opcional o una serie de preguntas. Una respuesta de presentación contiene cualquier valor escrito, el índice de la imagen seleccionada y el recuento de un carrusel, y son datos para el modelo en lugar de una decisión de permiso.
 
-Las herramientas de visualización son capacidades por proyecto, están desactivadas de forma predeterminada y no forman parte de la cola de solicitud de permiso. Al bloquear uno se almacena la capacidad del proyecto y se responde inmediatamente a cualquier presentación en espera.
+Las herramientas de visualización son capacidades de tres estados por proyecto (predeterminada/activada/desactivada) y no forman parte de la cola de solicitud de permiso. `Default` se resuelve primero a través de los valores predeterminados globales personalizados y, en segundo lugar, los valores predeterminados integrados de Deepsand; El valor predeterminado integrado de visualización de imágenes está activado y las vistas previas HTML están desactivadas. Una respuesta explícita del proyecto convence a ambos. Al bloquear uno se almacena la capacidad deshabilitada para el proyecto y se responde inmediatamente a cualquier presentación en espera.
 
 ## Un proyecto, un contenedor
 
@@ -63,9 +63,9 @@ DeepCode normalmente pone un límite de 60 segundos en cada llamada a la herrami
 
 `deepsand_core::redaction` crea un comparador de valores exactos a partir de los secretos del proyecto, la clave del modelo de toda la aplicación y la anulación de clave propia del proyecto. Coincide con el valor sin formato, su formato con escape JSON y sus formularios codificados en URL/formulario, el más largo primero, e ignora los valores de menos de ocho caracteres.
 
-The host applies it to text files it copies into the sandbox. Los archivos que ya están en el espacio de trabajo nunca se reescriben. El `runtime/bin/patch-deepcode-redact-model.mjs` de la imagen envuelve el OpenAI `fetch` de DeepCode, lee `deepsandRedactionNames` del `settings.json` generado y reescribe solo el cuerpo de la solicitud antes de TLS. The Authorization header is untouched, because it is what authenticates the model call.
+El anfitrión lo aplica a los archivos de texto que copia en el entorno limitado. Los archivos que ya están en el espacio de trabajo nunca se reescriben. El `runtime/bin/patch-deepcode-redact-model.mjs` de la imagen envuelve el OpenAI `fetch` de DeepCode, lee `deepsandRedactionNames` del `settings.json` generado y reescribe solo el cuerpo de la solicitud antes de TLS. El encabezado Autorización no se modifica porque es lo que autentica la llamada del modelo.
 
-Esto es una reducción de accidentes, no un límite. No cubre valores transformados, valores muy cortos, archivos binarios o comprimidos, otro cliente HTTP o un proveedor que ya haya visto un giro anterior. `PENDING` and permission handling remain separate controls.
+Esto es una reducción de accidentes, no un límite. No cubre valores transformados, valores muy cortos, archivos binarios o comprimidos, otro cliente HTTP o un proveedor que ya haya visto un giro anterior. `PENDING` y el manejo de permisos siguen siendo controles separados.
 
 ## Redes
 

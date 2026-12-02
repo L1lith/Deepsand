@@ -198,7 +198,8 @@ impl Report {
 pub fn tags_in_use(app: &AppSettings, projects: &[Project]) -> Vec<String> {
     let mut tags: Vec<String> = Vec::new();
     for project in projects {
-        let tag = crate::seccomp::project_image(&app.image, project.tools.as_deref(), &project.packages);
+        let tools = project.effective_tools(app);
+        let tag = crate::seccomp::project_image(&app.image, Some(&tools), &project.packages);
         if !tags.contains(&tag) {
             tags.push(tag);
         }

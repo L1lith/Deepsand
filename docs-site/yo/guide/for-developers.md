@@ -19,11 +19,11 @@ Ohun elo tabili tabili ati awakọ laini aṣẹ `deepsandctl` lo mojuto kanna, 
 
 ## Awọn awotẹlẹ aṣoju
 
-Afara MCP ṣafihan awọn irinṣẹ ifihan meji nigbati iṣẹ akanṣe naa fun wọn laaye: `deepsand_present_html` fun oju-iwe aimi ati `deepsand_show_image` fun aworan kan tabi carousel kan. `deepsand_core::presentation` ni ẹnu-ọna laarin aṣoju ati window ti o ni anfani.
+Afara MCP ṣafihan awọn irinṣẹ ifihan meji nigbati ipo ipinnu iṣẹ akanṣe jẹ ki wọn ṣiṣẹ: `deepsand_present_html` fun oju-iwe aimi ati `deepsand_show_image` fun aworan kan tabi carousel kan. `deepsand_core::presentation` ni ẹnu-ọna laarin aṣoju ati window ti o ni anfani.
 
 Module naa sọ HTML di mimọ, kọ iwe iframe ati CSP rẹ, ṣe ipinnu awọn ọna aworan inu `/workspace` tabi ẹbun kan, ṣayẹwo ọna kika aworan ati iwọn lapapọ, ati pe o jẹri idahun iṣe. Ferese ṣe HTML ni iframe apoti iyanrin ṣofo ati pe o ṣe awọn iṣe ni abinibi ni ita rẹ. Awọn irinṣẹ mejeeji gba awọn iṣakoso abinibi kanna: `actions` fun awọn bọtini ati awọn aaye ọrọ, ati `questions` bi kukuru fun asọye aṣayan kan tabi lẹsẹsẹ awọn ibeere. Idahun igbejade gbejade awọn iye titẹ eyikeyi, atọka aworan ti o yan ati kika fun carousel kan, ati pe o jẹ data fun awoṣe dipo ipinnu igbanilaaye.
 
-Awọn irinṣẹ ifihan jẹ awọn agbara iṣẹ akanṣe, aiyipada ni pipa, ati pe kii ṣe apakan ti isinyi ibeere-aṣẹ. Dinamọ ọkan tọju agbara ni pipa fun iṣẹ akanṣe ati dahun eyikeyi igbejade idaduro lẹsẹkẹsẹ.
+Awọn irinṣẹ ifihan jẹ awọn agbara-ipinle-mẹta fun ise agbese (Iyipada / Ṣiṣẹ / Alaabo) ati pe kii ṣe apakan ti isinyi ibeere-aṣẹ. `Default` ṣe ipinnu nipasẹ awọn aṣiṣe agbaye aṣa ni akọkọ ati awọn aṣiṣe Deepsand ti a ṣe sinu keji; aiyipada ti a ṣe sinu ifihan aworan wa ni titan ati pe awọn awotẹlẹ HTML’ wa ni pipa. Ohun fojuhan ise agbese idahun AamiEye lori awọn mejeeji. Dinamọ ọkan tọju alaabo agbara fun iṣẹ akanṣe ati dahun eyikeyi igbejade idaduro lẹsẹkẹsẹ.
 
 ## Ise agbese kan, eiyan kan
 

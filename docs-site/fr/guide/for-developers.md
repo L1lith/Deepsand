@@ -21,11 +21,11 @@ L'application de bureau et le pilote de ligne de commande `deepsandctl` utilisen
 
 ## Aperçus des agents
 
-Le pont MCP expose deux outils d'affichage lorsque le projet les permet : `deepsand_present_html` pour une page statique et `deepsand_show_image` pour une image ou un carrousel. `deepsand_core::presentation` est la porte entre l'agent et la fenêtre privilégiée.
+Le pont MCP expose deux outils d'affichage lorsque le mode résolu du projet le permet : `deepsand_present_html` pour une page statique et `deepsand_show_image` pour une image ou un carrousel. `deepsand_core::presentation` est la porte entre l'agent et la fenêtre privilégiée.
 
 Le module nettoie le HTML, construit le document iframe et son CSP, résout les chemins d'image à l'intérieur de `/workspace` ou d'une subvention, vérifie le format de l'image et la taille totale et valide la réponse à l'action. La fenêtre restitue le HTML dans une iframe de bac à sable vide et restitue les actions de manière native en dehors de celle-ci. Les deux outils acceptent les mêmes contrôles natifs : `actions` pour les boutons et les champs de texte, et `questions` comme raccourci pour un commentaire facultatif ou une série de questions. Une réponse de présentation contient toutes les valeurs saisies, l'index et le nombre d'images sélectionnés pour un carrousel, et il s'agit de données pour le modèle plutôt que d'une décision d'autorisation.
 
-Les outils d'affichage sont des capacités par projet, désactivées par défaut et ne font pas partie de la file d'attente des demandes d'autorisation. En bloquer un stocke la capacité du projet et répond immédiatement à toute présentation en attente.
+Les outils d'affichage sont des capacités à trois états par projet (par défaut/activé/désactivé) et ne font pas partie de la file d'attente des demandes d'autorisation. `Default` résout d'abord via les valeurs par défaut globales personnalisées et ensuite les valeurs par défaut intégrées de Deepsand ; La valeur par défaut intégrée de l'affichage des images est activée et les aperçus HTML sont désactivés. Une réponse explicite du projet l’emporte sur les deux. En bloquer un stocke la capacité désactivée pour le projet et répond immédiatement à toute présentation en attente.
 
 ## Un projet, un conteneur
 

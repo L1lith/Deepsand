@@ -14,12 +14,14 @@ Esta página aborda recursos que são úteis após a instalação do Deepsand. S
 
 O assistente pode mostrar uma página ou imagem na própria janela do Deepsand em vez de descrevê-la apenas no terminal. O conteúdo é renderizado pelo host, não pela sandbox.
 
-As visualizações são **desativado por padrão**. Ative-os para um projeto em **Ferramentas → Interface do agente**:
+**A exibição de imagens está ativada por padrão** para novos projetos; **As visualizações de HTML são opcionais**. Cada capacidade possui três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**:
 
 - **Visualizações HTML** — uma página estática para uma maquete, uma escolha de layout ou uma comparação visual.
 - **Exibição de imagem** — uma imagem ou carrossel de até 12 imagens do projeto ou de uma pasta compartilhada.
 
-Novos projetos podem começar com qualquer um dos recursos já ativados. Defina os padrões em **Configurações → Novos padrões de projeto**. Os projetos existentes mantêm seus próprios switches.
+**Padrão** segue seu padrão global personalizado em **Configurações → Novos padrões de projeto** e, em seguida, o padrão integrado de Deepsand (imagem ativada, HTML desativado). A escolha **Habilitado** ou **Desabilitado** do próprio projeto vence. Os projetos existentes anteriores à introdução desta configuração mantêm a resposta que já tinham até que você a altere.
+
+As ferramentas de catálogo usam a mesma resposta tripla. **Ferramentas → Configurar padrões globais…** define o padrão personalizado para cada ferramenta; novos projetos começam no Padrão, e a escolha Ativado ou Desativado do próprio projeto ainda vence.
 
 ### O que a visualização pode mostrar
 

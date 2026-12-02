@@ -106,7 +106,7 @@ Baca [Cara kerja kotak pasir](./security) sebelum memberikan akses ke direktori 
 | --- | --- |
 | Terminal | Sesi DeepCode langsung di dalam kotak pasir. |
 | Izin | Direktori bersama, daftar jaringan yang diizinkan, dan jejak audit. |
-| Alat | Alat dimasukkan ke dalam gambar proyek, mengelompokkan Kemampuan, Bahasa, Manajer paket, Utilitas, Rekayasa Terbalik. Tidak ada yang aktif secara default, dan mengubah pilihan akan membangun kembali gambar. |
+| Alat | Alat dimasukkan ke dalam gambar proyek, mengelompokkan Kemampuan, Bahasa, Manajer paket, Utilitas, Rekayasa Terbalik. Setiap alat dapat berupa **Bawaan**, **Diaktifkan** atau **Dengan disabilitas**; **Bawaan** mengikuti default global khusus Anda dan kemudian default aplikasi Deepsand. Alat katalog tidak aktif secara default, tampilan gambar aktif, dan mengubah alat akan membangun kembali gambar. |
 | Rahasia | Nilai terenkripsi dimasukkan sebagai variabel lingkungan di awal. |
 | Aktivitas | Argumen `docker run` yang tepat, log build, dan upaya jalan keluar yang diblokir. |
 

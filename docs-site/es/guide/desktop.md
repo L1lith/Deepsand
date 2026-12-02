@@ -13,12 +13,14 @@ Esta página cubre funciones que son útiles una vez instalado Deepsand. Si toda
 
 El asistente puede mostrar una página o una imagen en la propia ventana de Deepsand en lugar de describirla únicamente en el terminal. El contenido lo representa el host, no el sandbox.
 
-Las vistas previas son **desactivado por defecto**. Actívelos para un proyecto en **Herramientas → Interfaz del agente**:
+**La visualización de imágenes está activada de forma predeterminada** para nuevos proyectos; **Las vistas previas HTML son opcionales**. Cada capacidad tiene tres respuestas en **Herramientas → Interfaz del agente**: **Por defecto**, **Activado** y **Desactivado**:
 
 - **vistas previas HTML**: una página estática para una maqueta, una elección de diseño o una comparación visual.
 - **Visualización de imágenes**: una imagen o un carrusel de hasta 12 imágenes del proyecto o una carpeta compartida.
 
-Los nuevos proyectos pueden comenzar con cualquiera de las capacidades ya activadas. Establezca los valores predeterminados en **Configuración → Nuevos valores predeterminados del proyecto**. Los proyectos existentes mantienen sus propios interruptores.
+**Por defecto** sigue su valor predeterminado global personalizado en **Configuración → Nuevos valores predeterminados del proyecto**, luego el valor predeterminado integrado de Deepsand (imagen activada, HTML desactivado). La elección propia del proyecto, **Activado** o **Desactivado**, gana. Los proyectos existentes antes de que se introdujera esta configuración conservan la respuesta que ya tenían hasta que la cambie.
+
+Las herramientas de catálogo utilizan la misma respuesta de tres vías. **Herramientas → Configurar valores predeterminados globales…** establece el valor predeterminado personalizado para cada herramienta; Los nuevos proyectos comienzan en el valor predeterminado y la opción Habilitado o Inhabilitado del proyecto sigue prevaleciendo.
 
 ### Lo que puede mostrar la vista previa
 

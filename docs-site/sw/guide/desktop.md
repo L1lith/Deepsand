@@ -13,12 +13,14 @@ Ukurasa huu unashughulikia vipengele ambavyo ni muhimu mara tu Deepsand inaposak
 
 Mratibu anaweza kuonyesha ukurasa au picha kwenye dirisha la Deepsand badala ya kuielezea kwenye terminal pekee. Yaliyomo yanatolewa na mwenyeji, sio sanduku la mchanga.
 
-Uhakiki ni **imezimwa kwa chaguo-msingi**. Washa kwa mradi katika **Zana → Kiolesura cha wakala**:
+**Onyesho la picha limewashwa kwa chaguomsingi** kwa miradi mipya; **Muhtasari wa HTML ni kuchagua kuingia**. Kila uwezo una majibu matatu katika **Zana → Kiolesura cha wakala**: **Chaguomsingi**, **Imewashwa** na **Imezimwa**:
 
 - **Muhtasari wa HTML** — ukurasa tuli wa picha, chaguo la mpangilio au ulinganisho wa kuona.
 - **Onyesho la picha** — picha moja au jukwa la hadi picha 12 kutoka kwa mradi au folda iliyoshirikiwa.
 
-Miradi mipya inaweza kuanza ikiwa na uwezo tayari umewashwa. Weka chaguo-msingi katika **Mipangilio → Mipangilio mipya ya mradi**. Miradi iliyopo huweka swichi zao wenyewe.
+**Chaguomsingi** inafuata chaguomsingi yako maalum ya kimataifa katika **Mipangilio → Mipangilio mipya ya mradi**, kisha chaguomsingi iliyojengewa ndani ya Deepsand (picha imewashwa, HTML imezimwa). Chaguo la mradi la **Imewashwa** au **Imezimwa** limeshinda. Miradi iliyopo kabla ya mpangilio huu kuanzishwa weka jibu ambalo tayari walikuwa nalo hadi uibadilishe.
+
+Zana za katalogi hutumia jibu sawa la njia tatu. **Zana → Sanidi chaguomsingi za kimataifa...** huweka Chaguo-msingi maalum kwa kila zana; miradi mipya huanza kwa Chaguomsingi, na chaguo la mradi lenyewe Imewashwa au Lililozimwa bado litashinda.
 
 ### Onyesho la kuchungulia linaweza kuonyesha nini
 

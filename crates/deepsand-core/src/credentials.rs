@@ -387,6 +387,8 @@ mod tests {
             present_html: false,
             show_image: false,
             tools: None,
+            tool_modes: Default::default(),
+            tool_modes_initialized: false,
             packages: Vec::new(),
             requests_enabled: true,
             resume_on_launch: false,

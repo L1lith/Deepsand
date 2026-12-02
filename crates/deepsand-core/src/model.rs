@@ -392,6 +392,38 @@ impl ReasoningEffort {
     }
 }
 
+/// The three answers a project can give for one tool.
+///
+/// `Default` is the normal value: the project has no opinion, and the effective answer is
+/// resolved from the operator's global tool defaults first, then Deepsand's built-in defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ToolMode {
+    Enabled,
+    Disabled,
+    #[default]
+    Default,
+}
+
+impl ToolMode {
+    /// Resolve one mode against the global default and the app's built-in default.
+    pub fn resolve(self, global: Option<ToolMode>, app_default: bool) -> bool {
+        match self {
+            ToolMode::Enabled => true,
+            ToolMode::Disabled => false,
+            ToolMode::Default => match global.unwrap_or(ToolMode::Default) {
+                ToolMode::Enabled => true,
+                ToolMode::Disabled => false,
+                ToolMode::Default => app_default,
+            },
+        }
+    }
+}
+
+/// Pseudo tool ids for the two agent-interface capabilities.
+pub const PRESENT_HTML_TOOL: &str = "present_html";
+pub const SHOW_IMAGE_TOOL: &str = "show_image";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 /// How hard the model is asked to think before answering.
 ///
@@ -443,6 +475,21 @@ pub struct Project {
     /// than being indistinguishable from never having chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tools: Option<Vec<String>>,
+    /// This project's per-tool answer: enabled, disabled, or defer to the global defaults.
+    ///
+    /// New projects leave this empty and set `tool_modes_initialized`, which means every
+    /// catalogue tool and both agent-interface capabilities resolve from the global defaults.
+    /// An older project has `false` here and keeps the exact selection its `tools` field
+    /// already describes until the operator changes one tool.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tool_modes: BTreeMap<String, ToolMode>,
+    /// Whether the project has joined the tri-state tool model.
+    ///
+    /// Kept separate from the map so "every tool is Default" (an empty map) is distinguishable
+    /// from "this project predates the tri-state model" (also an empty map). Additive and
+    /// ignored by older builds, which continue to read `tools`.
+    #[serde(default)]
+    pub tool_modes_initialized: bool,
     /// Debian packages this project's agent asked for and the operator approved.
     ///
     /// They are installed by the image build, as root, beside the tools -- the sandbox
@@ -533,6 +580,113 @@ impl Project {
     /// The container path that arbitrary DeepCode generated names never land in.
     pub fn workspace_mount() -> &'static str {
         "/workspace"
+    }
+
+    /// This project's answer for one tool, before global and app defaults are applied.
+    ///
+    /// A project from before the tri-state model keeps whatever its old boolean or selected
+    /// list said. That is what makes opening an existing project safe: nothing is silently
+    /// switched on merely because the model gained a new field.
+    pub fn tool_mode(&self, id: &str) -> ToolMode {
+        if self.tool_modes_initialized {
+            return self.tool_modes.get(id).copied().unwrap_or(ToolMode::Default);
+        }
+        match id {
+            PRESENT_HTML_TOOL => {
+                if self.present_html {
+                    ToolMode::Enabled
+                } else {
+                    ToolMode::Disabled
+                }
+            }
+            SHOW_IMAGE_TOOL => {
+                if self.show_image {
+                    ToolMode::Enabled
+                } else {
+                    ToolMode::Disabled
+                }
+            }
+            _ => {
+                let selected = match &self.tools {
+                    Some(ids) => ids.iter().any(|selected| selected == id),
+                    None => crate::tools::resolve(None)
+                        .iter()
+                        .any(|tool| tool.id == id),
+                };
+                if selected {
+                    ToolMode::Enabled
+                } else {
+                    ToolMode::Disabled
+                }
+            }
+        }
+    }
+
+    /// The catalogue tools that will actually be installed for this project.
+    ///
+    /// Initialised projects resolve every entry through their own mode, then the global
+    /// default, then the app default. Projects from before the model keep their frozen
+    /// selection or legacy list exactly.
+    pub fn effective_tools(&self, app: &AppSettings) -> Vec<String> {
+        if !self.tool_modes_initialized {
+            return crate::tools::resolve(self.tools.as_deref())
+                .iter()
+                .map(|tool| tool.id.to_string())
+                .collect();
+        }
+        let ids: Vec<String> = crate::tools::catalogue_in_display_order()
+            .iter()
+            .filter(|tool| {
+                self.tool_mode(tool.id).resolve(
+                    Some(app.global_tool_mode(tool.id)),
+                    app_default_tool_enabled(tool.id),
+                )
+            })
+            .map(|tool| tool.id.to_string())
+            .collect();
+        crate::tools::resolve(Some(&ids))
+            .iter()
+            .map(|tool| tool.id.to_string())
+            .collect()
+    }
+
+    pub fn present_html_enabled(&self, app: &AppSettings) -> bool {
+        if !self.tool_modes_initialized {
+            return self.present_html;
+        }
+        self.tool_mode(PRESENT_HTML_TOOL).resolve(
+            Some(app.global_tool_mode(PRESENT_HTML_TOOL)),
+            app_default_tool_enabled(PRESENT_HTML_TOOL),
+        )
+    }
+
+    pub fn show_image_enabled(&self, app: &AppSettings) -> bool {
+        if !self.tool_modes_initialized {
+            return self.show_image;
+        }
+        self.tool_mode(SHOW_IMAGE_TOOL).resolve(
+            Some(app.global_tool_mode(SHOW_IMAGE_TOOL)),
+            app_default_tool_enabled(SHOW_IMAGE_TOOL),
+        )
+    }
+
+    /// Join the tri-state model without changing any current answer.
+    ///
+    /// Used the first time a project's tool mode is edited. Every current answer is written
+    /// as Enabled or Disabled before the edit, so changing one tool cannot quietly change
+    /// another that was still following the old selection list.
+    pub fn seed_tool_modes(&mut self) {
+        if self.tool_modes_initialized {
+            return;
+        }
+        for tool in crate::tools::catalogue_in_display_order() {
+            self.tool_modes
+                .insert(tool.id.to_string(), self.tool_mode(tool.id));
+        }
+        for id in [PRESENT_HTML_TOOL, SHOW_IMAGE_TOOL] {
+            self.tool_modes.insert(id.to_string(), self.tool_mode(id));
+        }
+        self.tool_modes_initialized = true;
     }
 
     /// True when `path` falls inside a pre-declared root, which means granting
@@ -848,6 +1002,56 @@ pub struct AppSettings {
     /// What a **new** project starts with for [`Project::show_image`].
     #[serde(default)]
     pub default_show_image: bool,
+    /// Custom global per-tool defaults, keyed by catalogue id or one of the pseudo ids
+    /// [`PRESENT_HTML_TOOL`] / [`SHOW_IMAGE_TOOL`] when the presentation feature is toggled
+    /// through the same tri-state model.
+    ///
+    /// Absent means `Default`, which resolves to the app's built-in default. This map is
+    /// additive and skipped when empty, so an older build reads a state file that has one
+    /// without noticing it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub default_tool_modes: BTreeMap<String, ToolMode>,
+}
+
+impl AppSettings {
+    /// The global answer for one tool before the app's built-in default is applied.
+    pub fn global_tool_mode(&self, id: &str) -> ToolMode {
+        if let Some(mode) = self.default_tool_modes.get(id) {
+            return *mode;
+        }
+        // The two old booleans are still read as legacy explicit choices. A false value
+        // means "the old default", not a custom refusal, so it stays Default and lets the
+        // new app default apply.
+        match id {
+            PRESENT_HTML_TOOL if self.default_present_html => ToolMode::Enabled,
+            SHOW_IMAGE_TOOL if self.default_show_image => ToolMode::Enabled,
+            _ => ToolMode::Default,
+        }
+    }
+}
+
+/// Deepsand's built-in default, used when neither the project nor a custom global default
+/// has an opinion. Image display is on; every catalogue tool and HTML preview is off.
+pub fn app_default_tool_enabled(id: &str) -> bool {
+    id == SHOW_IMAGE_TOOL
+}
+
+/// The catalogue selection a new project gets from the global and app defaults.
+pub fn default_tool_selection(app: &AppSettings) -> Vec<String> {
+    let ids: Vec<String> = crate::tools::catalogue_in_display_order()
+        .iter()
+        .filter(|tool| {
+            ToolMode::Default.resolve(
+                Some(app.global_tool_mode(tool.id)),
+                app_default_tool_enabled(tool.id),
+            )
+        })
+        .map(|tool| tool.id.to_string())
+        .collect();
+    crate::tools::resolve(Some(&ids))
+        .iter()
+        .map(|tool| tool.id.to_string())
+        .collect()
 }
 
 fn default_image() -> String {
@@ -898,6 +1102,7 @@ impl Default for AppSettings {
             user_prompt: String::new(),
             default_present_html: false,
             default_show_image: false,
+            default_tool_modes: BTreeMap::new(),
         }
     }
 }
@@ -2132,10 +2337,94 @@ mod agents_md_gate_tests {
         );
     }
 
-    /// A new project takes the global defaults at creation time and keeps its own answer
-    /// afterwards: changing the default is not a policy applied to existing projects.
+    /// A new project is on `Default`, so it follows a changed global default. The stored
+    /// booleans are only the effective snapshot older builds read.
+
+    /// The app defaults are part of the contract: image display is on, HTML and every
+    /// catalogue tool are off until somebody says otherwise.
     #[test]
-    fn a_new_project_inherits_the_global_display_defaults() {
+    fn the_app_defaults_enable_image_display_and_leave_html_off() {
+        assert!(app_default_tool_enabled(SHOW_IMAGE_TOOL));
+        assert!(!app_default_tool_enabled(PRESENT_HTML_TOOL));
+        assert!(!app_default_tool_enabled("jq"));
+
+        let settings = AppSettings::default();
+        assert_eq!(settings.global_tool_mode(SHOW_IMAGE_TOOL), ToolMode::Default);
+        assert!(ToolMode::Default.resolve(
+            Some(settings.global_tool_mode(SHOW_IMAGE_TOOL)),
+            app_default_tool_enabled(SHOW_IMAGE_TOOL),
+        ));
+        assert!(!ToolMode::Default.resolve(
+            Some(settings.global_tool_mode(PRESENT_HTML_TOOL)),
+            app_default_tool_enabled(PRESENT_HTML_TOOL),
+        ));
+    }
+
+    /// A custom global default is the second level, and it outranks the app default while
+    /// still being overridable by the project itself.
+    #[test]
+    fn a_custom_global_default_wins_over_the_app_default() {
+        let mut settings = AppSettings::default();
+        settings
+            .default_tool_modes
+            .insert(PRESENT_HTML_TOOL.to_string(), ToolMode::Enabled);
+        settings
+            .default_tool_modes
+            .insert(SHOW_IMAGE_TOOL.to_string(), ToolMode::Disabled);
+
+        let mut project = project(true);
+        project.tool_modes_initialized = true;
+        assert!(project.present_html_enabled(&settings));
+        assert!(!project.show_image_enabled(&settings));
+        assert_eq!(project.tool_mode(PRESENT_HTML_TOOL), ToolMode::Default);
+
+        // The project still has the last word.
+        project
+            .tool_modes
+            .insert(PRESENT_HTML_TOOL.to_string(), ToolMode::Disabled);
+        project
+            .tool_modes
+            .insert(SHOW_IMAGE_TOOL.to_string(), ToolMode::Enabled);
+        assert!(!project.present_html_enabled(&settings));
+        assert!(project.show_image_enabled(&settings));
+    }
+
+    /// `Default` is on by default for a new project, and a newly enabled catalogue tool
+    /// comes from the global default rather than from the app's empty selection.
+    #[test]
+    fn a_new_project_defaults_follow_the_global_tool_defaults() {
+        let mut settings = AppSettings::default();
+        settings
+            .default_tool_modes
+            .insert("jq".to_string(), ToolMode::Enabled);
+
+        assert!(default_tool_selection(&settings).contains(&"jq".to_string()));
+        let mut project = project(true);
+        project.tool_modes_initialized = true;
+        assert!(project.effective_tools(&settings).contains(&"jq".to_string()));
+        assert!(!project.effective_tools(&settings).contains(&"git".to_string()));
+    }
+
+    /// A project from before the tri-state model does not change when it joins: seed first,
+    /// then change one answer.
+    #[test]
+    fn a_legacy_project_keeps_its_old_answers_when_it_joins() {
+        let mut project = project(true);
+        project.present_html = true;
+        project.show_image = false;
+        project.tools = Some(vec!["jq".to_string()]);
+        assert!(!project.tool_modes_initialized);
+
+        project.seed_tool_modes();
+        assert!(project.tool_modes_initialized);
+        assert_eq!(project.tool_mode(PRESENT_HTML_TOOL), ToolMode::Enabled);
+        assert_eq!(project.tool_mode(SHOW_IMAGE_TOOL), ToolMode::Disabled);
+        assert_eq!(project.tool_mode("jq"), ToolMode::Enabled);
+        assert_eq!(project.tool_mode("git"), ToolMode::Disabled);
+    }
+
+    #[test]
+    fn a_new_project_defers_to_the_global_display_defaults() {
         let dir = std::env::temp_dir().join(format!(
             "deepsand-display-default-{}",
             uuid::Uuid::new_v4()
@@ -2156,15 +2445,21 @@ mod agents_md_gate_tests {
             .create_project("demo", &root.to_string_lossy())
             .expect("create a project");
         assert!(project.present_html);
-        assert!(!project.show_image);
+        // The old boolean was false, but the app default for image display is on. A
+        // project on Default follows the app default, not the old boolean's value.
+        assert!(project.show_image);
+        assert_eq!(project.tool_mode(PRESENT_HTML_TOOL), ToolMode::Default);
 
-        // Changing the global default afterwards is not a policy applied to a project that
-        // already exists; its own stored answer is what runs.
+        // Changing the global default afterwards moves every project that is still on
+        // Default. That is the difference between a default and a copied value.
         store.settings_mut().default_present_html = false;
         store.save().expect("save the changed default");
         assert!(
-            store.project(&project.id).unwrap().present_html,
-            "a later change to the default does not rewrite an existing project"
+            !store
+                .project(&project.id)
+                .unwrap()
+                .present_html_enabled(store.settings()),
+            "a Default project follows the changed global default"
         );
 
         let _ = std::fs::remove_dir_all(dir);

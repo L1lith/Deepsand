@@ -144,7 +144,7 @@ Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm 
 
 ### Xem trước HTML và hiển thị hình ảnh là gì?
 
-Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Chúng bị tắt theo mặc định và có thể được bật riêng trong **Công cụ → Giao diện đại lý**. **Cài đặt → Mặc định dự án mới** kiểm soát những dự án mới bắt đầu.
+Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Hiển thị hình ảnh được bật theo mặc định; Chế độ xem trước HTML bị tắt theo mặc định. Mỗi câu có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**. **Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó mặc định tích hợp của Deepsand và lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng.
 
 Bản xem trước HTML được làm sạch trên máy chủ, không chạy JavaScript và không thể tải các trang hoặc tệp từ xa từ máy tính của bạn. Bản xem trước hình ảnh chấp nhận PNG, JPEG, GIF và WebP từ dự án hoặc thư mục dùng chung. Băng chuyền có thể chứa tối đa 12 hình ảnh, có thể duyệt bằng mũi tên, dấu chấm hoặc phím mũi tên.
 

@@ -144,7 +144,7 @@ After five quiet minutes Deepsand pauses the sandbox to save CPU. After thirty q
 
 ### What are HTML previews and image display?
 
-They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. They are off by default and can be enabled separately in **Tools → Agent interface**. **Settings → New project defaults** controls what new projects start with.
+They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. Image display is on by default; HTML previews are off by default. Each has three answers in **Tools → Agent interface**: **Default**, **Enabled** and **Disabled**. **Default** follows your custom global default in **Settings → New project defaults**, then Deepsand's built-in default, and a project's own **Enabled** or **Disabled** choice wins.
 
 An HTML preview is sanitised on the host, runs no JavaScript, and cannot load remote pages or files from your computer. An image preview accepts PNG, JPEG, GIF and WebP from the project or a shared folder. A carousel can hold up to 12 images, browsable with arrows, dots or the arrow keys.
 

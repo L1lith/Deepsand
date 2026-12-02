@@ -11,12 +11,14 @@ This page covers features that are useful once Deepsand is installed. If you are
 
 The assistant can show a page or an image in Deepsand's own window instead of describing it only in the terminal. The content is rendered by the host, not by the sandbox.
 
-Previews are **off by default**. Turn them on for a project in **Tools → Agent interface**:
+**Image display is on by default** for new projects; **HTML previews are opt-in**. Each capability has three answers in **Tools → Agent interface**: **Default**, **Enabled** and **Disabled**:
 
 - **HTML previews** — a static page for a mockup, a layout choice or a visual comparison.
 - **Image display** — one image or a carousel of up to 12 images from the project or a shared folder.
 
-New projects can start with either capability already on. Set the defaults in **Settings → New project defaults**. Existing projects keep their own switches.
+**Default** follows your custom global default in **Settings → New project defaults**, then Deepsand's built-in default (image on, HTML off). The project's own **Enabled** or **Disabled** choice wins. Existing projects from before this setting was introduced keep the answer they already had until you change it.
+
+Catalogue tools use the same three-way answer. **Tools → Configure global defaults…** sets the custom Default for each tool; new projects start at Default, and a project's own Enabled or Disabled choice still wins.
 
 ### What the preview can show
 

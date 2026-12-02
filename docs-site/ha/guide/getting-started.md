@@ -89,12 +89,12 @@ Karanta [Amfani da tashar DeepCode](./deepcode-terminal) don manyan umarni, gaje
 
 Lokacin da DeepCode yana buƙatar jagora, wurin da ke hanyar sadarwa, kayan aiki ko wata hanya, Deepsand yana dakatar da akwatin yashi kuma yana nuna buƙatar.
 
-- **Bada damar shiga** yana ba da damar buƙatar kuma ta ci gaba da zama.
+- **Bada damar shiga** yana ba da damar buƙatun kuma ya ci gaba da zama.
 - **Ba yanzu** ya ƙi shi a wannan lokacin; samfurin na iya sake tambaya daga baya.
 - **Kar a sake tambaya** ya ƙi shi, kuma Deepsand ya ƙi wannan hanya (da duk abin da ke ƙarƙashinsa) ko kuma mai masaukin (da ƙananan yanki) kanta, ba kawai a cikin kalmomi ba. Ana jera kowane shinge a cikin Izini, inda zaku iya sake ɗaga shi.
 - Tallafin kundin adireshi yana sake ƙirƙirar akwati tare da sabon dutsen da aka makala.
 
-Samfonnin mataimaka suna amfani da ra'ayi iri ɗaya: tambayoyi ne a gare ku, ba tallafin izini ba, kuma akwatin yashi yana tsayawa yayin buɗewa. Bayan minti biyar shiru jerin aikin yana nuna **zaman banza**; bugawa a cikin tashar ya dawo da shi. Bayan mintuna talatin na shiru tare da kowane akwatin yashi mara amfani, Docker Desktop na iya nuna **Docker barci**; Gudu ko **Fara Docker Desktop** ya farka.
+Samfonnin mataimaka suna amfani da ra'ayi iri ɗaya: tambayoyi ne a gare ku, ba tallafin izini ba, kuma akwatin yashi yana tsayawa yayin buɗewa. Bayan minti biyar shiru jerin aikin yana nuna **zaman banza**; bugawa a cikin tashar ya dawo da shi. Bayan mintuna talatin na shiru tare da kowane akwatin yashi mara amfani, Docker Desktop na iya nuna **Docker barci**; Gudu ko **Fara Docker Desktop** ya tashe shi.
 
 Idan buƙatun da ba a amsa ba ko samfoti yana buɗe lokacin da zaman ya tsaya ko ƙa'idar ta rufe, Deepsand yana mayar da ita a Gudu na gaba kuma ya ba da amsar ku a cikin tattaunawar da aka ci gaba.
 
@@ -106,7 +106,7 @@ Karanta [Yadda akwatin yashi ke aiki](./security) kafin ba da damar yin amfani d
 | --- | --- |
 | Tashar | Zaman DeepCode mai rai a cikin akwatin yashi. |
 | Izini | Kundin adireshi da aka raba, jerin izinin hanyar sadarwa da hanyar duba. |
-| Kayan aiki | Kayan aikin da aka toya a cikin hoton aikin, Ƙarfafan Rukuni, Harsuna, Manajan Kunshin, Abubuwan Utilities, Injiniyan Baya. Babu wani abu da ke kunne ta tsohuwa, kuma canza zaɓin yana sake gina hoton. |
+| Kayan aiki | Kayan aikin da aka toya a cikin hoton aikin, Ƙarfafan Rukuni, Harsuna, Manajan Kunshin, Abubuwan Utilities, Injiniyan Baya. Kowane kayan aiki na iya zama **Default**, **An kunna** ko **An kashe**; **Default** yana biye da kuskuren duniya na al'ada sannan kuma Deepsand na aikace-aikacen ta. An kashe kayan aikin kasida ta tsohuwa, nunin hoto yana kunne, kuma canza kayan aiki yana sake gina hoton. |
 | Sirri | Ƙimar rufaffiyar allura azaman masu canjin yanayi a farkon. |
 | Ayyuka | Madaidaicin muhawarar `docker run`, gunkin ginin da katange yunƙurin ƙuri'a. |
 

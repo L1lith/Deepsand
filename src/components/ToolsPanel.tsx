@@ -8,8 +8,8 @@
 
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import * as api from "../lib/api";
-import type { EffortView, ModelChoice, ModelView, ToolCatalogView, ToolView } from "../lib/types";
-import { describeError, refreshProjects, selectedProject, store, toast } from "../store";
+import type { EffortView, ModelChoice, ModelView, ToolCatalogView, ToolMode, ToolView } from "../lib/types";
+import { describeError, refreshProjects, refreshSettings, selectedProject, store, toast } from "../store";
 import { t, tOptional } from "../i18n";
 import { Modal } from "./Dialogs";
 
@@ -427,10 +427,39 @@ export function EffortSwitch() {
 /* ------------------------------------------------------------------------- */
 
 /** One row: the description on the left, a switch on the right. */
+/** The project's own answer for one tool, before the global and app defaults. */
+function ToolModeSelect(props: {
+  value: ToolMode;
+  defaultEnabled?: boolean;
+  busy: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: (mode: ToolMode) => void;
+}) {
+  const defaultLabel = () => {
+    if (props.defaultEnabled === undefined) return t("tools.modeDefault");
+    return props.defaultEnabled ? t("tools.modeDefaultOn") : t("tools.modeDefaultOff");
+  };
+  return (
+    <select
+      class="tool-mode-select"
+      aria-label={props.label}
+      title={props.value === "default" ? defaultLabel() : undefined}
+      value={props.value}
+      disabled={props.busy || props.disabled}
+      onChange={(event) => props.onChange(event.currentTarget.value as ToolMode)}
+    >
+      <option value="default">{defaultLabel()}</option>
+      <option value="enabled">{t("tools.modeEnabled")}</option>
+      <option value="disabled">{t("tools.modeDisabled")}</option>
+    </select>
+  );
+}
+
 function ToolRow(props: {
   tool: ToolView;
   busy: boolean;
-  onToggle: (id: string, enabled: boolean) => void;
+  onMode: (id: string, mode: ToolMode) => void;
 }) {
   const locked = () => !props.tool.available;
   const opensNetwork = () => !locked() && props.tool.enabled && props.tool.hosts.length > 0;
@@ -501,23 +530,14 @@ function ToolRow(props: {
         </Show>
       </div>
 
-      <button
-        class="switch"
-        role="switch"
-        aria-checked={props.tool.enabled}
-        aria-label={`${toolLabel(props.tool)}${locked() ? t("tools.notAvailableHere") : ""}`}
-        title={
-          locked()
-            ? (props.tool.unavailableReason ?? t("tools.needsImage", { base: props.tool.requires }))
-            : props.tool.enabled
-              ? t("tools.switchOff")
-              : t("tools.switchOn")
-        }
-        disabled={locked() || props.busy}
-        onClick={() => props.onToggle(props.tool.id, !props.tool.enabled)}
-      >
-        <span class="switch-knob" />
-      </button>
+      <ToolModeSelect
+        value={props.tool.mode}
+        defaultEnabled={props.tool.defaultEnabled}
+        busy={props.busy}
+        disabled={locked()}
+        label={`${toolLabel(props.tool)}${locked() ? t("tools.notAvailableHere") : ""}`}
+        onChange={(mode) => props.onMode(props.tool.id, mode)}
+      />
     </div>
   );
 }
@@ -532,26 +552,29 @@ export function ToolsPanel() {
   const [busy, setBusy] = createSignal(false);
   /** The two host capabilities have their own request, so one can change without the other. */
   const [agentBusy, setAgentBusy] = createSignal(false);
+  const [defaultsOpen, setDefaultsOpen] = createSignal(false);
+  const [defaultDraft, setDefaultDraft] = createSignal<Record<string, ToolMode>>({});
 
   const project = () => selectedProject();
 
-  async function toggleAgent(kind: "html" | "image", enabled: boolean) {
+  async function setPresentationMode(kind: "html" | "image", mode: ToolMode) {
     const current = project();
     if (!current || agentBusy()) return;
     setAgentBusy(true);
     try {
-      await api.setAgentInterface(
-        current.id,
-        kind === "html" ? enabled : undefined,
-        kind === "image" ? enabled : undefined,
-      );
+      await api.setProjectToolModes(current.id, {
+        [kind === "html" ? "present_html" : "show_image"]: mode,
+      });
       await refreshProjects();
+      const name = t(kind === "html" ? "tools.presentHtml" : "tools.showImage");
       toast(
         "ok",
-        t(enabled ? "tools.agentOn" : "tools.agentOff", {
-          name: t(kind === "html" ? "tools.presentHtml" : "tools.showImage"),
-        }),
-        t(enabled ? "tools.agentOnDetail" : "tools.agentOffDetail"),
+        mode === "default"
+          ? t("tools.toolDefault", { name })
+          : t(mode === "enabled" ? "tools.agentOn" : "tools.agentOff", { name }),
+        mode === "default"
+          ? t("tools.modeDefaultDetail")
+          : t(mode === "enabled" ? "tools.agentOnDetail" : "tools.agentOffDetail"),
       );
     } catch (error) {
       toast("error", t("tools.couldNotChange"), describeError(error));
@@ -582,6 +605,41 @@ export function ToolsPanel() {
 
   const tools = () => catalog()?.tools ?? [];
 
+  function openDefaultEditor() {
+    const settings = store.settings;
+    if (!settings) return;
+    const map: Record<string, ToolMode> = {};
+    for (const tool of tools()) {
+      map[tool.id] = (settings.default_tool_modes ?? {})[tool.id] ?? "default";
+    }
+    setDefaultDraft(map);
+    setDefaultsOpen(true);
+  }
+
+  async function saveDefaultEditor() {
+    const current = project();
+    const settings = store.settings;
+    if (!current || !settings || busy()) return;
+    setBusy(true);
+    try {
+      const map = { ...(settings.default_tool_modes ?? {}) };
+      for (const tool of tools()) {
+        const mode = defaultDraft()[tool.id] ?? "default";
+        if (mode === "default") delete map[tool.id];
+        else map[tool.id] = mode;
+      }
+      await api.setSettings({ ...settings, default_tool_modes: map });
+      await refreshSettings();
+      await load(current.id);
+      setDefaultsOpen(false);
+      toast("ok", t("tools.globalDefaultsSaved"), t("tools.globalDefaultsSavedDetail"));
+    } catch (error) {
+      toast("error", t("tools.couldNotChange"), describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /**
    * Replace the whole selection in one request.
    *
@@ -589,16 +647,24 @@ export function ToolsPanel() {
    * of one per tool, and no moment where the selection is half-applied and the image
    * tag is wrong for neither state.
    */
-  async function applySelection(
-    ids: string[],
+  /**
+   * Store a set of answers in one request.
+   *
+   * The bulk buttons use this rather than looping over `setMode`: one round trip instead of
+   * one per tool, and no moment where the selection is half-applied and the image tag is
+   * wrong for neither state.
+   */
+  async function applyModes(
+    modes: Record<string, ToolMode>,
     message: { title: string; detail: string },
   ): Promise<void> {
     const current = project();
     if (!current || !catalog() || busy()) return;
     setBusy(true);
     try {
-      const saved = await api.setProjectTools(current.id, ids);
+      const saved = await api.setProjectToolModes(current.id, modes);
       setCatalog(saved);
+      await refreshProjects();
       toast("ok", message.title, message.detail);
     } catch (error) {
       toast("error", t("tools.couldNotChange"), describeError(error));
@@ -607,16 +673,15 @@ export function ToolsPanel() {
     }
   }
 
-  /** Enable every tool a category can hold, leaving the rest of the selection alone. */
+  /** Enable every available tool a category can hold. */
   function enableCategory(group: { tools: ToolView[]; category: string }) {
     const actionable = group.tools.filter((tool) => tool.available && !tool.enabled);
     if (actionable.length === 0) return;
-    const ids = [
-      ...tools().filter((tool) => tool.enabled).map((tool) => tool.id),
-      ...actionable.map((tool) => tool.id),
-    ];
+    const modes = Object.fromEntries(
+      group.tools.filter((tool) => tool.available).map((tool) => [tool.id, "enabled"]),
+    ) as Record<string, ToolMode>;
     const hosts = hostsOf(actionable);
-    void applySelection(ids, {
+    void applyModes(modes, {
       title: t("tools.allCategoryOn", {
         category: categoryLabel(group.category),
         count: actionable.length,
@@ -630,48 +695,46 @@ export function ToolsPanel() {
   function disableCategory(group: { tools: ToolView[]; category: string }) {
     const actionable = group.tools.filter((tool) => tool.enabled);
     if (actionable.length === 0) return;
-    const off = new Set(actionable.map((tool) => tool.id));
-    void applySelection(
-      tools()
-        .filter((tool) => tool.enabled && !off.has(tool.id))
-        .map((tool) => tool.id),
-      {
-        title: t("tools.allCategoryOff", {
-          category: categoryLabel(group.category),
-          count: actionable.length,
-        }),
-        detail:
-          (hostsOf(actionable).length > 0
-            ? t("tools.networkClosed", { hosts: hostsOf(actionable).join(", ") })
-            : "") + t("tools.rebuildToRemove"),
-      },
-    );
+    const modes = Object.fromEntries(
+      actionable.map((tool) => [tool.id, "disabled"]),
+    ) as Record<string, ToolMode>;
+    void applyModes(modes, {
+      title: t("tools.allCategoryOff", {
+        category: categoryLabel(group.category),
+        count: actionable.length,
+      }),
+      detail:
+        (hostsOf(actionable).length > 0
+          ? t("tools.networkClosed", { hosts: hostsOf(actionable).join(", ") })
+          : "") + t("tools.rebuildToRemove"),
+    });
   }
 
   function enableEverything() {
     const actionable = tools().filter((tool) => tool.available && !tool.enabled);
     if (actionable.length === 0) return;
     const hosts = hostsOf(actionable);
-    void applySelection(
-      tools()
-        .filter((tool) => tool.available)
-        .map((tool) => tool.id),
-      {
-        title: t("tools.everyToolOn", { count: tools().filter((tool) => tool.available).length }),
-        // The widest change this panel can make, so it says what it opened rather than
-        // just reporting a count.
-        detail: t("tools.everyToolOnDetail", {
-          network: hosts.length > 0 ? t("tools.networkOpened", { hosts: hosts.join(", ") }) : "",
-        }),
-      },
-    );
+    const modes = Object.fromEntries(
+      tools().filter((tool) => tool.available).map((tool) => [tool.id, "enabled"]),
+    ) as Record<string, ToolMode>;
+    void applyModes(modes, {
+      title: t("tools.everyToolOn", { count: tools().filter((tool) => tool.available).length }),
+      // The widest change this panel can make, so it says what it opened rather than
+      // just reporting a count.
+      detail: t("tools.everyToolOnDetail", {
+        network: hosts.length > 0 ? t("tools.networkOpened", { hosts: hosts.join(", ") }) : "",
+      }),
+    });
   }
 
   function disableEverything() {
     const on = tools().filter((tool) => tool.enabled);
     if (on.length === 0) return;
     const hosts = hostsOf(on);
-    void applySelection([], {
+    const modes = Object.fromEntries(
+      on.map((tool) => [tool.id, "disabled"]),
+    ) as Record<string, ToolMode>;
+    void applyModes(modes, {
       title: t("tools.everyToolOff"),
       detail: t("tools.everyToolOffDetail", {
         network: hosts.length > 0 ? t("tools.networkClosed", { hosts: hosts.join(", ") }) : "",
@@ -679,28 +742,29 @@ export function ToolsPanel() {
     });
   }
 
-  async function toggle(id: string, enabled: boolean) {
+  async function setMode(id: string, mode: ToolMode) {
     const current = project();
     const view = catalog();
     if (!current || !view || busy()) return;
-    const ids = view.tools
-      .filter((tool) => (tool.id === id ? enabled : tool.enabled))
-      .map((tool) => tool.id);
     setBusy(true);
     try {
-      const saved = await api.setProjectTools(current.id, ids);
+      const saved = await api.setProjectToolModes(current.id, { [id]: mode });
       setCatalog(saved);
+      await refreshProjects();
       const tool = saved.tools.find((candidate) => candidate.id === id);
       const hosts = tool?.hosts ?? [];
+      const name = tool ? toolLabel(tool) : id;
       toast(
         "ok",
-        t(enabled ? "tools.toolOn" : "tools.toolOff", {
-          name: tool ? toolLabel(tool) : id,
-        }),
-        enabled && hosts.length > 0
-          ? t("tools.toolOnHosts", { hosts: hosts.join(", ") })
-          : enabled
-            ? t("tools.rebuildToInstallOne")
+        mode === "default"
+          ? t("tools.toolDefault", { name })
+          : t(mode === "enabled" ? "tools.toolOn" : "tools.toolOff", { name }),
+        mode === "default"
+          ? t("tools.modeDefaultDetail")
+          : mode === "enabled"
+            ? hosts.length > 0
+              ? t("tools.toolOnHosts", { hosts: hosts.join(", ") })
+              : t("tools.rebuildToInstallOne")
             : hosts.length > 0
               ? t("tools.closedAgain", { hosts: hosts.join(", ") })
               : t("tools.rebuildToApply"),
@@ -712,13 +776,6 @@ export function ToolsPanel() {
     }
   }
 
-  /**
-   * The catalogue grouped by category, preserving the catalogue's own order.
-   *
-   * `enabled` and `available` are counted here rather than in the markup so the bulk
-   * buttons can be disabled when they would do nothing -- an "Enable all" that is
-   * already true is a button that only produces a confusing toast.
-   */
   const groups = createMemo(() => {
     const view = catalog();
     if (!view) return [];
@@ -763,6 +820,12 @@ export function ToolsPanel() {
                 </span>
               </div>
               <p class="muted small">{t("tools.detail")}</p>
+              <div class="bulk-row">
+                <button class="btn btn-ghost btn-sm" disabled={busy()} onClick={openDefaultEditor}>
+                  {t("tools.configureGlobalDefaults")}
+                </button>
+                <span class="hint">{t("tools.globalDefaultsDetail")}</span>
+              </div>
               <Show when={view().effectiveHosts.length > 0}>
                 <p class="muted small">
                   {t("tools.openNow", { hosts: view().effectiveHosts.join(", ") })}
@@ -818,19 +881,13 @@ export function ToolsPanel() {
                     </div>
                     <p class="tool-desc">{t("tools.presentHtmlDetail")}</p>
                   </div>
-                  <button
-                    class="switch"
-                    role="switch"
-                    aria-checked={project()?.presentHtml ?? false}
-                    aria-label={t("tools.presentHtml")}
-                    title={
-                      project()?.presentHtml ? t("tools.switchOff") : t("tools.switchOn")
-                    }
-                    disabled={agentBusy()}
-                    onClick={() => void toggleAgent("html", !(project()?.presentHtml ?? false))}
-                  >
-                    <span class="switch-knob" />
-                  </button>
+                  <ToolModeSelect
+                    value={project()?.presentHtmlMode ?? "default"}
+                    defaultEnabled={project()?.presentHtmlDefault ?? false}
+                    busy={agentBusy()}
+                    label={t("tools.presentHtml")}
+                    onChange={(mode) => void setPresentationMode("html", mode)}
+                  />
                 </div>
                 <div class="tool-row">
                   <div class="tool-body">
@@ -839,17 +896,13 @@ export function ToolsPanel() {
                     </div>
                     <p class="tool-desc">{t("tools.showImageDetail")}</p>
                   </div>
-                  <button
-                    class="switch"
-                    role="switch"
-                    aria-checked={project()?.showImage ?? false}
-                    aria-label={t("tools.showImage")}
-                    title={project()?.showImage ? t("tools.switchOff") : t("tools.switchOn")}
-                    disabled={agentBusy()}
-                    onClick={() => void toggleAgent("image", !(project()?.showImage ?? false))}
-                  >
-                    <span class="switch-knob" />
-                  </button>
+                  <ToolModeSelect
+                    value={project()?.showImageMode ?? "default"}
+                    defaultEnabled={project()?.showImageDefault ?? true}
+                    busy={agentBusy()}
+                    label={t("tools.showImage")}
+                    onChange={(mode) => void setPresentationMode("image", mode)}
+                  />
                 </div>
               </div>
             </div>
@@ -890,7 +943,7 @@ export function ToolsPanel() {
 
                   <div class="tool-list">
                     <For each={group.tools}>
-                      {(tool) => <ToolRow tool={tool} busy={busy()} onToggle={toggle} />}
+                      {(tool) => <ToolRow tool={tool} busy={busy()} onMode={setMode} />}
                     </For>
                   </div>
                 </div>
@@ -898,6 +951,50 @@ export function ToolsPanel() {
             </For>
           </>
         )}
+
+      </Show>
+      <Show when={defaultsOpen()}>
+        <Modal
+          wide
+          title={t("tools.globalDefaults")}
+          subtitle={t("tools.globalDefaultsDetail")}
+          onClose={() => setDefaultsOpen(false)}
+          footer={
+            <>
+              <button class="btn btn-danger left" disabled={busy()} onClick={() => setDefaultsOpen(false)}>
+                {t("common.cancel")}
+              </button>
+              <button class="btn btn-primary" disabled={busy()} onClick={() => void saveDefaultEditor()}>
+                {t("common.save")}
+              </button>
+            </>
+          }
+        >
+          <p class="muted small">{t("tools.globalDefaultsPriority")}</p>
+          <For each={groups()}>
+            {(group) => (
+              <div class="tool-defaults-group">
+                <h3>{categoryLabel(group.category)}</h3>
+                <For each={group.tools}>
+                  {(tool) => (
+                    <div class="tool-row tool-default-row">
+                      <span class="tool-name">{toolLabel(tool)}</span>
+                      <ToolModeSelect
+                        value={defaultDraft()[tool.id] ?? "default"}
+                        defaultEnabled={false}
+                        busy={busy()}
+                        label={toolLabel(tool)}
+                        onChange={(mode) =>
+                          setDefaultDraft({ ...defaultDraft(), [tool.id]: mode })
+                        }
+                      />
+                    </div>
+                  )}
+                </For>
+              </div>
+            )}
+          </For>
+        </Modal>
       </Show>
     </div>
   );

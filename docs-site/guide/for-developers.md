@@ -19,11 +19,11 @@ The desktop app and the command-line driver `deepsandctl` use the same core, so 
 
 ## Agent previews
 
-The MCP bridge exposes two display tools when the project enables them: `deepsand_present_html` for a static page and `deepsand_show_image` for one image or a carousel. `deepsand_core::presentation` is the gate between the agent and the privileged window.
+The MCP bridge exposes two display tools when the project's resolved mode enables them: `deepsand_present_html` for a static page and `deepsand_show_image` for one image or a carousel. `deepsand_core::presentation` is the gate between the agent and the privileged window.
 
 The module sanitises HTML, builds the iframe document and its CSP, resolves image paths inside `/workspace` or a grant, checks the image format and total size, and validates the action answer. The window renders the HTML in an empty-sandbox iframe and renders actions natively outside it. Both tools accept the same native controls: `actions` for buttons and text fields, and `questions` as shorthand for one optional comment or a series of questions. A presentation answer carries any typed values, the selected image index and count for a carousel, and it is data for the model rather than a permission decision.
 
-The display tools are per-project capabilities, default off, and are not part of the permission-request queue. Blocking one stores the capability off for the project and answers any waiting presentation immediately.
+The display tools are per-project tri-state capabilities (Default / Enabled / Disabled) and are not part of the permission-request queue. `Default` resolves through the custom global defaults first and Deepsand's built-in defaults second; image display's built-in default is on and HTML previews' is off. An explicit project answer wins over both. Blocking one stores the capability disabled for the project and answers any waiting presentation immediately.
 
 ## One project, one container
 

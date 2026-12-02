@@ -19,11 +19,11 @@ Programu ya eneo-kazi na kiendeshi cha mstari wa amri `deepsandctl` hutumia msin
 
 ## Muhtasari wa wakala
 
-Daraja la MCP hufichua zana mbili za kuonyesha wakati mradi unaziwezesha: `deepsand_present_html` kwa ukurasa tuli na `deepsand_show_image` kwa picha moja au jukwa. `deepsand_core::presentation` ni lango kati ya wakala na dirisha la upendeleo.
+Daraja la MCP hufichua zana mbili za kuonyesha wakati hali iliyotatuliwa ya mradi inawawezesha: `deepsand_present_html` kwa ukurasa tuli na `deepsand_show_image` kwa picha moja au jukwa. `deepsand_core::presentation` ni lango kati ya wakala na dirisha la upendeleo.
 
 Moduli husafisha HTML, huunda hati ya iframe na CSP yake, hutatua njia za picha ndani ya `/workspace` au ruzuku, hukagua umbizo la picha na ukubwa wa jumla, na kuthibitisha jibu la kitendo. Dirisha linatoa HTML katika iframe ya kisanduku tupu na kutoa vitendo nje yake. Zana zote mbili zinakubali vidhibiti sawa vya asili: `actions` kwa vitufe na sehemu za maandishi, na `questions` kama mkato wa maoni moja ya hiari au mfululizo wa maswali. Jibu la wasilisho hubeba thamani zozote zilizochapwa, faharasa ya picha iliyochaguliwa na hesabu ya jukwa, na ni data ya muundo badala ya uamuzi wa ruhusa.
 
-Zana za kuonyesha ni za uwezo wa kila mradi, zimezimwa chaguo-msingi, na si sehemu ya foleni ya ombi la ruhusa. Kuzuia mtu huhifadhi uwezo wa mradi na hujibu wasilisho lolote linalosubiri mara moja.
+Zana za kuonyesha ni uwezo wa kila mradi wa serikali tatu (Chaguo-msingi / Imewashwa / Imezimwa) na si sehemu ya foleni ya ombi la ruhusa. `Default` hutatua kupitia chaguo-msingi maalum za kimataifa kwanza na chaguo-msingi zilizojumuishwa za Deepsand pili; chaguomsingi iliyojumuishwa ya onyesho la picha imewashwa na uhakiki wa HTML' umezimwa. Jibu la mradi wazi linashinda zote mbili. Kuzuia moja huhifadhi uwezo uliozimwa kwa mradi na hujibu wasilisho lolote linalosubiri mara moja.
 
 ## Mradi mmoja, chombo kimoja
 

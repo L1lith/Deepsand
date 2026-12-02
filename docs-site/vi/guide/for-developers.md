@@ -19,11 +19,11 @@ Deepsand là ứng dụng máy tính để bàn Tauri với ba lớp chính:
 
 ## Xem trước đại lý
 
-Cầu MCP hiển thị hai công cụ hiển thị khi dự án kích hoạt chúng: `deepsand_present_html` cho một trang tĩnh và `deepsand_show_image` cho một hình ảnh hoặc băng chuyền. `deepsand_core::presentation` là cổng giữa tác nhân và cửa sổ đặc quyền.
+Cầu MCP hiển thị hai công cụ hiển thị khi chế độ giải quyết của dự án bật chúng: `deepsand_present_html` cho một trang tĩnh và `deepsand_show_image` cho một hình ảnh hoặc băng chuyền. `deepsand_core::presentation` là cổng giữa tác nhân và cửa sổ đặc quyền.
 
 Mô-đun này lọc HTML, xây dựng tài liệu iframe và CSP của nó, giải quyết các đường dẫn hình ảnh bên trong `/workspace` hoặc một khoản trợ cấp, kiểm tra định dạng hình ảnh và tổng kích thước cũng như xác thực câu trả lời hành động. Cửa sổ hiển thị HTML trong iframe hộp cát trống và hiển thị các hành động nguyên bản bên ngoài nó. Cả hai công cụ đều chấp nhận các điều khiển gốc giống nhau: `actions` cho các nút và trường văn bản và `questions` dưới dạng tốc ký cho một nhận xét tùy chọn hoặc một loạt câu hỏi. Câu trả lời của bản trình bày mang bất kỳ giá trị đã nhập nào, chỉ mục hình ảnh đã chọn và số lượng cho băng chuyền, đồng thời đó là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
 
-Các công cụ hiển thị là các khả năng của từng dự án, được tắt theo mặc định và không nằm trong hàng đợi yêu cầu cấp phép. Việc chặn một tài khoản sẽ tắt khả năng của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
+Các công cụ hiển thị là các khả năng ba trạng thái cho mỗi dự án (Mặc định / Đã bật / Tắt) và không nằm trong hàng đợi yêu cầu cấp phép. `Default` giải quyết thông qua các mặc định chung tùy chỉnh trước tiên và mặc định tích hợp của Deepsand thứ hai; mặc định tích hợp của màn hình hiển thị hình ảnh được bật và tính năng xem trước HTML bị tắt. Một câu trả lời dự án rõ ràng sẽ chiến thắng cả hai. Việc chặn một sẽ lưu trữ khả năng bị vô hiệu hóa của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
 
 ## Một dự án, một container
 

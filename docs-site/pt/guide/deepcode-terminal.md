@@ -88,7 +88,7 @@ Arraste um ou mais arquivos para o terminal e seus caminhos serão inseridos no 
 
 ## Prévias do assistente
 
-O terminal não é o único lugar onde DeepCode pode se comunicar. Se o projeto habilitar **Ferramentas → Interface do agente**, o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões, campos de texto ou um pequeno formulário de pergunta abaixo da visualização, e seus rótulos têm seu próprio texto.
+O terminal não é o único lugar onde DeepCode pode se comunicar. Se o modo de interface do agente do projeto estiver ativado - a exibição de imagens está ativada por padrão, enquanto as visualizações HTML são opcionais - o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões, campos de texto ou um pequeno formulário de pergunta abaixo da visualização, e seus rótulos têm seu próprio texto.
 
 Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode bloquear essa capacidade de exibição para o projeto. A tela inteira é lembrada separadamente para HTML e imagens.
 

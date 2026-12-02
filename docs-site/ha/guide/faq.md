@@ -144,7 +144,7 @@ Bayan mintuna biyar shiru Deepsand ya tsayar da akwatin yashi don ajiye CPU. Bay
 
 ### Menene samfotin HTML da nunin hoto?
 
-Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. An kashe su ta tsohuwa kuma ana iya kunna su daban a cikin **Kayan aiki → Agent dubawa**. **Saituna → Sabbin gazawar aikin** yana sarrafa abin da sabbin ayyuka ke farawa da su.
+Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. Nunin hoto yana kunne ta tsohuwa; An kashe samfotin HTML ta tsohuwa. Kowannensu yana da amsoshi uku a cikin **Kayan aiki → Agent dubawa**: **Default**, **An kunna** da **An kashe**. **Default** yana bin tsohowar al'ada ta duniya a cikin **Saituna → Sabbin gazawar aikin**, sannan Deepsand ta ginanniyar tsoho, kuma zaɓi na **An kunna** ko **An kashe** na aikin yayi nasara.
 
 Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma baya iya loda shafuka masu nisa ko fayiloli daga kwamfutarka. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
 

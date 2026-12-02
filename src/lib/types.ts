@@ -129,6 +129,8 @@ export interface SecretListView {
   reserved: string[];
 }
 
+export type ToolMode = "enabled" | "disabled" | "default";
+
 export interface ToolView {
   id: string;
   label: string;
@@ -138,6 +140,10 @@ export interface ToolView {
   homepage: string | null;
   provider: string;
   enabled: boolean;
+  /** This project's own answer, before the global and app defaults are applied. */
+  mode: ToolMode;
+  /** What the project would get if its mode were "default". */
+  defaultEnabled: boolean;
   /** False when this tool cannot be installed into the runtime image at all. */
   available: boolean;
   /** Why not, so a greyed-out row explains itself. */
@@ -312,6 +318,11 @@ export interface AppSettings {
   default_present_html: boolean;
   /** What a new project starts with for the agent's image display capability. Off by default. */
   default_show_image: boolean;
+  /**
+   * Custom global per-tool defaults. Absent means Default, which resolves to Deepsand's
+   * built-in default (image on, every catalogue tool and HTML previews off).
+   */
+  default_tool_modes?: Record<string, ToolMode>;
 }
 
 export interface ProjectView {
@@ -336,8 +347,16 @@ export interface ProjectView {
   requestsEnabled: boolean;
   /** Whether the agent may show a static HTML preview. Off by default. */
   presentHtml: boolean;
+  /** The project's own answer for HTML previews, before global defaults. */
+  presentHtmlMode: ToolMode;
+  /** What HTML previews would be if this project deferred. */
+  presentHtmlDefault: boolean;
   /** Whether the agent may show an image from the sandbox. Off by default. */
   showImage: boolean;
+  /** The project's own answer for image display, before global defaults. */
+  showImageMode: ToolMode;
+  /** What image display would be if this project deferred. */
+  showImageDefault: boolean;
   /**
    * Host paths the operator refused with "Don't ask again", each covering everything
    * beneath it. Absent when there are none, because the backend skips empty lists.

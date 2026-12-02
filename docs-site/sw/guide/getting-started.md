@@ -106,7 +106,7 @@ Soma [Jinsi sandbox inavyofanya kazi](./security) kabla ya kutoa ufikiaji wa sar
 | --- | --- |
 | Kituo | Kipindi cha moja kwa moja cha DeepCode ndani ya kisanduku cha mchanga. |
 | Ruhusa | Saraka zinazoshirikiwa, orodha ya ruhusa ya mtandao na njia ya ukaguzi. |
-| Zana | Zana zilizowekwa kwenye picha ya mradi, Uwezo uliowekwa katika vikundi, Lugha, Wasimamizi wa Vifurushi, Huduma, Uhandisi wa Kugeuza. Hakuna kilichowashwa kwa chaguo-msingi, na kubadilisha uteuzi hujenga upya picha. |
+| Zana | Zana zilizowekwa kwenye picha ya mradi, Uwezo uliowekwa katika vikundi, Lugha, Wasimamizi wa Vifurushi, Huduma, Uhandisi wa Kugeuza. Kila chombo kinaweza kuwa **Chaguomsingi**, **Imewashwa** au **Imezimwa**; **Chaguomsingi** hufuata chaguomsingi zako maalum za kimataifa na kisha chaguomsingi za programu za Deepsand. Zana za katalogi zimezimwa kwa chaguomsingi, onyesho la picha limewashwa, na kubadilisha zana hutengeneza picha upya. |
 | Siri | Thamani zilizosimbwa kwa njia fiche zilizoingizwa kama vigeu vya mazingira mwanzoni. |
 | Shughuli | Hoja halisi za `docker run`, kumbukumbu ya muundo na majaribio yaliyozuiwa ya kutoka. |
 

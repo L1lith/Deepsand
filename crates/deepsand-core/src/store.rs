@@ -464,6 +464,16 @@ fn migrate(state: &mut StoreDocument) {
 
         let taken: Vec<String> = self.state.projects.iter().map(|p| p.slug.clone()).collect();
         let slug = paths::unique_slug(&paths::slugify(name), |c| taken.iter().any(|t| t == c));
+        let settings = self.state.settings.clone();
+        let new_tools = crate::model::default_tool_selection(&settings);
+        let present_html = ToolMode::Default.resolve(
+            Some(settings.global_tool_mode(PRESENT_HTML_TOOL)),
+            app_default_tool_enabled(PRESENT_HTML_TOOL),
+        );
+        let show_image = ToolMode::Default.resolve(
+            Some(settings.global_tool_mode(SHOW_IMAGE_TOOL)),
+            app_default_tool_enabled(SHOW_IMAGE_TOOL),
+        );
 
         let project = Project {
             disabled_secrets: Vec::new(),
@@ -486,21 +496,20 @@ fn migrate(state: &mut StoreDocument) {
             blocked_paths: Vec::new(),
             blocked_hosts: Vec::new(),
             requests_enabled: true,
-            // The two display capabilities are off unless the operator chose them in the
-            // global defaults. They are deliberately per project afterwards: a later change
-            // to the default must not turn a capability on in a project nobody touched.
-            present_html: self.state.settings.default_present_html,
-            show_image: self.state.settings.default_show_image,
+            // These two booleans are the effective snapshot older builds read. The project
+            // itself now stores a mode, and resolves it through the global and app defaults.
+            present_html,
+            show_image,
             resume_on_launch: false,
             was_running: false,
             notes: String::new(),
             reasoning_effort: ReasoningEffort::default(),
-            // An explicit empty selection, not `None`. `None` means "this project predates
-            // the tool system" and resolves to the frozen legacy list -- so writing it here
-            // installed six utilities the operator never asked for, while the Tools panel's
-            // own idea of the default was an empty list. `Some([])` is the real "nothing
-            // selected", and it is what a new project gets.
-            tools: Some(crate::tools::default_selection()),
+            // The old snapshot, kept for an older build and for anything that has not been
+            // converted to read `tool_modes`. A new project starts with every mode at
+            // Default, so the snapshot is whatever those defaults resolve to now.
+            tools: Some(new_tools),
+            tool_modes: BTreeMap::new(),
+            tool_modes_initialized: true,
             packages: Vec::new(),
             // A new project follows the app-wide prompt, which is what makes setting one
             // app-wide take effect everywhere rather than everywhere-but-new-projects.

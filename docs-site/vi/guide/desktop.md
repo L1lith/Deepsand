@@ -13,12 +13,14 @@ Trang này bao gồm các tính năng hữu ích khi Deepsand được cài đ�
 
 Trợ lý có thể hiển thị một trang hoặc hình ảnh trong cửa sổ riêng của Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối. Nội dung được hiển thị bởi máy chủ chứ không phải bởi sandbox.
 
-Bản xem trước là **tắt theo mặc định**. Bật chúng cho một dự án trong **Công cụ → Giao diện đại lý**:
+**Hiển thị hình ảnh được bật theo mặc định** cho các dự án mới; **Xem trước HTML được chọn tham gia**. Mỗi khả năng có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**:
 
 - **xem trước HTML** — một trang tĩnh dành cho mô hình, lựa chọn bố cục hoặc so sánh trực quan.
 - **Hiển thị hình ảnh** - một hình ảnh hoặc băng chuyền gồm tối đa 12 hình ảnh từ dự án hoặc thư mục dùng chung.
 
-Các dự án mới có thể bắt đầu với một trong hai khả năng đã được bật. Đặt mặc định trong **Cài đặt → Mặc định dự án mới**. Các dự án hiện tại giữ các thiết bị chuyển mạch riêng của họ.
+**Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó là mặc định tích hợp của Deepsand (bật hình ảnh, tắt HTML). Lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng. Các dự án hiện có từ trước khi cài đặt này được giới thiệu sẽ giữ nguyên câu trả lời mà chúng đã có cho đến khi bạn thay đổi nó.
+
+Công cụ danh mục sử dụng cùng một câu trả lời ba chiều. **Công cụ → Định cấu hình mặc định chung…** đặt Mặc định tùy chỉnh cho từng công cụ; các dự án mới bắt đầu ở Mặc định và lựa chọn Bật hoặc Tắt của chính dự án vẫn thắng.
 
 ### Bản xem trước có thể hiển thị những gì
 

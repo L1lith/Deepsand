@@ -86,7 +86,7 @@ Fa ọkan tabi diẹ sii awọn faili sori ebute naa ati awọn ọna wọn ti f
 
 ## Awọn awotẹlẹ lati ọdọ oluranlọwọ
 
-Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti iṣẹ akanṣe naa ba mu **Awọn irinṣẹ → Aṣoju wiwo** ṣiṣẹ, oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
+Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti ipo wiwo oluranlọwọ iṣẹ akanṣe naa ba ṣiṣẹ - ifihan aworan wa ni titan nipasẹ aiyipada, lakoko ti awọn awotẹlẹ HTML ti yọkuro - oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
 
 Awotẹlẹ kii ṣe ajọṣọrọ igbanilaaye. Ko le ṣiṣe JavaScript, fifuye akoonu latọna jijin, ka awọn faili ogun tabi fifun ni iwọle. **×** pupa ti pa a, bọtini igun mẹrin jẹ ki o ni kikun iboju, ati **…** akojọ aṣayan le dènà agbara ifihan fun iṣẹ naa. Iboju ni kikun jẹ iranti lọtọ fun HTML ati awọn aworan.
 

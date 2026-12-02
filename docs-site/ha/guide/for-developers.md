@@ -21,11 +21,11 @@ Aikace-aikacen tebur da direban layin umarni `deepsandctl` suna amfani da mahimm
 
 ## Abubuwan samfoti na wakili
 
-Gadar MCP tana fallasa kayan aikin nuni guda biyu lokacin da aikin ya ba su damar: `deepsand_present_html` don shafi na tsaye da `deepsand_show_image` don hoto ɗaya ko carousel. `deepsand_core::presentation` ita ce kofa tsakanin wakili da taga mai gata.
+Gadar MCP tana fallasa kayan aikin nuni guda biyu lokacin da tsarin aikin ya ba su damar: `deepsand_present_html` don shafi mai tsayi da `deepsand_show_image` don hoto ɗaya ko carousel. `deepsand_core::presentation` ita ce kofa tsakanin wakili da taga mai gata.
 
 Tsarin yana tsabtace HTML, yana gina takaddar iframe da CSP ɗin sa, yana warware hanyoyin hoto a cikin `/workspace` ko kyauta, duba tsarin hoton da jimillar girman, kuma yana tabbatar da amsar aikin. Tagan yana sanya HTML a cikin akwatin sandbox iframe kuma yana yin ayyuka na asali a wajensa. Duk kayan aikin biyu suna karɓar iko na asali iri ɗaya: `actions` don maɓalli da filayen rubutu, da `questions` azaman gajeriyar hannu don sharhin zaɓi ɗaya ko jerin tambayoyi. Amsar gabatarwa tana ɗaukar kowane nau'i nau'i, fihirisar hoto da aka zaɓa da ƙidaya don carousel, kuma bayanai ne don ƙirar maimakon yanke shawarar izini.
 
-Kayan aikin nuni suna da iyawar kowane-aiki, an kashe su, kuma basa cikin layin neman izini. Toshe ɗaya yana adana damar aiki kuma yana amsa kowane gabatarwar jira nan take.
+Kayan aikin nuni suna da iyawar jihohi uku na kowane aiki (Tsoffin / An kunna / An kashe) kuma ba sa cikin layin neman izini. `Default` yana warwarewa ta hanyar al'ada ta al'ada ta duniya ta farko da kuma na biyu na Deepsand da aka gina a ciki; Tsohuwar ginannen hoton hoton yana kunne kuma an kashe samfoti na HTML. Amsar aikin bayyane ta yi nasara akan duka biyun. Toshe ɗaya yana adana nakasassu don aikin kuma yana amsa kowane gabatarwar jira nan take.
 
 ## Aikin daya, kwantena daya
 

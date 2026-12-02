@@ -21,11 +21,11 @@ O aplicativo de desktop e o driver de linha de comando `deepsandctl` usam o mesm
 
 ## Visualizações do agente
 
-A ponte MCP expõe duas ferramentas de exibição quando o projeto as habilita: `deepsand_present_html` para uma página estática e `deepsand_show_image` para uma imagem ou carrossel. `deepsand_core::presentation` é a porta entre o agente e a janela privilegiada.
+A ponte MCP expõe duas ferramentas de exibição quando o modo resolvido do projeto as habilita: `deepsand_present_html` para uma página estática e `deepsand_show_image` para uma imagem ou carrossel. `deepsand_core::presentation` é a porta entre o agente e a janela privilegiada.
 
 O módulo limpa HTML, constrói o documento iframe e seu CSP, resolve caminhos de imagem dentro de `/workspace` ou uma concessão, verifica o formato da imagem e o tamanho total e valida a resposta da ação. A janela renderiza o HTML em um iframe de sandbox vazio e renderiza ações nativamente fora dele. Ambas as ferramentas aceitam os mesmos controles nativos: `actions` para botões e campos de texto e `questions` como abreviação para um comentário opcional ou uma série de perguntas. Uma resposta de apresentação carrega quaisquer valores digitados, o índice da imagem selecionada e a contagem para um carrossel, e são dados para o modelo, e não uma decisão de permissão.
 
-As ferramentas de exibição são recursos por projeto, desativadas por padrão e não fazem parte da fila de solicitação de permissão. O bloqueio armazena a capacidade do projeto e responde imediatamente a qualquer apresentação em espera.
+As ferramentas de exibição são recursos de três estados por projeto (Padrão/Ativado/Desativado) e não fazem parte da fila de solicitação de permissão. `Default` resolve primeiro por meio dos padrões globais personalizados e depois pelos padrões integrados de Deepsand; o padrão integrado da exibição de imagens está ativado e as visualizações de HTML estão desativadas. Uma resposta explícita do projeto vence ambos. O bloqueio armazena o recurso desabilitado para o projeto e responde imediatamente a qualquer apresentação em espera.
 
 ## Um projeto, um contêiner
 

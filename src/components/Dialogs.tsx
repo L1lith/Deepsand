@@ -31,6 +31,7 @@ import {
   type UpdateCheck,
   type UpdateProgress,
   type UserPromptMode,
+  type ToolMode,
 } from "../lib/types";
 import {
   describeError,
@@ -1729,6 +1730,40 @@ function generateTokenPlaceholder(): string {
 
 export function SettingsDialog(props: { settings: AppSettings; onClose: () => void }) {
   const [draft, setDraft] = createSignal<AppSettings>({ ...props.settings });
+
+  /**
+   * The global answer for one of the two presentation capabilities.
+   *
+   * `default` is a real stored answer too: it means "use the app's built-in default", and
+   * writing it explicitly lets the legacy booleans below describe the effective value to an
+   * older build while this build keeps following the app default.
+   */
+  function globalMode(id: string): ToolMode {
+    const explicit = (draft().default_tool_modes ?? {})[id];
+    if (explicit) return explicit;
+    if (id === "present_html" && draft().default_present_html) return "enabled";
+    if (id === "show_image" && draft().default_show_image) return "enabled";
+    return "default";
+  }
+
+  function setGlobalMode(id: string, mode: ToolMode, appDefault: boolean) {
+    const map = { ...(draft().default_tool_modes ?? {}), [id]: mode };
+    const legacyEnabled = mode === "enabled" || (mode === "default" && appDefault);
+    setDraft({
+      ...draft(),
+      default_tool_modes: map,
+      ...(id === "present_html"
+        ? { default_present_html: legacyEnabled }
+        : { default_show_image: legacyEnabled }),
+    });
+  }
+
+  function modeLabel(mode: ToolMode, appDefault: boolean): string {
+    if (mode === "enabled") return t("tools.modeEnabled");
+    if (mode === "disabled") return t("tools.modeDisabled");
+    return appDefault ? t("tools.modeDefaultOn") : t("tools.modeDefaultOff");
+  }
+
   const [allowlist, setAllowlist] = createSignal(props.settings.egress_allowlist.join("\n"));
   // The app settings dialog has no save to be busy with; the controls still read this.
   const [busy] = createSignal(false);
@@ -2117,26 +2152,39 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
         <div class="field">
           <label>{t("settings.agentDefaults")}</label>
           <label class="row-inline small">
-            <input
-              type="checkbox"
-              checked={draft().default_present_html}
+            <span class="grow">{t("settings.defaultPresentHtml")}</span>
+            <select
+              class="tool-mode-select"
+              value={globalMode("present_html")}
               onChange={(event) =>
-                setDraft({ ...draft(), default_present_html: event.currentTarget.checked })
+                setGlobalMode(
+                  "present_html",
+                  event.currentTarget.value as ToolMode,
+                  false,
+                )
               }
-            />
-            {t("settings.defaultPresentHtml")}
+            >
+              <option value="default">{modeLabel("default", false)}</option>
+              <option value="enabled">{t("tools.modeEnabled")}</option>
+              <option value="disabled">{t("tools.modeDisabled")}</option>
+            </select>
           </label>
           <label class="row-inline small">
-            <input
-              type="checkbox"
-              checked={draft().default_show_image}
+            <span class="grow">{t("settings.defaultShowImage")}</span>
+            <select
+              class="tool-mode-select"
+              value={globalMode("show_image")}
               onChange={(event) =>
-                setDraft({ ...draft(), default_show_image: event.currentTarget.checked })
+                setGlobalMode("show_image", event.currentTarget.value as ToolMode, true)
               }
-            />
-            {t("settings.defaultShowImage")}
+            >
+              <option value="default">{modeLabel("default", true)}</option>
+              <option value="enabled">{t("tools.modeEnabled")}</option>
+              <option value="disabled">{t("tools.modeDisabled")}</option>
+            </select>
           </label>
           <span class="hint">{t("settings.agentDefaultsHint")}</span>
+
         </div>
 
         <div class="field">

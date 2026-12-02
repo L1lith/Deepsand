@@ -86,7 +86,7 @@ Kéo một hoặc nhiều tệp vào thiết bị đầu cuối và đường d�
 
 ## Bản xem trước từ trợ lý
 
-Thiết bị đầu cuối không phải là nơi duy nhất DeepCode có thể giao tiếp. Nếu dự án kích hoạt **Công cụ → Giao diện đại lý**, trợ lý có thể hiển thị bản xem trước HTML tĩnh, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong lớp phủ trên thiết bị đầu cuối. Nó có thể thêm các nút, trường văn bản hoặc một mẫu câu hỏi ngắn bên dưới bản xem trước và nhãn của chúng là cách diễn đạt riêng.
+Thiết bị đầu cuối không phải là nơi duy nhất DeepCode có thể giao tiếp. Nếu chế độ giao diện tác nhân của dự án được bật — hiển thị hình ảnh được bật theo mặc định, trong khi bản xem trước HTML được chọn tham gia — thì trợ lý có thể hiển thị bản xem trước HTML tĩnh, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong lớp phủ trên thiết bị đầu cuối. Nó có thể thêm các nút, trường văn bản hoặc một mẫu câu hỏi ngắn bên dưới bản xem trước và nhãn của chúng là cách diễn đạt riêng.
 
 Bản xem trước không phải là hộp thoại cấp phép. Nó không thể chạy JavaScript, tải nội dung từ xa, đọc tệp máy chủ hoặc cấp quyền truy cập. **×** màu đỏ đóng nó lại, nút bốn góc làm cho nó ở chế độ toàn màn hình và menu **…** có thể chặn khả năng hiển thị đó cho dự án. Toàn màn hình được ghi nhớ riêng cho HTML và hình ảnh.
 

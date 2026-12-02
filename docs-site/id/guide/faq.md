@@ -144,7 +144,7 @@ Setelah lima menit tenang, Deepsand menjeda kotak pasir untuk menghemat CPU. Set
 
 ### Apa itu pratinjau HTML dan tampilan gambar?
 
-Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mendeskripsikannya hanya di terminal: mockup halaman statis, tangkapan layar, bagan, atau carousel gambar. Mereka dinonaktifkan secara default dan dapat diaktifkan secara terpisah di **Alat → Antarmuka agen**. **Pengaturan → Default proyek baru** mengontrol proyek baru yang dimulai.
+Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mendeskripsikannya hanya di terminal: mockup halaman statis, tangkapan layar, bagan, atau carousel gambar. Tampilan gambar diaktifkan secara default; Pratinjau HTML dinonaktifkan secara default. Masing-masing memiliki tiga jawaban di **Alat → Antarmuka agen**: **Bawaan**, **Diaktifkan** dan **Dengan disabilitas**. **Bawaan** mengikuti default global khusus Anda di **Pengaturan → Default proyek baru**, lalu default bawaan Deepsand, dan pilihan **Diaktifkan** atau **Dengan disabilitas** milik proyek menang.
 
 Pratinjau HTML dibersihkan di host, tidak menjalankan JavaScript, dan tidak dapat memuat halaman atau file jarak jauh dari komputer Anda. Pratinjau gambar menerima PNG, JPEG, GIF dan WebP dari proyek atau folder bersama. Korsel dapat menampung hingga 12 gambar, dapat dijelajahi dengan panah, titik, atau tombol panah.
 

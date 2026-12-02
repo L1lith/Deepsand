@@ -144,7 +144,7 @@ Después de cinco minutos de tranquilidad, Deepsand pausa el sandbox para ahorra
 
 ### ¿Qué son las vistas previas HTML y la visualización de imágenes?
 
-Permiten que el asistente muestre algo en la ventana Deepsand en lugar de describirlo solo en la terminal: una maqueta de página estática, una captura de pantalla, un gráfico o un carrusel de imágenes. Están desactivados de forma predeterminada y se pueden habilitar por separado en **Herramientas → Interfaz del agente**. **Configuración → Nuevos valores predeterminados del proyecto** controla con qué comienzan los nuevos proyectos.
+Permiten que el asistente muestre algo en la ventana Deepsand en lugar de describirlo solo en la terminal: una maqueta de página estática, una captura de pantalla, un gráfico o un carrusel de imágenes. La visualización de imágenes está activada de forma predeterminada; Las vistas previas HTML están desactivadas de forma predeterminada. Cada uno tiene tres respuestas en **Herramientas → Interfaz del agente**: **Por defecto**, **Activado** y **Desactivado**. **Por defecto** sigue su valor predeterminado global personalizado en **Configuración → Nuevos valores predeterminados del proyecto**, luego el valor predeterminado integrado de Deepsand y gana la elección **Activado** o **Desactivado** del proyecto.
 
 Una vista previa HTML se desinfecta en el host, no ejecuta JavaScript y no puede cargar páginas o archivos remotos desde su computadora. Una vista previa de imagen acepta PNG, JPEG, GIF y WebP del proyecto o de una carpeta compartida. Un carrusel puede contener hasta 12 imágenes, navegables con flechas, puntos o teclas de flecha.
 

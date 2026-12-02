@@ -240,10 +240,13 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     ask for; images must resolve inside `/workspace` or a grant, be
     PNG/JPEG/GIF/WebP, and travel as re-validated data URLs, never as filesystem
     paths. A carousel answer carries the selected image's index and count, because
-    otherwise the model cannot tell which screenshot a click refers to. Both
-    capabilities are off by default, can be blocked per project, and a presentation
-    can never approve a permission — a button click is data for the model, not
-    consent. It is still a question the agent is waiting on, so an open panel holds
+    otherwise the model cannot tell which screenshot a click refers to. Each
+    capability has its own **Default / Enabled / Disabled** answer. Image display's
+    built-in default is on and HTML previews' is off; a custom global default wins
+    over that, and the project's own Enabled or Disabled answer wins over both.
+    Either capability can be blocked per project, and a presentation can never
+    approve a permission — a button click is data for the model, not consent. It is
+    still a question the agent is waiting on, so an open panel holds
     the sandbox exactly as a permission dialog does (`RequestKind::holds_sandbox`);
     a presentation that is not a decision about access must not also be a license to
     keep working ahead of one. `questions` is shorthand for a series of text fields,
@@ -551,15 +554,19 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   additionally asked of npm one at a time (`npm ls -g --depth=0`), because a marker can be right
   about the entry and wrong about one package, and a cache is an accelerator rather than an
   authority: that is what lets a partial entry heal itself instead of becoming an image that lies.
-* **`Project::tools` has three meanings, and `None` is not "no opinion".** `Some(list)` is what
-  the operator chose, including `Some([])`. `None` means "this project predates the tool system"
-  and resolves to `legacy_selection()` -- six utilities frozen by name, so an old project keeps
-  the image its tools were built into. A *new* project therefore stores `Some([])`: it stored
-  `None` for a while, which quietly installed those six utilities while the Tools panel's own
-  default was the empty list, and `default_selection()` was called from nowhere but a test. There
-  is no per-tool "on by default" flag any more, for the same reason: one flag answered both "what
-  does a new project get" and "what does an old one keep", and the answers were already different.
-  A tool added to the catalogue is off everywhere until somebody selects it.
+* **A tool is `Default`, `Enabled` or `Disabled`; `Default` is a real answer.** `Project::tool_modes`
+  stores the project's own opinion for every catalogue id and the two pseudo ids `present_html` and
+  `show_image`; `Project::tool_modes_initialized` separates a new project (every mode Default) from
+  a project that predates the model (derive from `tools` / the old booleans). `ToolMode::resolve`
+  applies the project's answer first, then `AppSettings::default_tool_modes` (the operator's custom
+  global defaults), then `app_default_tool_enabled` (image display on; catalogue tools and HTML
+  previews off). A project from before the model keeps its exact old answer when it joins: seed all
+  modes before applying one edit, or changing one tool silently changes every other. `Project::tools`
+  and the two booleans remain only as the effective snapshot older builds read; every production
+  path that derives an image or a sandbox snapshot must use `Project::effective_tools` /
+  `present_html_enabled` / `show_image_enabled`, never the raw snapshot. A new project stores
+  `Some([])` in `tools` for compatibility, but its modes are what decide. A catalogue tool added to
+  the code is off everywhere until selected; image display's app default is on.
 * **A label is a claim about the image, and a claim about the image has to be checkable.** The
   tools step ends with `LABEL deepsand.tools="$INSTALL_TOOLS"`, and that label is what
   `deepsand_sandbox_info` reports to the agent as the truth about what it has. So a build that

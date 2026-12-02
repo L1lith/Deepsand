@@ -106,7 +106,7 @@ Lisez [Comment fonctionne le bac à sable](./security) avant d’accorder l’ac
 | --- | --- |
 | Borne | La session DeepCode en direct dans le bac à sable. |
 | Autorisations | Répertoires partagés, liste blanche du réseau et piste d'audit. |
-| Outils | Outils intégrés à l'image du projet, regroupés Capacités, Langues, Gestionnaires de packages, Utilitaires, Rétro-ingénierie. Rien n'est activé par défaut et la modification de la sélection reconstruit l'image. |
+| Outils | Outils intégrés à l'image du projet, regroupés Capacités, Langues, Gestionnaires de packages, Utilitaires, Rétro-ingénierie. Chaque outil peut être **Défaut**, **Activé** ou **Désactivé** ; **Défaut** suit vos paramètres par défaut globaux personnalisés, puis les paramètres par défaut de l'application Deepsand. Les outils de catalogue sont désactivés par défaut, l'affichage de l'image est activé et la modification d'un outil reconstruit l'image. |
 | Secrets | Valeurs cryptées injectées en tant que variables d'environnement au démarrage. |
 | Activité | Les arguments `docker run` exacts, le journal de construction et les tentatives de sortie bloquées. |
 

@@ -606,6 +606,7 @@ pub fn run() {
             commands::rename_secret,
             commands::list_tools,
             commands::set_project_tools,
+            commands::set_project_tool_modes,
             commands::get_effort,
             commands::get_model,
             commands::cancel_build,

@@ -13,12 +13,14 @@ Wannan shafin yana ɗaukar fasalulluka masu amfani da zarar an shigar da Deepsan
 
 Mataimakin zai iya nuna shafi ko hoto a cikin tagar Deepsand maimakon kwatanta shi a cikin tasha kawai. Mai watsa shiri ne ya samar da abun ciki, ba ta akwatin yashi ba.
 
-Previews sune **kashe ta tsohuwa**. Kunna su don aiki a cikin **Kayan aiki → Agent dubawa**:
+**Nunin hoto yana kunne ta tsohuwa** don sababbin ayyuka; **Ana shigar da samfoti na HTML**. Kowane iyawa yana da amsoshi uku a cikin **Kayan aiki → Agent dubawa**: **Default**, **An kunna** da **An kashe**:
 
 - **HTML previews** — shafi na tsaye don izgili, zaɓin shimfidar wuri ko kwatancen gani.
 - **Nunin hoto** - hoto ɗaya ko carousel na hotuna har 12 daga aikin ko babban fayil ɗin da aka raba.
 
-Sabbin ayyuka na iya farawa tare da ko dai iyawa a kunne. Saita abubuwan da suka dace a cikin **Saituna → Sabbin gazawar aikin**. Ayyukan da suka wanzu suna kiyaye nasu maɓalli.
+**Default** yana biye da tsohowar al'ada ta duniya a cikin **Saituna → Sabbin gazawar aikin**, sannan Deepsand ta ginanniyar tsoho (hoto a kunne, HTML a kashe). Zabin **An kunna** ko **An kashe** na aikin yayi nasara. Ayyukan da suka wanzu tun kafin a gabatar da wannan saitin suna kiyaye amsar da suke da ita har sai kun canza ta.
+
+Kayan aikin kasida suna amfani da amsa ta hanyoyi uku iri ɗaya. **Kayan aiki → Sanya abubuwan da suka dace na duniya…** yana saita Default na al'ada don kowane kayan aiki; sabbin ayyuka suna farawa daga Default, kuma zaɓin da aka kunna ko nakasa har yanzu yana ci nasara.
 
 ### Abin da samfotin zai iya nunawa
 

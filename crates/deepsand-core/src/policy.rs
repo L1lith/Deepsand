@@ -811,6 +811,8 @@ mod tests {
                 notes: String::new(),
                 reasoning_effort: Default::default(),
                 tools: None,
+            tool_modes: Default::default(),
+            tool_modes_initialized: false,
                 packages: Vec::new(),
                 user_prompt_mode: Default::default(),
                 user_prompt: String::new(),

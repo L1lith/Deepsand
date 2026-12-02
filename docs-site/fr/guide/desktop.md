@@ -13,12 +13,14 @@ Cette page couvre les fonctionnalités utiles une fois Deepsand installé. Si vo
 
 L'assistant peut afficher une page ou une image dans la propre fenêtre de Deepsand au lieu de la décrire uniquement dans le terminal. Le contenu est restitué par l'hôte et non par le bac à sable.
 
-Les aperçus sont **désactivé par défaut**. Activez-les pour un projet dans **Outils → Interface agent** :
+**L'affichage de l'image est activé par défaut** pour les nouveaux projets ; **Les aperçus HTML sont opt-in**. Chaque capacité a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé** :
 
 - **Aperçus HTML** — une page statique pour une maquette, un choix de mise en page ou une comparaison visuelle.
 - **Affichage des images** — une image ou un carrousel contenant jusqu'à 12 images du projet ou d'un dossier partagé.
 
-Les nouveaux projets peuvent démarrer avec l’une ou l’autre capacité déjà activée. Définissez les valeurs par défaut dans **Paramètres → Nouveaux paramètres par défaut du projet**. Les projets existants conservent leurs propres commutateurs.
+**Défaut** suit votre valeur par défaut globale personnalisée dans **Paramètres → Nouveaux paramètres par défaut du projet**, puis la valeur par défaut intégrée de Deepsand (image activée, HTML désactivé). Le choix **Activé** ou **Désactivé** du projet l'emporte. Les projets existants antérieurs à l'introduction de ce paramètre conservent la réponse qu'ils avaient déjà jusqu'à ce que vous la modifiiez.
+
+Les outils de catalogue utilisent la même réponse à trois voies. **Outils → Configurer les valeurs par défaut globales…** définit la valeur par défaut personnalisée pour chaque outil ; les nouveaux projets démarrent par défaut, et le choix Activé ou Désactivé d'un projet l'emporte toujours.
 
 ### Ce que l'aperçu peut montrer
 

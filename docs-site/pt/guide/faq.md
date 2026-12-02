@@ -144,7 +144,7 @@ Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. 
 
 ### O que são visualizações HTML e exibição de imagens?
 
-Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrevê-lo apenas no terminal: uma maquete de página estática, uma captura de tela, um gráfico ou um carrossel de imagens. Eles estão desativados por padrão e podem ser ativados separadamente em **Ferramentas → Interface do agente**. **Configurações → Novos padrões de projeto** controla com que novos projetos começam.
+Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrevê-lo apenas no terminal: uma maquete de página estática, uma captura de tela, um gráfico ou um carrossel de imagens. A exibição de imagens está ativada por padrão; As visualizações HTML estão desativadas por padrão. Cada um tem três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**. **Padrão** segue seu padrão global personalizado em **Configurações → Novos padrões de projeto**, depois o padrão integrado de Deepsand e a escolha **Habilitado** ou **Desabilitado** do próprio projeto vence.
 
 Uma visualização HTML é higienizada no host, não executa JavaScript e não pode carregar páginas ou arquivos remotos do seu computador. Uma visualização de imagem aceita PNG, JPEG, GIF e WebP do projeto ou de uma pasta compartilhada. Um carrossel pode conter até 12 imagens, navegáveis ​​com setas, pontos ou teclas de seta.
 

@@ -88,7 +88,7 @@ Jawo ɗaya ko fiye fayiloli zuwa tashar tashar kuma ana shigar da hanyoyin su ci
 
 ## Previews daga mataimaki
 
-Tashar ba ita ce kawai wurin da DeepCode ke iya sadarwa ba. Idan aikin yana ba da damar **Kayan aiki → Agent dubawa**, mataimaki na iya nuna samfoti na HTML, hoton allo, ko carousel na hotuna a cikin mai rufi a kan tasha. Yana iya ƙara maɓallai, filayen rubutu ko gajeriyar hanyar tambaya a ƙasan samfoti, kuma alamun su shine nasa kalmomin.
+Tashar ba ita ce kawai wurin da DeepCode ke iya sadarwa ba. Idan yanayin mu'amalar wakilin aikin ya kunna - nunin hoto yana kunne ta tsohuwa, yayin da samfotin HTML ke ficewa - mataimaki na iya nuna samfotin HTML a tsaye, hoton allo, ko carousel na hotuna a cikin mai rufi a kan tasha. Yana iya ƙara maɓallai, filayen rubutu ko gajeriyar hanyar tambaya a ƙasan samfoti, kuma alamun su shine nasa kalmomin.
 
 Samfoti ba maganganun izini ba ne. Ba zai iya gudanar da JavaScript ba, ɗaukar abun ciki mai nisa, karanta fayilolin mai watsa shiri ko ba da damar shiga. Jajayen **×** yana rufe shi, maɓallin kusurwa huɗu yana sa shi cikakken allo, kuma menu na **…** na iya toshe ƙarfin nunin don aikin. Ana tunawa da cikakken allo daban don HTML da hotuna.
 

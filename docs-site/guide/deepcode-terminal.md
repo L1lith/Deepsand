@@ -86,7 +86,7 @@ Drag one or more files onto the terminal and their paths are inserted into the p
 
 ## Previews from the assistant
 
-The terminal is not the only place DeepCode can communicate. If the project enables **Tools → Agent interface**, the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields or a short question form below the preview, and their labels are its own wording.
+The terminal is not the only place DeepCode can communicate. If the project's agent-interface mode is enabled — image display is on by default, while HTML previews are opt-in — the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields or a short question form below the preview, and their labels are its own wording.
 
 A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can block that display capability for the project. Fullscreen is remembered separately for HTML and images.
 

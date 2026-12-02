@@ -99,6 +99,10 @@ pub struct ProjectView {
     /// Whether the agent may show one image from the sandbox. Off by default, separately
     /// settable from HTML previews.
     pub show_image: bool,
+    /// The project's own answer for HTML previews, before global defaults.
+    pub present_html_mode: ToolMode,
+    /// The project's own answer for image display, before global defaults.
+    pub show_image_mode: ToolMode,
     /// Host paths the operator refused permanently, and everything beneath them. Shown in
     /// Permissions so a block is something they can see and undo, rather than a rule they
     /// have to remember making.
@@ -155,6 +159,8 @@ impl ProjectView {
             requests_enabled: project.requests_enabled,
             present_html: project.present_html,
             show_image: project.show_image,
+            present_html_mode: project.tool_mode(PRESENT_HTML_TOOL),
+            show_image_mode: project.tool_mode(SHOW_IMAGE_TOOL),
             // The operator's permanent refusals, so the Permissions tab can show what is
             // blocked and offer the only way back. Skipped when empty in the JSON.
             blocked_paths: project.blocked_paths.clone(),
@@ -450,6 +456,10 @@ pub struct ToolView {
     /// Whether this project has the tool selected. Nothing is selected for a new project:
     /// the list is empty until the operator chooses.
     pub enabled: bool,
+    /// The project's own answer before the global and app defaults are applied.
+    pub mode: ToolMode,
+    /// What the project would get if its mode were `Default`.
+    pub default_enabled: bool,
     /// False when the tool cannot be installed into this image at all.
     pub available: bool,
     /// Why not, so a disabled row explains itself instead of being mysterious.

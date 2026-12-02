@@ -13,12 +13,14 @@ Oju-iwe yii ni wiwa awọn ẹya ti o wulo ni kete ti a ti fi Deepsand sori ẹr
 
 Oluranlọwọ le ṣe afihan oju-iwe kan tabi aworan kan ni window Deepsand ti ara rẹ dipo ti ṣe apejuwe rẹ nikan ni ebute. Akoonu naa jẹ nipasẹ agbalejo, kii ṣe nipasẹ apoti iyanrin.
 
-Awọn awotẹlẹ jẹ **pipa nipa aiyipada**. Tan wọn fun iṣẹ akanṣe kan ni **Awọn irinṣẹ → Aṣoju wiwo**:
+**Ifihan aworan wa ni titan nipasẹ aiyipada** fun titun ise agbese; **Awọn awotẹlẹ HTML ti wa ni ijade**. Agbara kọọkan ni awọn idahun mẹta ni **Awọn irinṣẹ → Aṣoju wiwo**: **Aiyipada**, **Ti ṣiṣẹ** ati **Alaabo**:
 
 - **HTML awọn awotẹlẹ** — oju-iwe aimi fun ẹgan, yiyan akọkọ tabi lafiwe wiwo.
 - **Ifihan aworan** - aworan kan tabi carousel ti o to awọn aworan 12 lati iṣẹ akanṣe tabi folda ti o pin.
 
-Awọn iṣẹ akanṣe tuntun le bẹrẹ pẹlu boya agbara ti wa tẹlẹ. Ṣeto awọn aiyipada ni **Eto → Awọn aiyipada iṣẹ akanṣe tuntun**. Awọn iṣẹ akanṣe ti o wa tẹlẹ tọju awọn iyipada tiwọn.
+**Aiyipada** tẹle aiyipada aṣa agbaye rẹ ni **Eto → Awọn aiyipada iṣẹ akanṣe tuntun**, lẹhinna aiyipada ti a ṣe sinu Deepsand (aworan lori, HTML pa). Ise agbese ile ti ara **Ti ṣiṣẹ** tabi **Alaabo** wun AamiEye. Awọn iṣẹ akanṣe ti o wa tẹlẹ ṣaaju iṣafihan eto yii tọju idahun ti wọn ti ni tẹlẹ titi iwọ o fi yipada.
+
+Awọn irinṣẹ katalogi lo idahun ọna mẹta kanna. **Awọn irin-iṣẹ → Tunto awọn aiyipada agbaye…** ṣeto Aiyipada aṣa fun ọpa kọọkan; awọn iṣẹ akanṣe tuntun bẹrẹ ni Aiyipada, ati yiyan Iṣiṣẹ tabi Alaabo ti iṣẹ akanṣe tun bori.
 
 ### Ohun ti awotẹlẹ le fihan
 

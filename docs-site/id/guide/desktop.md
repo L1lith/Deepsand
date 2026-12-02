@@ -13,12 +13,14 @@ Halaman ini mencakup fitur-fitur yang berguna setelah Deepsand diinstal. Jika An
 
 Asisten dapat menampilkan halaman atau gambar di jendela Deepsand sendiri alih-alih menjelaskannya hanya di terminal. Konten dirender oleh host, bukan oleh sandbox.
 
-Pratinjaunya adalah **mati secara default**. Aktifkan untuk proyek di **Alat → Antarmuka agen**:
+**Tampilan gambar diaktifkan secara default** untuk proyek baru; **Pratinjau HTML disertakan**. Setiap kemampuan memiliki tiga jawaban di **Alat → Antarmuka agen**: **Bawaan**, **Diaktifkan** dan **Dengan disabilitas**:
 
 - **Pratinjau HTML** — halaman statis untuk mockup, pilihan tata letak, atau perbandingan visual.
 - **Tampilan gambar** — satu gambar atau carousel hingga 12 gambar dari proyek atau folder bersama.
 
-Proyek baru dapat dimulai dengan salah satu kemampuan yang sudah ada. Tetapkan default di **Pengaturan → Default proyek baru**. Proyek yang ada mempunyai saklarnya sendiri.
+**Bawaan** mengikuti default global khusus Anda di **Pengaturan → Default proyek baru**, lalu default bawaan Deepsand (gambar aktif, HTML nonaktif). Pilihan proyek **Diaktifkan** atau **Dengan disabilitas** yang menang. Proyek yang ada sebelum pengaturan ini diperkenalkan akan mempertahankan jawaban yang sudah mereka miliki hingga Anda mengubahnya.
+
+Alat katalog menggunakan jawaban tiga arah yang sama. **Alat → Konfigurasikan default global…** menetapkan Default khusus untuk setiap alat; proyek baru dimulai pada Default, dan pilihan Diaktifkan atau Dinonaktifkan milik proyek tetap menang.
 
 ### Apa yang dapat ditampilkan oleh pratinjau
 

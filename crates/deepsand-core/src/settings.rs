@@ -94,10 +94,21 @@ pub fn settings_for_project(
     settings
 }
 
+/// The same derivation, from the project's own tool modes rather than a raw selection.
+///
+/// This is what production paths call. The raw form above stays for tests and for callers
+/// that already have a resolved list, but a plan that uses `project.tools` directly bypasses
+/// the new Default/Enabled/Disabled rules and can name an image the project no longer wants.
+pub fn settings_for_project_modes(app: &AppSettings, project: &Project) -> AppSettings {
+    let tools = project.effective_tools(app);
+    settings_for_project(app, Some(&tools), &project.packages)
+}
+
 pub fn build_deepcode_settings(
     project: &Project,
     grants: &[Grant],
     creds: &ResolvedCredentials,
+    app: &AppSettings,
     mcp_wait_ms: u32,
 ) -> serde_json::Value {
     let mut root = serde_json::Map::new();
@@ -180,7 +191,8 @@ pub fn build_deepcode_settings(
     // with the tools the project asked for, so registering a server for a tool that was not
     // selected would point DeepCode at a binary the sandbox does not have. Going through the
     // catalogue rather than a second hand-written list is what keeps the two from drifting.
-    for tool in crate::tools::resolve(project.tools.as_deref()) {
+    let effective_tools = project.effective_tools(app);
+    for tool in crate::tools::resolve(Some(&effective_tools)) {
         let Some(server) = tool.mcp_server() else {
             continue;
         };
@@ -437,12 +449,14 @@ pub fn build_agents_md(
          `deepsand_request_packages`.\n",
     );
 
-    if project.present_html || project.show_image {
+    let present_html = project.present_html_enabled(settings);
+    let show_image = project.show_image_enabled(settings);
+    if present_html || show_image {
         out.push_str(
             "\n## Showing something to the operator\n\n\
              This project lets you present outside the terminal:\n\n",
         );
-        if project.present_html {
+        if present_html {
             out.push_str(
                 "* `deepsand_present_html` - a static page preview with optional buttons and text\n\
                  fields. The host sanitises it and renders it in an isolated, scriptless frame:\n\
@@ -450,7 +464,7 @@ pub fn build_agents_md(
                  files. Use it for a mockup, a visual comparison or a short choice.\n",
             );
         }
-        if project.show_image {
+        if show_image {
             out.push_str(
                 "* `deepsand_show_image` - one image from the workspace or a grant, or a\n\
                  carousel of up to 12 images. Use `path` for one; use `images` (objects with\n\
@@ -581,12 +595,9 @@ pub fn build_sandbox_snapshot(
         // presentation tools in `tools/list` at all. The host checks the project flags
         // again when a request arrives; this copy exists so an honest bridge does not
         // offer a tool that would immediately be refused.
-        present_html_enabled: project.present_html,
-        show_image_enabled: project.show_image,
-        tools: crate::tools::resolve(project.tools.as_deref())
-            .iter()
-            .map(|tool| tool.id.to_string())
-            .collect(),
+        present_html_enabled: project.present_html_enabled(settings),
+        show_image_enabled: project.show_image_enabled(settings),
+        tools: project.effective_tools(settings),
         // The whole catalogue, not just the selection: the sandbox has to be able to
         // name a tool it does not have in order to ask for it. Descriptions and the
         // availability verdict come from the host's compiled-in table, so the model
@@ -1063,6 +1074,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["rea".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         let rea = &selected["mcpServers"]["rea"];
@@ -1077,6 +1089,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["jq".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         assert!(
@@ -1086,7 +1099,7 @@ mod mcp_server_tests {
 
         // A project from before the tool system resolves to the legacy selection, which does
         // not contain rea. Its image has no rea either, so neither list may name it.
-        let legacy = build_deepcode_settings(&project_with_tools(None), &[], &creds, 45_000);
+        let legacy = build_deepcode_settings(&project_with_tools(None), &[], &creds, &AppSettings::default(), 45_000);
         assert!(legacy["mcpServers"].get("rea").is_none());
     }
 
@@ -1099,6 +1112,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec![])),
             &[],
             &ResolvedCredentials::default(),
+            &AppSettings::default(),
             0,
         );
         assert_eq!(
@@ -1118,6 +1132,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["dejared".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         let server = &selected["mcpServers"]["dejared"];
@@ -1138,6 +1153,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["rea".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         assert!(
@@ -1156,6 +1172,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["ffdec".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         let server = &selected["mcpServers"]["ffdec"];
@@ -1177,6 +1194,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["dejared".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         assert!(
@@ -1196,6 +1214,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["mcp-reverse".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         let server = &selected["mcpServers"]["mcp-reverse"];
@@ -1210,6 +1229,7 @@ mod mcp_server_tests {
             &project_with_tools(Some(vec!["ffdec".to_string()])),
             &[],
             &creds,
+            &AppSettings::default(),
             45_000,
         );
         assert!(

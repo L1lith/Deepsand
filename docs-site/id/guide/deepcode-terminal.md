@@ -88,7 +88,7 @@ Seret satu atau lebih file ke terminal dan jalurnya dimasukkan ke dalam prompt s
 
 ## Pratinjau dari asisten
 
-Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika proyek mengaktifkan **Alat → Antarmuka agen**, asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol, bidang teks atau formulir pertanyaan singkat di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
+Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika mode antarmuka agen proyek diaktifkan — tampilan gambar diaktifkan secara default, sementara pratinjau HTML diikutsertakan — asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol, bidang teks atau formulir pertanyaan singkat di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
 
 Pratinjau bukanlah dialog izin. Itu tidak dapat menjalankan JavaScript, memuat konten jarak jauh, membaca file host atau memberikan akses. **×** merah menutupnya, tombol empat sudut menjadikannya layar penuh, dan menu **…** dapat memblokir kemampuan tampilan tersebut untuk proyek tersebut. Layar penuh diingat secara terpisah untuk HTML dan gambar.
 

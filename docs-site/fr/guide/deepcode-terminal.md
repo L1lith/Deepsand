@@ -88,7 +88,7 @@ Faites glisser un ou plusieurs fichiers sur le terminal et leurs chemins sont in
 
 ## Aperçus de l'assistant
 
-Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le projet active **Outils → Interface agent**, l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons, des champs de texte ou un court formulaire de question sous l'aperçu, et leurs étiquettes sont son propre libellé.
+Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le mode interface agent du projet est activé (l'affichage des images est activé par défaut, tandis que les aperçus HTML sont activés) l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons, des champs de texte ou un court formulaire de question sous l'aperçu, et leurs étiquettes sont son propre libellé.
 
 Un aperçu n'est pas une boîte de dialogue d'autorisation. Il ne peut pas exécuter JavaScript, charger du contenu distant, lire des fichiers hôtes ou accorder l'accès. Le **×** rouge le ferme, le bouton aux quatre coins le met en plein écran et le menu **…** peut bloquer cette capacité d'affichage pour le projet. Le plein écran est mémorisé séparément pour le HTML et les images.
 

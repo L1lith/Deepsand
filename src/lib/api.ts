@@ -41,6 +41,7 @@ import type {
   SecretListView,
   SessionStatus,
   ToolCatalogView,
+  ToolMode,
   UpdateCheck,
   UpdateProgress,
   UserPromptMode,
@@ -215,6 +216,8 @@ export const listTools = (projectId: string) =>
   call<ToolCatalogView>("list_tools", { projectId });
 export const setProjectTools = (projectId: string, ids: string[]) =>
   call<ToolCatalogView>("set_project_tools", { projectId, ids });
+export const setProjectToolModes = (projectId: string, modes: Record<string, ToolMode>) =>
+  call<ToolCatalogView>("set_project_tool_modes", { projectId, modes });
 
 /**
  * The agent interface switches: HTML previews and image display.

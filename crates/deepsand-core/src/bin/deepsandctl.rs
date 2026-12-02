@@ -277,11 +277,7 @@ fn cmd_doctor(data_dir: &Path) -> Result<()> {
     match (Docker::locate(), profile) {
         (Ok(docker), Some(profile)) => {
             for project in store.projects() {
-                let image = container_settings::settings_for_project(
-                    store.settings(),
-                    project.tools.as_deref(),
-                    &project.packages,
-                )
+                let image = container_settings::settings_for_project_modes(store.settings(), project)
                 .image;
                 let verdict = if docker.image_present(&image) {
                     match verify_profile_against_image(&docker, &image, &profile) {
@@ -653,11 +649,7 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
     // tag in settings is a stem, and the tools and the runtime revision are appended to it.
     // The probe, the profile check and the plan all have to name the same tag, or `plan`
     // reports on an image nothing runs.
-    let project_settings = container_settings::settings_for_project(
-        store.settings(),
-        project.tools.as_deref(),
-        &project.packages,
-    );
+    let project_settings = container_settings::settings_for_project_modes(store.settings(), project);
     let project_image = project_settings.image.clone();
 
     let (docker_status, docker) = if offline {
@@ -715,7 +707,7 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
     // Zero means the bridge waits for the operator; the image patch removes the prompt
     // tools' 60 s MCP cap, so a PENDING fallback at 45 s is no longer wanted.
     let settings_json =
-        container_settings::build_deepcode_settings(project, &grants, &resolved, 0);
+        container_settings::build_deepcode_settings(project, &grants, &resolved, store.settings(), 0);
 
     container_settings::write_project_config(
         &store.config_dir(&project.id),

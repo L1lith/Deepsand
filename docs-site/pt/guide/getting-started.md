@@ -106,7 +106,7 @@ Leia [Como funciona a caixa de areia](./security) antes de conceder acesso a um 
 | --- | --- |
 | Terminais | A sessão DeepCode ao vivo dentro do sandbox. |
 | Permissões | Diretórios compartilhados, lista de permissões da rede e trilha de auditoria. |
-| Ferramentas | Ferramentas incorporadas à imagem do projeto, recursos agrupados, idiomas, gerenciadores de pacotes, utilitários, engenharia reversa. Nada está ativado por padrão e alterar a seleção reconstrói a imagem. |
+| Ferramentas | Ferramentas incorporadas à imagem do projeto, recursos agrupados, idiomas, gerenciadores de pacotes, utilitários, engenharia reversa. Cada ferramenta pode ser **Padrão**, **Habilitado** ou **Desabilitado**; **Padrão** segue seus padrões globais personalizados e, em seguida, os padrões do aplicativo Deepsand. As ferramentas de catálogo estão desativadas por padrão, a exibição de imagens está ativada e a alteração de uma ferramenta reconstrói a imagem. |
 | Segredos | Valores criptografados injetados como variáveis ​​de ambiente no início. |
 | Atividade | Os argumentos `docker run` exatos, o log de construção e as tentativas de saída bloqueadas. |
 

@@ -106,7 +106,7 @@ Nếu một yêu cầu hoặc bản xem trước chưa được trả lời đư
 | --- | --- |
 | Nhà ga | Phiên DeepCode trực tiếp bên trong hộp cát. |
 | Quyền | Thư mục được chia sẻ, danh sách cho phép mạng và đường dẫn kiểm tra. |
-| Công cụ | Các công cụ được đưa vào hình ảnh dự án, được nhóm Khả năng, Ngôn ngữ, Trình quản lý gói, Tiện ích, Kỹ thuật đảo ngược. Theo mặc định, không có gì được bật và việc thay đổi lựa chọn sẽ xây dựng lại hình ảnh. |
+| Công cụ | Các công cụ được đưa vào hình ảnh dự án, được nhóm Khả năng, Ngôn ngữ, Trình quản lý gói, Tiện ích, Kỹ thuật đảo ngược. Mỗi công cụ có thể là **Mặc định**, **Đã bật** hoặc **Tàn tật**; **Mặc định** tuân theo các giá trị mặc định chung tùy chỉnh của bạn và sau đó là các giá trị mặc định của ứng dụng Deepsand. Theo mặc định, các công cụ danh mục bị tắt, tính năng hiển thị hình ảnh được bật và việc thay đổi công cụ sẽ xây dựng lại hình ảnh. |
 | Bí mật | Các giá trị được mã hóa được đưa vào dưới dạng biến môi trường khi bắt đầu. |
 | Hoạt động | Các đối số `docker run` chính xác, nhật ký xây dựng và các lần thử đi ra bị chặn. |
 

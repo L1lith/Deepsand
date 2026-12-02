@@ -144,7 +144,7 @@ Lẹhin iṣẹju marun idakẹjẹ Deepsand da duro apoti iyanrin lati fipamọ
 
 ### Kini awọn awotẹlẹ HTML ati ifihan aworan?
 
-Wọn jẹ ki oluranlọwọ ṣe afihan ohun kan ni window Deepsand dipo ki o ṣe apejuwe rẹ nikan ni ebute: oju-iwe oju-iwe aimi, sikirinifoto, aworan apẹrẹ, tabi carousel ti awọn aworan. Wọn wa ni pipa nipasẹ aiyipada ati pe o le mu ṣiṣẹ lọtọ ni **Awọn irinṣẹ → Aṣoju wiwo**. **Eto → Awọn aiyipada iṣẹ akanṣe tuntun** n ṣakoso kini awọn iṣẹ akanṣe tuntun bẹrẹ pẹlu.
+Wọn jẹ ki oluranlọwọ ṣe afihan ohun kan ni window Deepsand dipo ki o ṣe apejuwe rẹ nikan ni ebute: oju-iwe oju-iwe aimi, sikirinifoto, aworan apẹrẹ, tabi carousel ti awọn aworan. Ifihan aworan wa ni titan nipasẹ aiyipada; Awọn awotẹlẹ HTML wa ni pipa nipasẹ aiyipada. Ọkọọkan ni awọn idahun mẹta ni **Awọn irinṣẹ → Aṣoju wiwo**: **Aiyipada**, **Ti ṣiṣẹ** ati **Alaabo**. **Aiyipada** tẹle aiyipada aṣa agbaye rẹ ni **Eto → Awọn aiyipada iṣẹ akanṣe tuntun**, lẹhinna Deepsand aiyipada ti a ṣe sinu, ati yiyan **Ti ṣiṣẹ** ti iṣẹ akanṣe kan tabi yiyan **Alaabo**.
 
 Awotẹlẹ HTML jẹ mimọ lori agbalejo, nṣiṣẹ ko si JavaScript, ko si le gbe awọn oju-iwe jijin tabi awọn faili lati kọnputa rẹ. Awotẹlẹ aworan gba PNG, JPEG, GIF ati WebP lati inu iṣẹ akanṣe tabi folda ti o pin. Carousel le gbe soke si awọn aworan 12, lilọ kiri pẹlu awọn ọfa, awọn aami tabi awọn bọtini itọka.
 

@@ -88,7 +88,7 @@ Arrastre uno o más archivos al terminal y sus rutas se insertarán en el mensaj
 
 ## Vistas previas del asistente
 
-La terminal no es el único lugar donde DeepCode puede comunicarse. Si el proyecto habilita **Herramientas → Interfaz del agente**, el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones, campos de texto o un formulario de pregunta breve debajo de la vista previa, y sus etiquetas tienen su propio texto.
+La terminal no es el único lugar donde DeepCode puede comunicarse. Si el modo de interfaz de agente del proyecto está habilitado (la visualización de imágenes está activada de forma predeterminada, mientras que las vistas previas HTML son opcionales), el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones, campos de texto o un formulario de pregunta breve debajo de la vista previa, y sus etiquetas tienen su propio texto.
 
 Una vista previa no es un cuadro de diálogo de permiso. No puede ejecutar JavaScript, cargar contenido remoto, leer archivos host ni otorgar acceso. El **×** rojo lo cierra, el botón de cuatro esquinas lo convierte en pantalla completa y el menú **…** puede bloquear esa capacidad de visualización para el proyecto. La pantalla completa se recuerda por separado para HTML e imágenes.
 

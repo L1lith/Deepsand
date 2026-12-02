@@ -20,7 +20,7 @@ use deepsand_core::settings as container_settings;
 use deepsand_core::store::Store;
 use deepsand_core::now_ms;
 use base64::Engine as _;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -199,6 +199,7 @@ fn project_view(state: &impl AsAppState, project: &Project) -> ProjectView {
     let starting = state.app_state().is_starting(&project.id);
     let store = store(state);
     let grant_count = store.active_grants(&project.id).len();
+    let app_settings = store.settings().clone();
     drop(store);
     // A presentation is a question too: it holds the sandbox and belongs in the project's
     // "asking" badge even though it is answered in the presentation panel rather than a
@@ -215,7 +216,7 @@ fn project_view(state: &impl AsAppState, project: &Project) -> ProjectView {
     let idle_paused = paused
         && state.app_state().idle_pause_requested(&project.id)
         && pending == 0;
-    ProjectView::new(
+    let mut view = ProjectView::new(
         project,
         running,
         starting,
@@ -223,7 +224,10 @@ fn project_view(state: &impl AsAppState, project: &Project) -> ProjectView {
         idle_paused,
         grant_count,
         pending,
-    )
+    );
+    view.present_html = project.present_html_enabled(&app_settings);
+    view.show_image = project.show_image_enabled(&app_settings);
+    view
 }
 
 #[tauri::command]
@@ -1151,7 +1155,8 @@ fn model_hosts(project: &Project, app: &AppSettings) -> Vec<String> {
     // tool off removes its domains in the same operation that removes the tool. The
     // search tool is the case that matters: turning it off has to close the API it
     // was reaching, not leave it open from an earlier session.
-    hosts.extend(deepsand_core::tools::hosts_for(project.tools.as_deref()));
+    let tools = project.effective_tools(app);
+    hosts.extend(deepsand_core::tools::hosts_for(Some(&tools)));
     hosts.sort();
     hosts.dedup();
     hosts
@@ -1396,11 +1401,7 @@ fn prepare_plan(
     // sandbox reads and the plan itself all have to agree on which image this is. The tag in
     // settings is only the stem the project's tag is derived from, and `image_present` has to
     // mean "this project's image is there", not "some image with that stem is".
-    let mut app_settings = container_settings::settings_for_project(
-        &app_settings,
-        project.tools.as_deref(),
-        &project.packages,
-    );
+    let mut app_settings = container_settings::settings_for_project_modes(&app_settings, &project);
     if let Some(image) = image_override {
         app_settings.image = image.to_string();
     }
@@ -1484,7 +1485,7 @@ fn prepare_plan(
     // Zero means the bridge waits for the operator; the image patch removes the prompt
     // tools' 60 s MCP cap, so a PENDING fallback at 45 s is no longer wanted.
     let mut settings_json =
-        container_settings::build_deepcode_settings(&project, &grants, &resolved, 0);
+        container_settings::build_deepcode_settings(&project, &grants, &resolved, &app_settings, 0);
     // Names only. The values stay in the environment file, where the CLI already reads
     // them, and in `env.API_KEY`; this tells the model-request patch which environment
     // entries are credentials rather than ordinary settings.
@@ -1836,11 +1837,7 @@ fn gather_launch(state: &impl AsAppState, project_id: &str) -> CmdResult<Launch>
     let project = store.project(project_id).cloned().map_err(fail)?;
     // Per-project image, because the tools are baked in and two projects may want different
     // ones. Shared with the plan so the image this builds is the image the plan names.
-    let app_settings = container_settings::settings_for_project(
-        store.settings(),
-        project.tools.as_deref(),
-        &project.packages,
-    );
+    let app_settings = container_settings::settings_for_project_modes(store.settings(), &project);
     let image = app_settings.image.clone();
     // The launch record feeds the proxy, so its allowlist has to be the merged one.
     let project = with_effective_allowlist(&project, &app_settings);
@@ -2199,7 +2196,10 @@ if !docker.image_present_within(&launch.image, Docker::START_LEASH) {
         let (tools, packages) = {
             let guard = store(&state);
             let project = guard.project(&project_id).map_err(fail)?;
-            (project.tools.clone(), project.packages.clone())
+            (
+                Some(project.effective_tools(guard.settings())),
+                project.packages.clone(),
+            )
         };
         let wanted = container_settings::settings_for_project(
             store(&state).settings(),
@@ -3114,8 +3114,8 @@ fn auto_refusal(
             ));
         }
         let (enabled, what) = match request.kind {
-            RequestKind::PresentHtml => (project.present_html, "HTML previews"),
-            RequestKind::ShowImage => (project.show_image, "image display"),
+            RequestKind::PresentHtml => (project.present_html_enabled(&settings), "HTML previews"),
+            RequestKind::ShowImage => (project.show_image_enabled(&settings), "image display"),
             _ => unreachable!(),
         };
         if !enabled {
@@ -4034,17 +4034,14 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
             }
 
             let applied = {
+                let app_settings = guard.settings().clone();
                 let project = guard.project_mut(&request.project).map_err(fail)?;
-                let mut ids: Vec<String> =
-                    deepsand_core::tools::resolve(project.tools.as_deref())
-                        .iter()
-                        .map(|tool| tool.id.to_string())
-                        .collect();
-                ids.extend(requested.iter().cloned());
-                ids.sort();
-                ids.dedup();
-                project.tools = Some(ids.clone());
-                ids
+                project.seed_tool_modes();
+                for id in &requested {
+                    project.tool_modes.insert(id.clone(), ToolMode::Enabled);
+                }
+                project.tools = Some(project.effective_tools(&app_settings));
+                project.tools.clone().unwrap_or_default()
             };
             guard.save().map_err(fail)?;
             guard.append_audit(
@@ -4611,6 +4608,20 @@ pub fn set_settings_impl(state: &AppState, settings: AppSettings) -> CmdResult<A
 
     let mut store = store(&state);
     *store.settings_mut() = settings;
+    // Global tool defaults can change what a project on Default resolves to. Update the
+    // compatibility snapshots older builds read, while leaving a project that predates the
+    // tri-state model alone.
+    let app = store.settings().clone();
+    let ids: Vec<String> = store.projects().iter().map(|project| project.id.clone()).collect();
+    for id in ids {
+        if let Ok(project) = store.project_mut(&id) {
+            if project.tool_modes_initialized {
+                project.present_html = project.present_html_enabled(&app);
+                project.show_image = project.show_image_enabled(&app);
+                project.tools = Some(project.effective_tools(&app));
+            }
+        }
+    }
     store.save().map_err(fail)?;
     Ok(store.settings().clone())
 }
@@ -5059,7 +5070,12 @@ fn accept_allowlist(hosts: &[String]) -> CmdResult<Vec<String>> {
 /* Tools                                                                     */
 /* ------------------------------------------------------------------------- */
 
-fn tool_view(tool: &deepsand_core::tools::Tool, selected: &[String]) -> ToolView {
+fn tool_view(
+    tool: &deepsand_core::tools::Tool,
+    selected: &[String],
+    project: &Project,
+    app: &AppSettings,
+) -> ToolView {
     let reason = deepsand_core::tools::unavailable_reason(tool);
     ToolView {
         id: tool.id.to_string(),
@@ -5069,6 +5085,11 @@ fn tool_view(tool: &deepsand_core::tools::Tool, selected: &[String]) -> ToolView
         homepage: tool.homepage().map(str::to_string),
         provider: tool.provider.label().to_string(),
         enabled: selected.iter().any(|id| id == tool.id),
+        mode: project.tool_mode(tool.id),
+        default_enabled: ToolMode::Default.resolve(
+            Some(app.global_tool_mode(tool.id)),
+            deepsand_core::model::app_default_tool_enabled(tool.id),
+        ),
         available: reason.is_none(),
         unavailable_reason: reason,
         hosts: tool.hosts.iter().map(|host| (*host).to_string()).collect(),
@@ -5079,23 +5100,19 @@ fn tool_view(tool: &deepsand_core::tools::Tool, selected: &[String]) -> ToolView
 
 /// The catalogue as it applies to one project, with the current selection.
 pub fn list_tools_impl(state: &AppState, project_id: &str) -> CmdResult<ToolCatalogView> {
-    let (selection, project_image) = {
+    let (project, app) = {
         let store = store(state);
-        let project = store.project(project_id).map_err(fail)?;
         (
-            project.tools.clone(),
-            container_settings::settings_for_project(
-                store.settings(),
-                project.tools.as_deref(),
-                &project.packages,
-            )
-            .image,
+            store.project(project_id).map_err(fail)?.clone(),
+            store.settings().clone(),
         )
     };
+    let selection = project.effective_tools(&app);
+    let project_image = container_settings::settings_for_project_modes(&app, &project).image;
 
     // The resolved set, so an entry that is selected but unavailable shows as not
     // enabled rather than as a lie about what the image contains.
-    let selected: Vec<String> = deepsand_core::tools::resolve(selection.as_deref())
+    let selected: Vec<String> = deepsand_core::tools::resolve(Some(&selection))
         .iter()
         .map(|tool| tool.id.to_string())
         .collect();
@@ -5104,7 +5121,7 @@ pub fn list_tools_impl(state: &AppState, project_id: &str) -> CmdResult<ToolCata
     // what puts the sections in the order the operator asked for.
     let tools = deepsand_core::tools::catalogue_in_display_order()
         .into_iter()
-        .map(|tool| tool_view(tool, &selected))
+        .map(|tool| tool_view(tool, &selected, &project, &app))
         .collect();
 
     let running_image = state
@@ -5117,7 +5134,7 @@ pub fn list_tools_impl(state: &AppState, project_id: &str) -> CmdResult<ToolCata
     Ok(ToolCatalogView {
         project_id: project_id.to_string(),
         tools,
-        effective_hosts: deepsand_core::tools::hosts_for(selection.as_deref()),
+        effective_hosts: deepsand_core::tools::hosts_for(Some(&selection)),
         image: project_image,
         running_image,
     })
@@ -5133,48 +5150,68 @@ pub fn list_tools(state: State<'_, AppState>, project_id: String) -> CmdResult<T
 /// The running proxies are refreshed afterwards, which is what makes switching the
 /// search tool close its domains immediately rather than at the next restart: the
 /// allowlist is recomputed from the new selection and pushed to the live listener.
-pub async fn set_project_tools_impl(
+/// Replace a project's per-tool answers.
+///
+/// `Default` is resolved on the host against the custom global defaults first and the
+/// app defaults second, so this command stores opinions rather than a flat selection.
+/// A running proxy is refreshed afterwards; switching the search tool off closes its
+/// domains immediately rather than at the next restart.
+pub async fn set_project_tool_modes_impl(
     state: &AppState,
     project_id: &str,
-    ids: Vec<String>,
+    modes: BTreeMap<String, ToolMode>,
 ) -> CmdResult<ToolCatalogView> {
-    // Refuse an unavailable tool rather than storing an id that will be silently
-    // dropped at build time, and refuse an unknown one rather than storing a typo.
-    for id in &ids {
+    // Refuse an unknown id rather than storing a typo, and refuse an explicitly enabled
+    // tool that this image cannot install. Default is allowed: it may resolve to off.
+    for (id, mode) in &modes {
+        if id == PRESENT_HTML_TOOL || id == SHOW_IMAGE_TOOL {
+            continue;
+        }
         let Some(tool) = deepsand_core::tools::find(id) else {
             return Err(format!("'{id}' is not a tool Deepsand knows about."));
         };
-        if let Some(reason) = deepsand_core::tools::unavailable_reason(tool) {
-            return Err(reason);
+        if matches!(mode, ToolMode::Enabled) {
+            if let Some(reason) = deepsand_core::tools::unavailable_reason(tool) {
+                return Err(reason);
+            }
         }
     }
 
-    // What the project was building until now, captured before the selection changes.
+    // What the project was building until now, captured before the modes change.
     let previous_image = {
         let store = store(state);
         let project = store.project(project_id).map_err(fail)?.clone();
         let app = store.settings().clone();
-        container_settings::settings_for_project(&app, project.tools.as_deref(), &project.packages).image
+        container_settings::settings_for_project_modes(&app, &project).image
     };
 
-    {
+    let (project, app) = {
         let mut store = store(state);
-        let project = store.project_mut(project_id).map_err(fail)?;
-        // Stored explicitly rather than as `None`, so switching every tool off is a
-        // decision the project records instead of looking like never having chosen.
-        project.tools = Some(ids);
+        let app = store.settings().clone();
+        let project = {
+            let project = store.project_mut(project_id).map_err(fail)?;
+            // A project from before the tri-state model keeps its old selection when it
+            // joins: seeding first is what makes one changed tool leave every other answer
+            // exactly where it was.
+            project.seed_tool_modes();
+            for (id, mode) in &modes {
+                project.tool_modes.insert(id.clone(), *mode);
+            }
+            // The two booleans are the effective snapshot older builds read. Keep them in
+            // step with the modes, while the modes remain the thing this build resolves.
+            project.present_html = project.present_html_enabled(&app);
+            project.show_image = project.show_image_enabled(&app);
+            project.tools = Some(project.effective_tools(&app));
+            project.clone()
+        };
         store.save().map_err(fail)?;
-    }
+        (project, app)
+    };
 
     // The new selection is a different tag, so a build still running for the old one is
     // building an image nothing will ask for. Cancel it rather than let it compete with the
     // build this selection needs.
-    let wanted_image = {
-        let store = store(state);
-        let project = store.project(project_id).map_err(fail)?.clone();
-        let app = store.settings().clone();
-        container_settings::settings_for_project(&app, project.tools.as_deref(), &project.packages).image
-    };
+    let wanted_image = container_settings::settings_for_project_modes(&app, &project).image;
     if deepsand_core::docker::Docker::cancel_superseded(&previous_image, &wanted_image) {
         tracing::info!(
             %previous_image,
@@ -5183,8 +5220,49 @@ pub async fn set_project_tools_impl(
         );
     }
 
+    // The bridge reads its own copy of the two presentation flags. Both are sent because
+    // a mode change can alter either one through the global defaults.
+    let broker = state.broker(project_id);
+    let _ = broker.set_presentation_enabled(Some(project.present_html), Some(project.show_image));
+
     refresh_proxies(state).await;
     list_tools_impl(state, project_id)
+}
+
+#[tauri::command]
+pub async fn set_project_tool_modes(
+    state: State<'_, AppState>,
+    project_id: String,
+    modes: BTreeMap<String, ToolMode>,
+) -> CmdResult<ToolCatalogView> {
+    set_project_tool_modes_impl(&state, &project_id, modes).await
+}
+
+pub async fn set_project_tools_impl(
+    state: &AppState,
+    project_id: &str,
+    ids: Vec<String>,
+) -> CmdResult<ToolCatalogView> {
+    // The old flat contract is still accepted for a caller that has not moved: every
+    // catalogue tool becomes an explicit Enabled or Disabled. Presentation modes are left
+    // untouched, because the old call never spoke about them.
+    for id in &ids {
+        if deepsand_core::tools::find(id).is_none() {
+            return Err(format!("'{id}' is not a tool Deepsand knows about."));
+        }
+    }
+    let modes: BTreeMap<String, ToolMode> = deepsand_core::tools::catalogue_in_display_order()
+        .iter()
+        .map(|tool| {
+            let mode = if ids.iter().any(|id| id == tool.id) {
+                ToolMode::Enabled
+            } else {
+                ToolMode::Disabled
+            };
+            (tool.id.to_string(), mode)
+        })
+        .collect();
+    set_project_tool_modes_impl(state, project_id, modes).await
 }
 
 #[tauri::command]
@@ -6493,9 +6571,10 @@ pub fn build_runtime_image_impl(
     } else {
         match &project_id {
             Some(id) => {
-                let project = store(&state).project(id).map_err(fail)?.clone();
+                let guard = store(&state);
+                let project = guard.project(id).map_err(fail)?.clone();
                 (
-                    project.tools.clone(),
+                    Some(project.effective_tools(guard.settings())),
                     deepsand_core::packages::normalise(&project.packages),
                 )
             }

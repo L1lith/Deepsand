@@ -19,11 +19,11 @@ Aplikasi desktop dan driver baris perintah `deepsandctl` menggunakan inti yang s
 
 ## Pratinjau agen
 
-Jembatan MCP memperlihatkan dua alat tampilan ketika proyek mengaktifkannya: `deepsand_present_html` untuk halaman statis dan `deepsand_show_image` untuk satu gambar atau carousel. `deepsand_core::presentation` adalah gerbang antara agen dan jendela istimewa.
+Jembatan MCP memperlihatkan dua alat tampilan ketika mode penyelesaian proyek mengaktifkannya: `deepsand_present_html` untuk halaman statis dan `deepsand_show_image` untuk satu gambar atau carousel. `deepsand_core::presentation` adalah gerbang antara agen dan jendela istimewa.
 
 Modul ini membersihkan HTML, membuat dokumen iframe dan CSP-nya, menyelesaikan jalur gambar di dalam `/workspace` atau hibah, memeriksa format gambar dan ukuran total, dan memvalidasi jawaban tindakan. Jendela merender HTML dalam iframe kotak pasir kosong dan merender tindakan secara asli di luarnya. Kedua alat menerima kontrol asli yang sama: `actions` untuk tombol dan bidang teks, dan `questions` sebagai singkatan untuk satu komentar opsional atau serangkaian pertanyaan. Jawaban presentasi membawa nilai apa pun yang diketik, indeks gambar yang dipilih, dan jumlah carousel, serta merupakan data untuk model, bukan keputusan izin.
 
-Alat tampilan adalah kemampuan per proyek, tidak aktif secara default, dan bukan bagian dari antrean permintaan izin. Memblokir satu akan menyimpan kemampuan proyek dan menjawab presentasi yang menunggu dengan segera.
+Alat tampilan adalah kemampuan tri-state per proyek (Default/Diaktifkan/Dinonaktifkan) dan bukan bagian dari antrean permintaan izin. `Default` diselesaikan melalui default global kustom terlebih dahulu dan default bawaan Deepsand kedua; Default bawaan tampilan gambar aktif dan pratinjau HTML tidak aktif. Jawaban proyek yang eksplisit memenangkan keduanya. Memblokir satu akan menyimpan kemampuan yang dinonaktifkan untuk proyek dan menjawab setiap presentasi yang menunggu dengan segera.
 
 ## Satu proyek, satu kontainer
 

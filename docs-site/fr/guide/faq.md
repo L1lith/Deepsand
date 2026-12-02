@@ -144,7 +144,7 @@ Après cinq minutes de silence, Deepsand met le bac à sable en pause pour écon
 
 ### Que sont les aperçus HTML et l'affichage des images ?
 
-Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. Ils sont désactivés par défaut et peuvent être activés séparément dans **Outils → Interface agent**. **Paramètres → Nouveaux paramètres par défaut du projet** contrôle par quoi commencent les nouveaux projets.
+Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. L'affichage de l'image est activé par défaut ; Les aperçus HTML sont désactivés par défaut. Chacun a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé**. **Défaut** suit votre valeur par défaut globale personnalisée dans **Paramètres → Nouveaux paramètres par défaut du projet**, puis la valeur par défaut intégrée de Deepsand et le choix **Activé** ou **Désactivé** d'un projet l'emporte.
 
 Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut pas charger de pages ou de fichiers distants depuis votre ordinateur. Un aperçu d'image accepte les formats PNG, JPEG, GIF et WebP du projet ou d'un dossier partagé. Un carrousel peut contenir jusqu'à 12 images, consultables avec des flèches, des points ou les touches fléchées.
 

@@ -106,7 +106,7 @@ Read [How the sandbox works](./security) before granting access to a directory t
 | --- | --- |
 | Terminal | The live DeepCode session inside the sandbox. |
 | Permissions | Shared directories, the network allowlist and the audit trail. |
-| Tools | Tools baked into the project image, grouped Capabilities, Languages, Package managers, Utilities, Reverse Engineering. Nothing is on by default, and changing the selection rebuilds the image. |
+| Tools | Tools baked into the project image, grouped Capabilities, Languages, Package managers, Utilities, Reverse Engineering. Each tool can be **Default**, **Enabled** or **Disabled**; **Default** follows your custom global defaults and then Deepsand's app defaults. Catalogue tools are off by default, image display is on, and changing a tool rebuilds the image. |
 | Secrets | Encrypted values injected as environment variables at start. |
 | Activity | The exact `docker run` arguments, the build log and blocked egress attempts. |
 

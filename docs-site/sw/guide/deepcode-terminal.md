@@ -86,7 +86,7 @@ Buruta faili moja au zaidi kwenye terminal na njia zake zimewekwa kwenye kidokez
 
 ## Muhtasari kutoka kwa msaidizi
 
-Kituo sio mahali pekee DeepCode inaweza kuwasiliana. Mradi ukiwasha **Zana → Kiolesura cha wakala**, mratibu anaweza kuonyesha onyesho la kukagua tuli la HTML, picha ya skrini, au jukwa la picha katika mwekeleo juu ya terminal. Inaweza kuongeza vitufe, sehemu za maandishi au fomu ya swali fupi chini ya onyesho la kukagua, na lebo zake ni maneno yake yenyewe.
+Kituo sio mahali pekee DeepCode inaweza kuwasiliana. Ikiwa hali ya kiolesura cha wakala wa mradi imewashwa - onyesho la picha limewashwa kwa chaguo-msingi, huku uhakiki wa HTML ukiwa umejijumuisha - msaidizi anaweza kuonyesha onyesho la kukagua tuli la HTML, picha ya skrini, au jukwa la picha katika wekeleo juu ya terminal. Inaweza kuongeza vitufe, sehemu za maandishi au fomu ya swali fupi chini ya onyesho la kukagua, na lebo zake ni maneno yake yenyewe.
 
 Onyesho la kuchungulia sio kidirisha cha ruhusa. Haiwezi kuendesha JavaScript, kupakia maudhui ya mbali, kusoma faili za seva pangishi au kutoa ufikiaji. **×** nyekundu huifunga, kitufe cha pembe nne huifanya kuwa skrini nzima, na menyu ya **…** inaweza kuzuia uwezo huo wa kuonyesha kwa mradi. Skrini nzima inakumbukwa kando kwa HTML na picha.
 

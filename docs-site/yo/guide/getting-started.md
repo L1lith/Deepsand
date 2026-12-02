@@ -106,7 +106,7 @@ Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju fifun ni iraye 
 | --- | --- |
 | Ebute | Awọn ifiwe DeepCode igba inu awọn sandbox. |
 | Awọn igbanilaaye | Awọn ilana ti o pin, atokọ iyọọda nẹtiwọki ati itọpa iṣayẹwo. |
-| Awọn irinṣẹ | Awọn irinṣẹ ti a yan sinu aworan iṣẹ akanṣe, Awọn agbara akojọpọ, Awọn ede, Awọn alakoso Package, Awọn ohun elo, Imọ-ẹrọ Yiyipada. Ko si ohun ti o wa ni titan nipasẹ aiyipada, ati iyipada yiyan tun ṣe aworan naa. |
+| Awọn irinṣẹ | Awọn irinṣẹ ti a yan sinu aworan iṣẹ akanṣe, Awọn agbara akojọpọ, Awọn ede, Awọn alakoso Package, Awọn ohun elo, Imọ-ẹrọ Yiyipada. Ọpa kọọkan le jẹ **Aiyipada**, **Ti ṣiṣẹ** tabi **Alaabo**; **Aiyipada** tẹle awọn aseku agbaye aṣa rẹ ati lẹhinna awọn aipe app Deepsand. Awọn irinṣẹ katalogi wa ni pipa nipasẹ aiyipada, ifihan aworan wa ni titan, ati iyipada ọpa kan tun ṣe aworan naa. |
 | Asiri | Awọn iye ìpàrokò itasi bi awọn oniyipada ayika ni ibẹrẹ. |
 | aṣayan iṣẹ-ṣiṣe | Awọn ariyanjiyan `docker run` gangan, akọọlẹ kikọ ati awọn igbiyanju egress dina. |
 

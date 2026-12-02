@@ -2395,3 +2395,45 @@ div:has(> .mode-segment) {
   max-height: 100%;
   object-fit: contain;
 }
+
+/* Three-way tool answer: Default, Enabled, Disabled. A select rather than a switch,
+   because "Default" is a real answer and a two-state control cannot express it. */
+.tool-mode-select {
+  flex: none;
+  width: auto;
+  min-width: 8.5rem;
+  max-width: 12rem;
+  margin-top: 0.1rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.tool-mode-select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.tool-defaults-group {
+  margin-top: 0.9rem;
+}
+
+.tool-defaults-group h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.tool-default-row {
+  align-items: center;
+  padding: 0.45rem 0;
+}
+
+.tool-default-row .tool-name {
+  flex: 1;
+}
