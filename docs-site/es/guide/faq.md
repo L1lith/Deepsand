@@ -104,6 +104,8 @@ Presione `Shift+Enter` o `Ctrl+J` donde desee el descanso. Solo `Enter` envía e
 
 Copia la selección del terminal. Sin selección, no hace nada y nunca interrumpe. Utilice `Ctrl+T` para interrumpir el giro o comando en ejecución; `Esc` también interrumpe el giro del modelo actual. `Ctrl+Shift+C` es otro atajo de copia.
 
+Interrumpir un turno también retira cualquier solicitud de permiso o vista previa del turno que estaba esperando, por lo que la ventana emergente no sobrevive a la conversación que lo solicitó.
+
 ## ¿Cómo adjunto una captura de pantalla o un archivo?
 
 Arrastre uno o más archivos al terminal o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**.

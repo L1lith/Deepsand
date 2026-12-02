@@ -104,6 +104,8 @@ Tekan `Shift+Enter` atau `Ctrl+J` di tempat yang Anda inginkan jeda. `Enter` sen
 
 Ini menyalin pilihan terminal. Tanpa adanya pilihan, ia tidak melakukan apa pun, dan tidak pernah menyela. Gunakan `Ctrl+T` untuk menghentikan giliran atau perintah yang sedang berjalan; `Esc` juga mengganggu pergantian model saat ini. `Ctrl+Shift+C` adalah pintasan penyalinan lainnya.
 
+Mengganggu giliran juga membatalkan permintaan izin atau pratinjau apa pun yang menunggu giliran, sehingga popup tidak bertahan lebih lama dari percakapan yang memintanya.
+
 ## Bagaimana cara melampirkan tangkapan layar atau file?
 
 Seret satu atau lebih file ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**.

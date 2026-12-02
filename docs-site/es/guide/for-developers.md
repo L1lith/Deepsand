@@ -57,6 +57,8 @@ Al aprobar una solicitud de directorio se vuelve a crear el contenedor con el nu
 
 Una solicitud de algo que ya tiene el sandbox se rechaza con una explicación. No existe una ruta de aprobación automática, porque una aprobación silenciosa sería un consentimiento que el operador nunca dio.
 
+DeepCode normalmente pone un límite de 60 segundos en cada llamada a la herramienta MCP. Un mensaje es una conversación, por lo que el parche de tiempo de ejecución `runtime/bin/patch-deepcode-mcp-timeout.mjs` exime el permiso y las herramientas de vista previa de ese límite; cada dos llamadas MCP lo conserva. El puente espera la respuesta en la misma llamada y un turno interrumpido envía `notifications/cancelled`, que retira la solicitud para que la ventana emergente no pueda sobrevivir a su turno. `PENDING` y `deepsand_check_request` siguen siendo el recurso alternativo para una respuesta tardía y ventanas emergentes restauradas.
+
 ## Redes
 
 La política de red tiene cuatro modos:

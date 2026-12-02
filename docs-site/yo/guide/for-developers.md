@@ -55,6 +55,8 @@ Gbigba ibeere itọsọna kan tun ṣe eiyan naa pẹlu oke dipọ tuntun ati tu
 
 Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan. Ko si ipa-ọna alafọwọsi aifọwọyi, nitori ifọwọsi ipalọlọ yoo jẹ ifọwọsi oniṣẹ ẹrọ ko funni.
 
+DeepCode deede fi opin si 60-aaya lori gbogbo ipe irinṣẹ MCP. Itọkasi jẹ ibaraẹnisọrọ kan, nitorinaa patch asiko asiko `runtime/bin/patch-deepcode-mcp-timeout.mjs` yọkuro igbanilaaye ati awọn irinṣẹ awotẹlẹ lati opin yẹn; gbogbo ipe MCP miiran ntọju o. Afara naa nduro fun idahun ni ipe kanna, ati iyipada ti o da duro firanṣẹ `notifications/cancelled`, eyiti o yọ ibeere naa kuro ki igarun ko le yọkuro akoko rẹ. `PENDING` ati `deepsand_check_request` wa idapada fun idahun pẹ ati fun awọn agbejade pada.
+
 ## Nẹtiwọki
 
 Ilana nẹtiwọki ni awọn ọna mẹrin:

@@ -918,7 +918,7 @@ dependencies = [
 
 [[package]]
 name = "deepsand-app"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "deepsand-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ammonia",
  "anyhow",

@@ -104,6 +104,8 @@ Bonyeza `Shift+Enter` au `Ctrl+J` unapotaka mapumziko. `Enter` pekee hutuma arif
 
 Inakili uteuzi wa terminal. Bila uteuzi haifanyi chochote, na haikatishi kamwe. Tumia `Ctrl+T` kukatiza zamu inayoendesha au amri; `Esc` pia hukatiza zamu ya mtindo wa sasa. `Ctrl+Shift+C` ni njia ya mkato ya nakala.
 
+Kukatiza zamu pia huondoa ombi lolote la ruhusa au ombi la kukagua zamu ambayo ilikuwa imewashwa, ili dirisha ibukizi lisionyeshe mazungumzo yaliyoiomba.
+
 ## Je, ninaambatishaje picha ya skrini au faili?
 
 Buruta faili moja au zaidi kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye haraka kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**.

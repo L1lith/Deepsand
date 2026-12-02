@@ -104,6 +104,8 @@ Nhấn `Shift+Enter` hoặc `Ctrl+J` ở nơi bạn muốn nghỉ. Riêng `Enter
 
 Nó sao chép lựa chọn thiết bị đầu cuối. Không có lựa chọn, nó không làm gì cả và không bao giờ gián đoạn. Sử dụng `Ctrl+T` để làm gián đoạn lượt hoặc lệnh đang chạy; `Esc` cũng làm gián đoạn lượt mô hình hiện tại. `Ctrl+Shift+C` là một phím tắt sao chép khác.
 
+Việc làm gián đoạn một lượt cũng sẽ rút lại mọi yêu cầu cấp quyền hoặc bản xem trước mà lượt đó đang chờ, do đó, cửa sổ bật lên không tồn tại lâu hơn cuộc trò chuyện đã yêu cầu điều đó.
+
 ## Làm cách nào để đính kèm ảnh chụp màn hình hoặc tệp?
 
 Kéo một hoặc nhiều tệp vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình hoặc tệp bằng `Ctrl+V`. Deepsand chèn đường dẫn hộp cát vào dấu nhắc dưới dạng văn bản; xem lại và nhấn `Enter` để gửi. Một tệp bên trong dự án hoặc một thư mục được cấp sẽ được tham chiếu ở nơi hộp cát đã nhìn thấy nó. Một tệp từ bất kỳ nơi nào khác sẽ được sao chép vào một thư mục tạm thời đến sau khi bạn xác nhận và lựa chọn **Đừng cảnh báo tôi nữa** nằm trong **Cài đặt → Hành vi**.

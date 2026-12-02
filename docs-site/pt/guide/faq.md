@@ -104,6 +104,8 @@ Pressione `Shift+Enter` ou `Ctrl+J` onde deseja a pausa. Somente `Enter` envia o
 
 Ele copia a seleção do terminal. Sem seleção, ele não faz nada e nunca interrompe. Use `Ctrl+T` para interromper o turno ou comando em execução; `Esc` também interrompe a rotação do modelo atual. `Ctrl+Shift+C` é outro atalho de cópia.
 
+Interromper um turno também retira qualquer solicitação de permissão ou visualização que o turno estava aguardando, de forma que o pop-up não sobreviva à conversa que o solicitou.
+
 ## Como anexei uma captura de tela ou um arquivo?
 
 Arraste um ou mais arquivos para o terminal ou cole uma captura de tela ou arquivo com `Ctrl+V`. Deepsand insere o caminho da sandbox no prompt como texto; revise-o e pressione `Enter` para enviar. Um arquivo dentro do projeto ou uma pasta concedida é referenciado onde o sandbox já o vê. Um arquivo de qualquer outro lugar é copiado para uma pasta de entrada efêmera após a confirmação, e a escolha **Não me avise novamente** está em **Configurações → Comportamento**.

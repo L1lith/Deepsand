@@ -158,7 +158,7 @@ class Bridge {
     this.stdoutLines = [];
   }
 
-  async start() {
+  async start(overrides = {}) {
     this.child = spawn(process.execPath, [BRIDGE], {
       stdio: ["pipe", "pipe", "pipe"],
       env: {
@@ -170,6 +170,7 @@ class Bridge {
         DEEPSAND_PROJECT: "proj_test",
         DEEPSAND_WAIT_MS: "1500",
         DEEPSAND_POLL_MS: "50",
+        ...overrides,
       },
     });
     cleanups.push(() => this.stop());
@@ -196,9 +197,10 @@ class Bridge {
     });
   }
 
-  send(method, params) {
+  /** Send a request and return both its wire id and its promise, so a test can cancel it. */
+  begin(method, params) {
     const id = this.nextId++;
-    return new Promise((resolve, reject) => {
+    const promise = new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         if (this.pending.delete(id)) reject(new Error(`${method} never answered`));
       }, 30_000);
@@ -214,6 +216,11 @@ class Bridge {
       });
       this.child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
     });
+    return { id, promise };
+  }
+
+  send(method, params) {
+    return this.begin(method, params).promise;
   }
 
   notify(method, params) {
@@ -222,6 +229,10 @@ class Bridge {
 
   callTool(name, args) {
     return this.send("tools/call", { name, arguments: args });
+  }
+
+  startTool(name, args) {
+    return this.begin("tools/call", { name, arguments: args });
   }
 
   stop() {
@@ -994,6 +1005,44 @@ async function main() {
   });
 
   check("an unknown tool name is rejected", () => assert.equal(unknownTool.isError, true));
+
+  /* --------------------------------------------------------------------- */
+  section("a prompt call waits for the operator, and an interrupt withdraws it");
+
+  const cancel = bridge.startTool("deepsand_request_directory_access", {
+    host_path: "/home/me/cancelled",
+    purpose: "This request is about to be interrupted.",
+  });
+  const cancelReq = await broker.awaitNew("directory_access");
+  bridge.notify("notifications/cancelled", { requestId: cancel.id });
+  const cancelledText = textOf(await cancel.promise);
+  check("an interrupted tool call returns CANCELLED instead of hanging", () =>
+    assert.match(cancelledText, /CANCELLED/));
+  const cancelledStillThere = await fsp
+    .access(path.join(broker.requests, `${cancelReq.id}.json`))
+    .then(() => true, () => false);
+  check("and the host is told to drop the popup by removing its request file", () =>
+    assert.equal(cancelledStillThere, false));
+
+  // The production image passes DEEPSAND_WAIT_MS=0. A slow answer must still come back in the
+  // same call; the 1500 ms bridge used by the rest of this suite is what used to return PENDING.
+  const patient = new Bridge(spool);
+  await patient.start({ DEEPSAND_WAIT_MS: "0", DEEPSAND_PROJECT: "proj_patient" });
+  await patient.send("initialize", { protocolVersion: "2025-03-26", capabilities: {} });
+  const patientCall = patient.callTool("deepsand_request_directory_access", {
+    host_path: "/home/me/patient",
+    purpose: "The operator takes longer than the old 45 second budget.",
+  });
+  const patientReq = await broker.awaitNew("directory_access");
+  await sleep(1700);
+  await broker.respond(patientReq.id, { decision: "deny", message: "No for now." });
+  const patientText = textOf(await patientCall);
+  check("a zero wait budget returns the answer in the same tool call", () =>
+    assert.match(patientText, /DENIED/));
+  check("instead of handing the model a PENDING it did not need", () =>
+    assert.doesNotMatch(patientText, /PENDING/));
+  check("the bridge names the no-deadline mode in its startup log", () =>
+    assert.match(patient.stderr.join(""), /wait=operator/));
 
   const all = await broker.published();
   const rejected = all.filter((r) => /sneak-/.test(String(r.args?.purpose ?? "")));

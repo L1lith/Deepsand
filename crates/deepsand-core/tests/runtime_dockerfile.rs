@@ -804,7 +804,7 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
     );
@@ -912,6 +912,39 @@ fn the_deepcode_layer_reports_when_the_prompt_is_waiting() {
     assert!(
         footer < apply,
         "the activity patch runs after the footer patch, so an unknown bundle fails before it"
+    );
+}
+
+/// A dialog waits for a person, so its MCP call must not be killed at 60 seconds. The patch
+/// exempts only the prompt tools; every other MCP call keeps the budget. It runs last, and
+/// self-test, apply, check is the order that refuses an unknown bundle before editing it.
+#[test]
+fn the_deepcode_layer_exempts_prompt_tools_from_the_mcp_budget() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-mcp-timeout.mjs --self-test")
+        .expect("the prompt timeout patch has to prove its rule before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-mcp-timeout.mjs --apply")
+        .expect("the DeepCode layer has to exempt prompt tools from the MCP call budget");
+    let check = text
+        .find("patch-deepcode-mcp-timeout.mjs --check")
+        .expect("the DeepCode layer has to verify the timeout patch it applied");
+
+    assert!(
+        self_test < apply && apply < check,
+        "the prompt timeout patch runs self-test, apply, then check"
+    );
+    let activity = text
+        .find("patch-deepcode-activity.mjs --apply")
+        .expect("the activity patch runs before it");
+    assert!(
+        activity < self_test,
+        "the timeout patch runs after the activity patch, so an unknown bundle fails before it"
+    );
+    assert!(
+        text.contains("prompt-timeout-exempt"),
+        "the image has to record that prompt tools are exempt"
     );
 }
 

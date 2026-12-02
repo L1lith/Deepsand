@@ -55,6 +55,8 @@ Approving a directory request recreates the container with the new bind mount an
 
 A request for something the sandbox already has is refused with an explanation. There is no automatic approval path, because a silent approval would be consent the operator never gave.
 
+DeepCode normally puts a 60-second limit on every MCP tool call. A prompt is a conversation, so the runtime patch `runtime/bin/patch-deepcode-mcp-timeout.mjs` exempts the permission and preview tools from that limit; every other MCP call keeps it. The bridge waits for the answer in the same call, and an interrupted turn sends `notifications/cancelled`, which withdraws the request so the popup cannot outlive its turn. `PENDING` and `deepsand_check_request` remain the fallback for a late answer and for restored popups.
+
 ## Networking
 
 Network policy has four modes:

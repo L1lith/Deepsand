@@ -18,9 +18,15 @@
  * on the host, outside the sandbox.
  *
  * DeepCode caps MCP tools/call at 60 s (MCP_CALL_TOOL_TIMEOUT_MS in
- * packages/core/src/mcp/mcp-manager.ts), so a request that is still awaiting a
- * human answer returns "pending" plus a request id, and the model polls with
- * deepsand_check_request.
+ * packages/core/src/mcp/mcp-manager.ts). The runtime patch
+ * `patch-deepcode-mcp-timeout.mjs` exempts the prompt tools from that budget, and this
+ * bridge waits for the operator's answer in the same call. `DEEPSAND_WAIT_MS=0` means
+ * "no deadline"; a positive value is a fallback budget that returns "pending" plus a
+ * request id, which the model collects with deepsand_check_request. The fallback also
+ * serves an older CLI that has not been patched.
+ *
+ * An interrupted turn sends `notifications/cancelled`; that stops the wait and removes
+ * the bridge's request file, so a popup cannot outlive the turn that asked for it.
  */
 
 import { createInterface } from "node:readline";
@@ -43,9 +49,24 @@ const WORKSPACE = process.env.DEEPSAND_WORKSPACE || "/workspace";
 // any value it can read the agent can read. Carrying it made the spool look authenticated
 // when it is not. See docs/SECURITY.md, "The request spool is not authenticated".
 const PROJECT_ID = process.env.DEEPSAND_PROJECT || "";
-/** Stay comfortably under DeepCode's 60 s tools/call budget. */
-const WAIT_MS = clampInt(process.env.DEEPSAND_WAIT_MS, 500, 55_000, 45_000);
+/**
+ * How long to wait for the operator before returning PENDING.
+ *
+ * Zero is the normal value: the image's DeepCode patch exempts prompt tools from the
+ * 60 s MCP call budget, so the tool call can wait for the answer. A positive value is a
+ * fallback budget for a caller that wants one (and for an unpatched CLI); it is also what
+ * the bridge tests set so a slow operator is exercised in under two seconds.
+ */
+const WAIT_MS = clampInt(process.env.DEEPSAND_WAIT_MS, 0, 86_400_000, 0);
 const POLL_MS = clampInt(process.env.DEEPSAND_POLL_MS, 50, 5_000, 200);
+
+/**
+ * The MCP request currently waiting for a human answer, keyed by JSON-RPC id.
+ *
+ * The readline loop dispatches notifications immediately, outside the serial tool-call
+ * chain, so a `notifications/cancelled` can mark this while `submitAndWait` is sleeping.
+ */
+const activeRequests = new Map();
 
 function clampInt(raw, min, max, fallback) {
   const n = Number.parseInt(String(raw ?? ""), 10);
@@ -546,6 +567,22 @@ async function requestStillOpen(id) {
 }
 
 /**
+ * Withdraw a request this bridge filed when the turn that asked for it was interrupted.
+ *
+ * The request mount is writable, and the bridge created this file, so deleting it is the
+ * one way to tell the host there is nothing left to decide. The host's scan then drops it
+ * from the pending set and thaws the sandbox. A removal that races the operator's answer is
+ * harmless: `submitAndWait` reads the response before it acts on cancellation.
+ */
+async function removeRequestFile(id) {
+  try {
+    await fsp.rm(path.join(REQUESTS_DIR, `${id}.json`), { force: true });
+  } catch (err) {
+    log(`could not withdraw request ${id}: ${err.message}`);
+  }
+}
+
+/**
  * Every request this sandbox has a record of, and where each one stands.
  *
  * The ids come from two places because neither is complete on its own. The answer files in the
@@ -706,15 +743,21 @@ function summariseRequest(kind, args) {
 }
 
 /**
- * Submit a request and wait up to WAIT_MS for a human answer.
- * Returns { status: "answered", response }, { status: "pending", id }, or
- * { status: "refused", message } when the operator has turned asking off.
+ * Submit a request and wait for a human answer.
+ *
+ * With `WAIT_MS=0` (the image default) the wait has no deadline: the DeepCode patch keeps
+ * the prompt tool's MCP call alive, so the answer arrives in the same tool call. A positive
+ * `WAIT_MS` is a fallback budget that returns PENDING instead. In both cases a cancelled
+ * turn stops the wait, withdraws the request and returns `cancelled`.
+ *
+ * Returns { status: "answered", response }, { status: "pending", id },
+ * { status: "cancelled" }, or { status: "refused", message } when asking is off.
  *
  * The file is not authenticated and cannot be: `pid` is a hint for the operator's benefit,
  * not a credential, and the host treats the whole file as hostile input. The control is
  * that a human reads the request before anything is granted.
  */
-async function submitAndWait(kind, args) {
+async function submitAndWait(kind, args, requestState) {
   // The operator can turn asking off entirely. The snapshot is re-read for every request
   // rather than cached, because the setting can change while this process is alive and
   // the point of checking here is that the model learns immediately: without this, every
@@ -748,19 +791,23 @@ async function submitAndWait(kind, args) {
   };
   await writeRequestFile(request);
 
-  const deadline = Date.now() + WAIT_MS;
-  while (Date.now() < deadline) {
+  const deadline = WAIT_MS > 0 ? Date.now() + WAIT_MS : null;
+  while (!requestState?.cancelled) {
     const response = await readResponseFile(id);
     if (response) return { status: "answered", response };
+    if (deadline !== null && Date.now() >= deadline) break;
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
-  // One last read, after the deadline. The sandbox is frozen while the operator looks at
-  // the panel, and `Date.now()` still moves while the process does not: a decision that
-  // takes longer than the wait budget used to be discarded here and reported as PENDING
-  // even though the answer file was already written. One read makes the common long-answer
-  // case finish in the same tool call instead of costing the model a second one.
+  // One last read: the sandbox is frozen while the operator looks at the panel, and
+  // `Date.now()` still moves while the process does not. A decision that takes longer than
+  // a fallback budget may already be on disk when the wait ends, and an answer that races a
+  // cancel is still an answer. Read before acting on either.
   const late = await readResponseFile(id);
   if (late) return { status: "answered", response: late };
+  if (requestState?.cancelled) {
+    await removeRequestFile(id);
+    return { status: "cancelled" };
+  }
   return { status: "pending", id };
 }
 
@@ -1180,6 +1227,12 @@ function earlyOutcome(outcome, kind, verb) {
   if (outcome.status === "refused") {
     return textResult(outcome.message);
   }
+  if (outcome.status === "cancelled") {
+    return textResult(
+      "CANCELLED. The turn ended before the operator answered, so this request was withdrawn. " +
+        "No decision was taken. Ask again only if it is still needed.",
+    );
+  }
   if (outcome.status === "pending") {
     return renderPending(kind, outcome.id, verb);
   }
@@ -1217,7 +1270,7 @@ function presentationControls(args) {
 /* Tool dispatch                                                              */
 /* ------------------------------------------------------------------------- */
 
-async function callTool(name, args) {
+async function callTool(name, args, requestState) {
   switch (name) {
     case "deepsand_sandbox_info":
       return textResult(await sandboxInfoText());
@@ -1241,7 +1294,7 @@ async function callTool(name, args) {
       const controls = presentationControls(args);
       const title = String(args?.title ?? "").trim();
       const payload = { title, html, ...controls, purpose };
-      const outcome = await submitAndWait("present_html", payload);
+      const outcome = await submitAndWait("present_html", payload, requestState);
       const early = earlyOutcome(outcome, "presentation", "the answer");
       if (early) return early;
       return renderPresentation(outcome.response);
@@ -1278,7 +1331,7 @@ async function callTool(name, args) {
       };
       if (images.length > 0) payload.images = images;
       else payload.path = imagePath;
-      const outcome = await submitAndWait("show_image", payload);
+      const outcome = await submitAndWait("show_image", payload, requestState);
       const early = earlyOutcome(outcome, "image", "the answer");
       if (early) return early;
       return renderPresentation(outcome.response);
@@ -1297,7 +1350,11 @@ async function callTool(name, args) {
         );
       }
       const access = args?.access === "write" ? "write" : "read";
-      const outcome = await submitAndWait("directory_access", { host_path: hostPath, access, purpose });
+      const outcome = await submitAndWait(
+        "directory_access",
+        { host_path: hostPath, access, purpose },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "directory access", "the decision");
       if (early) return early;
       return renderDecision("directory", outcome.response);
@@ -1310,7 +1367,11 @@ async function callTool(name, args) {
       if (!purpose) return textResult("purpose is required.", true);
       const kindArg = args?.kind === "file" ? "file" : "directory";
       const access = args?.access === "write" ? "write" : "read";
-      const outcome = await submitAndWait("locate_resource", { description, kind: kindArg, access, purpose });
+      const outcome = await submitAndWait(
+        "locate_resource",
+        { description, kind: kindArg, access, purpose },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "resource", "the result");
       if (early) return early;
       return renderDecision("resource", outcome.response);
@@ -1333,7 +1394,11 @@ async function callTool(name, args) {
         );
       }
       const command = String(args?.command ?? "").trim();
-      const outcome = await submitAndWait("network_access", { patterns, command, purpose });
+      const outcome = await submitAndWait(
+        "network_access",
+        { patterns, command, purpose },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "network access", "the decision");
       if (early) return early;
       return renderDecision("network", outcome.response);
@@ -1347,11 +1412,15 @@ async function callTool(name, args) {
       if (!secretName && !secretValue) {
         return textResult("suggest a name, or a value to store, so the operator has something to approve.", true);
       }
-      const outcome = await submitAndWait("secret", {
-        name: secretName,
-        value: secretValue,
-        purpose: secretPurpose,
-      });
+      const outcome = await submitAndWait(
+        "secret",
+        {
+          name: secretName,
+          value: secretValue,
+          purpose: secretPurpose,
+        },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "secret", "the decision");
       if (early) return early;
       const secretResponse = outcome.response ?? {};
@@ -1422,7 +1491,11 @@ async function callTool(name, args) {
         }
       }
 
-      const outcome = await submitAndWait("tool_install", { tools, purpose });
+      const outcome = await submitAndWait(
+        "tool_install",
+        { tools, purpose },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "tool", "the decision");
       if (early) return early;
       return renderDecision("tool", outcome.response);
@@ -1438,7 +1511,11 @@ async function callTool(name, args) {
       if (packages.length === 0) {
         return textResult("packages must name at least one Debian package.", true);
       }
-      const outcome = await submitAndWait("package_install", { packages, purpose });
+      const outcome = await submitAndWait(
+        "package_install",
+        { packages, purpose },
+        requestState,
+      );
       const early = earlyOutcome(outcome, "package", "the decision");
       if (early) return early;
       return renderDecision("package", outcome.response);
@@ -1544,8 +1621,10 @@ async function handleRequest(msg) {
     case "tools/call": {
       const name = typeof params.name === "string" ? params.name : "";
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
+      const requestState = { cancelled: false };
+      activeRequests.set(id, requestState);
       try {
-        sendResult(id, await callTool(name, args));
+        sendResult(id, await callTool(name, args, requestState));
       } catch (err) {
         log(`tools/call ${name} failed: ${err.stack || err.message}`);
         sendResult(
@@ -1556,6 +1635,8 @@ async function handleRequest(msg) {
             true,
           ),
         );
+      } finally {
+        activeRequests.delete(id);
       }
       return;
     }
@@ -1583,8 +1664,15 @@ async function handleRequest(msg) {
 function handleNotification(msg) {
   switch (msg.method) {
     case "notifications/initialized":
-    case "notifications/cancelled":
       return;
+    case "notifications/cancelled": {
+      // DeepCode sends this when the operator interrupts the turn (Esc or Ctrl+T). Mark
+      // the waiting tool call; `submitAndWait` withdraws the request and returns, so the
+      // popup cannot outlive the turn that asked for it.
+      const state = activeRequests.get(msg.params?.requestId);
+      if (state) state.cancelled = true;
+      return;
+    }
     default:
       log(`ignoring notification ${msg.method}`);
   }
@@ -1593,7 +1681,7 @@ function handleNotification(msg) {
 function main() {
   log(
     `starting: project=${PROJECT_ID || "?"} workspace=${WORKSPACE} requests=${REQUESTS_DIR} ` +
-      `responses=${RESPONSES_DIR} wait=${WAIT_MS}ms`,
+      `responses=${RESPONSES_DIR} wait=${WAIT_MS === 0 ? "operator" : `${WAIT_MS}ms`}`,
   );
   if (!fs.existsSync(RESPONSES_DIR)) {
     log(`WARNING: ${RESPONSES_DIR} does not exist; permission requests will always time out as pending`);

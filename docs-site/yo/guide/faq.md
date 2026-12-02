@@ -47,7 +47,7 @@ Awọn ero esun ni tókàn si awọn awoṣe selector ni ise agbese akọsori. O
 | **Jin** | Ronu bi lile bi awoṣe ṣe le. O lọra ati gbowolori julọ. |
 | **Aiyipada** | Dari si alejo `settings.json`; ti ko ba sọ nkankan, ṣubu DeepCode pada si Iwontunws.funfun. |
 
-Jeki esun lori **Iwontunwonsi** fun ọpọlọpọ awọn iṣẹ-ṣiṣe. O jẹ eto aarin, ati pe o funni ni awọn abajade to dara laisi isanwo fun idi ti o lọra, gbowolori julọ lori gbogbo ibeere. Lọ si **Jin** nikan fun awọn iṣoro ti o nira nitootọ, ati lo **Paa** tabi **Iyara** fun kekere, awọn atunṣe asọtẹlẹ.
+Jeki esun lori **Iwontunwonsi** fun ọpọlọpọ awọn iṣẹ-ṣiṣe. O jẹ eto aarin, ati pe o funni ni awọn abajade to dara laisi isanwo fun idi ti o lọra, gbowolori julọ lori gbogbo ibeere. Lọ si **** nikan fun awọn iṣoro ti o nira nitootọ, ati lo **** tabi **Iyara** fun kekere, awọn atunṣe asọtẹlẹ.
 
 ## Ṣe Deepsand ṣiṣẹ pẹlu DeepSeek nikan?
 
@@ -104,13 +104,15 @@ Tẹ `Shift+Enter` tabi `Ctrl+J` nibiti o fẹ isinmi naa. `Enter` nikan ni o nf
 
 O daakọ yiyan ebute. Laisi yiyan ko ṣe ohunkohun, ati pe ko ṣe idiwọ. Lo `Ctrl+T` lati da gbigbi titan nṣiṣẹ tabi pipaṣẹ duro; `Esc` tun da gbigbi titan awoṣe lọwọlọwọ. `Ctrl+Shift+C` jẹ ọna abuja ẹda ẹda miiran.
 
+Idilọwọ titan kan tun yọkuro ibeere igbanilaaye eyikeyi tabi awotẹlẹ ti o nduro titan, nitorinaa igarun ko kọja ibaraẹnisọrọ ti o beere fun.
+
 ## Bawo ni MO ṣe so sikirinifoto kan tabi faili kan?
 
-Fa ọkan tabi diẹ ẹ sii awọn faili sori ebute, tabi lẹẹmọ sikirinifoto tabi faili pẹlu `Ctrl+V`. Deepsand fi ipa-ọna apoti iyanrin sinu itọsẹ bi ọrọ; ṣe ayẹwo rẹ ki o tẹ `Enter` lati firanṣẹ. Faili inu iṣẹ akanṣe tabi folda ti o funni ni itọkasi nibiti apoti iyanrin ti rii tẹlẹ. Faili kan lati ibikibi miiran jẹ daakọ sinu folda ti nwọle ephemeral lẹhin ti o jẹrisi, ati yiyan **Maṣe kilo fun mi lẹẹkansi** wa ni **Eto → Iwa**.
+Fa ọkan tabi diẹ ẹ sii awọn faili sori ebute, tabi lẹẹmọ sikirinifoto tabi faili pẹlu `Ctrl+V`. Deepsand fi ipa-ọna apoti iyanrin sinu itọsẹ bi ọrọ; ṣe ayẹwo rẹ ki o tẹ `Enter` lati firanṣẹ. Faili inu iṣẹ akanṣe tabi folda ti o funni ni itọkasi nibiti apoti iyanrin ti rii tẹlẹ. Faili kan lati ibikibi miiran jẹ daakọ sinu folda ti nwọle ephemeral lẹhin ti o jẹrisi, ati yiyan **Maṣe kilo fun mi lẹẹkansi** wa ni ****.
 
 ## Bawo ni MO ṣe fi Deepsand silẹ patapata?
 
-Lo bọtini agbara ni isalẹ ti osi legbe ko si yan **Jade si Ojú-iṣẹ**. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **sunmo si atẹ** wa ni titan. Akojọ aṣayan kanna ni **Gbe si Atẹ** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Bọtini sunmọ deede tẹle **Eto → Iwa** dipo.
+Lo bọtini agbara ni isalẹ ti osi legbe ko si yan ****. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **** wa ni titan. Akojọ aṣayan kanna ni **** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Bọtini sunmọ deede tẹle **** dipo.
 
 ## Ṣe wiwo laini aṣẹ kan wa bi?
 

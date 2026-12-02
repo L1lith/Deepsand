@@ -17,6 +17,7 @@ runtime/
 │  ├─ patch-deepcode-mentions.mjs  builds the @-index after the first frame, not during it
 │  ├─ patch-deepcode-footer.mjs   keeps a running command to one footer line, input visible
 │  ├─ patch-deepcode-activity.mjs reports when the prompt is waiting, for idle pausing
+│  ├─ patch-deepcode-mcp-timeout.mjs  lets prompt tools wait for the operator
 │  └─ deepsand-mcp-bridge.mjs    the API DeepCode asks permission through
 ├─ skills/
 │  ├─ deepsand-permissions/
@@ -198,6 +199,28 @@ running, the host stops Docker Desktop and preserves any unanswered requests for
 `--check` proves the installed copy carries the effect; `--self-test` runs the injected effect
 against a temporary directory and applies the patch to a fixture twice.
 
+## Waiting for a person
+
+DeepCode puts a 60 s timer on every MCP `tools/call`. A permission or preview request is a
+conversation: the operator may take longer than a minute, and the sandbox is paused while they
+read it. `bin/patch-deepcode-mcp-timeout.mjs` exempts only the Deepsand prompt tools from that
+budget by giving them `timeoutMs = 0`, and teaches `McpClient.sendRequest` that `0` means "no
+timer". Every other MCP call keeps the 60 s default.
+
+The bridge has the other half. With `DEEPSAND_WAIT_MS=0` (what production plans pass) it waits
+for the answer in the same `tools/call` instead of returning `PENDING` at 45 s. A positive value
+is still a fallback budget for a caller that wants one, and `deepsand_check_request` remains the
+collection path for a late answer and for restored popups.
+
+An interrupted turn sends `notifications/cancelled`. The bridge marks the waiting call, reads
+any answer that arrived first, and otherwise deletes its request file so the host drops the
+popup and thaws the sandbox. Without that, a no-timeout call could outlive the turn that asked
+for it.
+
+`--self-test` checks the prompt-tool list, the no-timer form and the fail-closed refusals.
+`--apply` refuses a bundle whose `executeMcpTool` call or request timer has changed shape;
+`--check` proves the installed copy carries the exemption.
+
 ## The MCP bridge
 
 `deepsand-mcp-bridge.mjs` is a stdio MCP server that DeepCode spawns because
@@ -237,8 +260,10 @@ stays in the spool. The next Run resumes the last conversation, re-announces it 
 and answering it queues a prompt that tells the resumed model to collect the answer with
 `deepsand_check_request`. The suspended MCP call is not replayed, but the decision is not lost.
 
-Because DeepCode caps MCP `tools/call` at 60 s, the bridge waits ~45 s and then
-answers `PENDING` with a request id rather than failing the call.
+The image exempts the prompt tools from DeepCode's 60 s MCP cap, so the bridge's normal
+`DEEPSAND_WAIT_MS=0` waits for the answer and returns it in the same `tools/call`. A positive
+budget still returns `PENDING` with a request id, which `deepsand_check_request` collects; that
+is the fallback for an older image and for a caller that explicitly asks for a deadline.
 
 ## Agent Skills
 

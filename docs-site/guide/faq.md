@@ -104,6 +104,8 @@ Press `Shift+Enter` or `Ctrl+J` where you want the break. `Enter` alone sends th
 
 It copies the terminal selection. With no selection it does nothing, and it never interrupts. Use `Ctrl+T` to interrupt the running turn or command; `Esc` also interrupts the current model turn. `Ctrl+Shift+C` is another copy shortcut.
 
+Interrupting a turn also withdraws any permission request or preview that turn was waiting on, so the popup does not outlive the conversation that asked for it.
+
 ## How do I attach a screenshot or a file?
 
 Drag one or more files onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**.

@@ -131,7 +131,9 @@ pub struct PlanInput<'a> {
     /// Without this a default-deny sandbox cannot reach the model it is supposed to
     /// be running, which is the one destination that can never be optional.
     pub required_hosts: &'a [String],
-    /// How long the in-container bridge waits before reporting "pending".
+    /// How long the in-container bridge waits before reporting "pending"; 0 waits for the
+    /// operator. Production plans pass 0, because the image exempts prompt tools from the
+    /// MCP call cap. Tests pass a small positive value so a slow operator is exercised.
     pub mcp_wait_ms: u32,
     /// Verified to be true only when the session volume really has an index.
     pub resume: bool,

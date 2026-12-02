@@ -1090,6 +1090,23 @@ mod mcp_server_tests {
         assert!(legacy["mcpServers"].get("rea").is_none());
     }
 
+    /// The bridge treats `DEEPSAND_WAIT_MS=0` as "wait for the operator". Production passes
+    /// zero because the image patches the prompt tools out of DeepCode's 60 s MCP budget; the
+    /// value has to survive the generated settings unchanged, not become a default.
+    #[test]
+    fn a_zero_mcp_wait_budget_reaches_the_bridge_as_no_deadline() {
+        let settings = build_deepcode_settings(
+            &project_with_tools(Some(vec![])),
+            &[],
+            &ResolvedCredentials::default(),
+            0,
+        );
+        assert_eq!(
+            settings["mcpServers"]["deepsand"]["env"]["DEEPSAND_WAIT_MS"],
+            "0"
+        );
+    }
+
     /// `dejared-mcp` is a Node wrapper around a Java server. Its two paths have to survive the
     /// trip into `settings.json`: the JAR cache the image pre-populated, and a writable log
     /// directory. Losing either produces a server that starts and then fails for a reason the

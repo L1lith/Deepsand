@@ -57,6 +57,8 @@ A aprovação de uma solicitação de diretório recria o contêiner com a nova 
 
 Um pedido de algo que o sandbox já possui é recusado com uma explicação. Não existe um caminho de aprovação automático, porque uma aprovação silenciosa seria um consentimento que o operador nunca deu.
 
+DeepCode normalmente coloca um limite de 60 segundos em cada chamada de ferramenta MCP. Um prompt é uma conversa, portanto, o patch de tempo de execução `runtime/bin/patch-deepcode-mcp-timeout.mjs` isenta as ferramentas de permissão e visualização desse limite; todas as outras chamadas MCP a mantêm. A ponte aguarda o atendimento na mesma chamada, e um turno interrompido envia `notifications/cancelled`, que retira a solicitação para que o pop-up não sobreviva ao seu turno. `PENDING` e `deepsand_check_request` continuam sendo o substituto para uma resposta tardia e para pop-ups restaurados.
+
 ## Rede
 
 A política de rede tem quatro modos:

@@ -57,6 +57,8 @@ Amincewa da buƙatun kundin adireshi yana sake ƙirƙirar akwati tare da sabon �
 
 An ƙi buƙatar wani abu da akwatin yashi ya riga ya kasance tare da bayani. Babu hanyar amincewa ta atomatik, saboda amincewar shiru zai zama yarda mai aiki bai taɓa bayarwa ba.
 
+DeepCode yawanci yana sanya iyakacin daƙiƙa 60 akan kowane kiran kayan aikin MCP. Mai sauri shine tattaunawa, don haka facin lokacin aiki `runtime/bin/patch-deepcode-mcp-timeout.mjs` yana keɓance izini da kayan aikin samfoti daga wannan iyaka; kowane kiran MCP yana kiyaye shi. Gadar tana jiran amsa a cikin kiran guda ɗaya, kuma juyowar da aka katse ta aika `notifications/cancelled`, wanda ya janye buƙatar don haka fitowar ba zai iya wuce lokacinsa ba. `PENDING` da `deepsand_check_request` sun ci gaba da kasancewa a baya don jinkirin amsa da kuma abubuwan da aka dawo dasu.
+
 ## Sadarwar sadarwa
 
 Manufar hanyar sadarwa tana da hanyoyi guda huɗu:

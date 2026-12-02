@@ -104,6 +104,8 @@ Appuyez sur `Shift+Enter` ou `Ctrl+J` à l'endroit où vous souhaitez faire la p
 
 Il copie la sélection du terminal. Sans sélection, il ne fait rien et n'interrompt jamais. Utilisez `Ctrl+T` pour interrompre le tour ou la commande en cours ; `Esc` interrompt également le tour du modèle en cours. `Ctrl+Shift+C` est un autre raccourci de copie.
 
+L'interruption d'un tour retire également toute demande d'autorisation ou aperçu que ce tour attendait, de sorte que la fenêtre contextuelle ne survit pas à la conversation qui l'a demandé.
+
 ## Comment joindre une capture d'écran ou un fichier ?
 
 Faites glisser un ou plusieurs fichiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**.

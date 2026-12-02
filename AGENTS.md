@@ -1022,19 +1022,26 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   where 170 of this suite's 175 seconds went. Read until a quiet period instead, and bound
   the upstream attempt in the proxy itself (`ProxyConfig::upstream_timeout`, which covers
   resolution as well as connect) rather than relying on the network to answer promptly.
-* **MCP `tools/call` is capped at 60 s.** The bridge waits ~45 s and then replies
-  `PENDING` with a request id; the model collects the answer later with
-  `deepsand_check_request`. Do not make the bridge block indefinitely.
+* **MCP `tools/call` is capped at 60 s, except for the operator-facing prompt tools.** The
+  image's `prompt-timeout-exempt` patch (`runtime/bin/patch-deepcode-mcp-timeout.mjs`) gives
+  `deepsand_present_html`, `deepsand_show_image` and the `deepsand_request_*` tools
+  `timeoutMs = 0`, and `McpClient.sendRequest` treats zero as "no timer". Every other MCP call
+  keeps the 60 s default. The bridge must match: production passes `DEEPSAND_WAIT_MS=0`, so
+  `submitAndWait` waits for the answer instead of replying `PENDING` at 45 s. A positive budget
+  is only the fallback. The bridge handles `notifications/cancelled` by withdrawing its request
+  file, so an interrupted turn cannot leave a popup, or a tool call, alive. `deepsand_list_requests`
+  and `deepsand_check_request` remain for a late answer, restored popups and an older image.
 * **A permission dialog freezes the sandbox, and freezing does not stop the clock.** While the
   operator has a request in front of them the container is `docker pause`d, so the agent cannot
   work ahead of a decision it has not been given; the broker watcher reconciles that against the
   pending set every 400 ms through `docker::freeze_transition`, which answers `None` unless the
   answer changed (a `docker` call is 180-600 ms, so a level-triggered version would spawn one per
-  tick). DeepCode's 60 s budget is a `setTimeout` inside the *frozen* process, and a timer counts
-  down in real time whatever its process is doing: a decision that takes longer than that ends
-  the tool call the agent was waiting on, which is why `deepsand_list_requests` exists -- it names
-  each request and what it was for, so a model that never saw the id can still collect the
-  decision. Two rules come with it. Every removal thaws first (`container_teardown_args`), because
+  tick). DeepCode's 60 s budget used to be a `setTimeout` inside the *frozen* process, and an
+  expired timer could end the tool call the agent was waiting on even after the operator
+  answered. The prompt-tool exemption and the bridge's zero-deadline wait remove that race;
+  `deepsand_list_requests` remains for a restored popup, a late answer and an older image, and
+  names each request so a model that never saw the id can still collect the decision. Two rules
+  come with it. Every removal thaws first (`container_teardown_args`), because
   a frozen container refuses `exec` and cannot take a signal; and nothing may be left frozen when
   the app goes away, so `stop_session_internal` thaws and clears, and an orphan sweep at startup
   removes whatever a crash left behind.

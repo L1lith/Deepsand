@@ -74,7 +74,7 @@ Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `n
 
 ## Ta yaya zan sabunta Deepsand?
 
-Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+
 
 ## Menene samfotin HTML da nunin hoto?
 
@@ -103,6 +103,8 @@ Danna `Shift+Enter` ko `Ctrl+J` inda kake son hutu. `Enter` shi kadai ke aika sa
 ## Me Ctrl+C ke yi yanzu?
 
 Yana kwafin zaɓin tasha. Ba tare da zaɓe ba ya yin komai, kuma ba ya katsewa. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` kuma yana katse jujjuyawar ƙirar yanzu. `Ctrl+Shift+C` wata gajeriyar hanya ce ta kwafi.
+
+Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunne, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
 
 ## Ta yaya zan haɗa hoton allo ko fayil?
 

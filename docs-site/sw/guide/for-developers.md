@@ -55,6 +55,8 @@ Kuidhinisha ombi la saraka huunda tena kontena kwa kipachiko kipya na kurudisha 
 
 Ombi la kitu ambacho sanduku la mchanga tayari linayo limekataliwa kwa maelezo. Hakuna njia ya uidhinishaji wa kiotomatiki, kwa sababu kibali cha kimya kitakuwa kibali ambacho mwendeshaji hajawahi kutoa.
 
+DeepCode kwa kawaida huweka kikomo cha sekunde 60 kwa kila simu ya zana ya MCP. Kidokezo ni mazungumzo, kwa hivyo kiraka cha wakati wa utekelezaji `runtime/bin/patch-deepcode-mcp-timeout.mjs` hakina ruhusa na zana za kukagua kutoka kwa kikomo hicho; kila simu nyingine ya MCP huiweka. Daraja hungoja jibu katika simu hiyo hiyo, na zamu iliyokatizwa hutuma `notifications/cancelled`, ambayo huondoa ombi ili dirisha ibukizi lisiishi zamu yake. `PENDING` na `deepsand_check_request` zinasalia kuwa njia mbadala kwa jibu la kuchelewa na kwa madirisha ibukizi yaliyorejeshwa.
+
 ## Mtandao
 
 Sera ya mtandao ina njia nne:

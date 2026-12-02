@@ -1443,8 +1443,10 @@ fn prepare_plan(
             .to_string(),
     );
     let grants_snapshot = container_settings::build_grants_snapshot(&project, &grants);
+    // Zero means the bridge waits for the operator; the image patch removes the prompt
+    // tools' 60 s MCP cap, so a PENDING fallback at 45 s is no longer wanted.
     let settings_json =
-        container_settings::build_deepcode_settings(&project, &grants, &resolved, 45_000);
+        container_settings::build_deepcode_settings(&project, &grants, &resolved, 0);
 
     let project_dir = broker.dirs().state.parent().map(PathBuf::from);
     let config_dir = project_dir
@@ -1520,7 +1522,10 @@ fn prepare_plan(
         required_hosts,
         secrets_env_file: secrets_env_file.as_deref(),
         model_endpoints: &endpoints,
-        mcp_wait_ms: 45_000,
+        // 0 waits for the operator. The image's DeepCode patch exempts the prompt tools
+        // from the 60 s MCP call budget, and the bridge withdraws the request if the turn
+        // is cancelled. A positive value would return PENDING before the popup is answered.
+        mcp_wait_ms: 0,
         resume,
         owner_pid: std::process::id(),
     })

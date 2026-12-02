@@ -712,8 +712,10 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
     );
     let grants_snapshot = container_settings::build_grants_snapshot(project, &grants);
 
+    // Zero means the bridge waits for the operator; the image patch removes the prompt
+    // tools' 60 s MCP cap, so a PENDING fallback at 45 s is no longer wanted.
     let settings_json =
-        container_settings::build_deepcode_settings(project, &grants, &resolved, 45_000);
+        container_settings::build_deepcode_settings(project, &grants, &resolved, 0);
 
     container_settings::write_project_config(
         &store.config_dir(&project.id),
@@ -753,7 +755,8 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
         required_hosts: &required_hosts,
         secrets_env_file: None,
         model_endpoints: &model_addrs,
-        mcp_wait_ms: 45_000,
+        // 0 waits for the operator; the image patch removes the prompt tools' MCP cap.
+        mcp_wait_ms: 0,
         resume,
         owner_pid: std::process::id(),
     })

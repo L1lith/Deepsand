@@ -55,6 +55,8 @@ Deepsand 是一个 Tauri 桌面应用程序，具有三个主要层：
 
 对沙箱已有内容的请求会被拒绝并给出解释。没有自动批准路径，因为静默批准将意味着操作员从未给予同意。
 
+DeepCode 通常对每个 MCP 工具调用设置 60 秒的限制。提示就是对话，因此运行时补丁 `runtime/bin/patch-deepcode-mcp-timeout.mjs` 使权限和预览工具免受该限制；每个其他 MCP 调用都会保留它。桥接器等待同一调用中的应答，并且中断的轮次会发送 `notifications/cancelled`，该轮次会撤回请求，因此弹出窗口不会超过其轮次的寿命。 `PENDING` 和 `deepsand_check_request` 仍然是迟到答案和恢复弹出窗口的后备。
+
 ## 联网
 
 网络策略有四种模式：

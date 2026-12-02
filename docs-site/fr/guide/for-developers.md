@@ -57,6 +57,8 @@ L'approbation d'une demande de répertoire recrée le conteneur avec le nouveau 
 
 Une demande concernant quelque chose que le bac à sable possède déjà est refusée avec une explication. Il n’existe pas de processus d’approbation automatique, car une approbation silencieuse serait un consentement que l’opérateur n’a jamais donné.
 
+DeepCode impose normalement une limite de 60 secondes à chaque appel d'outil MCP. Une invite étant une conversation, le correctif d'exécution `runtime/bin/patch-deepcode-mcp-timeout.mjs` exempte les outils d'autorisation et de prévisualisation de cette limite ; un appel MCP sur deux le conserve. Le pont attend la réponse dans le même appel et un tour interrompu envoie `notifications/cancelled`, qui retire la demande afin que la fenêtre contextuelle ne puisse pas survivre à son tour. `PENDING` et `deepsand_check_request` restent la solution de repli en cas de réponse tardive et de popups restaurés.
+
 ## Réseautage
 
 La politique de réseau comporte quatre modes :

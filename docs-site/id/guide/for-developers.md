@@ -55,6 +55,8 @@ Menyetujui permintaan direktori akan membuat ulang kontainer dengan pengikatan p
 
 Permintaan untuk sesuatu yang sudah dimiliki sandbox ditolak dengan penjelasan. Tidak ada jalur persetujuan otomatis, karena persetujuan diam-diam merupakan persetujuan yang tidak pernah diberikan oleh operator.
 
+DeepCode biasanya memberikan batas 60 detik pada setiap panggilan alat MCP. Prompt adalah sebuah percakapan, sehingga patch runtime `runtime/bin/patch-deepcode-mcp-timeout.mjs` mengecualikan izin dan alat pratinjau dari batas tersebut; setiap panggilan MCP lainnya menyimpannya. Bridge menunggu jawaban dalam panggilan yang sama, dan giliran yang terputus mengirimkan `notifications/cancelled`, yang menarik permintaan sehingga popup tidak dapat bertahan lebih lama dari gilirannya. `PENDING` dan `deepsand_check_request` tetap menjadi pengganti untuk jawaban yang terlambat dan untuk popup yang dipulihkan.
+
 ## Jaringan
 
 Kebijakan jaringan memiliki empat mode:

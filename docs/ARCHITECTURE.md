@@ -105,10 +105,13 @@ model                bridge               spool                Deepsand         
 
 Two details follow from how DeepCode is built:
 
-* **MCP `tools/call` is capped at 60 s** (`MCP_CALL_TOOL_TIMEOUT_MS` in
-  `packages/core/src/mcp/mcp-manager.ts`). The bridge therefore waits ~45 s and,
-  if the operator has not answered, replies `PENDING` with a request id and the
-  model collects the answer later with `deepsand_check_request`.
+* **MCP `tools/call` is capped at 60 s, except the prompt tools.** The image's
+  `prompt-timeout-exempt` patch (`runtime/bin/patch-deepcode-mcp-timeout.mjs`) sets
+  `timeoutMs = 0` for `deepsand_present_html`, `deepsand_show_image` and the
+  `deepsand_request_*` tools, and `McpClient.sendRequest` treats zero as no timer. The
+  bridge's production `DEEPSAND_WAIT_MS=0` waits for the answer in that same call. A
+  positive budget still returns `PENDING` with a request id for
+  `deepsand_check_request`; a `notifications/cancelled` withdraws the request.
 * **Bind mounts cannot be added to a live container.** So an approval recreates
   the container. Session state lives in a named volume at
   `/home/deepcode/.deepcode`, and DeepCode's `--last` flag resumes the previous

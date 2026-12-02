@@ -55,6 +55,8 @@ Việc phê duyệt yêu cầu thư mục sẽ tạo lại vùng chứa có liê
 
 Yêu cầu về thứ gì đó mà hộp cát đã có sẽ bị từ chối kèm theo lời giải thích. Không có đường dẫn phê duyệt tự động, bởi vì phê duyệt im lặng sẽ là sự đồng ý mà nhà điều hành không bao giờ đưa ra.
 
+DeepCode thường đặt giới hạn 60 giây cho mỗi lệnh gọi công cụ MCP. Lời nhắc là một cuộc trò chuyện, do đó, bản vá thời gian chạy `runtime/bin/patch-deepcode-mcp-timeout.mjs` miễn trừ các công cụ cấp phép và xem trước khỏi giới hạn đó; mọi cuộc gọi MCP khác đều giữ nguyên. Cây cầu chờ câu trả lời trong cùng một cuộc gọi và một lượt bị gián đoạn sẽ gửi `notifications/cancelled`, yêu cầu này sẽ rút lại yêu cầu để cửa sổ bật lên không thể tồn tại lâu hơn lượt của nó. `PENDING` và `deepsand_check_request` vẫn là phương án dự phòng cho câu trả lời muộn và cho các cửa sổ bật lên được khôi phục.
+
 ## Mạng
 
 Chính sách mạng có bốn chế độ:

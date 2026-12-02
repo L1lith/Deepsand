@@ -935,6 +935,11 @@ ENV PATH="/home/deepcode/.deepcode/bin:/home/deepcode/.cargo/bin:/home/deepcode/
 # lets it pause an otherwise idle sandbox, and refuse to pause one whose turn is still going.
 # The report is a resource hint, not an authorisation, and it lives under the already-writable
 # request mount. See bin/patch-deepcode-activity.mjs.
+#
+# The fifth patch removes DeepCode's 60 s MCP `tools/call` budget for the prompt tools only.
+# A dialog waits for a person, and the bridge now waits with it; the other MCP tools keep the
+# normal budget. A bundle whose shape the patch does not recognise fails the build rather than
+# silently falling back to PENDING. See bin/patch-deepcode-mcp-timeout.mjs.
 # ---------------------------------------------------------------------------
 ARG DEEPCODE_REFRESH=0
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
@@ -964,7 +969,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-footer.mjs --check; \
     node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --apply; \
-    node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --check
+    node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --check
 
 LABEL deepsand.tools="$INSTALL_TOOLS"
 # The packages the operator granted, which are already in APT_PACKAGES but not distinguishable
@@ -972,7 +980,7 @@ LABEL deepsand.tools="$INSTALL_TOOLS"
 # "approved, it will be installed" can check whether this image is the one with it in.
 LABEL deepsand.packages="$PROJECT_PACKAGES"
 LABEL deepsand.deepcode.refresh="$DEEPCODE_REFRESH"
-LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report"
+LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt"
 # What was actually asked for, so the host can tell whether this image's CLI is still current
 # without starting a container to ask it. The host passes the version it resolved from npm and
 # compares it with this label on every start; when they differ it rebuilds this layer first.

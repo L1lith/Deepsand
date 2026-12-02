@@ -1,7 +1,7 @@
 {
   "name": "deepsand",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Deepsand - a Docker-contained DeepCode desktop sandbox",
   "type": "module",
   "license": "ESMV",
@@ -20,7 +20,8 @@
     "test:mentions-patch": "node runtime/bin/patch-deepcode-mentions.mjs --self-test",
     "test:footer-patch": "node runtime/bin/patch-deepcode-footer.mjs --self-test",
     "test:activity-patch": "node runtime/bin/patch-deepcode-activity.mjs --self-test",
-    "test": "npm run core:test && npm run app:test && npm run test:bridge && npm run test:ink-patch && npm run test:mentions-patch && npm run test:footer-patch && npm run test:activity-patch",
+    "test:mcp-timeout-patch": "node runtime/bin/patch-deepcode-mcp-timeout.mjs --self-test",
+    "test": "npm run core:test && npm run app:test && npm run test:bridge && npm run test:ink-patch && npm run test:mentions-patch && npm run test:footer-patch && npm run test:activity-patch && npm run test:mcp-timeout-patch",
     "runtime:build": "node runtime/scripts/build-image.mjs",
     "runtime:icons": "tauri icon assets/icon.png",
     "icon:generate-from-code": "node runtime/scripts/make-icon.mjs && tauri icon assets/icon.png",
