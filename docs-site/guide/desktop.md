@@ -66,10 +66,12 @@ The window shows the state in three places:
 
 The power button at the bottom of the left sidebar opens a small menu with **Minimize to Tray**, a Docker action that shows **Start Docker Desktop** when it is asleep and **Restart Docker Desktop** when it is running, and **Quit to Desktop**. Quit is a real exit: it removes the tray icon, closes the window and stops the sandboxes. It does not leave a process hidden in the taskbar.
 
-The normal close button follows **Settings → Behaviour**:
+Quitting also quits Docker Desktop by default, after the sandboxes are stopped, so Docker's VM does not stay resident. Docker Desktop is only stopped when no other container is using it, because stopping it ends every container on the machine. **Settings → Closing → Quit Docker Desktop when Deepsand quits** turns this off; the tray's **Quit and stop the sandboxes** follows the same rule.
 
-- With **close to tray** off, closing the window stops the sandboxes and quits.
-- With it on, the window hides and the tray icon is the way back.
+The normal close button follows **Settings → Closing**:
+
+- With **close to tray** off, closing the window stops the sandboxes and quits, and the Docker Desktop setting applies as it does for the power menu.
+- With it on, the window hides and the tray icon is the way back; Docker Desktop is left alone.
 
 **Settings → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened. Sandboxes still start only when you run them.
 

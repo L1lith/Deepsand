@@ -158,3 +158,93 @@ fn tick(app: &tauri::AppHandle, state: &AppState) {
         serde_json::json!({ "reason": "docker-idle-sleep" }),
     );
 }
+
+/// Stop Docker Desktop as Deepsand quits, when the operator asked for it.
+///
+/// Called from `shutdown_cleanup` after every session and orphan has been stopped. The setting
+/// already decided whether this runs; what is left is the machine's side of the question:
+///
+/// * a daemon that is not Docker Desktop is not ours to stop (`docker desktop stop` would be a
+///   failure that explains nothing);
+/// * a container still running after our own are gone belongs to something else, and stopping
+///   Docker Desktop ends every container on the machine. The idle stage refuses on the same
+///   evidence; a quit is not a broader licence;
+/// * Docker not answering the inventory is not "zero containers". It is "cannot ask", and the
+///   answer to that is to leave it alone.
+///
+/// The marker written here is the same one the idle stage writes, so the next launch reports
+/// Docker Desktop as deliberately stopped and the first Run starts it again.
+pub fn stop_docker_desktop_for_quit(state: &AppState) {
+    let sandbox_running = state.has_sessions();
+    let Ok(docker) = state.docker() else {
+        tracing::debug!("Docker could not be located; nothing to stop on quit");
+        return;
+    };
+    let image = {
+        let store = state.store.lock().unwrap_or_else(|p| p.into_inner());
+        store.settings().image.clone()
+    };
+    // Five seconds: a healthy probe answers in under one, and silence here means the daemon is
+    // gone, not that the answer is worth holding a closed window's process for two minutes.
+    let status = docker.probe_within(&image, Duration::from_secs(5));
+    // Ask the inventory only when the earlier answers leave a reason to. `None` means "not asked
+    // or not answered", and the pure decision treats both as "cannot say" and refuses.
+    let running = if sandbox_running || !status.available || !status.desktop {
+        None
+    } else {
+        docker.running_container_names_within(deepsand_core::docker::INVENTORY_LEASH)
+    };
+    match idle::quit_docker_block(
+        sandbox_running,
+        status.available,
+        status.desktop,
+        running.as_deref(),
+    ) {
+        None => {}
+        Some(block) => {
+            match block {
+                idle::QuitDockerBlock::SandboxRunning => tracing::warn!(
+                    "a sandbox is still running; leaving Docker Desktop alone on quit"
+                ),
+                idle::QuitDockerBlock::NotDockerDesktop => tracing::debug!(
+                    "Docker Desktop is not the running engine; nothing to stop on quit"
+                ),
+                idle::QuitDockerBlock::InventoryUnknown => tracing::warn!(
+                    "Docker did not answer the container inventory; leaving Docker Desktop alone on quit"
+                ),
+                idle::QuitDockerBlock::OtherContainersRunning => {
+                    let names = running.as_deref().unwrap_or_default();
+                    tracing::warn!(
+                        container = %names.first().map(String::as_str).unwrap_or("unknown"),
+                        count = names.len(),
+                        "another container is still running; leaving Docker Desktop alone on quit"
+                    );
+                }
+            }
+            return;
+        }
+    }
+
+    // Record the intent before the command, exactly as the idle stage does: a crash in the
+    // middle of the stop must not look like an unreachable daemon on the next launch.
+    state.note_docker_available(false);
+    state.mark_idle_docker_stopped();
+    // The quit path must not hold the process open behind a stop that has stopped answering.
+    // `stop_engine` is bounded for a recovery that someone is watching, not for a person
+    // closing the window, so the wait here is shorter and the command is left to finish on its
+    // own if it needs longer.
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done_tx.send(docker.stop_engine());
+    });
+    match done_rx.recv_timeout(Duration::from_secs(15)) {
+        Ok(lines) => {
+            for line in lines {
+                tracing::info!(step = %line, "quit stop");
+            }
+        }
+        Err(_) => tracing::warn!(
+            "Docker Desktop did not confirm the stop within 15s; the command continues in the background"
+        ),
+    }
+}

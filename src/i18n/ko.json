@@ -671,6 +671,8 @@
   "settings.closing": "폐회",
   "settings.closeToTray": "닫기 버튼은 중지하는 대신 트레이에서 Deepsand을 숨깁니다.",
   "settings.closeHint": "끄고 닫으면 항상 해왔던 작업이 수행됩니다. 즉, 샌드박스가 중지되고 Deepsand이 종료됩니다. 켜면 창이 사라지고 모든 것이 계속 실행됩니다. 트레이 아이콘을 누르면 창이 다시 열리고 Quit은 샌드박스를 중지합니다.",
+  "settings.stopDockerOnQuit": "Deepsand 종료 시 Docker Desktop 종료",
+  "settings.stopDockerHint": "기본적으로 켜져 있습니다. Deepsand를 종료하면 샌드박스를 중지한 후 Docker Desktop을 종료하여 메모리를 확보합니다. Docker Desktop을 종료하면 이 컴퓨터의 모든 컨테이너가 종료되므로, 다른 컨테이너가 아직 실행 중이면 Deepsand는 Docker Desktop을 종료하지 않습니다.",
   "settings.updates": "업데이트",
   "settings.buildIs": "이 빌드는 {version}입니다.",
   "settings.upToDate": "최신",

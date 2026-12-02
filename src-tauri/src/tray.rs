@@ -52,8 +52,11 @@ pub fn install(app: &tauri::AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main_window(app),
             // The same path as closing for real, so the sandboxes are stopped rather than
-            // orphaned.
+            // orphaned. It is also an explicit quit, so it follows the setting that may stop
+            // Docker Desktop with it.
             "quit" => {
+                let state = app.state::<crate::state::AppState>();
+                crate::commands::note_explicit_quit(state.inner());
                 tracing::info!("quitting from the tray");
                 remove(app);
                 app.exit(0);

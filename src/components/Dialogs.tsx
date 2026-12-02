@@ -2367,6 +2367,17 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             {t("settings.closeToTray")}
           </label>
           <span class="hint">{t("settings.closeHint")}</span>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={draft().stop_docker_on_quit}
+              onChange={(event) =>
+                setDraft({ ...draft(), stop_docker_on_quit: event.currentTarget.checked })
+              }
+            />
+            {t("settings.stopDockerOnQuit")}
+          </label>
+          <span class="hint">{t("settings.stopDockerHint")}</span>
         </div>
 
         <div class="field">

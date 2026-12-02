@@ -181,7 +181,7 @@ Arraste um ou mais arquivos para o terminal ou cole uma captura de tela ou arqui
 
 ### Como faço para sair do Deepsand completamente?
 
-Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. O botão fechar normal segue **Configurações → Comportamento**.
+Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. Sair também encerra Docker Desktop por padrão, depois que os sandboxes são interrompidos e somente quando nenhum outro contêiner está em execução, para que a VM não permaneça residente; **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desliga. O **Saia e pare os sandboxes** da bandeja segue a mesma regra. O botão fechar normal segue **Configurações → Fechando**.
 
 </div>
 </details>

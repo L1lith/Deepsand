@@ -22,7 +22,8 @@ npm run app:dev         # app with hot reload
 
 | Command | What it does |
 | --- | --- |
-| `npm run app:dev` | Tauri app with hot reload. It first runs `scripts/free-port.mjs 1420`, because `strictPort` makes a vite left over from an interrupted run either a failed launch or, worse, a window on a stale bundle |
+| `npm run app:dev` | Tauri app with hot reload. Same path as `npm run tauri dev` |
+| `npm run tauri dev` | Tauri app with hot reload. `scripts/tauri.mjs` first frees port 1420 (`strictPort` makes a left-over vite either a failed launch or, worse, a window on a stale bundle), stops this checkout's own stale build in the profile it is about to build (`target/debug`, or `target/release` with `--release`) so the new launch gets the window, and refuses an inherited `DEEPSAND_DATA_DIR` (see the UI-reproduction note below). Other `npm run tauri …` subcommands pass straight through |
 | `npm run app:build` | platform installer |
 | `npm run core:test` | `cargo test -p deepsand-core` — 374 tests |
 | `npm run app:test` | `cargo test -p deepsand-app` — the app crate's own tests, including the zombie guard. Part of `npm test`: it was not, and tests that never run are decoration |
@@ -443,7 +444,12 @@ These are load-bearing. Breaking one is how this project gets a CVE.
 * **A run that drives the window must not use the operator's state, profile, or port.** Three
   variables make a screenshot or reproduction safe, and all three are needed.
   `DEEPSAND_DATA_DIR` points the store at a throw-away directory (it is an environment variable
-  rather than a setting because the setting lives *inside* the file it would have to read);
+  rather than a setting because the setting lives *inside* the file it would have to read), and
+  `npm run tauri dev` / `npm run app:dev` refuse an inherited one unless
+  `DEEPSAND_ALLOW_DATA_DIR=1` is set too: an exported override makes a launch look like it lost
+  every project, and the refusal names both the override and the real directory with its project
+  count. A harness that means it adds the opt-in; a launch that does not cannot be pointed at
+  throw-away state by accident;
   `WEBVIEW2_USER_DATA_FOLDER` gives the run its own webview profile, so setting the language does
   not change the operator's own window; and a second `--remote-debugging-port` is impossible, so
   the port has to be clear before the next launch. Two traps, both of which cost time here. A
@@ -616,6 +622,20 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   Its **Minimize to Tray** is a one-off hide, not the setting: `minimize_to_tray` installs the
   icon *before* hiding the window, so the action that can make the window vanish cannot do it
   without a way back, and it leaves `close_to_tray` unchanged.
+
+  **A quit can take the Docker VM with it, but only when asked and only when nothing else is
+  using it.** A deliberate exit -- **Quit to Desktop** or the tray's **Quit** -- sets
+  `AppState`'s `quit_docker_requested` when the operator's `AppSettings::stop_docker_on_quit`
+  is on (the default). `shutdown_cleanup` claims that flag once, after every session and orphan
+  is stopped, and stops Docker Desktop only when the probe says it is the running Desktop and
+  the container inventory is empty. A container it cannot account for keeps the VM running,
+  for the same reason the idle stage refuses: `docker desktop stop` ends every container on the
+  machine, and a quit is not a broader licence. The request is a flag rather than "the process
+  is exiting" because an update restart also exits and must not turn every update into a Docker
+  restart. The window-destroyed path gives cleanup 25 s when the stop is pending and 10 s
+  otherwise, and the stop itself is waited on for 15 s, so a closed window cannot sit behind a
+  Docker command. The same `idle-docker-stopped` marker makes the next launch report the state
+  as asleep and start it on the first Run.
 * **A build that stops talking is stopped.** The readers are blocked on the child's pipe, so
   the only thing that can interrupt a `docker build` which has stopped producing output is
   ending the process: `BUILD_SILENCE_LIMIT` (ten minutes of *silence*, not of elapsed time, and

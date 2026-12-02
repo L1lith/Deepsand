@@ -68,10 +68,12 @@ Tagan yana nuna halin da ake ciki a wurare uku:
 
 Maɓallin wutar lantarki a ƙasan gefen hagu yana buɗe ƙaramin menu tare da **Rage zuwa Tray**, aikin Docker wanda ke nuna **Fara Docker Desktop** lokacin da yake barci da **Sake kunna Docker Desktop** lokacin da yake gudana, da **Bar zuwa Desktop**. Barin fita ne na gaske: yana cire alamar tire, yana rufe taga kuma yana dakatar da akwatunan yashi. Ba ya barin tsari a ɓoye a cikin taskbar.
 
-Maɓallin rufewa na al'ada yana biye da **Saituna → Hali**:
+Barin kuma yana barin Docker Desktop ta tsohuwa, bayan an dakatar da akwatunan yashi, don haka VM na Docker baya zama. Docker Desktop ana tsayawa ne kawai lokacin da babu wani akwati da ke amfani da shi, saboda dakatar da shi yana ƙare kowane akwati a kan injin. **Saituna → Rufewa → Bar Docker Desktop lokacin da Deepsand yayi murabus** yana kashe wannan; **Tsaya kuma dakatar da akwatunan yashi** na tire yana bin ka'ida ɗaya.
 
-- Tare da kashe **kusa da tire**, rufe taga yana dakatar da akwatunan yashi kuma ya daina.
-- Tare da shi, taga yana ɓoye kuma alamar tire shine hanyar dawowa.
+Maɓallin rufewa na al'ada yana biye da **Saituna → Rufewa**:
+
+- Tare da kashe **kusa da tire**, rufe taga yana dakatar da akwatunan yashi kuma ya daina, kuma saitin Docker Desktop yana aiki kamar yadda yake yi don menu na wuta.
+- Tare da shi, taga yana ɓoye kuma alamar tire shine hanyar dawowa; Docker Desktop an bar shi kaɗai.
 
 **Saituna → Farawa** yana sarrafa ko Deepsand yana farawa a kashe, tare da taga, ko a bango ba tare da ɗaya ba. Farawar bango tana kiyaye alamar tire don a iya buɗe taga. Akwatunan Sand har yanzu suna farawa ne kawai lokacin da kuke gudanar da su.
 

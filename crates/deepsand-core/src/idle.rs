@@ -70,6 +70,45 @@ pub fn desktop_stop_due(
         && user_quiet >= DESKTOP_STOP_AFTER
 }
 
+/// Why an explicit quit may not stop Docker Desktop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuitDockerBlock {
+    /// One of our own sandboxes is still running, so the stop would lose work.
+    SandboxRunning,
+    /// The engine that answered is not Docker Desktop; `docker desktop stop` is not ours to run.
+    NotDockerDesktop,
+    /// Docker did not answer the inventory, which is not the same as "no containers".
+    InventoryUnknown,
+    /// Something else is running. Stopping Docker Desktop would end it too.
+    OtherContainersRunning,
+}
+
+/// Whether a quit-time Docker Desktop stop may proceed.
+///
+/// The operator's setting already decided to try. This is the machine's side, and every false
+/// answer is deliberate: a sandbox that has not stopped is work that would be lost; an engine
+/// that is not Docker Desktop is not ours to stop; an unreadable inventory is not zero
+/// containers; and a container still running after ours are gone belongs to something else.
+/// Only an answered inventory that is empty leaves `None`, which means "go ahead".
+pub fn quit_docker_block(
+    sandbox_still_running: bool,
+    docker_available: bool,
+    docker_desktop: bool,
+    running_containers: Option<&[String]>,
+) -> Option<QuitDockerBlock> {
+    if sandbox_still_running {
+        return Some(QuitDockerBlock::SandboxRunning);
+    }
+    if !docker_available || !docker_desktop {
+        return Some(QuitDockerBlock::NotDockerDesktop);
+    }
+    match running_containers {
+        None => Some(QuitDockerBlock::InventoryUnknown),
+        Some(names) if !names.is_empty() => Some(QuitDockerBlock::OtherContainersRunning),
+        Some(_) => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,5 +189,41 @@ mod tests {
             false,
             false
         ));
+    }
+
+    /// A quit may stop Docker Desktop only when every question about the machine has a safe
+    /// answer. Each of these is a way the stop would take something with it that is not ours.
+    #[test]
+    fn a_quit_stops_docker_only_when_nothing_else_is_running() {
+        let nobody: Vec<String> = Vec::new();
+        let someone = vec!["another-app".to_string()];
+
+        assert_eq!(quit_docker_block(false, true, true, Some(&nobody)), None);
+
+        assert_eq!(
+            quit_docker_block(true, true, true, Some(&nobody)),
+            Some(QuitDockerBlock::SandboxRunning),
+            "our own sandbox still running is work that would be lost"
+        );
+        assert_eq!(
+            quit_docker_block(false, false, true, Some(&nobody)),
+            Some(QuitDockerBlock::NotDockerDesktop),
+            "a daemon that did not answer is not a Desktop to stop"
+        );
+        assert_eq!(
+            quit_docker_block(false, true, false, Some(&nobody)),
+            Some(QuitDockerBlock::NotDockerDesktop),
+            "Docker Engine is not Docker Desktop"
+        );
+        assert_eq!(
+            quit_docker_block(false, true, true, None),
+            Some(QuitDockerBlock::InventoryUnknown),
+            "cannot ask is not zero containers"
+        );
+        assert_eq!(
+            quit_docker_block(false, true, true, Some(&someone)),
+            Some(QuitDockerBlock::OtherContainersRunning),
+            "stopping the Desktop would end another app's container"
+        );
     }
 }

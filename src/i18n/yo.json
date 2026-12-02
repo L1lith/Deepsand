@@ -671,6 +671,8 @@
   "settings.closing": "Tilekun",
   "settings.closeToTray": "Bọtini isunmọ pamọ Deepsand ninu atẹ dipo ti idaduro",
   "settings.closeHint": "Paa, pipade ṣe ohun ti o ti ṣe nigbagbogbo: awọn apoti iyanrin duro ati Deepsand quits. Lori, awọn ferese disappears ati ohun gbogbo ntọju nṣiṣẹ - aami atẹ ṣi i lẹẹkansi, ati awọn oniwe-Quit da awọn apoti iyanrin duro.",
+  "settings.stopDockerOnQuit": "Jade kuro ni Docker Desktop nigbati Deepsand ba",
+  "settings.stopDockerHint": "Ti wa ni titan nipasẹ aiyipada. Nigbati Deepsand ba, Docker Desktop yoo duro lẹhin awọn apoti iyanrin rẹ, ti o tú iranti rẹ silẹ. Idaduro Docker Desktop pari gbogbo awọn apoti lori ẹrọ naa, nitorina Deepsand fi í ṣiṣẹ ti apoti miiran ba ṣi nṣiṣẹ.",
   "settings.updates": "Awọn imudojuiwọn",
   "settings.buildIs": "Ilé yii jẹ {version}.",
   "settings.upToDate": "soke lati ọjọ",

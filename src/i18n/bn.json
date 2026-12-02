@@ -671,6 +671,8 @@
   "settings.closing": "বন্ধ হচ্ছে",
   "settings.closeToTray": "বন্ধ করার বোতামটি Deepsandকে থামানোর পরিবর্তে ট্রেতে লুকিয়ে রাখে",
   "settings.closeHint": "বন্ধ, বন্ধ করা সবসময় যা করেছে তা করে: স্যান্ডবক্স বন্ধ হয়ে যায় এবং Deepsand প্রস্থান করে। অন, উইন্ডোটি অদৃশ্য হয়ে যায় এবং সবকিছু চলতে থাকে — ট্রে আইকন এটিকে আবার খোলে, এবং এর প্রস্থান স্যান্ডবক্সগুলিকে থামিয়ে দেয়।",
+  "settings.stopDockerOnQuit": "Deepsand প্রস্থান করলে Docker Desktop বন্ধ করুন",
+  "settings.stopDockerHint": "ডিফল্টভাবে চালু। Deepsand প্রস্থান করলে আপনার স্যান্ডবক্স থামার পর Docker Desktop বন্ধ হয়ে এর মেমরি মুক্ত করে। Docker Desktop বন্ধ করলে মেশিনের সব কনটেইনার বন্ধ হয়, তাই অন্য কোনো কনটেইনার এখনও চললে Deepsand এটি চালু রাখে।",
   "settings.updates": "আপডেট",
   "settings.buildIs": "এই বিল্ড হল {version}।",
   "settings.upToDate": "আপ টু ডেট",

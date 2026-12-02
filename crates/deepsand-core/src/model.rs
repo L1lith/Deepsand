@@ -981,6 +981,21 @@ pub struct AppSettings {
     /// running containers they cannot see.
     #[serde(default)]
     pub close_to_tray: bool,
+    /// Whether an explicit quit also stops Docker Desktop.
+    ///
+    /// On by default: quitting Deepsand should hand the machine back, and the Docker VM is the
+    /// largest thing it keeps resident. Only a real quit asks for it -- **Quit to Desktop**, the
+    /// tray's **Quit**, or closing the window when it does not hide to the tray -- so installing
+    /// an update, which restarts the process, never takes Docker down with it.
+    ///
+    /// Stopping Docker Desktop ends every container on the machine, so the quit path still
+    /// refuses when a container it cannot account for is running. The setting is the operator's
+    /// answer; the running-container check is the machine's.
+    ///
+    /// Additive and defaulting to on, so an older state file reads exactly as the operator
+    /// expects and an older build simply ignores the field.
+    #[serde(default = "yes")]
+    pub stop_docker_on_quit: bool,
     /// Standing instructions for every project that has not overridden them.
     ///
     /// What the model is told before anybody types anything, in every project whose
@@ -1098,6 +1113,7 @@ impl Default for AppSettings {
             remote: crate::remote::RemoteAccessSettings::default(),
             startup: StartupMode::Off,
             close_to_tray: false,
+            stop_docker_on_quit: true,
             check_tool_updates: true,
             user_prompt: String::new(),
             default_present_html: false,
@@ -1893,6 +1909,36 @@ mod drop_warning_tests {
         )
         .expect("a settings document with the field");
         assert!(!settings.warn_on_outside_drops);
+    }
+}
+
+#[cfg(test)]
+mod quit_docker_tests {
+    use super::*;
+
+    /// An existing state file has no opinion about Docker Desktop, and quitting is exactly when
+    /// the VM should be handed back. A missing field must therefore mean "stop it", not "keep
+    /// it resident because nobody has heard of the setting".
+    #[test]
+    fn an_older_settings_file_stops_docker_on_quit() {
+        let settings: AppSettings = serde_json::from_str(r#"{"image":"deepsand/runtime:0.1.0"}"#)
+            .expect("a settings document without the field");
+        assert!(
+            settings.stop_docker_on_quit,
+            "a field that is absent must not keep the Docker VM resident"
+        );
+        assert!(AppSettings::default().stop_docker_on_quit);
+    }
+
+    /// And an operator who turned it off stays off, which is the only way the switch is a
+    /// decision rather than a one-way migration.
+    #[test]
+    fn a_settings_file_that_kept_docker_running_keeps_it() {
+        let settings: AppSettings = serde_json::from_str(
+            r#"{"image":"deepsand/runtime:0.1.0","stop_docker_on_quit":false}"#,
+        )
+        .expect("a settings document with the field");
+        assert!(!settings.stop_docker_on_quit);
     }
 }
 

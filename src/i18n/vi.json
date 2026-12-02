@@ -671,6 +671,8 @@
   "settings.closing": "Đóng cửa",
   "settings.closeToTray": "Nút đóng ẩn Deepsand trong khay thay vì dừng nó",
   "settings.closeHint": "Tắt, đóng sẽ thực hiện những gì nó luôn làm: hộp cát dừng và Deepsand thoát. Bật, cửa sổ biến mất và mọi thứ vẫn tiếp tục chạy - biểu tượng khay sẽ mở lại và nút Thoát sẽ dừng các hộp cát.",
+  "settings.stopDockerOnQuit": "Thoát Docker Desktop khi thoát Deepsand",
+  "settings.stopDockerHint": "Bật theo mặc định. Khi thoát Deepsand, Docker Desktop sẽ dừng sau khi dừng các hộp cát, giải phóng bộ nhớ. Dừng Docker Desktop kết thúc mọi vùng chứa trên máy, vì vậy Deepsand để nó tiếp tục chạy nếu vẫn còn vùng chứa khác.",
   "settings.updates": "Cập nhật",
   "settings.buildIs": "Bản dựng này là {version}.",
   "settings.upToDate": "cập nhật",

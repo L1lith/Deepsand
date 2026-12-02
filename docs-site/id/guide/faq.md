@@ -181,7 +181,7 @@ Seret satu atau lebih file ke terminal, atau tempel tangkapan layar atau file de
 
 ### Bagaimana cara saya keluar sepenuhnya dari Deepsand?
 
-Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki tindakan **Minimalkan ke Baki** dan Docker yang memulai atau memulai ulang Docker Desktop. Tombol tutup normal mengikuti **Pengaturan → Perilaku**.
+Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki **Minimalkan ke Baki** dan tindakan Docker yang memulai atau memulai ulang Docker Desktop. Berhenti juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan dan hanya ketika tidak ada kontainer lain yang berjalan, sehingga VM tidak tetap berada di sana; **Pengaturan → Menutup → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya. **Keluar dan hentikan kotak pasir** pada baki mengikuti aturan yang sama. Tombol tutup normal mengikuti **Pengaturan → Menutup**.
 
 </div>
 </details>

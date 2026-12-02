@@ -498,6 +498,11 @@ pub fn run() {
                     api.prevent_close();
                     let _ = window.hide();
                     tracing::info!("the window was hidden; Deepsand is still running");
+                } else {
+                    // This close is a real quit, so it follows the setting that may stop Docker
+                    // Desktop with it. An update restart never comes through here: it exits the
+                    // event loop, and that would have been a Docker stop nobody asked for.
+                    commands::note_explicit_quit(&state);
                 }
             }
             if let tauri::WindowEvent::Destroyed = event {
@@ -511,6 +516,19 @@ pub fn run() {
                 // enough for a list of containers to be stopped; past it, exiting is the safer
                 // failure -- the containers left behind are removed by the next start's sweep.
                 let app = tauri::Manager::app_handle(window).clone();
+                // A deliberate quit may also be stopping Docker Desktop. That step has its own
+                // 15-second wait inside `shutdown_cleanup`, so the ordinary ten-second ceiling
+                // would cut it off; give the whole cleanup longer only when it is pending. The
+                // request is peeked here, before the state is moved into the cleanup thread.
+                let docker_stop_pending = {
+                    let state = tauri::Manager::state::<AppState>(&app);
+                    state.quit_docker_requested()
+                };
+                let shutdown_leash = if docker_stop_pending {
+                    std::time::Duration::from_secs(25)
+                } else {
+                    std::time::Duration::from_secs(10)
+                };
                 // The icon comes down first: `process::exit` at the end of this runs no
                 // destructors, so anything still registered with the shell would be left for
                 // it to notice is dead -- a ghost in the notification area.
@@ -521,12 +539,10 @@ pub fn run() {
                     commands::shutdown_cleanup(&state);
                     let _ = done_tx.send(());
                 });
-                if done_rx
-                    .recv_timeout(std::time::Duration::from_secs(10))
-                    .is_err()
-                {
+                if done_rx.recv_timeout(shutdown_leash).is_err() {
                     tracing::warn!(
-                        "shutdown cleanup did not finish within ten seconds; exiting anyway"
+                        secs = shutdown_leash.as_secs(),
+                        "shutdown cleanup did not finish in time; exiting anyway"
                     );
                 }
                 tracing::info!("deepsand exiting");

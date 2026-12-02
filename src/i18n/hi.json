@@ -671,6 +671,8 @@
   "settings.closing": "समापन",
   "settings.closeToTray": "बंद करें बटन Deepsand को रोकने के बजाय ट्रे में छिपा देता है",
   "settings.closeHint": "बंद, समापन वही करता है जो वह हमेशा करता आया है: सैंडबॉक्स बंद हो जाते हैं और Deepsand बंद हो जाते हैं। चालू करने पर, विंडो गायब हो जाती है और सब कुछ चलता रहता है - ट्रे आइकन इसे फिर से खोलता है, और इसका क्विट सैंडबॉक्स को रोक देता है।",
+  "settings.stopDockerOnQuit": "जब Deepsand बंद हो तो Docker Desktop बंद करें",
+  "settings.stopDockerHint": "डिफ़ॉल्ट रूप से चालू। Deepsand बंद करने पर आपके सैंडबॉक्स रुकने के बाद Docker Desktop बंद होकर उसकी मेमोरी मुक्त करता है। Docker Desktop बंद करने से मशीन के सभी कंटेनर बंद हो जाते हैं, इसलिए यदि कोई अन्य कंटेनर अभी भी चल रहा है तो Deepsand उसे चालू रहने देता है।",
   "settings.updates": "अद्यतन",
   "settings.buildIs": "यह बिल्ड {version} है.",
   "settings.upToDate": "अद्यतन",

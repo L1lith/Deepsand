@@ -838,6 +838,13 @@ pub struct AppState {
     /// to treat an operator starting Docker Desktop by hand as activity, rather than stopping
     /// it again on the very next tick.
     pub docker_seen_available: AtomicBool,
+    /// Whether this exit was a deliberate quit that may also stop Docker Desktop.
+    ///
+    /// Set by **Quit to Desktop**, the tray's **Quit**, and a window close that does not hide to
+    /// the tray, when the setting is on. `shutdown_cleanup` reads and clears it once. It is
+    /// deliberately not derived from "the process is exiting": an update restart also exits, and
+    /// taking the Docker VM down for a new binary would turn every update into a Docker restart.
+    pub quit_docker_requested: AtomicBool,
     /// Running HTTP servers, keyed by server id, so the UI can report what is
     /// listening and stop it again.
     pub remote_servers: Mutex<HashMap<String, crate::remote_server::RunningServer>>,
@@ -934,6 +941,7 @@ impl AppState {
             replay_flush: Mutex::new(()),
             idle_docker_stopped: AtomicBool::new(idle_docker_stopped),
             docker_seen_available: AtomicBool::new(false),
+            quit_docker_requested: AtomicBool::new(false),
         runtime_wedged: std::sync::atomic::AtomicBool::new(false),
             building: Mutex::new(std::collections::HashSet::new()),
             verified_seccomp: Mutex::new(None),
@@ -1278,6 +1286,30 @@ impl AppState {
 
     pub fn docker_seen_available(&self) -> bool {
         self.docker_seen_available.load(Ordering::SeqCst)
+    }
+
+    /// Record that this exit is a deliberate quit, so `shutdown_cleanup` may stop Docker Desktop.
+    ///
+    /// Set only when the operator's setting is on: the flag is the decision, and leaving it off
+    /// is how a disabled setting is honoured.
+    pub fn request_quit_docker(&self) {
+        self.quit_docker_requested.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether a quit that may stop Docker Desktop is pending, without consuming it.
+    ///
+    /// The window-destroyed path reads this to give the cleanup a longer leash when there is a
+    /// Docker stop to finish; `take_quit_docker_request` then hands the work out exactly once.
+    pub fn quit_docker_requested(&self) -> bool {
+        self.quit_docker_requested.load(Ordering::SeqCst)
+    }
+
+    /// Claim the quit-time Docker stop for this pass of `shutdown_cleanup`.
+    ///
+    /// Both the window handler and `RunEvent::Exit` call that function, and the stop must run
+    /// on only one of them.
+    pub fn take_quit_docker_request(&self) -> bool {
+        self.quit_docker_requested.swap(false, Ordering::SeqCst)
     }
 
     pub fn is_running(&self, project_id: &str) -> bool {

@@ -68,10 +68,12 @@ Dirisha linaonyesha hali katika sehemu tatu:
 
 Kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto hufungua menyu ndogo na **Punguza kwa Tray**, kitendo cha Docker kinachoonyesha **Anzisha Docker Desktop** wakati imelala na **Anzisha tena Docker Desktop** inapofanya kazi, na **Acha kwa Kompyuta ya Mezani**. Kuacha ni kutoka kwa kweli: huondoa ikoni ya tray, hufunga dirisha na kusimamisha sanduku za mchanga. Haiachi mchakato uliofichwa kwenye upau wa kazi.
 
-Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia**:
+Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya masanduku ya mchanga kusimamishwa, kwa hivyo VM ya Docker haibaki mkazi. Docker Desktop inasimamishwa tu wakati hakuna kontena nyingine inayoitumia, kwa sababu kuisimamisha huisha kila kontena kwenye mashine. **Mipangilio → Kufunga → Acha Docker Desktop Deepsand inapojiondoa** huzima hii; **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo.
 
-- **karibu na tray** ikiwa imezimwa, kufunga dirisha husimamisha sanduku za mchanga na kuacha.
-- Ikiwa imewashwa, dirisha linajificha na ikoni ya tray ndiyo njia ya kurudi.
+Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa**:
+
+- **karibu na tray** ikiwa imezimwa, kufunga dirisha husimamisha visanduku vya mchanga na kuacha, na mpangilio wa Docker Desktop unatumika kama inavyofanya kwa menyu ya nguvu.
+- Pamoja nayo, dirisha linaficha na icon ya tray ni njia ya kurudi; Docker Desktop imesalia peke yake.
 
 **Mipangilio → Kuanzisha** hudhibiti ikiwa Deepsand inaanza, kwa dirisha, au chinichini bila moja. Mwanzo wa mandharinyuma huweka ikoni ya trei inapatikana ili dirisha liweze kufunguliwa. Sanduku za mchanga bado huanza tu unapoziendesha.
 

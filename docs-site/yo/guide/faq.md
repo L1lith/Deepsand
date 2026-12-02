@@ -181,7 +181,7 @@ Fa ọkan tabi diẹ ẹ sii awọn faili sori ebute, tabi lẹẹmọ sikirinif
 
 ### Bawo ni MO ṣe fi Deepsand silẹ patapata?
 
-Lo bọtini agbara ni isalẹ ti osi legbe ko si yan **Jade si Ojú-iṣẹ**. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **sunmo si atẹ** wa ni titan. Akojọ aṣayan kanna ni **Gbe si Atẹ** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Bọtini sunmọ deede tẹle **Eto → Iwa** dipo.
+Lo bọtini agbara ni isalẹ ti osi legbe ko si yan **Jade si Ojú-iṣẹ**. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **sunmo si atẹ** wa ni titan. Akojọ aṣayan kanna ni **Gbe si Atẹ** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Ilọkuro tun kuro ni Docker Desktop nipasẹ aiyipada, lẹhin ti awọn apoti iyanrin ti duro ati pe nikan nigbati ko si ohun elo miiran ti nṣiṣẹ, nitorina VM ko duro ni olugbe; **Eto → Tilekun → Jawọ Docker Desktop nigbati Deepsand ba jade** pa a. **Pawọ kuro ki o da awọn apoti iyanrin duro** atẹ naa tẹle ofin kanna. Bọtini isunmọ deede tẹle **Eto → Tilekun** dipo.
 
 </div>
 </details>

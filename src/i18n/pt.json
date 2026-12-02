@@ -671,6 +671,8 @@
   "settings.closing": "Fechando",
   "settings.closeToTray": "O botão Fechar oculta Deepsand na bandeja em vez de interrompê-lo",
   "settings.closeHint": "Desligado, o fechamento faz o que sempre fez: os sandboxes param e Deepsand sai. Ligado, a janela desaparece e tudo continua funcionando – o ícone da bandeja abre novamente e seu Sair interrompe as sandboxes.",
+  "settings.stopDockerOnQuit": "Sair do Docker Desktop ao sair do Deepsand",
+  "settings.stopDockerHint": "Ativado por padrão. Ao sair do Deepsand, o Docker Desktop é parado depois dos seus sandboxes, liberando a memória. Parar o Docker Desktop encerra todos os contêineres da máquina, então o Deepsand o deixa em execução se outro contêiner ainda estiver ativo.",
   "settings.updates": "Atualizações",
   "settings.buildIs": "Esta compilação é {version}.",
   "settings.upToDate": "atualizado",

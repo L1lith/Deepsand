@@ -700,6 +700,16 @@ impl Docker {
     /// Probe the installation: versions, whether it is Docker Desktop, and
     /// whether the runtime image is present.
     pub fn probe(&self, image: &str) -> DockerStatus {
+        self.probe_within(image, Self::COMMAND_TIMEOUT)
+    }
+
+    /// The same probe with a caller-supplied leash.
+    ///
+    /// The ordinary probe inherits `COMMAND_TIMEOUT`, which is a recovery first and a question
+    /// second. That is the wrong ceiling on the exit path: a daemon that has stopped answering
+    /// must not keep a closed window's process alive for two minutes. The quit path asks with a
+    /// few seconds instead, and treats a silence with the same answer as "not Docker Desktop".
+    pub fn probe_within(&self, image: &str, leash: std::time::Duration) -> DockerStatus {
         let mut status = DockerStatus::default();
 
         // Three calls, not five, and made at the same time.
@@ -720,9 +730,13 @@ impl Docker {
         // own image was sitting right there. The listing answers the question the badge is
         // actually asking -- has this runtime been built at all -- in the same call.
         let (version_json, info_json, tags) = std::thread::scope(|scope| {
-            let version = scope.spawn(|| self.try_run(&self.fmt(&["version", "--format", "{{json .}}"])));
-            let info = scope.spawn(|| self.try_run(&self.fmt(&["info", "--format", "{{json .}}"])));
-            let images = scope.spawn(|| self.image_tags());
+            let version = scope.spawn(|| {
+                self.try_run_within(&self.fmt(&["version", "--format", "{{json .}}"]), leash)
+            });
+            let info = scope.spawn(|| {
+                self.try_run_within(&self.fmt(&["info", "--format", "{{json .}}"]), leash)
+            });
+            let images = scope.spawn(|| self.image_tags_within(leash));
             (
                 version.join().ok().flatten(),
                 info.join().ok().flatten(),
@@ -784,7 +798,15 @@ impl Docker {
     /// One call, so a question about "any image for this runtime" costs the same as the
     /// `image inspect` it replaced -- which asked about one tag, and the wrong one.
     pub fn image_tags(&self) -> Option<String> {
-        self.try_run(&self.fmt(&["images", "--format", "{{.Repository}}:{{.Tag}}"]))
+        self.image_tags_within(Self::COMMAND_TIMEOUT)
+    }
+
+    /// The same listing with a caller-supplied leash, for `probe_within`.
+    pub fn image_tags_within(&self, leash: std::time::Duration) -> Option<String> {
+        self.try_run_within(
+            &self.fmt(&["images", "--format", "{{.Repository}}:{{.Tag}}"]),
+            leash,
+        )
     }
 
     pub fn image_present(&self, tag: &str) -> bool {

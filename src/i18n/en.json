@@ -692,6 +692,8 @@
   "settings.closing": "Closing",
   "settings.closeToTray": "The close button hides Deepsand in the tray instead of stopping it",
   "settings.closeHint": "Off, closing does what it has always done: the sandboxes stop and Deepsand quits. On, the window disappears and everything keeps running — the tray icon opens it again, and its Quit stops the sandboxes.",
+  "settings.stopDockerOnQuit": "Quit Docker Desktop when Deepsand quits",
+  "settings.stopDockerHint": "On by default. Quitting Deepsand stops Docker Desktop after your sandboxes, freeing its memory. Stopping Docker Desktop ends every container on the machine, so Deepsand leaves it running if another container still is.",
   "settings.updates": "Updates",
   "settings.buildIs": "This build is {version}.",
   "settings.upToDate": "up to date",

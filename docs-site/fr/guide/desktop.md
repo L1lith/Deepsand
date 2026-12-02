@@ -68,10 +68,12 @@ La fenêtre affiche l'état à trois endroits :
 
 Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Réduire dans le plateau**, une action Docker qui affiche **Démarrer Docker Desktop** lorsqu'il est en veille et **Redémarrer Docker Desktop** lorsqu'il est en cours d'exécution, et **Quitter vers le bureau**. Quitter est une véritable sortie : il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
 
-Le bouton de fermeture normal suit **Paramètres → Comportement** :
+Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés, de sorte que la machine virtuelle de Docker ne reste pas résidente. Docker Desktop n'est arrêté que lorsqu'aucun autre conteneur ne l'utilise, car son arrêt met fin à tous les conteneurs de la machine. **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** désactive cette fonction ; le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle.
 
-- Avec **près du plateau** désactivé, la fermeture de la fenêtre arrête les bacs à sable et se ferme.
-- Lorsqu'elle est activée, la fenêtre se cache et l'icône de la barre d'état indique le chemin du retour.
+Le bouton de fermeture normal suit **Paramètres → Fermeture** :
+
+- Avec **près du plateau** désactivé, la fermeture de la fenêtre arrête les bacs à sable et se ferme, et le paramètre Docker Desktop s'applique comme pour le menu d'alimentation.
+- Lorsqu'elle est activée, la fenêtre se cache et l'icône de la barre d'état indique le chemin du retour ; Docker Desktop reste seul.
 
 **Paramètres → Démarrage** contrôle si Deepsand démarre, avec une fenêtre ou en arrière-plan sans. Un démarrage en arrière-plan maintient l'icône de la barre d'état disponible afin que la fenêtre puisse être ouverte. Les bacs à sable ne démarrent toujours que lorsque vous les exécutez.
 

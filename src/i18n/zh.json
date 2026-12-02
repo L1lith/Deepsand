@@ -671,6 +671,8 @@
   "settings.closing": "关闭行为",
   "settings.closeToTray": "关闭按钮将 Deepsand 隐藏到托盘，而不是停止它",
   "settings.closeHint": "关闭时，关闭按钮保持原有行为：沙箱停止，Deepsand 退出。开启时，窗口消失但一切继续运行——托盘图标可再次打开它，托盘中的“退出”会停止沙箱。",
+  "settings.stopDockerOnQuit": "退出 Deepsand 时退出 Docker Desktop",
+  "settings.stopDockerHint": "默认开启。退出 Deepsand 时会在停止沙箱后退出 Docker Desktop，释放其内存。退出 Docker Desktop 会结束本机上的所有容器，因此如果仍有其他容器在运行，Deepsand 会保留 Docker Desktop 继续运行。",
   "settings.updates": "更新",
   "settings.buildIs": "此构建版本为 {version}。",
   "settings.upToDate": "已是最新",

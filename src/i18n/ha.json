@@ -671,6 +671,8 @@
   "settings.closing": "Rufewa",
   "settings.closeToTray": "Maɓallin rufewa yana ɓoye Deepsand a cikin tire maimakon tsayawa",
   "settings.closeHint": "A kashe, rufewa yana yin abin da ya kasance koyaushe: akwatin yashi yana tsayawa kuma Deepsand ya daina. Kunna, taga yana ɓacewa kuma komai yana ci gaba da gudana - gunkin tire ya sake buɗe shi, kuma Tsaida shi yana dakatar da akwatunan yashi.",
+  "settings.stopDockerOnQuit": "Fita Docker Desktop lokacin da Deepsand ya fita",
+  "settings.stopDockerHint": "Ana kunnawa ta tsohuwa. Lokacin da Deepsand ya fita, Docker Desktop yana tsayawa bayan akwatunan yashi, suna sakin ƙwaƙwalwar ajiyarsa. Dakatar da Docker Desktop yana kawo ƙarshen kowane kwantena a na'urar, don haka Deepsand yana barin sa yana gudana idan wani kwantena yana nan.",
   "settings.updates": "Sabuntawa",
   "settings.buildIs": "Wannan ginin {version}.",
   "settings.upToDate": "har zuwa yau",

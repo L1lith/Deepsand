@@ -671,6 +671,8 @@
   "settings.closing": "Penutupan",
   "settings.closeToTray": "Tombol tutup menyembunyikan Deepsand di dalam baki alih-alih menghentikannya",
   "settings.closeHint": "Tidak aktif, penutupan melakukan apa yang selalu dilakukannya: kotak pasir berhenti dan Deepsand berhenti. Aktif, jendela menghilang dan semuanya tetap berjalan — ikon baki membukanya lagi, dan Keluar menghentikan kotak pasir.",
+  "settings.stopDockerOnQuit": "Keluar dari Docker Desktop saat Deepsand keluar",
+  "settings.stopDockerHint": "Aktif secara default. Saat Deepsand keluar, Docker Desktop dihentikan setelah kotak pasir Anda, membebaskan memorinya. Menghentikan Docker Desktop mengakhiri semua kontainer di mesin ini, jadi Deepsand membiarkannya berjalan jika masih ada kontainer lain.",
   "settings.updates": "Pembaruan",
   "settings.buildIs": "Bangunan ini adalah {version}.",
   "settings.upToDate": "terkini",

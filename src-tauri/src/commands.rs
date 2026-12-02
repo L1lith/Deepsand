@@ -6476,10 +6476,25 @@ pub fn set_close_to_tray(
 /// window does not leave a tray icon or a taskbar entry behind.
 #[tauri::command]
 pub fn quit_to_desktop(app: tauri::AppHandle) -> CmdResult<()> {
+    note_explicit_quit(app.state::<AppState>().inner());
     tracing::info!("quitting to desktop from the window");
     crate::tray::remove(&app);
     app.exit(0);
     Ok(())
+}
+
+/// Remember that this exit is an explicit quit, so `shutdown_cleanup` may stop Docker Desktop.
+///
+/// The setting is read once, here, while the store is certainly available. A disabled setting
+/// leaves the request unset, and that is the whole of the "off" behaviour: nothing later in the
+/// shutdown path asks why the process is going away. An update restart never calls this, which
+/// is what keeps a new binary from costing a Docker Desktop stop and start.
+pub fn note_explicit_quit(state: &AppState) {
+    if store(state).settings().stop_docker_on_quit {
+        state.request_quit_docker();
+    } else {
+        tracing::info!("Docker Desktop will be left running; quitting it is turned off");
+    }
 }
 
 /// Hide the window but leave Deepsand running, reachable through the tray icon.
@@ -7437,6 +7452,14 @@ pub fn shutdown_cleanup(state: &AppState) {
         if !removed.is_empty() {
             tracing::info!(count = removed.len(), "removed sandbox containers on exit");
         }
+    }
+
+    // The explicit quit actions asked for this, and only they set the flag, so an update restart
+    // and a close to the tray never reach it. It runs last on purpose: every sandbox is already
+    // stopped, so nothing of ours is lost with the Desktop, and the inventory check inside can
+    // ask whether anything else is still using it.
+    if state.take_quit_docker_request() {
+        crate::idle::stop_docker_desktop_for_quit(state);
     }
 }
 

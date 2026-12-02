@@ -671,6 +671,8 @@
   "settings.closing": "Clôture",
   "settings.closeToTray": "Le bouton de fermeture masque Deepsand dans la barre d'état au lieu de l'arrêter",
   "settings.closeHint": "Désactivée, la fermeture fait ce qu'elle a toujours fait : les bacs à sable s'arrêtent et Deepsand se ferme. Allumée, la fenêtre disparaît et tout continue de fonctionner : l'icône de la barre d'état l'ouvre à nouveau et son Quitter arrête les bacs à sable.",
+  "settings.stopDockerOnQuit": "Quitter Docker Desktop lorsque Deepsand se ferme",
+  "settings.stopDockerHint": "Activé par défaut. Quitter Deepsand arrête Docker Desktop après vos bacs à sable, libérant sa mémoire. Arrêter Docker Desktop termine tous les conteneurs de la machine ; Deepsand le laisse donc démarré si un autre conteneur tourne encore.",
   "settings.updates": "Mises à jour",
   "settings.buildIs": "Cette version est {version}.",
   "settings.upToDate": "à jour",

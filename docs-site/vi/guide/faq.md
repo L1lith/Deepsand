@@ -181,7 +181,7 @@ Kéo một hoặc nhiều tệp vào thiết bị đầu cuối hoặc dán ản
 
 ### Làm cách nào để thoát hoàn toàn Deepsand?
 
-Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Hành vi**.
+Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng và chỉ khi không có vùng chứa nào khác đang chạy, do đó VM không lưu trú; **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt nó đi. **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Đóng**.
 
 </div>
 </details>

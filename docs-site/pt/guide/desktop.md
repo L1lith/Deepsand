@@ -69,10 +69,12 @@ A janela mostra o estado em três locais:
 
 O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Minimizar para bandeja**, uma ação Docker que mostra **Iniciar Docker Desktop** quando está em suspensão e **Reinicie Docker Desktop** quando está em execução e **Sair para a área de trabalho**. Sair é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
 
-O botão de fechamento normal segue **Configurações → Comportamento**:
+Sair também fecha o Docker Desktop por padrão, depois que os sandboxes são interrompidos, para que a VM do Docker não permaneça residente. Docker Desktop só é interrompido quando nenhum outro contêiner o está usando, porque interrompê-lo encerra todos os contêineres da máquina. **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desativa isso; o **Saia e pare os sandboxes** da bandeja segue a mesma regra.
 
-- Com **perto da bandeja** desativado, fechar a janela interrompe os sandboxes e sai.
-- Com ele ativado, a janela fica oculta e o ícone da bandeja é o caminho de volta.
+O botão de fechamento normal segue **Configurações → Fechando**:
+
+- Com **perto da bandeja** desativado, fechar a janela interrompe os sandboxes e sai, e a configuração Docker Desktop se aplica da mesma forma que para o menu de energia.
+- Com ele ativado, a janela fica oculta e o ícone da bandeja fica no caminho de volta; Docker Desktop é deixado sozinho.
 
 **Configurações → Iniciando** controla se Deepsand inicia com uma janela ou em segundo plano sem ela. Uma inicialização em segundo plano mantém o ícone da bandeja disponível para que a janela possa ser aberta. Os sandboxes ainda iniciam somente quando você os executa.
 

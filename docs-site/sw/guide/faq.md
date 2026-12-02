@@ -181,7 +181,7 @@ Buruta faili moja au zaidi kwenye terminal, au ubandike picha ya skrini au faili
 
 ### Ninawezaje kuacha Deepsand kabisa?
 
-Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia** badala yake.
+Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya sanduku za mchanga kusimamishwa na tu wakati hakuna chombo kingine kinachoendesha, hivyo VM haibaki mkazi; **Mipangilio → Kufunga → Acha Docker Desktop Deepsand inapojiondoa** huizima. **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa** badala yake.
 
 </div>
 </details>

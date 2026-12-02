@@ -68,10 +68,12 @@ Ferese fihan ipinle ni awọn aaye mẹta:
 
 Bọtini agbara ti o wa ni isalẹ ti apa osi ṣii akojọ aṣayan kekere kan pẹlu **Gbe si Atẹ**, iṣẹ Docker ti o fihan **Bẹrẹ Docker Desktop** nigbati o ba sùn ati **Tun Docker Desktop bẹrẹ** nigbati o nṣiṣẹ, ati **Jade si Ojú-iṣẹ**. Idaduro jẹ ijade gidi: o yọ aami atẹ kuro, tilekun window ati da awọn apoti iyanrin duro. Ko fi ilana kan silẹ ti o farapamọ sinu pẹpẹ iṣẹ-ṣiṣe.
 
-Bọtini isunmọ deede tẹle **Eto → Iwa**:
+Ilọkuro tun kuro ni Docker Desktop nipasẹ aiyipada, lẹhin ti awọn apoti iyanrin ti duro, nitorinaa Docker's VM ko duro si olugbe. Docker Desktop ti duro nikan nigbati ko si ohun elo miiran ti o nlo, nitori idaduro o pari gbogbo eiyan lori ẹrọ naa. **Eto → Tilekun → Jawọ Docker Desktop nigbati Deepsand ba jade** yi pipa; **Pawọ kuro ki o da awọn apoti iyanrin duro** atẹ naa tẹle ofin kanna.
 
-- Pẹlu **sunmo si atẹ** pipa, pipade awọn window da awọn apoti iyanrin duro ati ki o quits.
-- Pẹlu rẹ lori, awọn window pamọ ati aami atẹ ni ọna pada.
+Bọtini isunmọ deede tẹle **Eto → Tilekun**:
+
+- Pẹlu **sunmo si atẹ** pipa, pipade awọn window duro awọn apoti iyanrin ati ki o quits, ati Docker Desktop eto kan bi o ti ṣe fun awọn agbara akojọ.
+- Pẹlu rẹ lori, awọn window hides ati awọn aami atẹ ni ọna pada; Docker Desktop ti wa ni osi nikan.
 
 **Eto → Bibẹrẹ** n ṣakoso boya Deepsand bẹrẹ ni pipa, pẹlu window kan, tabi ni abẹlẹ laisi ọkan. Ibẹrẹ abẹlẹ jẹ ki aami atẹ wa wa ki window le ṣii. Sandboxes tun bẹrẹ nikan nigbati o ba ṣiṣe wọn.
 

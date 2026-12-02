@@ -671,6 +671,8 @@
   "settings.closing": "መዝጋት",
   "settings.closeToTray": "የመዝጊያ ቁልፉ Deepsandን ከማቆም ይልቅ በትሪው ውስጥ ይደብቃል",
   "settings.closeHint": "ጠፍቷል፣ መዝጋት ሁልጊዜ የሚያደርገውን ነው፡ ማጠሪያዎቹ ይቆማሉ እና Deepsand ያቆማሉ። በርቷል፣ መስኮቱ ይጠፋል እና ሁሉም ነገር መስራቱን ይቀጥላል - የትሪ አዶው እንደገና ይከፍታል ፣ እና የእሱ አቁም የአሸዋ ሳጥኖችን ያቆማል።",
+  "settings.stopDockerOnQuit": "Deepsand ሲወጣ Docker Desktop ን ዝጋ",
+  "settings.stopDockerHint": "በነባሪ በርቷል። Deepsand ሲወጣ ሳጥኖችዎን ካቆሙ በኋላ Docker Desktop ያቆማል፣ ማህደረ ትውስታውን ይለቃል። Docker Desktop ማቆም በማሽኑ ላይ ያሉትን ሁሉንም ኮንቴይነሮች ያጠፋል፣ ስለዚህ ሌላ ኮንቴይነር አሁንም እየሰራ ከሆነ Deepsand እንዲሰራ ይተወዋል።",
   "settings.updates": "ዝማኔዎች",
   "settings.buildIs": "ይህ ግንባታ {version} ነው።",
   "settings.upToDate": "ወቅታዊ",

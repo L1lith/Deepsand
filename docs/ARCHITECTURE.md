@@ -174,6 +174,17 @@ or an orphan -- keeps the VM alive. `docker_status` reports the stop as `idle_sl
 than an unreachable daemon, and `start_session_impl` starts Docker Desktop again before it
 plans a Run.
 
+The explicit quit actions reuse that machinery. **Quit to Desktop** and the tray's **Quit** set
+a request when `AppSettings::stop_docker_on_quit` is on (the default);
+`shutdown_cleanup` claims it once, after every session and orphan is stopped, then stops Docker
+Desktop only if the probe says it is the running Desktop and the container inventory is empty.
+The same unaccounted-container guard applies as in the idle stage, because `docker desktop stop`
+ends every container on the machine. The stop is waited on for fifteen seconds, so a closed
+window cannot sit behind a Docker command, and the same `idle-docker-stopped` marker makes the
+next launch report `idle_sleep` and start Docker Desktop on the first Run. An update restart
+never sets the request: it exits and reopens in place, and taking the VM down for that would be
+a restart nobody asked for.
+
 A waiting popup is not a reason to keep the VM alive. Before the session is stopped, its request
 ids are written to a host-only deferred sidecar, and the request files stay in the spool
 because only answering or closing removes one. The next Run resumes the last conversation, the

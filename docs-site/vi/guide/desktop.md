@@ -68,10 +68,12 @@ Cửa sổ hiển thị trạng thái ở ba nơi:
 
 Nút nguồn ở cuối thanh bên trái sẽ mở ra một menu nhỏ với **Thu nhỏ vào khay**, một hành động Docker hiển thị **Bắt đầu Docker Desktop** khi nó ở chế độ ngủ và **Khởi động lại Docker Desktop** khi nó đang chạy và **Thoát khỏi máy tính để bàn**. Thoát là một lối thoát thực sự: nó loại bỏ biểu tượng trên khay, đóng cửa sổ và dừng các hộp cát. Nó không để lại một tiến trình ẩn trên thanh tác vụ.
 
-Nút đóng thông thường tuân theo **Cài đặt → Hành vi**:
+Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng, do đó VM của Docker không tồn tại thường trú. Docker Desktop chỉ dừng khi không có vùng chứa nào khác đang sử dụng nó, vì việc dừng nó sẽ kết thúc mọi vùng chứa trên máy. **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt tính năng này; **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự.
 
-- Khi **gần khay** tắt, việc đóng cửa sổ sẽ dừng hộp cát và thoát.
-- Khi bật nó, cửa sổ sẽ ẩn và biểu tượng khay sẽ quay trở lại.
+Nút đóng thông thường tuân theo **Cài đặt → Đóng**:
+
+- Khi **gần khay** tắt, việc đóng cửa sổ sẽ dừng các hộp cát và thoát, đồng thời cài đặt Docker Desktop sẽ áp dụng giống như đối với menu nguồn.
+- Khi bật nó, cửa sổ sẽ ẩn và biểu tượng khay sẽ quay trở lại; Docker Desktop bị bỏ lại một mình.
 
 **Cài đặt → Khởi động** kiểm soát việc Deepsand khởi động, có cửa sổ hay ở chế độ nền không có cửa sổ. Khởi động ở chế độ nền giúp biểu tượng khay luôn sẵn có để có thể mở cửa sổ. Hộp cát vẫn chỉ khởi động khi bạn chạy chúng.
 

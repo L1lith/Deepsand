@@ -181,7 +181,7 @@ Jawo ɗaya ko fiye fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tar
 
 ### Ta yaya zan bar Deepsand gaba daya?
 
-Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Maɓallin rufewa na al'ada yana bin **Saituna → Hali** maimakon.
+Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Tsayawa kuma yana barin Docker Desktop ta tsohuwa, bayan an dakatar da akwatunan yashi kuma kawai lokacin da babu wani akwati da ke gudana, don haka VM baya zama mazaunin; **Saituna → Rufewa → Bar Docker Desktop lokacin da Deepsand yayi murabus** yana kashe shi. **Tsaya kuma dakatar da akwatunan yashi** na tire yana bin ka'ida ɗaya. Maɓallin rufewa na al'ada yana bin **Saituna → Rufewa** maimakon.
 
 </div>
 </details>

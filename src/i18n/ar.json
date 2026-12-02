@@ -671,6 +671,8 @@
   "settings.closing": "إغلاق",
   "settings.closeToTray": "يقوم زر الإغلاق بإخفاء Deepsand في الدرج بدلاً من إيقافه",
   "settings.closeHint": "في حالة إيقاف التشغيل، يؤدي الإغلاق إلى ما كان يفعله دائمًا: تتوقف صناديق الحماية ويتم إنهاء Deepsand. عند التشغيل، تختفي النافذة ويستمر كل شيء في العمل - تفتحها أيقونة الدرج مرة أخرى، ويؤدي \"إنهاء\" إلى إيقاف وضع الحماية.",
+  "settings.stopDockerOnQuit": "إغلاق Docker Desktop عند إنهاء Deepsand",
+  "settings.stopDockerHint": "مشغّل افتراضيًا. عند إنهاء Deepsand يتوقف Docker Desktop بعد إيقاف صناديق الحماية، مما يحرّر ذاكرته. إيقاف Docker Desktop ينهي كل حاوية على الجهاز، لذلك يتركه Deepsand قيد التشغيل إذا كانت هناك حاوية أخرى لا تزال تعمل.",
   "settings.updates": "التحديثات",
   "settings.buildIs": "هذا البناء هو {version}.",
   "settings.upToDate": "حتى الآن",

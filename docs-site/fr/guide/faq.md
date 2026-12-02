@@ -181,7 +181,7 @@ Faites glisser un ou plusieurs fichiers sur le terminal, ou collez une capture d
 
 ### Comment puis-je quitter complètement Deepsand ?
 
-Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le plateau** et une action Docker qui démarre ou redémarre Docker Desktop. Le bouton de fermeture normal suit plutôt **Paramètres → Comportement**.
+Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le plateau** et une action Docker qui démarre ou redémarre Docker Desktop. Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés et uniquement lorsqu'aucun autre conteneur n'est en cours d'exécution, la VM ne reste donc pas résidente ; **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** l'éteint. Le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle. Le bouton de fermeture normal suit plutôt **Paramètres → Fermeture**.
 
 </div>
 </details>

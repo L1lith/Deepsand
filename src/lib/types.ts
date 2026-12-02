@@ -301,6 +301,13 @@ export interface AppSettings {
   startup: StartupMode;
   /** Closing the window hides Deepsand instead of stopping it. Off by default. */
   close_to_tray: boolean;
+  /**
+   * Whether **Quit to Desktop** and the tray's **Quit** also stop Docker Desktop.
+   *
+   * On by default. The stop only happens when no container the app cannot account for is still
+   * running, because stopping Docker Desktop ends every container on the machine.
+   */
+  stop_docker_on_quit: boolean;
   /** Whether Deepsand may ask the registries about cached tools. On by default. */
   check_tool_updates: boolean;
   /**

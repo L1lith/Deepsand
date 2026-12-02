@@ -671,6 +671,8 @@
   "settings.closing": "終わりに",
   "settings.closeToTray": "閉じるボタンは Deepsand を停止するのではなく、トレイに非表示にします",
   "settings.closeHint": "オフにすると、閉じるといつもどおりの動作が行われます。サンドボックスが停止し、Deepsand が終了します。オンにすると、ウィンドウが消え、すべてが実行され続けます。トレイ アイコンでウィンドウが再び開き、[終了] をクリックするとサンドボックスが停止します。",
+  "settings.stopDockerOnQuit": "Deepsand の終了時に Docker Desktop を終了する",
+  "settings.stopDockerHint": "既定でオンです。Deepsand を終了すると、サンドボックスを停止した後に Docker Desktop を停止してメモリを解放します。Docker Desktop を停止するとこのマシン上のすべてのコンテナが終了するため、他のコンテナがまだ実行中の場合は Deepsand は Docker Desktop を停止しません。",
   "settings.updates": "アップデート",
   "settings.buildIs": "このビルドは {version} です。",
   "settings.upToDate": "最新の",

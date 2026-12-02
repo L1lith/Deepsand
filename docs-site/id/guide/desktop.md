@@ -68,10 +68,12 @@ Jendela menunjukkan negara bagian di tiga tempat:
 
 Tombol daya di bagian bawah sidebar kiri membuka menu kecil dengan **Minimalkan ke Baki**, tindakan Docker yang menampilkan **Mulai Docker Desktop** saat tertidur dan **Mulai ulang Docker Desktop** saat sedang berjalan, dan **Keluar dari Desktop**. Keluar adalah jalan keluar yang sebenarnya: ia menghapus ikon baki, menutup jendela, dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
 
-Tombol tutup normal mengikuti **Pengaturan → Perilaku**:
+Keluar juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan, sehingga VM Docker tidak tetap ada. Docker Desktop hanya dihentikan jika tidak ada container lain yang menggunakannya, karena menghentikannya akan mengakhiri setiap container di mesin. **Pengaturan → Menutup → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya; **Keluar dan hentikan kotak pasir** baki mengikuti aturan yang sama.
 
-- Dengan **dekat dengan nampan** nonaktif, menutup jendela akan menghentikan kotak pasir dan keluar.
-- Dengan mengaktifkannya, jendela akan tersembunyi dan ikon baki akan kembali.
+Tombol tutup normal mengikuti **Pengaturan → Menutup**:
+
+- Dengan **dekat dengan nampan** nonaktif, menutup jendela akan menghentikan kotak pasir dan keluar, dan pengaturan Docker Desktop berlaku seperti halnya pada menu daya.
+- Jika diaktifkan, jendela akan tersembunyi dan ikon baki akan kembali; Docker Desktop dibiarkan saja.
 
 **Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka. Kotak pasir masih mulai hanya ketika Anda menjalankannya.
 

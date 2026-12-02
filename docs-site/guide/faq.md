@@ -181,7 +181,7 @@ Drag one or more files onto the terminal, or paste a screenshot or file with `Ct
 
 ### How do I quit Deepsand completely?
 
-Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. The normal close button follows **Settings → Behaviour** instead.
+Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. Quitting also quits Docker Desktop by default, after the sandboxes are stopped and only when no other container is running, so the VM does not stay resident; **Settings → Closing → Quit Docker Desktop when Deepsand quits** turns it off. The tray's **Quit and stop the sandboxes** follows the same rule. The normal close button follows **Settings → Closing** instead.
 
 </div>
 </details>

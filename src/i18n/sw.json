@@ -671,6 +671,8 @@
   "settings.closing": "Kufunga",
   "settings.closeToTray": "Kitufe cha kufunga kinaficha Deepsand kwenye trei badala ya kuisimamisha",
   "settings.closeHint": "Imezimwa, kufunga hufanya yale ambayo imekuwa ikifanya siku zote: masanduku ya mchanga husimama na Deepsand huacha. Imewashwa, dirisha linatoweka na kila kitu kinaendelea kufanya kazi - ikoni ya trei inaifungua tena, na Kuacha kwake husimamisha visanduku vya mchanga.",
+  "settings.stopDockerOnQuit": "Ondoka Docker Desktop Deepsand inapoacha",
+  "settings.stopDockerHint": "Imewashwa kwa chaguo-msingi. Deepsand inapoacha, Docker Desktop husimama baada ya visanduku vyako, na kufungua kumbukumbu yake. Kusimamisha Docker Desktop humaliza kila kontena kwenye mashine, kwa hivyo Deepsand huiacha ikiendelea ikiwa kontena lingine bado linaendesha.",
   "settings.updates": "Sasisho",
   "settings.buildIs": "Muundo huu ni {version}.",
   "settings.upToDate": "hadi sasa",

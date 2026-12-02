@@ -181,7 +181,7 @@ Arrastre uno o más archivos al terminal o pegue una captura de pantalla o un ar
 
 ### ¿Cómo salgo de Deepsand por completo?
 
-Utilice el botón de encendido en la parte inferior de la barra lateral izquierda y elija **Salir al escritorio**. Elimina el ícono de la bandeja, cierra la ventana y detiene las zonas de pruebas, incluso cuando **cerca de la bandeja** está activado. El mismo menú tiene **Minimizar a bandeja** y una acción Docker que inicia o reinicia Docker Desktop. En su lugar, el botón de cierre normal sigue a **Configuración → Comportamiento**.
+Utilice el botón de encendido en la parte inferior de la barra lateral izquierda y elija **Salir al escritorio**. Elimina el ícono de la bandeja, cierra la ventana y detiene las zonas de pruebas, incluso cuando **cerca de la bandeja** está activado. El mismo menú tiene **Minimizar a bandeja** y una acción Docker que inicia o reinicia Docker Desktop. Al salir también se cierra Docker Desktop de forma predeterminada, después de que se detienen los entornos sandbox y solo cuando no se está ejecutando ningún otro contenedor, por lo que la VM no permanece residente; **Configuración → Cerrar → Salir de Docker Desktop cuando se cierra Deepsand** lo apaga. El **Salir y detener las cajas de arena** de la bandeja sigue la misma regla. En su lugar, el botón de cierre normal sigue a **Ajustes → Cerrar**.
 
 </div>
 </details>

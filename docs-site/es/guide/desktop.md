@@ -56,7 +56,7 @@ Responderlo registra la decisión normal y vuelve a poner la respuesta en cola e
 
 Deepsand pausa una zona de pruebas después de cinco minutos de tranquilidad. Leer o completar una ventana emergente cuenta como actividad; una ventana emergente sin respuesta se trata como inactiva una vez que ha estado abierta durante el mismo período y su solicitud se almacena en caché para la siguiente ejecución.
 
-Después de treinta minutos de tranquilidad, cuando todos los entornos sandbox ya están inactivos, Deepsand detiene Docker Desktop para liberar su memoria. Un contenedor del que no puede dar cuenta (otra aplicación, otra instancia Deepsand o un huérfano) mantiene la VM en funcionamiento.
+Después de treinta minutos de tranquilidad, cuando todos los entornos sandbox ya están inactivos, Deepsand detiene Docker Desktop para liberar su memoria. Un contenedor del que no puede dar cuenta (otra aplicación, otra instancia Deepsand o un huérfano) mantiene la máquina virtual en funcionamiento.
 
 La ventana muestra el estado en tres lugares:
 
@@ -68,10 +68,12 @@ La ventana muestra el estado en tres lugares:
 
 El botón de encendido en la parte inferior de la barra lateral izquierda abre un pequeño menú con **Minimizar a bandeja**, una acción Docker que muestra **Iniciar Docker Desktop** cuando está inactivo y **Reiniciar Docker Desktop** cuando se está ejecutando, y **Salir al escritorio**. Salir es una salida real: elimina el icono de la bandeja, cierra la ventana y detiene las zonas de pruebas. No deja un proceso oculto en la barra de tareas.
 
-El botón de cierre normal sigue a **Configuración → Comportamiento**:
+Al salir también se cierra Docker Desktop de forma predeterminada, después de que se detienen los entornos sandbox, por lo que la VM de Docker no permanece residente. Docker Desktop solo se detiene cuando ningún otro contenedor lo está utilizando, porque al detenerlo finalizan todos los contenedores de la máquina. **Configuración → Cerrar → Salir de Docker Desktop cuando se cierra Deepsand** desactiva esto; El **Salir y detener las cajas de arena** de la bandeja sigue la misma regla.
 
-- Con **cerca de la bandeja** desactivado, al cerrar la ventana se detiene el entorno de pruebas y se cierra.
-- Con él activado, la ventana se oculta y el icono de la bandeja es el camino de regreso.
+El botón de cierre normal sigue a **Ajustes → Cerrar**:
+
+- Con **cerca de la bandeja** desactivado, al cerrar la ventana se detiene el entorno de pruebas y se cierra, y la configuración Docker Desktop se aplica como lo hace para el menú de encendido.
+- Con él activado, la ventana se oculta y el icono de la bandeja vuelve a aparecer; Docker Desktop se queda solo.
 
 **Configuración → Iniciando** controla si Deepsand comienza, con una ventana o en segundo plano sin una. Un inicio en segundo plano mantiene el icono de la bandeja disponible para que se pueda abrir la ventana. Los entornos sandbox todavía se inician solo cuando los ejecutas.
 
