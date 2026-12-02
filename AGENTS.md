@@ -260,8 +260,10 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     and rewrites only the request body before TLS. The Authorization header is not
     touched. Use names from `deepsandRedactionNames` and the existing
     `env.API_KEY`, not a new secret-bearing file. Never claim it stops a malicious
-    agent, a transformed or short value, a binary/compressed file, a workspace
-    file the agent reads itself, or another HTTP client.
+    agent, a transformed or short value, a binary/compressed file, or a request that
+    does not pass through the wrapped model client. A workspace file is redacted
+    when its content enters a model request; the file on disk is left untouched, so
+    local tools can still use it.
 
 ## Conventions
 

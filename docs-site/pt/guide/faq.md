@@ -27,7 +27,7 @@ As credenciais também podem ser herdadas da configuração do host DeepCode. El
 
 ## Os segredos são enviados para o modelo?
 
-Os segredos do projeto conhecidos e a chave do modelo API são substituídos por `[SECRET REDACTED]` no corpo da solicitação do modelo antes de sair do sandbox. Os arquivos de texto copiados pelo Deepsand são editados da mesma maneira. Isso captura o acidente comum em que o agente ecoa um token ou anexa um arquivo `.env`, mas não é uma garantia: valores transformados ou muito curtos, arquivos binários ou compactados, arquivos de espaço de trabalho que o próprio agente lê e o tráfego enviado por outro cliente ainda pode passar. Trate tudo o que o agente possa ler como potencialmente visível para o provedor do modelo.
+Os segredos do projeto conhecidos e a chave do modelo API são substituídos por `[SECRET REDACTED]` no corpo da solicitação do modelo antes de sair do sandbox. Os arquivos de texto copiados pelo Deepsand são editados da mesma maneira. Isso captura o acidente comum em que o agente ecoa um token ou anexa um arquivo `.env`, mas não é uma garantia: valores transformados ou muito curtos, arquivos binários ou compactados e solicitações que não passam pelo cliente modelo ainda podem passar. O conteúdo do arquivo do espaço de trabalho é editado quando ele insere uma solicitação de modelo; o arquivo no disco não é alterado, portanto as ferramentas locais ainda podem usá-lo.
 
 ## Cada projeto pode usar um modelo diferente?
 

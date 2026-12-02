@@ -27,7 +27,7 @@ Kredensial juga dapat diwarisi dari konfigurasi host DeepCode Anda. Mereka tidak
 
 ## Apakah rahasia dikirimkan ke model?
 
-Rahasia proyek yang diketahui dan kunci model API diganti dengan `[SECRET REDACTED]` di badan permintaan model sebelum meninggalkan kotak pasir. File teks yang disalin Deepsand disunting dengan cara yang sama. Hal ini menangkap kecelakaan umum ketika agen menggemakan token atau melampirkan file `.env`, namun ini bukan jaminan: nilai yang diubah atau sangat pendek, file biner atau terkompresi, file ruang kerja yang dibaca sendiri oleh agen, dan lalu lintas yang dikirim melalui klien lain masih dapat melewatinya. Perlakukan apa pun yang dapat dibaca oleh agen sebagai sesuatu yang berpotensi terlihat oleh penyedia model.
+Rahasia proyek yang diketahui dan kunci model API diganti dengan `[SECRET REDACTED]` di badan permintaan model sebelum meninggalkan kotak pasir. File teks yang disalin Deepsand disunting dengan cara yang sama. Ini menangkap kecelakaan umum ketika agen menggemakan token atau melampirkan file `.env`, namun ini bukan jaminan: nilai yang diubah atau sangat pendek, file biner atau terkompresi, dan permintaan yang tidak melewati klien model masih dapat melewatinya. Konten file ruang kerja disunting saat memasukkan permintaan model; file pada disk tidak diubah, sehingga alat lokal masih dapat menggunakannya.
 
 ## Bisakah setiap proyek menggunakan model yang berbeda?
 

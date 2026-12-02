@@ -27,7 +27,7 @@ Les informations d'identification peuvent également être héritées de la conf
 
 ## Des secrets sont-ils envoyés au modèle ?
 
-Les secrets de projet connus et la clé du modèle API sont remplacés par `[SECRET REDACTED]` dans le corps de la demande de modèle avant qu'elle ne quitte le bac à sable. Les fichiers texte copiés par Deepsand sont rédigés de la même manière. Cela détecte l'accident courant où l'agent fait écho à un jeton ou attache un fichier `.env`, mais ce n'est pas une garantie : les valeurs transformées ou très courtes, les fichiers binaires ou compressés, les fichiers d'espace de travail que l'agent lit lui-même et le trafic envoyé via un autre client peuvent toujours passer. Traitez tout ce que l'agent peut lire comme potentiellement visible pour le fournisseur de modèles.
+Les secrets de projet connus et la clé du modèle API sont remplacés par `[SECRET REDACTED]` dans le corps de la demande de modèle avant qu'elle ne quitte le bac à sable. Les fichiers texte copiés par Deepsand sont rédigés de la même manière. Cela détecte l'accident courant où l'agent fait écho à un jeton ou joint un fichier `.env`, mais ce n'est pas une garantie : les valeurs transformées ou très courtes, les fichiers binaires ou compressés et les requêtes qui ne transitent pas par le client modèle peuvent toujours passer. Le contenu du fichier Workspace est rédigé lorsqu'il entre dans une demande de modèle ; le fichier sur le disque n'est pas modifié, les outils locaux peuvent donc toujours l'utiliser.
 
 ## Chaque projet peut-il utiliser un modèle différent ?
 

@@ -27,7 +27,7 @@ Hakanan za'a iya gadon takaddun shaida daga tsarin DeepCode mai masaukin ku. Ba 
 
 ## Ana aika asirin zuwa samfurin?
 
-Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin jikin buƙatar ƙirar kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba ne: sauye-sauye ko gajeriyar dabi'u, fayilolin binary ko matsawa, fayilolin sararin aiki wakilin yana karanta kansa, kuma zirga-zirgar da aka aika ta wani abokin ciniki har yanzu na iya shiga. Bi da duk wani abu da wakili zai iya karantawa a matsayin mai yiwuwa ga mai bada samfurin.
+Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin jikin buƙatar ƙirar kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba ne: canzawa ko gajeriyar ƙima, fayilolin binary ko matsa, da buƙatun da ba su wuce ta abokin ciniki na ƙira ba har yanzu suna iya shiga. Ana sabunta abun cikin fayil ɗin sarari lokacin da ya shigar da buƙatar samfur; Ba a canza fayil ɗin da ke kan faifai ba, don haka kayan aikin gida har yanzu suna iya amfani da shi.
 
 ## Shin kowane aikin zai iya amfani da samfurin daban?
 

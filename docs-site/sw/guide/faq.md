@@ -27,7 +27,7 @@ Kitambulisho pia kinaweza kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode
 
 ## Siri hutumwa kwa mfano?
 
-Siri za mradi zinazojulikana na ufunguo wa API wa mfano hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini sio hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, faili za nafasi ya kazi ambazo wakala hujisoma mwenyewe, na trafiki iliyotumwa kupitia mteja mwingine bado inaweza kupitia. Tibu chochote ambacho wakala anaweza kusoma kama kinachoweza kuonekana kwa mtoa huduma wa mfano.
+Siri za mradi zinazojulikana na ufunguo wa API wa mfano hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini si hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, na maombi ambayo hayapitii kwa mteja wa mfano bado yanaweza kupitia. Maudhui ya faili ya nafasi ya kazi yanarekebishwa wakati inapoingia ombi la mfano; faili kwenye diski haijabadilishwa, kwa hivyo zana za ndani bado zinaweza kuitumia.
 
 ## Je, kila mradi unaweza kutumia modeli tofauti?
 

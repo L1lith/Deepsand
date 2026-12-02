@@ -27,7 +27,7 @@ Thông tin xác thực cũng có thể được kế thừa từ cấu hình Dee
 
 ## Bí mật có được gửi đến mô hình không?
 
-Các bí mật của dự án đã biết và khóa mô hình API được thay thế bằng `[SECRET REDACTED]` trong nội dung yêu cầu mô hình trước khi nó rời khỏi hộp cát. Các tệp văn bản mà Deepsand sao chép vào đều được sắp xếp lại theo cách tương tự. Điều này gây ra tai nạn phổ biến khi tác nhân lặp lại mã thông báo hoặc đính kèm tệp `.env`, nhưng nó không phải là sự đảm bảo: các giá trị được chuyển đổi hoặc rất ngắn, tệp nhị phân hoặc nén, tệp không gian làm việc mà tác nhân tự đọc và lưu lượng truy cập được gửi qua máy khách khác vẫn có thể vượt qua. Hãy coi bất cứ điều gì mà đại lý có thể đọc là có khả năng hiển thị đối với nhà cung cấp mô hình.
+Các bí mật của dự án đã biết và khóa mô hình API được thay thế bằng `[SECRET REDACTED]` trong nội dung yêu cầu mô hình trước khi nó rời khỏi hộp cát. Các tệp văn bản mà Deepsand sao chép vào đều được sắp xếp lại theo cách tương tự. Điều này gây ra tai nạn phổ biến khi tác nhân lặp lại mã thông báo hoặc đính kèm tệp `.env`, nhưng nó không phải là sự đảm bảo: các giá trị được chuyển đổi hoặc rất ngắn, tệp nhị phân hoặc tệp nén và các yêu cầu không chuyển qua máy khách mô hình vẫn có thể được thực hiện. Nội dung tệp không gian làm việc được sắp xếp lại khi nhập yêu cầu mô hình; tệp trên đĩa không bị thay đổi nên các công cụ cục bộ vẫn có thể sử dụng tệp đó.
 
 ## Mỗi dự án có thể sử dụng một mô hình khác nhau không?
 

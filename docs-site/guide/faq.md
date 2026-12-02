@@ -27,7 +27,7 @@ Credentials can also be inherited from your host DeepCode configuration. They ar
 
 ## Are secrets sent to the model?
 
-Known project secrets and the model API key are replaced with `[SECRET REDACTED]` in the model request body before it leaves the sandbox. Text files that Deepsand copies in are redacted the same way. This catches the common accident where the agent echoes a token or attaches a `.env` file, but it is not a guarantee: transformed or very short values, binary or compressed files, workspace files the agent reads itself, and traffic sent through another client can still get through. Treat anything the agent can read as potentially visible to the model provider.
+Known project secrets and the model API key are replaced with `[SECRET REDACTED]` in the model request body before it leaves the sandbox. Text files that Deepsand copies in are redacted the same way. This catches the common accident where the agent echoes a token or attaches a `.env` file, but it is not a guarantee: transformed or very short values, binary or compressed files, and requests that do not pass through the model client can still get through. Workspace file content is redacted when it enters a model request; the file on disk is not changed, so local tools can still use it.
 
 ## Can each project use a different model?
 

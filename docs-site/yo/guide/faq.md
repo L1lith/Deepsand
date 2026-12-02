@@ -27,7 +27,7 @@ Awọn iwe-ẹri tun le jogun lati inu atunto DeepCode agbalejo rẹ. Wọn ko d
 
 ## Ti wa ni asiri ranṣẹ si awọn awoṣe?
 
-Awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe API ti rọpo pẹlu `[SECRET REDACTED]` ninu ara ibeere awoṣe ṣaaju ki o lọ kuro ni apoti iyanrin. Awọn faili ọrọ ti Deepsand daakọ sinu jẹ atunṣe ni ọna kanna. Eyi mu ijamba ti o wọpọ nibiti aṣoju n sọ ami-ami kan tabi so faili `.env` kan, ṣugbọn kii ṣe ẹri: yipada tabi awọn iye kukuru pupọ, alakomeji tabi awọn faili fisinuirindigbindigbin, awọn faili aaye iṣẹ aṣoju naa ka ararẹ, ati ijabọ ti a firanṣẹ nipasẹ alabara miiran le tun gba nipasẹ. Ṣe itọju ohunkohun ti oluranlowo le ka bi agbara ti o han si olupese awoṣe.
+Awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe API ti rọpo pẹlu `[SECRET REDACTED]` ninu ara ibeere awoṣe ṣaaju ki o lọ kuro ni apoti iyanrin. Awọn faili ọrọ ti Deepsand daakọ sinu jẹ atunṣe ni ọna kanna. Eyi mu ijamba ti o wọpọ nibiti aṣoju n sọ ami-ami kan tabi so faili `.env` kan, ṣugbọn kii ṣe ẹri: awọn iyipada tabi awọn iye kukuru pupọ, alakomeji tabi awọn faili fisinuirindigbindigbin, ati awọn ibeere ti ko kọja nipasẹ alabara awoṣe tun le gba nipasẹ. Akoonu faili aaye iṣẹ jẹ atunṣe nigbati o wọ inu ibeere awoṣe; faili ti o wa lori disiki ko yipada, nitorinaa awọn irinṣẹ agbegbe le tun lo.
 
 ## Le kọọkan ise agbese lo kan yatọ si awoṣe?
 

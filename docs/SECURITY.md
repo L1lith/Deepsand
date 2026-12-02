@@ -369,9 +369,11 @@ own key override are replaced with `[SECRET REDACTED]`, including their JSON-esc
 URL/form-encoded forms. Files already in the workspace are not rewritten. The image also wraps
 DeepCode's model `fetch` and redacts the request body before TLS; the Authorization header is
 left alone. This is best-effort accident reduction, not a boundary: transformed or short values,
-binary and compressed files, workspace files the agent reads itself, and another HTTP client can
-still get through. A redacted attachment is still readable by the agent, so a value the agent
-needs for local use is not silently restored.
+binary and compressed files, and any request that does not pass through the wrapped model client
+can still get through. A workspace file is redacted when its content enters a model request; the
+file on disk is not changed, so a value the agent needs for local use is still available to it.
+A redacted attachment is likewise still readable by the agent, with the placeholder in place of
+the value.
 
 Listings the app makes on your behalf -- asking the configured API which models it offers, and
 the update check -- are made by the app process with your credentials, never by the window,
