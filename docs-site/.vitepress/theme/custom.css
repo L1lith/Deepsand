@@ -207,7 +207,7 @@ html[dir="rtl"] pre {
   margin: 24px 0 32px;
 }
 
-.faq-topic {
+.vp-doc .faq-topic {
   display: flex;
   min-width: 0;
   max-width: 100%;
@@ -223,7 +223,7 @@ html[dir="rtl"] pre {
   transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
-.faq-topic:hover {
+.vp-doc .faq-topic:hover {
   border-color: var(--vp-c-brand-1);
   box-shadow: var(--vp-shadow-2);
   transform: translateY(-2px);
@@ -235,26 +235,32 @@ html[dir="rtl"] pre {
   outline-offset: 2px;
 }
 
-.faq-topic-number {
+.vp-doc .faq-topic-number {
   color: var(--vp-c-brand-1);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+  text-decoration: none;
 }
 
-.faq-topic-title {
+.vp-doc .faq-topic-title {
   overflow-wrap: anywhere;
   color: var(--vp-c-text-1);
   font-size: 15px;
   font-weight: 650;
   line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-color: var(--vp-c-brand-1);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
-.faq-topic-copy {
+.vp-doc .faq-topic-copy {
   overflow-wrap: anywhere;
   color: var(--vp-c-text-2);
   font-size: 13px;
   line-height: 1.55;
+  text-decoration: none;
 }
 
 .faq-category {
