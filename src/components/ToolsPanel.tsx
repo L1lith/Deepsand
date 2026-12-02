@@ -742,6 +742,28 @@ export function ToolsPanel() {
     });
   }
 
+  /** Put every catalogue tool back on Default. */
+  function useDefaults() {
+    const modes = Object.fromEntries(
+      tools().map((tool) => [tool.id, "default"]),
+    ) as Record<string, ToolMode>;
+    void applyModes(modes, {
+      title: t("tools.everyToolDefault"),
+      detail: t("tools.everyToolDefaultDetail"),
+    });
+  }
+
+  /** Put one category back on Default without touching the rest. */
+  function useCategoryDefaults(group: { tools: ToolView[]; category: string }) {
+    const modes = Object.fromEntries(
+      group.tools.map((tool) => [tool.id, "default"]),
+    ) as Record<string, ToolMode>;
+    void applyModes(modes, {
+      title: t("tools.allCategoryDefault", { category: categoryLabel(group.category) }),
+      detail: t("tools.everyToolDefaultDetail"),
+    });
+  }
+
   async function setMode(id: string, mode: ToolMode) {
     const current = project();
     const view = catalog();
@@ -798,6 +820,7 @@ export function ToolsPanel() {
         available: list.filter((tool) => tool.available).length,
         canEnable: list.some((tool) => tool.available && !tool.enabled),
         canDisable: list.some((tool) => tool.enabled),
+        canDefault: list.some((tool) => tool.mode !== "default"),
       };
     });
   });
@@ -806,6 +829,7 @@ export function ToolsPanel() {
   const enableableTools = createMemo(() => tools().filter((tool) => tool.available).length);
   const canEnableAnything = createMemo(() => tools().some((tool) => tool.available && !tool.enabled));
   const canDisableAnything = createMemo(() => tools().some((tool) => tool.enabled));
+  const canDefaultAnything = createMemo(() => tools().some((tool) => tool.mode !== "default"));
 
   return (
     <div class="panel">
@@ -856,6 +880,14 @@ export function ToolsPanel() {
                   onClick={disableEverything}
                 >
                   {t("tools.disableAll")}
+                </button>
+                <button
+                  class="btn btn-ghost btn-sm"
+                  disabled={busy() || !canDefaultAnything()}
+                  title={t("tools.useDefaultsTitle")}
+                  onClick={useDefaults}
+                >
+                  {t("tools.useDefaults")}
                 </button>
                 <span class="bulk-count">
                   {t("tools.available", { count: enableableTools() })}
@@ -933,6 +965,14 @@ export function ToolsPanel() {
                       onClick={() => disableCategory(group)}
                     >
                       {t("tools.disableAllGroup")}
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      disabled={busy() || !group.canDefault}
+                      title={t("tools.useDefaultsTitle")}
+                      onClick={() => useCategoryDefaults(group)}
+                    >
+                      {t("tools.useDefaults")}
                     </button>
                     <Show when={group.available < group.tools.length}>
                       <span class="bulk-count">

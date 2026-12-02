@@ -887,5 +887,10 @@
   "tools.configureGlobalDefaults": "Configure global defaults…",
   "tools.globalDefaultsPriority": "A project's own answer wins. A custom global default wins over Deepsand's built-in default.",
   "tools.globalDefaultsSaved": "Global tool defaults saved",
-  "tools.globalDefaultsSavedDetail": "Projects set to Default now follow these choices."
+  "tools.globalDefaultsSavedDetail": "Projects set to Default now follow these choices.",
+  "tools.useDefaults": "Use defaults",
+  "tools.useDefaultsTitle": "Set every catalogue tool to Default",
+  "tools.everyToolDefault": "Every catalogue tool now follows the defaults",
+  "tools.everyToolDefaultDetail": "Each tool uses your global default, then Deepsand's built-in default. The image rebuilds before the change takes effect.",
+  "tools.allCategoryDefault": "All {category} tools now follow the defaults"
 }
