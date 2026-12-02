@@ -45,11 +45,12 @@ features:
   - title: Dubi abin da mataimakin ya yi
     details: >-
       Lokacin da kuka kunna samfoti, DeepCode na iya nuna madaidaicin shafi, hoton allo ko carousel
-      na hotuna a cikin taga app, tare da maɓallin zaɓi da filayen rubutu. Samfoti ba zai iya
-      gudanar da lamba ko ba da damar shiga ba.
+      na hotuna a cikin taga app, tare da maɓallin zaɓi, filayen rubutu ko gajeriyar hanyar tambaya.
+      Samfotin ba zai iya gudanar da lamba ko ba da damar shiga ba, kuma ana mayar da wanda ba a
+      amsa ba a Gudu na gaba.
   - title: Ka bar lokacin da kake nufi
     details: >-
-      Menu na wuta yana da Quit to Desktop. Yana cire alamar tire, rufe taga kuma ya dakatar da
+      Menu na wuta yana da Bar zuwa Desktop. Yana cire alamar tire, rufe taga kuma ya dakatar da
       akwatunan yashi, don haka babu wani ɓoye da ke tsayawa a baya.
 ---
 

@@ -81,6 +81,8 @@ L'arrêt du bac à sable met fin au conteneur. Le redémarrer reprend la session
 
 L'onglet **Terminal** est la session DeepCode CLI en direct. Tapez une demande et appuyez sur **Entrer**, ou utilisez une commande slash pour contrôler la session. `/new` démarre une nouvelle conversation, `/resume` poursuit une conversation antérieure, `/model` modifie le modèle et `/` ouvre le menu de commande.
 
+`Shift+Enter` ou `Ctrl+J` ajoute un saut de ligne. `Ctrl+C` copie la sélection, tandis que `Ctrl+T` interrompt le tour en cours. Faites glisser les fichiers sur le terminal ou collez une capture d'écran et Deepsand insère le chemin du bac à sable pour vous.
+
 Lisez [Utilisation du terminal DeepCode](./deepcode-terminal) pour les commandes principales, les raccourcis clavier et les étapes de récupération.
 
 ## Répondre aux demandes d'autorisation
@@ -91,6 +93,10 @@ Lorsque DeepCode a besoin d'un répertoire, d'une destination réseau, d'un outi
 - **Pas maintenant** le refuse cette fois-ci ; le modèle peut demander à nouveau plus tard.
 - **Ne demande plus** le refuse, et Deepsand refuse alors ce chemin (et tout ce qu'il contient) ou cet hôte (et ses sous-domaines) lui-même, pas seulement en paroles. Chaque blocage est répertorié dans Autorisations, où vous pouvez le lever à nouveau.
 - Une autorisation de répertoire recrée le conteneur avec le nouveau montage attaché.
+
+Les aperçus de l'assistant utilisent la même idée : ce sont des questions pour vous, pas des autorisations, et le bac à sable reste en pause lorsqu'il est ouvert. Après cinq minutes calmes, la liste des projets affiche **inactif** ; la saisie dans le terminal le reprend. Après trente minutes de silence avec chaque bac à sable inactif, Docker Desktop peut afficher **Docker endormi** ; Exécutez ou **Démarrer Docker Desktop** le réveille.
+
+Si une demande ou un aperçu sans réponse est ouvert lorsque la session s'arrête ou que l'application se ferme, Deepsand la restaure lors de la prochaine exécution et réinjecte votre réponse dans la conversation reprise.
 
 Lisez [Comment fonctionne le bac à sable](./security) avant d’accorder l’accès à un répertoire contenant des fichiers sensibles.
 

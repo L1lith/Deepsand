@@ -11,7 +11,7 @@
  * action is optional: an image or preview with none is read-only.
  */
 
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import * as api from "../lib/api";
 import type { PresentationActionView, PresentationView } from "../lib/types";
 import { describeError, presentationFor, selectedProject, toast } from "../store";
@@ -70,6 +70,34 @@ function PresentationCard(props: { presentation: PresentationView }) {
     setMenuOpen(false);
     setSlide(0);
     setFullscreen(storedFullscreen(props.presentation.kind));
+  });
+
+  /**
+   * A click or keypress here is the operator using the popup, not being away from it.
+   *
+   * The idle stage treats a long-open popup as idleness, which is right when the operator has
+   * walked away -- but wrong while they are reading a long preview or filling in a `questions`
+   * form. Clicks inside the sandboxed iframe do not cross its document boundary; the native
+   * controls and the panel chrome do, and those are the interactions that can lead to an answer.
+   * Throttled so a typed sentence is one command every ten seconds, not one per character.
+   */
+  onMount(() => {
+    const projectId = props.presentation.projectId;
+    let last = 0;
+    const ping = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.closest(".presentation-layer")) return;
+      const now = Date.now();
+      if (now - last < 10_000) return;
+      last = now;
+      void api.notePopupActivity(projectId).catch(() => {});
+    };
+    document.addEventListener("pointerdown", ping, true);
+    document.addEventListener("keydown", ping, true);
+    onCleanup(() => {
+      document.removeEventListener("pointerdown", ping, true);
+      document.removeEventListener("keydown", ping, true);
+    });
   });
 
   // A click anywhere else closes the menu. The header's controls stay compact; the menu is
@@ -188,6 +216,9 @@ function PresentationCard(props: { presentation: PresentationView }) {
             <h3>{props.presentation.title}</h3>
             <Show when={props.presentation.note}>
               <p class="muted small presentation-note">{props.presentation.note}</p>
+            </Show>
+            <Show when={props.presentation.deferred}>
+              <p class="muted small presentation-note">{t("common.fromEarlierSession")}</p>
             </Show>
           </div>
           <div class="presentation-head-actions">

@@ -1,6 +1,6 @@
 ---
 title: DeepSeek API 키 받기
-description: DeepSeek API 플랫폼에 가입하고, 크레딧을 추가하고, 키를 생성하여 Deepsand에 안전하게 저장하세요.
+description: DeepSeek API 플랫폼에 가입하고 크레딧을 추가하고 키를 생성한 후 Deepsand에 안전하게 저장하세요.
 ---
 
 # DeepSeek API 키 받기

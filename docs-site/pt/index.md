@@ -46,8 +46,9 @@ features:
   - title: Veja o que o assistente fez
     details: >-
       Ao ativar as visualizações, o DeepCode pode mostrar uma página estática, uma captura de tela
-      ou um carrossel de imagens na janela do aplicativo, com botões e campos de texto opcionais.
-      Uma visualização não pode executar código nem conceder acesso.
+      ou um carrossel de imagens na janela do aplicativo, com botões opcionais, campos de texto ou
+      um pequeno formulário de pergunta. Uma visualização não pode executar código ou conceder
+      acesso, e uma visualização sem resposta é restaurada na próxima execução.
   - title: Vá embora quando você quiser
     details: >-
       O menu de energia tem Sair para a área de trabalho. Ele remove o ícone da bandeja, fecha a

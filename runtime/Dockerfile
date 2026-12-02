@@ -929,6 +929,12 @@ ENV PATH="/home/deepcode/.deepcode/bin:/home/deepcode/.cargo/bin:/home/deepcode/
 # the terminal. The renderer's one-viewport rule then shows the footer's tail and the prompt input
 # is pushed off the top of the screen, with no visible way to interrupt. The patch collapses the
 # command to one line and keeps `esc to interrupt` before it. See bin/patch-deepcode-footer.mjs.
+#
+# The fourth patch writes an activity report when the prompt is actually waiting. The host
+# cannot tell a model thinking, a tool running and a prompt waiting apart from the PTY; this
+# lets it pause an otherwise idle sandbox, and refuse to pause one whose turn is still going.
+# The report is a resource hint, not an authorisation, and it lives under the already-writable
+# request mount. See bin/patch-deepcode-activity.mjs.
 # ---------------------------------------------------------------------------
 ARG DEEPCODE_REFRESH=0
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
@@ -955,7 +961,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-mentions.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-footer.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-footer.mjs --apply; \
-    node /usr/local/lib/deepsand/patch-deepcode-footer.mjs --check
+    node /usr/local/lib/deepsand/patch-deepcode-footer.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --check
 
 LABEL deepsand.tools="$INSTALL_TOOLS"
 # The packages the operator granted, which are already in APT_PACKAGES but not distinguishable
@@ -963,7 +972,7 @@ LABEL deepsand.tools="$INSTALL_TOOLS"
 # "approved, it will be installed" can check whether this image is the one with it in.
 LABEL deepsand.packages="$PROJECT_PACKAGES"
 LABEL deepsand.deepcode.refresh="$DEEPCODE_REFRESH"
-LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line"
+LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report"
 # What was actually asked for, so the host can tell whether this image's CLI is still current
 # without starting a container to ask it. The host passes the version it resolved from npm and
 # compares it with this label on every start; when they differ it rebuilds this layer first.

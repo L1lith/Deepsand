@@ -132,13 +132,53 @@ targets.
 | `deepsand_request_secret` | The operator supplies or confirms the name and value; the value is handed back to the sandbox. |
 | `deepsand_sandbox_info` | Not a prompt: lets the model see what it can currently reach instead of guessing or hunting. |
 | `deepsand_list_tools` | Not a prompt: enumerates the host's tool catalogue with descriptions, installed status, availability and cost. The host writes it into the read-only snapshot, so the list cannot drift from the Tools panel. |
-| `deepsand_present_html` | Not a permission prompt: shows a sanitised, scriptless static preview with native buttons and text fields. Off unless the project enables it; the operator can close it or block the capability. |
-| `deepsand_show_image` | Not a permission prompt: shows one validated image or a carousel of up to 12, from the workspace or a grant, with optional captions and native actions. Off unless the project enables it. |
+| `deepsand_present_html` | Not a permission prompt: shows a sanitised, scriptless static preview with native buttons, text fields or a `questions` form. Off unless the project enables it; the operator can close it or block the capability. |
+| `deepsand_show_image` | Not a permission prompt: shows one validated image or a carousel of up to 12, from the workspace or a grant, with optional captions, native actions or a `questions` form. Off unless the project enables it. |
 | `deepsand_check_request` | Not a prompt: collects a late answer for a permission request or a presentation. |
 | `deepsand_list_requests` | Not a prompt: lists requests and where each one stands, for a call that timed out. |
 
+A presentation is not a permission decision, but it is still a question the agent is
+waiting on: while its panel is open the sandbox is held exactly as it is for a permission
+dialog, and it is thawed when the operator submits, closes or blocks it. `questions` is
+shorthand for a series of text fields; the panel submits their values together, and a
+text-only form gets one Send button.
+
 A path named in a request is only ever used to *prefill* a dialog. Whatever the
 operator approves is validated from scratch on the host.
+
+## Idle handling
+
+Idleness is a resource decision, not a security one, and it has two stages in
+`deepsand_core::idle`.
+
+After five quiet minutes a live sandbox is paused with `docker pause`. The rule needs both the
+operator's own quiet clock and a fresh activity report from the patched CLI saying the prompt is
+waiting; a missing, stale or busy report means the sandbox stays awake. An open permission or
+presentation popup uses the request's own `created_at` as its clock once the operator has been
+quiet: the agent is blocked on the operator rather than working, and the idle reason must not be
+lost just because a dialog is on screen. `note_popup_activity` resets the quiet clock on pointer
+and key events inside a popup, so reading or filling in a long form is not mistaken for being
+away. The report is written to `/deepsand/ipc/requests/activity/agent.json` by
+`runtime/bin/patch-deepcode-activity.mjs`. It is a hint the sandbox can write, so it decides no
+permission, mount or network rule, and the host fails closed. The first keystroke thaws the
+sandbox before the byte is written; a permission or presentation freeze is untouched, because
+only the idle reason can be taken back by input.
+
+After thirty quiet minutes with no active session, no start and no build in flight, every
+idle-paused session is stopped deliberately and Docker Desktop itself is stopped to free its
+VM. A running container the app cannot account for -- another app's, another Deepsand instance
+or an orphan -- keeps the VM alive. `docker_status` reports the stop as `idle_sleep` rather
+than an unreachable daemon, and `start_session_impl` starts Docker Desktop again before it
+plans a Run.
+
+A waiting popup is not a reason to keep the VM alive. Before the session is stopped, its request
+ids are written to a host-only deferred sidecar, and the request files stay in the spool
+because only answering or closing removes one. The next Run resumes the last conversation, the
+broker re-announces the request as `deferred`, and the popup says it was restored. Answering it
+writes the normal response and queues a replay prompt; once the resumed CLI is at a non-busy
+prompt, the app sends `deepsand_check_request <id>` as a user turn. The old MCP call cannot be
+replayed, but the answer reaches the same conversation instead of vanishing. A request file
+writable by the sandbox cannot claim `deferred`; only the sidecar can.
 
 ## Network policy
 

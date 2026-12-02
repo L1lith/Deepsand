@@ -30,9 +30,11 @@ Deepsand dá ao assistente um projeto real e ferramentas reais. Ele pode executa
 
 ## Vendo o que o assistente fez
 
-Quando as visualizações estão habilitadas, o assistente pode mostrar um modelo de página, uma captura de tela ou um carrossel de imagens na janela do Deepsand. Ele também pode adicionar botões e campos de texto, para que você possa escolher uma opção ou descrever uma alteração em vez de digitá-la no terminal.
+Quando as visualizações estão habilitadas, o assistente pode mostrar um modelo de página, uma captura de tela ou um carrossel de imagens na janela do Deepsand. Ele também pode adicionar botões, campos de texto ou um formulário de pergunta curta, para que você possa escolher uma opção ou descrever uma alteração em vez de digitá-la no terminal.
 
 Esta é uma forma de ver o resultado, não um navegador ativo. As páginas de visualização não podem executar JavaScript, carregar conteúdo remoto ou acessar seus arquivos, e responder nunca concede acesso a nada. Se você não quiser mais esse recurso, abra o menu **…** na visualização e bloqueie-o para o projeto.
+
+Se você deixar uma solicitação de visualização ou permissão sem resposta quando a sessão for interrompida, Deepsand a restaurará na próxima execução e alimentará sua resposta na conversa retomada.
 
 ## O que significa "um espaço de trabalho separado"
 
@@ -43,7 +45,7 @@ Quando precisa de algo fora do espaço de trabalho, tem que pedir. Deepsand paus
 ## Para quem é
 
 - **Pessoas que são novas em codificação:** obtém ajuda com um projeto pequeno sem primeiro aprender uma ferramenta de contêiner.
-- **Desenvolvedores experientes:** fornece a um agente de IA um ambiente limitado, inspeciona o comando Docker exato e controla o acesso à rede e às ferramentas.
+- **Desenvolvedores experientes:** fornece a um agente de IA um ambiente limitado, inspeciona o comando Docker exato e controla o acesso à rede e a ferramentas.
 - **Quem quiser um segundo par de mãos:** mantém o assistente focado em um projeto em vez de expor uma máquina inteira.
 
 ## O que você mantém no controle

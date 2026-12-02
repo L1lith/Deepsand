@@ -82,15 +82,35 @@ They let the assistant show something in the Deepsand window instead of describi
 
 An HTML preview is sanitised on the host, runs no JavaScript, and cannot load remote pages or files from your computer. An image preview accepts PNG, JPEG, GIF and WebP from the project or a shared folder. A carousel can hold up to 12 images, browsable with arrows, dots or the arrow keys.
 
-The assistant may add buttons and text fields. They are optional, and their labels are the assistant's own wording. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
+The assistant may add buttons and text fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
 
 ## Why do buttons inside an HTML preview do nothing?
 
-They are part of a static page, not live controls. JavaScript is disabled deliberately, so an agent cannot run code in Deepsand's privileged window. If the assistant wants a choice, it must add host-rendered buttons or text fields below the preview; those are the controls that send an answer.
+They are part of a static page, not live controls. JavaScript is disabled deliberately, so an agent cannot run code in Deepsand's privileged window. If the assistant wants a choice, it must add host-rendered buttons, text fields or a question form below the preview; those are the controls that send an answer.
+
+## What happens to an open preview or permission request when Deepsand closes?
+
+Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation, so the work is not lost with the stopped process.
+
+## Why did the sandbox pause or Docker Desktop go to sleep?
+
+After five quiet minutes Deepsand pauses the sandbox to save CPU. After thirty quiet minutes, when every sandbox is already paused, it stops Docker Desktop to free the VM's memory. Interacting with a popup counts as activity, so reading or filling one in does not trigger the idle timer. The project list shows **idle** or **held**, and the Docker status shows **Docker asleep** with a Start button; the next Run wakes it automatically.
+
+## How do I add a newline to a prompt?
+
+Press `Shift+Enter` or `Ctrl+J` where you want the break. `Enter` alone sends the prompt. Pasted multi-line text is inserted with its line breaks intact rather than being sent one line at a time.
+
+## What does Ctrl+C do now?
+
+It copies the terminal selection. With no selection it does nothing, and it never interrupts. Use `Ctrl+T` to interrupt the running turn or command; `Esc` also interrupts the current model turn. `Ctrl+Shift+C` is another copy shortcut.
+
+## How do I attach a screenshot or a file?
+
+Drag one or more files onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**.
 
 ## How do I quit Deepsand completely?
 
-Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The normal close button follows **Settings → Behaviour** instead.
+Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. The normal close button follows **Settings → Behaviour** instead.
 
 ## Is there a command-line interface?
 

@@ -1,7 +1,7 @@
 ---
 title: Cara kerja kotak pasir
 description: >-
-  Apa yang diberlakukan Deepsand, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
+  Apa yang Deepsand terapkan, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
   sandbox.
 ---
 
@@ -43,7 +43,9 @@ Saat asisten menampilkan pratinjau HTML atau gambar, konten divalidasi di host s
 
 Gambar harus diselesaikan di dalam `/workspace` atau hibah, berupa file PNG, JPEG, GIF, atau WebP yang dikenali, dan diteruskan ke jendela sebagai data, bukan sebagai jalur host. Carousel menerapkan validasi yang sama ke setiap slide dan memiliki batas ukuran total.
 
-Tombol dan bidang teks yang menjawab pratinjau adalah kontrol host asli di luar iframe. Asisten tidak dapat memberikan panggilan balik atau URL. Jawaban pratinjau adalah data untuk model, tidak pernah memberikan izin: jawaban tidak dapat menambahkan mount, mengizinkan host, atau mengungkap rahasia. Menutup dan memblokir adalah keputusan antarmuka; pemblokiran mematikan kemampuan tampilan untuk proyek tersebut.
+Tombol, kolom teks, dan formulir pertanyaan yang menjawab pratinjau adalah kontrol host asli di luar iframe. Asisten tidak dapat memberikan panggilan balik atau URL. Jawaban pratinjau adalah data untuk model, tidak pernah memberikan izin: jawaban tidak dapat menambahkan mount, mengizinkan host, atau mengungkap rahasia. Menutup dan memblokir adalah keputusan antarmuka; pemblokiran mematikan kemampuan tampilan untuk proyek tersebut.
+
+Popup yang dipulihkan adalah file permintaan yang sama dan melewati jalur validasi dan jawaban yang sama. Penanda `deferred` ditulis oleh host di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca; file permintaan tidak dapat mengklaimnya. Memutar ulang jawaban akan memberitahu model yang dilanjutkan untuk mengumpulkannya dengan `deepsand_check_request`; ia tidak memberikan apa pun dengan sendirinya.
 
 ## Apa yang Anda putuskan
 
@@ -55,7 +57,7 @@ Permintaan untuk sesuatu yang sudah dimiliki kotak pasir ditolak dengan penjelas
 
 - Penyedia model dapat melihat konten yang Anda kirim ke sana.
 - File yang Anda tempatkan di ruang kerja terlihat di kotak pasir dan dapat diubah atau dihapus.
-- Alat atau instruksi model yang formatnya salah masih dapat meminta akses. Keputusan tetap di tangan Anda.
+- Alat atau instruksi model yang salah formatnya masih dapat meminta akses. Keputusan tetap di tangan Anda.
 - Docker sendiri berada di luar batas. Selalu perbarui Docker Desktop dan sistem operasi host.
 
 ## Baca selengkapnya

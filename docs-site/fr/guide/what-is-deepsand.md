@@ -30,9 +30,11 @@ Deepsand donne à l'assistant un vrai projet et de vrais outils. Il peut exécut
 
 ## Voir ce que l'assistant a fait
 
-Lorsque les aperçus sont activés, l'assistant peut afficher une maquette de page, une capture d'écran ou un carrousel d'images dans la fenêtre de Deepsand. Il peut également ajouter des boutons et des champs de texte, afin que vous puissiez choisir une option ou décrire une modification au lieu de la saisir dans le terminal.
+Lorsque les aperçus sont activés, l'assistant peut afficher une maquette de page, une capture d'écran ou un carrousel d'images dans la fenêtre de Deepsand. Il peut également ajouter des boutons, des champs de texte ou un court formulaire de question, afin que vous puissiez choisir une option ou décrire un changement au lieu de le saisir dans le terminal.
 
 C'est une façon de voir le résultat, pas un navigateur en direct. Les pages d'aperçu ne peuvent pas exécuter JavaScript, charger du contenu distant ou accéder à vos fichiers, et y répondre ne donne jamais accès à quoi que ce soit. Si vous ne souhaitez plus cette fonctionnalité, ouvrez le menu **…** dans l'aperçu et bloquez-la pour le projet.
+
+Si vous laissez une demande d'aperçu ou d'autorisation sans réponse lorsque la session s'arrête, Deepsand la restaure lors de la prochaine exécution et réinjecte votre réponse dans la conversation reprise.
 
 ## Que signifie « un espace de travail séparé »
 
@@ -44,7 +46,7 @@ Lorsqu’il a besoin de quelque chose en dehors de l’espace de travail, il doi
 
 - **Les personnes qui débutent dans le codage :** obtient de l'aide pour un petit projet sans apprendre au préalable un outil de conteneur.
 - **Développeurs expérimentés :** offre à un agent IA un environnement limité, inspecte la commande Docker exacte et contrôle l'accès au réseau et aux outils.
-- **Quiconque souhaite une deuxième paire de mains :** permet à l'assistant de se concentrer sur un seul projet au lieu d'exposer une machine entière.
+- **Quiconque souhaite une deuxième paire de mains :** permet à l'assistant de se concentrer sur un projet au lieu d'exposer une machine entière.
 
 ## Ce dont vous gardez le contrôle
 

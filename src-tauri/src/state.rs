@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /* ------------------------------------------------------------------------- */
 /* Event names, shared verbatim with the frontend                             */
@@ -114,10 +115,13 @@ pub struct ProjectView {
     /// holds the project.
     pub starting: bool,
     /// Whether this process has this project's sandbox frozen, which it does while a permission
-    /// dialog is open so the agent cannot work ahead of the decision. From memory rather than
-    /// from Docker: this is on the path of every project list, and an inspect per project there
-    /// would cost more than the whole rest of the list.
+    /// dialog is open or while the agent has been idle. From memory rather than from Docker:
+    /// this is on the path of every project list, and an inspect per project there would cost
+    /// more than the whole rest of the list.
     pub paused: bool,
+    /// Why it is paused, when the reason is idleness. A permission dialog also sets `paused`;
+    /// this flag is what lets the window say "idle" and "type to resume" instead of "held".
+    pub idle_paused: bool,
     pub workspace_exists: bool,
     pub grant_count: usize,
     pub pending_requests: usize,
@@ -129,6 +133,7 @@ impl ProjectView {
         running: bool,
         starting: bool,
         paused: bool,
+        idle_paused: bool,
         grant_count: usize,
         pending_requests: usize,
     ) -> Self {
@@ -158,6 +163,7 @@ impl ProjectView {
             running,
             starting,
             paused,
+            idle_paused,
             workspace_exists: std::path::Path::new(&project.root_dir).is_dir(),
             grant_count,
             pending_requests,
@@ -231,6 +237,9 @@ pub struct RequestedToolView {
 #[serde(rename_all = "camelCase")]
 pub struct PermissionRequestView {
     pub id: String,
+    /// This request was left unanswered when its session stopped and has been re-announced.
+    /// Answering it queues a prompt for the resumed conversation.
+    pub deferred: bool,
     pub project_id: String,
     pub project_name: String,
     pub kind: String,
@@ -288,6 +297,8 @@ pub struct PresentationImageView {
 #[serde(rename_all = "camelCase")]
 pub struct PresentationView {
     pub id: String,
+    /// Left unanswered when its session stopped and re-announced from the request spool.
+    pub deferred: bool,
     pub project_id: String,
     pub project_name: String,
     /// `html` or `image`.
@@ -734,6 +745,10 @@ pub struct BrokerControl {
     pub seen: Arc<Mutex<HashSet<String>>>,
 }
 
+/// A marker in the data directory recording that this app stopped Docker Desktop for
+/// idleness. It survives an app restart, so the next launch can start it on the first Run.
+const IDLE_DOCKER_MARKER: &str = "idle-docker-stopped";
+
 pub struct AppState {
     pub store: Mutex<Store>,
     pub docker: Mutex<Option<Docker>>,
@@ -782,10 +797,37 @@ pub struct AppState {
     ///
     /// Only ever the answer Docker gave, never the intent: a pause that failed (a container that
     /// is not running cannot be frozen) must not make the window say the sandbox is held when it
-    /// is not. `start_broker` freezes on a request that reaches the dialog and thaws when there
-    /// is nothing left to decide; `stop_session_internal` clears it, so a stopped project is
-    /// never remembered as frozen.
+    /// is not. `start_broker` freezes on a request that reaches the window -- a permission
+    /// dialog or a presentation panel -- and thaws when there is nothing left to decide;
+    /// `stop_session_internal` clears it, so a stopped project is never remembered as frozen.
     pub frozen: Mutex<std::collections::HashSet<String>>,
+    /// Projects whose sandbox is paused because the agent has been idle.
+    ///
+    /// Separate from `frozen`, which is the answer Docker gave. This is the *reason*: while it
+    /// is set, a keystroke is allowed to thaw the sandbox. A decision freeze is not -- the
+    /// agent may not read the terminal while a permission dialog is open.
+    pub idle_paused: Mutex<HashSet<String>>,
+    /// The last time the operator touched a project's terminal, by project.
+    pub last_user_input: Mutex<HashMap<String, Instant>>,
+    /// The last time the operator did anything the idle stages care about.
+    pub last_user_activity: Mutex<Instant>,
+    /// One gate per project around waking a paused sandbox and writing the input that woke it.
+    ///
+    /// Two keystrokes can arrive as two concurrent commands. Without this they would both see
+    /// the pause, both call `docker unpause`, and the loser could deliver its byte before the
+    /// winner -- or report a failure after the sandbox was already awake.
+    pub input_gates: Mutex<HashMap<String, Arc<Mutex<()>>>>,
+    /// Serialises queueing replay prompts with the flusher taking them. Without it, an answer
+    /// arriving while the flusher reads the file could be lost, and two flushers could send the
+    /// same prompt twice.
+    pub replay_flush: Mutex<()>,
+    /// Whether Docker Desktop was stopped by the idle stage. Cleared by a successful start
+    /// or restart, and by any Run that had to wake it.
+    pub idle_docker_stopped: AtomicBool,
+    /// The last availability the Docker probe saw. The idle stage uses a false-to-true edge
+    /// to treat an operator starting Docker Desktop by hand as activity, rather than stopping
+    /// it again on the very next tick.
+    pub docker_seen_available: AtomicBool,
     /// Running HTTP servers, keyed by server id, so the UI can report what is
     /// listening and stop it again.
     pub remote_servers: Mutex<HashMap<String, crate::remote_server::RunningServer>>,
@@ -857,6 +899,9 @@ impl Drop for StartGuard<'_> {
 
 impl AppState {
     pub fn new(store: Store, startup_error: Option<String>) -> Self {
+        // Docker Desktop can stay stopped across an app restart. The marker is what tells the
+        // next launch to start it on the first Run instead of reporting an unreachable daemon.
+        let idle_docker_stopped = store.data_dir().join(IDLE_DOCKER_MARKER).is_file();
         Self {
             store: Mutex::new(store),
             docker: Mutex::new(None),
@@ -872,6 +917,13 @@ impl AppState {
             remote_servers: Mutex::new(HashMap::new()),
             starting: Mutex::new(std::collections::HashSet::new()),
             frozen: Mutex::new(std::collections::HashSet::new()),
+            idle_paused: Mutex::new(HashSet::new()),
+            last_user_input: Mutex::new(HashMap::new()),
+            last_user_activity: Mutex::new(Instant::now()),
+            input_gates: Mutex::new(HashMap::new()),
+            replay_flush: Mutex::new(()),
+            idle_docker_stopped: AtomicBool::new(idle_docker_stopped),
+            docker_seen_available: AtomicBool::new(false),
         runtime_wedged: std::sync::atomic::AtomicBool::new(false),
             building: Mutex::new(std::collections::HashSet::new()),
             verified_seccomp: Mutex::new(None),
@@ -1041,6 +1093,183 @@ impl AppState {
         self.frozen.lock().unwrap_or_else(|p| p.into_inner()).remove(project_id)
     }
 
+    /// Record that idleness is one of the reasons this sandbox should stay paused.
+    ///
+    /// This is deliberately not `mark_frozen`: that one means Docker agreed, and this one is
+    /// the reason a keystroke is allowed to take the pause back.
+    pub fn mark_idle_pause(&self, project_id: &str) {
+        self.idle_paused
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(project_id.to_string());
+    }
+
+    /// Drop the idle reason, returning whether it was set.
+    pub fn clear_idle_pause(&self, project_id: &str) -> bool {
+        self.idle_paused
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id)
+    }
+
+    /// Whether idleness is currently a reason for this sandbox to be paused.
+    pub fn idle_pause_requested(&self, project_id: &str) -> bool {
+        self.idle_paused
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .contains(project_id)
+    }
+
+    /// The operator touched this project's terminal: reset its quiet clock and the global one.
+    pub fn note_user_input(&self, project_id: &str) {
+        let now = Instant::now();
+        self.last_user_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(project_id.to_string(), now);
+        *self
+            .last_user_activity
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = now;
+    }
+
+    /// An operator action that is not a terminal keystroke, such as answering a dialog.
+    pub fn note_user_activity(&self) {
+        *self
+            .last_user_activity
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Instant::now();
+    }
+
+    /// How long this project's terminal has been untouched, or `None` if it never was.
+    pub fn project_user_quiet_for(&self, project_id: &str) -> Option<Duration> {
+        self.last_user_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(project_id)
+            .copied()
+            .map(|at| at.elapsed())
+    }
+
+    /// How long it has been since the operator did anything the idle stages care about.
+    pub fn user_quiet_for(&self) -> Duration {
+        self.last_user_activity
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .elapsed()
+    }
+
+    /// The gate that makes "wake the sandbox" and "write the input that woke it" one step.
+    pub fn input_gate(&self, project_id: &str) -> Arc<Mutex<()>> {
+        self.input_gates
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .entry(project_id.to_string())
+            .or_insert_with(|| Arc::new(Mutex::new(())))
+            .clone()
+    }
+
+    /// Forget everything about a project that only exists while it has a live session.
+    pub fn forget_project_idle_state(&self, project_id: &str) {
+        self.clear_idle_pause(project_id);
+        self.last_user_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id);
+        self.input_gates
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id);
+    }
+
+    pub fn has_sessions(&self) -> bool {
+        !self
+            .sessions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_empty()
+    }
+
+    /// The projects with a live PTY session, in no particular order.
+    pub fn session_projects(&self) -> Vec<String> {
+        self.sessions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .cloned()
+            .collect()
+    }
+
+    /// Whether every live sandbox is frozen for idleness; true when there are none.
+    ///
+    /// Stage two uses this to tell "nothing is working" from "a sandbox exists". An idle
+    /// sandbox is not a reason to keep the VM alive, but one running a turn -- or one the
+    /// operator is interacting with, which keeps its quiet clock fresh -- is. `is_frozen` is
+    /// part of the answer because a pause Docker refused must not be mistaken for one that
+    /// happened, or stage two would end a turn that was still running.
+    pub fn all_sessions_idle(&self) -> bool {
+        self.session_projects()
+            .into_iter()
+            .all(|project_id| self.idle_pause_requested(&project_id) && self.is_frozen(&project_id))
+    }
+
+    pub fn any_start_in_flight(&self) -> bool {
+        !self
+            .starting
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_empty()
+    }
+
+    pub fn any_build_in_flight(&self) -> bool {
+        !self
+            .building
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_empty()
+    }
+
+    /// Whether a build's output is still being copied into a running sandbox.
+    ///
+    /// `docker cp`/`exec` into a paused container is refused, so this is a reason not to pause
+    /// one even when the prompt looks idle. `tools_arriving` is keyed by image and emptied when
+    /// the queue drains.
+    pub fn any_tools_arriving(&self) -> bool {
+        !self
+            .tools_arriving
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_empty()
+    }
+
+    pub fn idle_docker_stopped(&self) -> bool {
+        self.idle_docker_stopped.load(Ordering::SeqCst)
+    }
+
+    pub fn mark_idle_docker_stopped(&self) {
+        self.idle_docker_stopped.store(true, Ordering::SeqCst);
+        // Docker Desktop stays stopped after this process exits. The marker is how the next
+        // launch knows the first Run has to start it rather than reporting an unreachable
+        // daemon. A failed write costs one confusing launch, not a broken sandbox.
+        let store = self.store.lock().unwrap_or_else(|p| p.into_inner());
+        let _ = std::fs::write(store.data_dir().join(IDLE_DOCKER_MARKER), b"1");
+    }
+
+    pub fn clear_idle_docker_stopped(&self) {
+        self.idle_docker_stopped.store(false, Ordering::SeqCst);
+        let store = self.store.lock().unwrap_or_else(|p| p.into_inner());
+        let _ = std::fs::remove_file(store.data_dir().join(IDLE_DOCKER_MARKER));
+    }
+
+    /// Record what the last Docker probe said, returning the previous answer.
+    pub fn note_docker_available(&self, available: bool) -> bool {
+        self.docker_seen_available.swap(available, Ordering::SeqCst)
+    }
+
+    pub fn docker_seen_available(&self) -> bool {
+        self.docker_seen_available.load(Ordering::SeqCst)
+    }
+
     pub fn is_running(&self, project_id: &str) -> bool {
         self.sessions.lock().unwrap().contains_key(project_id)
     }
@@ -1151,6 +1380,26 @@ impl AppState {
         order.iter().filter_map(|id| pending.get(id).cloned()).collect()
     }
 
+
+    /// The longest a request for this project has been waiting, by its own timestamp.
+    ///
+    /// When a popup is open the sandbox is already frozen for the decision, so the agent's
+    /// activity report is not the right clock for idleness: the agent is blocked on the
+    /// operator. A request nobody has touched for the full quiet period is idleness even
+    /// though a dialog is on screen. An unparseable timestamp yields `None`, which keeps the
+    /// sandbox awake -- the same fail-closed direction as a missing activity report.
+    pub fn pending_idle_for(&self, project_id: &str) -> Option<Duration> {
+        let now = deepsand_core::now_ms();
+        self.pending_requests()
+            .into_iter()
+            .filter(|request| request.project == project_id)
+            .filter_map(|request| deepsand_core::ms_from_iso(&request.created_at))
+            .map(|created| {
+                Duration::from_millis(now.saturating_sub(created).max(0) as u64)
+            })
+            .max()
+    }
+
     /// Forget requests whose files have disappeared, so a stale dialog cannot
     /// be answered after the sandbox has moved on.
     pub fn reconcile_pending(&self, project_id: &str, open_ids: &[String]) {
@@ -1171,15 +1420,30 @@ impl AppState {
         if let Some(control) = self.brokers.lock().unwrap().remove(project_id) {
             control.stop.store(true, Ordering::Relaxed);
         }
-        // Anything still pending for that project is gone with the container.
-        let ids: Vec<String> = self
+        // Anything still pending for that project is gone with the container. The request
+        // files are the cache: mark them deferred first, so the next Run re-announces them
+        // as "restored" and can feed an answer back into the resumed conversation. This is
+        // written before the in-memory set is forgotten, so an app restart keeps it too.
+        let pending: Vec<PermissionRequest> = self
             .pending_requests()
             .into_iter()
             .filter(|r| r.project == project_id)
-            .map(|r| r.id)
             .collect();
-        for id in ids {
-            self.resolve_request(&id);
+        if !pending.is_empty() {
+            let broker = self.broker(project_id);
+            for request in &pending {
+                if let Err(err) = broker.mark_deferred(&request.id) {
+                    tracing::warn!(
+                        project = %project_id,
+                        request = %request.id,
+                        error = %err,
+                        "could not record a pending request for replay"
+                    );
+                }
+            }
+        }
+        for request in pending {
+            self.resolve_request(&request.id);
         }
     }
 

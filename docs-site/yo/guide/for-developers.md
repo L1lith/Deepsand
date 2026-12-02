@@ -9,11 +9,11 @@ Oju-iwe yii wa fun awọn olupilẹṣẹ ti o fẹ apẹrẹ imọ-ẹrọ ti e
 
 ## Faaji
 
-Deepsand jẹ ohun elo tabili tabili Tauri pẹlu awọn fẹlẹfẹlẹ akọkọ mẹta:
+Deepsand jẹ ohun elo tabili tabili Tauri kan pẹlu awọn fẹlẹfẹlẹ akọkọ mẹta:
 
 - **Ferese naa** jẹ wiwo SolidJS kan. O renders ipinle ati ki o rán intents; ko ṣe ipinnu eto imulo.
 - **Layer Tauri** ṣafihan awọn aṣẹ tabili ati tumọ oju-ọna aṣẹ kanna si olupin HTTP loopback fun awọn alabara latọna jijin.
-- **`deepsand-core`** ni awọn ofin. Ifọwọsi ipa-ọna, ero `docker run`, alagbata igbanilaaye, aṣoju egress, ile itaja aṣiri ti paroko, ati ile itaja ipinlẹ gbogbo wọn ngbe ibẹ.
+- **`deepsand-core`** ni awọn ofin. Ifọwọsi ipa-ọna, ero `docker run`, alagbata igbanilaaye, aṣoju egress, ile itaja aṣiri ti paroko, ati ile itaja ipinlẹ gbogbo wọn ngbe nibẹ.
 
 Ohun elo tabili tabili ati awakọ laini aṣẹ `deepsandctl` lo mojuto kanna, nitorinaa wọn ko le ya sọtọ lori ipinnu aabo kan.
 
@@ -21,7 +21,7 @@ Ohun elo tabili tabili ati awakọ laini aṣẹ `deepsandctl` lo mojuto kanna, 
 
 Afara MCP ṣafihan awọn irinṣẹ ifihan meji nigbati iṣẹ akanṣe naa fun wọn laaye: `deepsand_present_html` fun oju-iwe aimi ati `deepsand_show_image` fun aworan kan tabi carousel kan. `deepsand_core::presentation` ni ẹnu-ọna laarin aṣoju ati window ti o ni anfani.
 
-Module naa sọ HTML di mimọ, kọ iwe iframe ati CSP rẹ, ṣe ipinnu awọn ọna aworan inu `/workspace` tabi ẹbun kan, ṣayẹwo ọna kika aworan ati iwọn lapapọ, ati pe o jẹri idahun iṣe. Ferese ṣe HTML ni iframe apoti iyanrin ṣofo ati pe o ṣe awọn iṣe ni abinibi ni ita rẹ. Idahun igbejade gbejade atọka aworan ti o yan ati kika fun carousel kan, ati pe o jẹ data fun awoṣe dipo ipinnu igbanilaaye.
+Module naa sọ HTML di mimọ, kọ iwe iframe ati CSP rẹ, ṣe ipinnu awọn ọna aworan inu `/workspace` tabi ẹbun kan, ṣayẹwo ọna kika aworan ati iwọn lapapọ, ati pe o jẹri idahun iṣe. Ferese ṣe HTML ni iframe apoti iyanrin ṣofo ati pe o ṣe awọn iṣe ni abinibi ni ita rẹ. Awọn irinṣẹ mejeeji gba awọn iṣakoso abinibi kanna: `actions` fun awọn bọtini ati awọn aaye ọrọ, ati `questions` bi kukuru fun asọye aṣayan kan tabi lẹsẹsẹ awọn ibeere. Idahun igbejade gbejade awọn iye titẹ eyikeyi, atọka aworan ti o yan ati kika fun carousel kan, ati pe o jẹ data fun awoṣe dipo ipinnu igbanilaaye.
 
 Awọn irinṣẹ ifihan jẹ awọn agbara iṣẹ akanṣe, aiyipada ni pipa, ati pe kii ṣe apakan ti isinyi ibeere-aṣẹ. Dinamọ ọkan tọju agbara ni pipa fun iṣẹ akanṣe ati dahun eyikeyi igbejade idaduro lẹsẹkẹsẹ.
 
@@ -34,14 +34,22 @@ Ise agbese kọọkan gba eiyan Docker tirẹ ati iwọn didun ipinlẹ tirẹ. 
 Epo naa ti ni ihamọ mọọmọ:
 
 - Eto faili gbongbo jẹ kika-nikan, pẹlu iwọn tmpfs gbeko fun `/tmp` ati `/run`.
-- Idahun spool ati iwe ilana ipinle ti wa ni agesin kika-nikan.
+- Idahun spool ati iwe ilana ipinle ti wa ni gbigbe kika-nikan.
 - Awọn ibọsẹ igba-akoko apoti jẹ kọ nipasẹ orukọ.
 - Awọn agbara ti lọ silẹ ṣaaju ṣiṣe DeepCode, ati `no-new-privileges` ti ṣeto.
-- Awọn ibọsẹ-akoko asiko eiyan ati awọn igbeko eewọ miiran kuna ni pipade kuku ju iṣelọpọ ero alailagbara kan jade.
+- Awọn ibọsẹ-akoko asiko eiyan ati awọn agbeko eewọ miiran kuna ni pipade kuku ju iṣelọpọ ero alailagbara kan jade.
+
+## Laiṣiṣẹ, sun ati awọn ibeere imupadabọ
+
+Idleness jẹ ipinnu orisun ni `deepsand_core::idle`, kii ṣe ọkan aabo. Iṣẹju marun ti o dakẹ daduro apoti naa; ọgbọn iṣẹju idakẹjẹ pẹlu gbogbo apoti iyanrin tẹlẹ ti da duro duro Docker Desktop. Ipele akọkọ nilo aago idakẹjẹ ti oniṣẹ ati ijabọ iṣẹ ṣiṣe ti a kọ nipasẹ `runtime/bin/patch-deepcode-activity.mjs`. Agbejade ti o wa ni isunmọ nlo RFC 3339 `created_at` ti ibeere naa bi aago rẹ nigbati oniṣẹ ba ti dakẹ, ati pe `note_popup_activity` tun aago yẹn ṣe lori itọka tabi awọn iṣẹlẹ bọtini inu agbejade kan. Sonu, ti ko duro tabi ẹri ti o nšišẹ tumọ si pe apoti iyanrin duro asitun.
+
+Ṣaaju ki o to duro igba aiṣiṣẹ, `stop_broker` ko awọn ids ibeere ti a ko dahun si ọkọ ayọkẹlẹ ẹgbe `deferred-requests.json`-ogun nikan. Awọn faili ibeere duro ni spool. Lori tókàn Run awọn ti o kẹhin ibaraẹnisọrọ ti wa ni tun, awọn alagbata tun-kede kọọkan ìbéèrè pẹlu `deferred: true`, ati `deepsand_check_request` si maa wa awọn-odè. Idahun igarun ti a mu pada si awọn isinyi a tun ṣe; ni kete ti CLI ba wa ni kiakia ti ko nšišẹ, agbalejo naa fi silẹ bi iyipada olumulo titun kan. Ipe MCP ti daduro funrarẹ ko tun ṣe. Faili ìbéèrè ko le beere `deferred`, ati awọn sidecar ngbe ni ipinle liana, eyi ti sandbox ri kika-nikan.
+
+Wo [Awọn ẹya ara ẹrọ tabili](./desktop) fun iwa ti nkọju si oniṣẹ.
 
 ## Awọn igbanilaaye
 
-Apoti iyanrin le beere fun iraye si diẹ sii, ṣugbọn ko le fun ni. A fun igbanilaaye ìbéèrè ti kọ si a spool; alagbata ile-iṣẹ fọwọsi rẹ ati da duro eiyan naa. Oniṣẹ n wo ibeere naa o pinnu.
+Apoti iyanrin le beere fun iraye si diẹ sii, ṣugbọn ko le fun ni. A fun igbanilaaye ìbéèrè ti kọ si a spool; alagbata ile-iṣẹ ṣe ifọwọsi rẹ ati da duro eiyan naa. Oniṣẹ n wo ibeere naa o pinnu.
 
 Gbigba ibeere itọsọna kan tun ṣe eiyan naa pẹlu oke dipọ tuntun ati tun bẹrẹ igba naa. A aigba jẹ ọkan ninu awọn meji idahun, ati awọn awoṣe ti wa ni so fun eyi ti: **Maṣe beere lẹẹkansi** ni ik, nigba ti **Ko bayi** kọ akoko yi o si wi pe awọn awoṣe le beere lẹẹkansi nigbamii. Ijẹkẹlẹ ikẹhin ti wa ni ipamọ lori iṣẹ akanṣe ati fi agbara mu nipasẹ agbalejo: ko si oke ti a ṣẹda lailai fun ọna tabi ohunkohun labẹ rẹ, ati pe agbalejo ti a kọ di ofin sẹ ti o bo awọn subdomains rẹ. Awọn ohun amorindun ti wa ni atokọ ni Awọn igbanilaaye ati pe o le gbe soke nibẹ, nitori ipinnu ti ko si ọna pada jẹ ẹgẹ ju yiyan lọ.
 
@@ -56,9 +64,9 @@ Ilana nẹtiwọki ni awọn ọna mẹrin:
 | `none` | Nikan aaye ipari awoṣe nipasẹ aṣoju egress Deepsand. |
 | `allowlisted` | Ojuami ipari awoṣe, aṣoju, ati awọn ogun ti a npè ni, awọn adirẹsi ati awọn ebute oko oju omi. |
 | `internet` | Wiwọle Intanẹẹti, pẹlu agbegbe ati awọn sakani ikọkọ ti dina mọ inu eiyan naa. |
-| `full` | Wiwọle Ayelujara laisi bulọọki-nẹtiwọọki agbegbe. |
+| `full` | Wiwọle Ayelujara laisi bulọki-nẹtiwọọki agbegbe. |
 
-Titẹwọle orukọ olupin ni ipinnu nipasẹ aṣoju, eyiti o kọ ikọkọ, loopback, ọna asopọ-agbegbe ati awọn abajade ti a fi pamọ. Titẹ sii adirẹsi kan ni ipa taara nipasẹ apo eiyan, eyiti o jẹ ki alabara data data tabi eto miiran ti kii ṣe HTTP sopọ. A ti a npè ni ibudo ti wa ni atejade lori ogun loopback nikan.
+Titẹwọle orukọ olupin ni ipinnu nipasẹ aṣoju, eyiti o kọ ikọkọ, loopback, ọna asopọ-agbegbe ati awọn abajade ti a fi pamọ. Titẹ sii adirẹsi kan ni ipa taara nipasẹ apoti, eyiti o jẹ ki alabara data data tabi eto miiran ti kii ṣe HTTP sopọ. A ti a npè ni ibudo ti wa ni atejade lori ogun loopback nikan.
 
 ## Asiri ati awọn imudojuiwọn
 

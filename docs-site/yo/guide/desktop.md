@@ -22,13 +22,15 @@ Awọn iṣẹ akanṣe tuntun le bẹrẹ pẹlu boya agbara ti wa tẹlẹ. �
 
 ### Ohun ti awotẹlẹ le fihan
 
-Awotẹlẹ HTML jẹ mimọ lori agbalejo naa. JavaScript ko ṣiṣẹ rara, ati pe awotẹlẹ ko le gbe awọn oju-iwe jijin, awọn fọọmu tabi awọn faili lati kọnputa rẹ. Eyi jẹ mọọmọ: aṣoju yẹ ki o ni anfani lati fi abajade han ọ laisi gbigba ẹrọ aṣawakiri laaye ninu window ti o ni anfani.
+Awotẹlẹ HTML jẹ mimọ lori agbalejo naa. JavaScript ko ṣiṣẹ rara, ati pe awotẹlẹ ko le gbe awọn oju-iwe latọna jijin, awọn fọọmu tabi awọn faili lati kọnputa rẹ. Eyi jẹ mọọmọ: aṣoju yẹ ki o ni anfani lati fi abajade han ọ laisi gbigba ẹrọ aṣawakiri laaye ninu window ti o ni anfani.
 
 Awotẹlẹ aworan gba PNG, JPEG, GIF ati awọn faili WebP lati `/workspace` tabi folda ti o pin. Olugbalejo naa fọwọsi faili naa ati firanṣẹ data aworan window, kii ṣe ọna ogun. Carousel le gbe awọn aworan pupọ; lo awọn itọka, awọn aami tabi awọn bọtini itọka osi ati ọtun lati lọ kiri lori wọn.
 
-### Awọn bọtini, awọn aaye ọrọ ati awọn idahun
+### Awọn bọtini, awọn aaye ọrọ, awọn ibeere ati awọn idahun
 
-Oluranlọwọ le ṣafikun awọn bọtini ati awọn aaye ọrọ ni isalẹ awotẹlẹ. Awọn idari wọnyi jẹ iyan, ati oluranlọwọ yan awọn aami wọn. Bọtini kan firanṣẹ id iṣẹ rẹ; aaye ọrọ firanṣẹ ohun ti o tẹ. Idahun carousel tun sọ fun oluranlọwọ aworan wo ni o nwo.
+Oluranlọwọ le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ. Awọn idari wọnyi jẹ iyan, ati oluranlọwọ yan awọn aami wọn. Bọtini kan firanṣẹ id iṣẹ rẹ; aaye ọrọ firanṣẹ ohun ti o tẹ. Idahun carousel tun sọ fun oluranlọwọ aworan wo ni o nwo.
+
+Mejeeji awọn awotẹlẹ HTML ati awọn aworan tun le gbe **fọọmu ibeere** kan: asọye iyan kan, tabi jara kukuru ti awọn ibeere ti a fi silẹ papọ. Ibeere kọọkan n gba aami abinibi ati aaye yiyan tabi aaye multiline ni ita awotẹlẹ. Idahun si de pẹlu awọn iyokù ti awọn igbejade idahun; o tun jẹ data fun awoṣe, kii ṣe ipinnu igbanilaaye.
 
 Awọn idahun mẹta ti o ṣeeṣe ni:
 
@@ -42,9 +44,27 @@ Awotẹlẹ jẹ **kii ṣe ibaraẹnisọrọ igbanilaaye**. Idahun ọkan ko f
 
 Lo bọtini igun mẹrin lati faagun awotẹlẹ kan si gbogbo window, ati **×** pupa lati tii. Akojọ **…** ni **Dina fun ise agbese yi** ninu. Deepsand ranti iboju kikun lọtọ fun awọn awotẹlẹ HTML ati awọn aworan, nitorinaa awotẹlẹ atẹle ti iru kanna ṣii ọna ti o fi silẹ kẹhin.
 
+### Awọn agbejade pada
+
+Ibeere igbanilaaye ti ko dahun tabi awotẹlẹ kii ṣe ju silẹ nigbati igba ba duro, app naa tilekun, tabi Docker Desktop lọ sun. Awọn ogun caches awọn ìbéèrè; ni atẹle Ṣiṣe o tun bẹrẹ ibaraẹnisọrọ to kẹhin ati ṣi agbejade pẹlu **"Ti mu pada lati igba iṣaaju. Idahun rẹ yoo tun bẹrẹ ibaraẹnisọrọ naa."**
+
+Idahun rẹ ṣe igbasilẹ ipinnu deede ati awọn isinyi idahun pada sinu ibaraẹnisọrọ ti o tun pada. Ipe ohun elo inu apo atijọ ko le tun ṣe, ṣugbọn ipinnu naa ni a firanṣẹ si awoṣe dipo ki o padanu pẹlu ilana ti o duro.
+
+## Awọn akoko ti ko ṣiṣẹ ati awọn ipo
+
+Deepsand danuduro apoti iyanrin lẹhin iṣẹju idakẹjẹ marun. Kika tabi kikun agbejade ni iye bi iṣẹ ṣiṣe; Agbejade ti ko dahun ni a ṣe itọju bi aiṣiṣẹ ni kete ti o ti ṣii fun akoko kanna, ati pe ibeere rẹ jẹ cache fun Ṣiṣe atẹle.
+
+Lẹhin ọgbọn iṣẹju idakẹjẹ, nigbati gbogbo apoti iyanrin ti wa laišišẹ, Deepsand duro Docker Desktop lati gba iranti rẹ laaye. Apoti ko le ṣe akọọlẹ fun - ohun elo miiran, apẹẹrẹ Deepsand miiran tabi ọmọ alainibaba — jẹ ki VM ṣiṣẹ.
+
+Ferese fihan ipinle ni awọn aaye mẹta:
+
+- **Akojọ ise agbese:** **béèrè** fun ibeere ti o wa ni isunmọtosi, **waye** lakoko ti ipinnu kan ṣii, ati **laišišẹ** nigbati apoti iyanrin ti daduro fun aiṣiṣẹ.
+- **Pẹpẹ ebute:** “daduro lakoko laišišẹ — tẹ lati bẹrẹ”, “daduro lakoko ti o nduro fun idahun rẹ”, tabi “tun bẹrẹ…” lakoko titẹ bọtini akọkọ.
+- **Ipo Docker:** **Docker sun oorun** lẹhin ipele keji, pẹlu bọtini **Bẹrẹ Docker Desktop** kan. Iṣe Docker akojọ agbara yipada laarin **Bẹrẹ** ati **Tun bẹrẹ** ni ọna kanna.
+
 ## Jade si Ojú-iṣẹ ati atẹ
 
-Bọtini agbara ni isalẹ ti osi legbe ṣi akojọ aṣayan kekere kan pẹlu **Jade si Ojú-iṣẹ**. Iyẹn jẹ ijade gidi: o yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro. Ko fi ilana kan silẹ ti o farapamọ sinu pẹpẹ iṣẹ-ṣiṣe.
+Bọtini agbara ti o wa ni isalẹ ti apa osi ṣii akojọ aṣayan kekere kan pẹlu **Gbe si Atẹ**, iṣẹ Docker ti o fihan **Bẹrẹ Docker Desktop** nigbati o ba sùn ati **Tun Docker Desktop bẹrẹ** nigbati o nṣiṣẹ, ati **Jade si Ojú-iṣẹ**. Idaduro jẹ ijade gidi: o yọ aami atẹ kuro, tilekun window ati da awọn apoti iyanrin duro. Ko fi ilana kan silẹ ti o farapamọ sinu pẹpẹ iṣẹ-ṣiṣe.
 
 Bọtini isunmọ deede tẹle **Eto → Iwa**:
 
@@ -55,9 +75,9 @@ Bọtini isunmọ deede tẹle **Eto → Iwa**:
 
 ## Awọn imudojuiwọn ati awọn irinṣẹ ipamọ
 
-**Eto → Awọn imudojuiwọn** ṣe afihan ẹya lọwọlọwọ, ṣayẹwo fun itusilẹ tuntun ati fi awọn imudojuiwọn fowo si. Fifi imudojuiwọn kan tun bẹrẹ Deepsand ati ki o da ṣiṣiṣẹ awọn apoti iyanrin duro.
+**Eto → Awọn imudojuiwọn** ṣe afihan ẹya lọwọlọwọ, ṣayẹwo fun itusilẹ tuntun ati fi awọn imudojuiwọn fowo si. Fifi imudojuiwọn sori ẹrọ tun bẹrẹ Deepsand ati ki o da ṣiṣiṣẹ awọn apoti iyanrin duro.
 
-Deepsand n tọju awọn irinṣẹ ti o kọ sinu kaṣe ki aworan ti o tẹle le daakọ wọn dipo kikojọ tabi ṣe igbasilẹ wọn lẹẹkansi. Kaṣe jẹ ailewu lati fi silẹ nikan:
+Deepsand n tọju awọn irinṣẹ ti o kọ sinu kaṣe ki aworan atẹle le daakọ wọn dipo kikojọ tabi ṣe igbasilẹ wọn lẹẹkansi. Kaṣe jẹ ailewu lati fi silẹ nikan:
 
 - Ti iwọle kan tun ṣe lẹhin ọsẹ meji.
 - Ìfilọlẹ naa beere npm ati crates.io ohun ti wọn funni fun awọn ẹya ti a fipamọ ni kete lẹhin ibẹrẹ ati ni gbogbo wakati mẹfa. **Ṣayẹwo bayi** nṣiṣẹ ayẹwo kanna lẹsẹkẹsẹ.

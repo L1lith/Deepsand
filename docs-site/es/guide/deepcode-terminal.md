@@ -30,7 +30,7 @@ Escriba una solicitud normal y presione **Ingresar**. Por ejemplo:
 Find the failing test in this project and explain what is wrong.
 ```
 
-DeepCode puede leer y editar archivos en el espacio de trabajo, ejecutar comandos y utilizar las herramientas seleccionadas para el proyecto. Usted mantiene el control: cuando necesita algo fuera del espacio de trabajo, Deepsand detiene el sandbox y le pregunta a usted primero.
+DeepCode puede leer y editar archivos en el espacio de trabajo, ejecutar comandos y utilizar las herramientas seleccionadas para el proyecto. Usted mantiene el control: cuando necesita algo fuera del espacio de trabajo, Deepsand pausa el entorno de pruebas y le pregunta a usted primero.
 
 ## Comandos de barra principal
 
@@ -56,29 +56,42 @@ Es posible que un proyecto ya tenga un `AGENTS.md`; verifique antes de usar `/in
 
 | Clave | Acción |
 | --- | --- |
-| `Enter` | Enviar el mensaje |
-| `Shift+Enter` | Insertar una nueva línea |
+| `Enter` | Enviar el aviso |
+| `Shift+Enter` | Inserte una nueva línea en lugar de enviar |
 | `Ctrl+J` | Insertar una nueva línea |
+| `Ctrl+C` o `Ctrl+Shift+C` | Copie la selección del terminal |
+| `Ctrl+T` | Interrumpir el turno o proceso del modelo en ejecución |
 | `Esc` | Interrumpir el giro del modelo actual |
-| `Ctrl+V` | Pegar una imagen cuando el modelo seleccionado admita imágenes |
+| `Ctrl+V`, `Ctrl+Shift+V` o `Shift+Insert` | Pegar texto, una imagen o archivos |
 | `Ctrl+D` dos veces | Salir de DeepCode |
 
-Después de interrumpir un turno con `Esc`, puedes escribir otra solicitud. La zona de pruebas no se reinicia.
+`Enter` envía. `Shift+Enter` y `Ctrl+J` insertan un salto de línea y el texto de varias líneas pegado se normaliza para cambios de línea, por lo que mantiene sus líneas en lugar de enviarse una vez por línea. Esto es importante porque un terminal no puede poner Shift en el byte que envía Enter; Deepsand traduce el acceso directo a la misma ruta de nueva línea que CLI ya comprende.
+
+`Ctrl+C` copia la selección, y sin selección no hace nada: ya no es la interrupción. Utilice `Ctrl+T` para interrumpir un giro o comando en ejecución; `Esc` también interrumpe el giro del modelo actual. Después de interrumpir, puede escribir otra solicitud; la zona de pruebas no se reinicia.
+
+## Pegar archivos y capturas de pantalla
+
+`Ctrl+V` (o `Ctrl+Shift+V`, `Shift+Insert` o **Pasta** del menú contextual) maneja texto, imágenes y archivos:
+
+- El texto se inserta en el mensaje, sin enviarlo. El texto de varias líneas mantiene sus saltos de línea.
+- Una imagen o archivo del portapapeles se copia en la zona de pruebas y su ruta se inserta en el mensaje.
+- Revise el texto o la ruta insertada y presione `Enter` cuando esté listo para enviarlo.
 
 ## Colocar archivos en la terminal
 
-Arrastre un archivo al terminal y su ruta se escribirá automáticamente.
+Arrastre uno o más archivos al terminal y sus rutas se insertarán en el mensaje como texto; no se envía nada hasta que presiona `Enter`.
 
 - Un archivo dentro de la carpeta del proyecto, o dentro de un directorio que haya compartido con el proyecto, se refiere al lugar donde el sandbox ya lo ve (`/workspace/...` o `/grants/...`). No se copia nada.
 - Un archivo de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
+- Si no se puede adjuntar un archivo, los demás se insertan igualmente y se informa el motivo; una mala gota no descarta las buenas.
 
 ## Vistas previas del asistente
 
-La terminal no es el único lugar donde DeepCode puede comunicarse. Si el proyecto habilita **Herramientas → Interfaz del agente**, el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones y campos de texto debajo de la vista previa, y sus etiquetas tienen su propio texto.
+La terminal no es el único lugar donde DeepCode puede comunicarse. Si el proyecto habilita **Herramientas → Interfaz del agente**, el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones, campos de texto o un formulario de pregunta breve debajo de la vista previa, y sus etiquetas tienen su propio texto.
 
 Una vista previa no es un cuadro de diálogo de permiso. No puede ejecutar JavaScript, cargar contenido remoto, leer archivos host ni otorgar acceso. El **×** rojo lo cierra, el botón de cuatro esquinas lo convierte en pantalla completa y el menú **…** puede bloquear esa capacidad de visualización para el proyecto. La pantalla completa se recuerda por separado para HTML e imágenes.
 
-Consulte [Funciones de escritorio](./desktop#agent-previews) para conocer el comportamiento completo y los controles.
+Si se abre una vista previa sin respuesta o una solicitud de permiso cuando se detiene la sesión, la aplicación se cierra o Docker Desktop entra en suspensión, Deepsand la almacena en caché y la vuelve a abrir en la siguiente ejecución. La ventana emergente dice que fue restaurada; responderlo retroalimenta la decisión en la conversación reanudada. Consulte [Funciones de escritorio](./desktop) para conocer el comportamiento de la ventana emergente restaurada y del tiempo de inactividad.
 
 ## Mantenerse actualizado
 

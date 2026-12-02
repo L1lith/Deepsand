@@ -54,6 +54,10 @@ const SHIPPED: &[(&str, &[u8])] = &[
         include_bytes!("../../../runtime/bin/patch-deepcode-footer.mjs"),
     ),
     (
+        "bin/patch-deepcode-activity.mjs",
+        include_bytes!("../../../runtime/bin/patch-deepcode-activity.mjs"),
+    ),
+    (
         "bin/zero-breach.sh",
         include_bytes!("../../../runtime/bin/zero-breach.sh"),
     ),
@@ -171,10 +175,11 @@ pub fn audit(dir: &Path) -> Vec<Damage> {
 /// files would report "patched" for the half-state that `repair` can create -- it restores
 /// missing files from the binary, including these scripts, while a Dockerfile that *differs* is
 /// deliberately left alone.
-pub const TUI_PATCHES: [(&str, &str); 3] = [
+pub const TUI_PATCHES: [(&str, &str); 4] = [
     ("ink-viewport-repaint", "patch-deepcode-ink.mjs --apply"),
     ("mention-index-deferred", "patch-deepcode-mentions.mjs --apply"),
     ("process-footer-single-line", "patch-deepcode-footer.mjs --apply"),
+    ("activity-report", "patch-deepcode-activity.mjs --apply"),
 ];
 
 /// Which of [`TUI_PATCHES`] the tree on disk would actually apply.
@@ -471,7 +476,8 @@ mod damage_tests {
             vec![
                 "ink-viewport-repaint",
                 "mention-index-deferred",
-                "process-footer-single-line"
+                "process-footer-single-line",
+                "activity-report"
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

@@ -21,7 +21,7 @@ Aplikasi desktop dan driver baris perintah `deepsandctl` menggunakan inti yang s
 
 Jembatan MCP memperlihatkan dua alat tampilan ketika proyek mengaktifkannya: `deepsand_present_html` untuk halaman statis dan `deepsand_show_image` untuk satu gambar atau carousel. `deepsand_core::presentation` adalah gerbang antara agen dan jendela istimewa.
 
-Modul ini membersihkan HTML, membuat dokumen iframe dan CSP-nya, menyelesaikan jalur gambar di dalam `/workspace` atau hibah, memeriksa format gambar dan ukuran total, dan memvalidasi jawaban tindakan. Jendela merender HTML dalam iframe kotak pasir kosong dan merender tindakan secara asli di luarnya. Jawaban presentasi membawa indeks gambar yang dipilih dan menghitung carousel, dan merupakan data untuk model, bukan keputusan izin.
+Modul ini membersihkan HTML, membuat dokumen iframe dan CSP-nya, menyelesaikan jalur gambar di dalam `/workspace` atau hibah, memeriksa format gambar dan ukuran total, dan memvalidasi jawaban tindakan. Jendela merender HTML dalam iframe kotak pasir kosong dan merender tindakan secara asli di luarnya. Kedua alat menerima kontrol asli yang sama: `actions` untuk tombol dan bidang teks, dan `questions` sebagai singkatan untuk satu komentar opsional atau serangkaian pertanyaan. Jawaban presentasi membawa nilai apa pun yang diketik, indeks gambar yang dipilih, dan jumlah carousel, serta merupakan data untuk model, bukan keputusan izin.
 
 Alat tampilan adalah kemampuan per proyek, tidak aktif secara default, dan bukan bagian dari antrean permintaan izin. Memblokir satu akan menyimpan kemampuan proyek dan menjawab presentasi yang menunggu dengan segera.
 
@@ -38,6 +38,14 @@ Wadahnya sengaja dibatasi:
 - Soket runtime container ditolak berdasarkan namanya.
 - Kemampuan dihilangkan sebelum DeepCode dijalankan, dan `no-new-privileges` disetel.
 - Soket waktu proses kontainer dan dudukan terlarang lainnya gagal ditutup daripada menghasilkan rencana yang lebih lemah.
+
+## Permintaan menganggur, tidur, dan dipulihkan
+
+Kemalasan adalah keputusan sumber daya di `deepsand_core::idle`, bukan keputusan keamanan. Lima menit tenang jeda wadah; tiga puluh menit tenang dengan setiap kotak pasir sudah dijeda, hentikan Docker Desktop. Tahap pertama memerlukan jam tenang operator dan laporan aktivitas yang ditulis oleh `runtime/bin/patch-deepcode-activity.mjs`. Popup yang tertunda menggunakan RFC 3339 `created_at` milik permintaan sebagai jamnya ketika operator diam, dan `note_popup_activity` menyetel ulang jam tersebut pada penunjuk atau peristiwa penting di dalam popup. Bukti yang hilang, basi, atau sibuk berarti kotak pasir tetap aktif.
+
+Sebelum sesi idle dihentikan, `stop_broker` menulis id permintaannya yang belum terjawab ke sidecar `deferred-requests.json` khusus host. File permintaan tetap berada di spool. Pada Jalankan berikutnya, percakapan terakhir dilanjutkan, broker mengumumkan kembali setiap permintaan dengan `deferred: true`, dan `deepsand_check_request` tetap menjadi kolektor. Menjawab antrian popup yang dipulihkan akan meminta pemutaran ulang; setelah CLI berada pada prompt tidak sibuk, host mengirimkannya sebagai giliran pengguna baru. Panggilan MCP yang ditangguhkan itu sendiri tidak diputar ulang. File permintaan tidak dapat mengklaim `deferred`, dan sespan berada di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca.
+
+Lihat [Fitur desktop](./desktop) untuk perilaku yang dihadapi operator.
 
 ## Izin
 

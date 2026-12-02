@@ -30,7 +30,7 @@ features:
   - title: Open and auditable
     details: The policy code and security model are public. Developers can inspect exactly what the sandbox can and cannot reach.
   - title: See what the assistant made
-    details: When you enable previews, DeepCode can show a static page, a screenshot or a carousel of images in the app window, with optional buttons and text fields. A preview cannot run code or grant access.
+    details: When you enable previews, DeepCode can show a static page, a screenshot or a carousel of images in the app window, with optional buttons, text fields or a short question form. A preview cannot run code or grant access, and an unanswered one is restored on the next Run.
   - title: Leave when you mean it
     details: The power menu has Quit to Desktop. It removes the tray icon, closes the window and stops the sandboxes, so no hidden copy stays behind.
 ---

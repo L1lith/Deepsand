@@ -7,7 +7,7 @@ description: Respuestas cortas sobre proyectos, permisos, datos y actualizacione
 
 ## ¿DeepCode ve mi directorio personal?
 
-No. La zona de pruebas ve el directorio del proyecto en `/workspace` y los directorios que usted otorga explícitamente. El resto del sistema de archivos del host no está montado.
+No. El sandbox ve el directorio del proyecto en `/workspace` y los directorios que usted otorga explícitamente. El resto del sistema de archivos del host no está montado.
 
 ## ¿Qué sucede cuando apruebo una solicitud de directorio?
 
@@ -31,7 +31,7 @@ Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la
 
 ## ¿Qué modelo debo utilizar para mantener bajos los costos?
 
-Utilice un modelo flash para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
+Utilice un modelo flash para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
 
 Cambie de modelo desde la cabecera del proyecto o con `/model` en el terminal DeepCode. Si está probando Deepsand por primera vez, comience con flash y solo pase a pro cuando tenga una tarea que lo necesite.
 
@@ -66,7 +66,7 @@ A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. 
 - **macOS:** haga clic en la ballena Docker en la barra de menú y elija **Reanudar**.
 - **Linux:** abra el menú Docker Desktop, seleccione **Solucionar problemas** y luego **Reiniciar Docker Desktop**. Si usa Docker Engine en lugar de Docker Desktop, reinicie su servicio, por ejemplo `sudo systemctl restart docker`.
 
-Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para conocer el menú específico de la plataforma.
+Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para ver el menú específico de la plataforma.
 
 ## ¿Puedo usar Deepsand sin acceso a Internet?
 
@@ -82,15 +82,35 @@ Permiten que el asistente muestre algo en la ventana Deepsand en lugar de descri
 
 Una vista previa HTML se desinfecta en el host, no ejecuta JavaScript y no puede cargar páginas o archivos remotos desde su computadora. Una vista previa de imagen acepta PNG, JPEG, GIF y WebP del proyecto o de una carpeta compartida. Un carrusel puede contener hasta 12 imágenes, navegables con flechas, puntos o teclas de flecha.
 
-El asistente podrá agregar botones y campos de texto. Son opcionales y sus etiquetas son redacción del propio asistente. Una respuesta de vista previa no es un permiso: nunca otorga una carpeta, un destino de red o un secreto. Utilice el menú **…** para bloquear una capacidad de visualización para el proyecto; el bloqueo es definitivo hasta que lo vuelvas a activar en Herramientas. Consulte [Funciones de escritorio](./desktop) para conocer el flujo completo.
+El asistente puede agregar botones y campos de texto, y cualquier tipo de vista previa puede incluir un formulario de pregunta breve: un comentario opcional o una serie de preguntas enviadas juntas. Son opcionales y sus etiquetas son redacción del propio asistente. Una respuesta de vista previa no es un permiso: nunca otorga una carpeta, un destino de red o un secreto. Utilice el menú **…** para bloquear una capacidad de visualización para el proyecto; el bloqueo es definitivo hasta que lo vuelvas a activar en Herramientas. Consulte [Funciones de escritorio](./desktop) para conocer el flujo completo.
 
 ## ¿Por qué los botones dentro de una vista previa HTML no hacen nada?
 
-Son parte de una página estática, no de controles en vivo. JavaScript está deshabilitado deliberadamente, por lo que un agente no puede ejecutar código en la ventana privilegiada de Deepsand. Si el asistente quiere elegir, debe agregar botones renderizados por el host o campos de texto debajo de la vista previa; esos son los controles que envían una respuesta.
+Son parte de una página estática, no de controles en vivo. JavaScript está deshabilitado deliberadamente, por lo que un agente no puede ejecutar código en la ventana privilegiada de Deepsand. Si el asistente quiere elegir, debe agregar botones renderizados por el host, campos de texto o un formulario de pregunta debajo de la vista previa; esos son los controles que envían una respuesta.
+
+## ¿Qué sucede con una vista previa abierta o una solicitud de permiso cuando se cierra Deepsand?
+
+Deepsand lo almacena en caché. En la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con una nota **Restaurado desde una sesión anterior**. Responderlo retroalimenta la decisión en esa conversación reanudada, de modo que el trabajo no se pierda con el proceso detenido.
+
+## ¿Por qué se detuvo el sandbox o Docker Desktop se puso en modo de suspensión?
+
+Después de cinco minutos de tranquilidad, Deepsand pausa el sandbox para ahorrar CPU. Después de treinta minutos de tranquilidad, cuando cada sandbox ya está en pausa, detiene Docker Desktop para liberar la memoria de la VM. Interactuar con una ventana emergente cuenta como actividad, por lo que leer o completar una no activa el temporizador de inactividad. La lista de proyectos muestra **inactivo** o **sostuvo**, y el estado de Docker muestra **Docker dormido** con un botón de Inicio; la siguiente ejecución lo activa automáticamente.
+
+## ¿Cómo agrego una nueva línea a un mensaje?
+
+Presione `Shift+Enter` o `Ctrl+J` donde desee el descanso. Solo `Enter` envía el mensaje. El texto pegado de varias líneas se inserta con sus saltos de línea intactos en lugar de enviarse una línea a la vez.
+
+## ¿Qué hace Ctrl+C ahora?
+
+Copia la selección del terminal. Sin selección, no hace nada y nunca interrumpe. Utilice `Ctrl+T` para interrumpir el giro o comando en ejecución; `Esc` también interrumpe el giro del modelo actual. `Ctrl+Shift+C` es otro atajo de copia.
+
+## ¿Cómo adjunto una captura de pantalla o un archivo?
+
+Arrastre uno o más archivos al terminal o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**.
 
 ## ¿Cómo salgo de Deepsand por completo?
 
-Utilice el botón de encendido en la parte inferior de la barra lateral izquierda y elija **Salir al escritorio**. Elimina el icono de la bandeja, cierra la ventana y detiene las zonas de pruebas, incluso cuando **cerca de la bandeja** está activado. En su lugar, el botón de cierre normal sigue a **Configuración → Comportamiento**.
+Utilice el botón de encendido en la parte inferior de la barra lateral izquierda y elija **Salir al escritorio**. Elimina el ícono de la bandeja, cierra la ventana y detiene las zonas de pruebas, incluso cuando **cerca de la bandeja** está activado. El mismo menú tiene **Minimizar a bandeja** y una acción Docker que inicia o reinicia Docker Desktop. En su lugar, el botón de cierre normal sigue a **Configuración → Comportamiento**.
 
 ## ¿Existe una interfaz de línea de comandos?
 

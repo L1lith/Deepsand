@@ -57,28 +57,41 @@ Wataƙila wani aikin yana da `AGENTS.md`; duba kafin amfani da `/init` don kada 
 | Maɓalli | Aiki |
 | --- | --- |
 | `Enter` | Aika sakon |
-| `Shift+Enter` | Saka sabon layi |
+| `Shift+Enter` | Saka sabon layi maimakon ƙaddamarwa |
 | `Ctrl+J` | Saka sabon layi |
+| `Ctrl+C` ko `Ctrl+Shift+C` | Kwafi zaɓin tasha |
+| `Ctrl+T` | Katse jujjuyawar ƙira ko tsari |
 | `Esc` | Katse jujjuyawar ƙirar yanzu |
-| `Ctrl+V` | Manna hoto lokacin da zaɓin samfurin yana goyan bayan hotuna |
+| `Ctrl+V`, `Ctrl+Shift+V` ko `Shift+Insert` | Manna rubutu, hoto ko fayiloli |
 | `Ctrl+D` sau biyu | Bar DeepCode |
 
-Bayan katse juyowa tare da `Esc`, zaku iya rubuta wani buƙatun. Ba a sake kunna akwatin yashi ba.
+`Enter` ya aika. `Shift+Enter` da `Ctrl+J` sun saka hutun layi, kuma liƙa rubutun layuka da yawa an daidaita shi zuwa ciyarwar layi don haka yana kiyaye layinsa maimakon ƙaddamarwa sau ɗaya a kowane layi. Wannan yana da mahimmanci saboda tashar tashar ba zata iya sanya Shift cikin byte Enter ba; Deepsand yana fassara gajeriyar hanyar zuwa sabon layin da CLI ya riga ya fahimta.
+
+`Ctrl+C` yana kwafin zaɓin, kuma ba tare da zaɓin ba, ba ya yin komai: ba shine katsewa ba. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` har yanzu yana katse jujjuyawar ƙirar yanzu kuma. Bayan katsewa, zaku iya rubuta wani buƙatun; Ba a sake kunna akwatin yashi ba.
+
+## Manna fayiloli da hotunan kariyar kwamfuta
+
+`Ctrl+V` (ko `Ctrl+Shift+V`, `Shift+Insert`, ko **Manna** menu na mahallin) yana sarrafa rubutu, hotuna da fayiloli:
+
+- Ana shigar da rubutu a cikin hanzari, ba tare da ƙaddamar da shi ba. Rubutun layi da yawa yana kiyaye layin sa.
+- Ana kwafin hoto ko fayil daga allon allo a cikin akwatin yashi kuma ana shigar da hanyarsa cikin hanzari.
+- Yi bitar rubutun da aka saka ko hanyar kuma danna `Enter` lokacin da kuke shirin aika shi.
 
 ## Zazzage fayiloli zuwa cikin tasha
 
-Jawo fayil zuwa tashar tashar kuma an buga maka hanyarsa.
+Jawo ɗaya ko fiye fayiloli zuwa tashar tashar kuma ana shigar da hanyoyin su cikin hanzari azaman rubutu; ba a aika kome ba sai kun danna `Enter`.
 
 - Fayil ɗin da ke cikin babban fayil ɗin aikin, ko cikin kundin adireshi da kuka raba tare da aikin, ana nufin inda akwatin yashi ya riga ya gan shi (`/workspace/...` ko `/grants/...`). Babu wani abu da aka kwafi.
 - Ana kwafin fayil daga ko'ina zuwa `/tmp/deepsand-incoming` a cikin akwatin yashi, kuma Deepsand ya fara tambaya. Wannan babban fayil ɗin baya cikin kowane ma'ajiya, don haka fayil ɗin da aka sauke ba zai iya ƙarewa cikin alƙawarin ba, kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwatin yashi. Maganar tana da maɓallin **Kar ku sake gargadeni**, wanda shine saiti ɗaya da **Saituna → Halayyar → Gargaɗi kafin zubar da fayiloli daga wajen aikin**.
+- Idan fayil ɗaya ba zai iya haɗawa ba, sauran har yanzu ana saka su kuma an ba da rahoton dalilin; mugun digo ba ya watsar da masu kyau.
 
 ## Previews daga mataimaki
 
-Tashar ba ita ce kawai wurin da DeepCode ke iya sadarwa ba. Idan aikin yana ba da damar **Kayan aiki → Agent dubawa**, mataimaki na iya nuna samfoti na HTML, hoton allo, ko carousel na hotuna a cikin mai rufi a kan tasha. Yana iya ƙara maɓallai da filayen rubutu a ƙasan samfoti, kuma alamun su shine nasa kalmomin.
+Tashar ba ita ce kawai wurin da DeepCode ke iya sadarwa ba. Idan aikin yana ba da damar **Kayan aiki → Agent dubawa**, mataimaki na iya nuna samfoti na HTML, hoton allo, ko carousel na hotuna a cikin mai rufi a kan tasha. Yana iya ƙara maɓallai, filayen rubutu ko gajeriyar hanyar tambaya a ƙasan samfoti, kuma alamun su shine nasa kalmomin.
 
-Samfoti ba maganganun izini ba ne. Ba zai iya gudanar da JavaScript ba, ɗaukar abun ciki mai nisa, karanta fayilolin mai watsa shiri ko ba da damar shiga. **×** ja yana rufe shi, maɓallin kusurwa huɗu ya sa ya zama cikakken allo, kuma menu na **…** na iya toshe ikon nuni don aikin. Ana tunawa da cikakken allo daban don HTML da hotuna.
+Samfoti ba maganganun izini ba ne. Ba zai iya gudanar da JavaScript ba, ɗaukar abun ciki mai nisa, karanta fayilolin mai watsa shiri ko ba da damar shiga. Jajayen **×** yana rufe shi, maɓallin kusurwa huɗu yana sa shi cikakken allo, kuma menu na **…** na iya toshe ƙarfin nunin don aikin. Ana tunawa da cikakken allo daban don HTML da hotuna.
 
-Duba [Fasalolin Desktop](./desktop#agent-previews) don cikakken hali da sarrafawa.
+Idan preview ko neman izini ba a amsa ba yana buɗe lokacin da zaman ya tsaya, app ɗin yana rufe ko Docker Desktop yayi barci, Deepsand yana adana shi kuma ya sake buɗe shi a Gudu na gaba. Bugawa ya ce an dawo da shi; amsa shi yana ciyar da shawarar komawa cikin tattaunawar da aka ci gaba. Dubi [Fasalolin Desktop](./desktop) don dawo da buguwa da halayen zaman banza.
 
 ## Ci gaba da sabuntawa
 
@@ -88,7 +101,7 @@ An shigar da DeepCode CLI a cikin hoton yashi, kuma akwatin yashi ba zai iya sab
 
 - `/new` yana farawa tare da tattaunawa mai tsafta. Ba a share fayilolin aikin ba.
 - `/resume` da `/continue` sun dawo da tattaunawa ta farko.
-- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin samfuri da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
+- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin ƙira da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
 - `/undo` yana mayar da lamba, tattaunawar ko duka biyun zuwa wani batu na baya. Ita ce hanya mafi sauri don ficewa daga canjin da ba ku so.
 
 Tarihin taɗi yana rayuwa a cikin ƙarar jihar Deepsand na aikin, ba cikin ma'ajiyar ku ba.

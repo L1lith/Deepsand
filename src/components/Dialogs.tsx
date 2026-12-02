@@ -143,6 +143,32 @@ export function PermissionDialog(props: { request: PermissionRequestView; queued
   const heldSandbox = () =>
     store.projects.some((project) => project.id === request().projectId && project.paused);
 
+  /**
+   * A click or keypress in this dialog is the operator using it.
+   *
+   * The idle stage may treat a long-open request as idleness when the operator has walked
+   * away; while they are reading the request, choosing a folder or typing a secret, the clock
+   * must not count them as gone. `request()` is read at ping time because the queued request
+   * can change without this component mounting again.
+   */
+  onMount(() => {
+    let last = 0;
+    const ping = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.closest(".modal")) return;
+      const now = Date.now();
+      if (now - last < 10_000) return;
+      last = now;
+      void api.notePopupActivity(request().projectId).catch(() => {});
+    };
+    document.addEventListener("pointerdown", ping, true);
+    document.addEventListener("keydown", ping, true);
+    onCleanup(() => {
+      document.removeEventListener("pointerdown", ping, true);
+      document.removeEventListener("keydown", ping, true);
+    });
+  });
+
   // A new request may arrive while this one is open; re-seed the form.
   createEffect(() => {
     const current = request();
@@ -340,6 +366,9 @@ export function PermissionDialog(props: { request: PermissionRequestView; queued
       }
     >
       <div class="stack">
+        <Show when={request().deferred}>
+          <div class="callout callout-info">{t("common.fromEarlierSession")}</div>
+        </Show>
         <Show when={heldSandbox()}>
           <div class="callout callout-warn">{t("request.frozen")}</div>
         </Show>

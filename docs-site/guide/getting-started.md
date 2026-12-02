@@ -81,6 +81,8 @@ Stopping the sandbox ends the container. Starting it again resumes the previous 
 
 The **Terminal** tab is the live DeepCode CLI session. Type a request and press **Enter**, or use a slash command to control the session. `/new` starts a fresh conversation, `/resume` continues an earlier one, `/model` changes the model, and `/` opens the command menu.
 
+`Shift+Enter` or `Ctrl+J` adds a line break. `Ctrl+C` copies the selection, while `Ctrl+T` interrupts the running turn. Drag files onto the terminal or paste a screenshot and Deepsand inserts the sandbox path for you.
+
 Read [Using the DeepCode terminal](./deepcode-terminal) for the main commands, keyboard shortcuts and recovery steps.
 
 ## Answering permission requests
@@ -91,6 +93,10 @@ When DeepCode needs a directory, a network destination, a tool or another resour
 - **Not now** refuses it this time; the model may ask again later.
 - **Don't ask again** refuses it, and Deepsand then refuses that path (and everything under it) or that host (and its subdomains) itself, not just in words. Every block is listed in Permissions, where you can lift it again.
 - A directory grant recreates the container with the new mount attached.
+
+Assistant previews use the same idea: they are questions for you, not permission grants, and the sandbox stays paused while one is open. After five quiet minutes the project list shows **idle**; typing in the terminal resumes it. After thirty quiet minutes with every sandbox idle, Docker Desktop may show **Docker asleep**; Run or **Start Docker Desktop** wakes it.
+
+If an unanswered request or preview is open when the session stops or the app closes, Deepsand restores it on the next Run and feeds your answer back into the resumed conversation.
 
 Read [How the sandbox works](./security) before granting access to a directory that contains sensitive files.
 

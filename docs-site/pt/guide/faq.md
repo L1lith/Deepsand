@@ -82,15 +82,35 @@ Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrev�
 
 Uma visualização HTML é higienizada no host, não executa JavaScript e não pode carregar páginas ou arquivos remotos do seu computador. Uma visualização de imagem aceita PNG, JPEG, GIF e WebP do projeto ou de uma pasta compartilhada. Um carrossel pode conter até 12 imagens, navegáveis ​​com setas, pontos ou teclas de seta.
 
-O assistente pode adicionar botões e campos de texto. Eles são opcionais e seus rótulos são do próprio assistente. Uma resposta de visualização não é uma permissão: ela nunca concede uma pasta, destino de rede ou segredo. Use o menu **…** para bloquear um recurso de exibição para o projeto; o bloqueio é definitivo até que você o ative novamente em Ferramentas. Consulte [Recursos da área de trabalho](./desktop) para ver o fluxo completo.
+O assistente pode adicionar botões e campos de texto, e qualquer tipo de visualização pode conter um pequeno formulário de pergunta: um comentário opcional ou uma série de perguntas enviadas juntas. Eles são opcionais e seus rótulos são do próprio assistente. Uma resposta de visualização não é uma permissão: ela nunca concede uma pasta, destino de rede ou segredo. Use o menu **…** para bloquear um recurso de exibição para o projeto; o bloqueio é definitivo até que você o ative novamente em Ferramentas. Consulte [Recursos da área de trabalho](./desktop) para ver o fluxo completo.
 
 ## Por que os botões dentro de uma visualização HTML não fazem nada?
 
-Eles fazem parte de uma página estática, não de controles ativos. O JavaScript é desativado deliberadamente, portanto, um agente não pode executar código na janela privilegiada do Deepsand. Se o assistente quiser uma escolha, ele deverá adicionar botões ou campos de texto renderizados pelo host abaixo da visualização; esses são os controles que enviam uma resposta.
+Eles fazem parte de uma página estática, não de controles ativos. O JavaScript é desativado deliberadamente, portanto, um agente não pode executar código na janela privilegiada do Deepsand. Se o assistente quiser uma escolha, ele deverá adicionar botões renderizados pelo host, campos de texto ou um formulário de pergunta abaixo da visualização; esses são os controles que enviam uma resposta.
+
+## O que acontece com uma visualização aberta ou solicitação de permissão quando Deepsand fecha?
+
+Deepsand o armazena em cache. Na próxima execução ele retoma a última conversa e reabre o pop-up com uma nota **Restaurado de uma sessão anterior**. Respondê-la realimenta a decisão na conversa retomada, para que o trabalho não seja perdido com o processo interrompido.
+
+## Por que o sandbox pausou ou Docker Desktop entrou no modo de espera?
+
+Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. Após trinta minutos de silêncio, quando cada sandbox já está pausado, ele para o Docker Desktop para liberar a memória da VM. Interagir com um pop-up conta como atividade, portanto, ler ou preencher um pop-up não aciona o cronômetro de inatividade. A lista de projetos mostra **parado** ou **mantido**, e o status Docker mostra **Docker dormindo** com um botão Iniciar; a próxima execução o ativa automaticamente.
+
+## Como adiciono uma nova linha a um prompt?
+
+Pressione `Shift+Enter` ou `Ctrl+J` onde deseja a pausa. Somente `Enter` envia o prompt. O texto colado de várias linhas é inserido com as quebras de linha intactas, em vez de ser enviado uma linha por vez.
+
+## O que Ctrl+C faz agora?
+
+Ele copia a seleção do terminal. Sem seleção, ele não faz nada e nunca interrompe. Use `Ctrl+T` para interromper o turno ou comando em execução; `Esc` também interrompe a rotação do modelo atual. `Ctrl+Shift+C` é outro atalho de cópia.
+
+## Como anexei uma captura de tela ou um arquivo?
+
+Arraste um ou mais arquivos para o terminal ou cole uma captura de tela ou arquivo com `Ctrl+V`. Deepsand insere o caminho da sandbox no prompt como texto; revise-o e pressione `Enter` para enviar. Um arquivo dentro do projeto ou uma pasta concedida é referenciado onde o sandbox já o vê. Um arquivo de qualquer outro lugar é copiado para uma pasta de entrada efêmera após a confirmação, e a escolha **Não me avise novamente** está em **Configurações → Comportamento**.
 
 ## Como faço para sair do Deepsand completamente?
 
-Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O botão fechar normal segue **Configurações → Comportamento**.
+Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. O botão fechar normal segue **Configurações → Comportamento**.
 
 ## Existe uma interface de linha de comando?
 
@@ -98,4 +118,4 @@ Sim. `deepsandctl` fornece comandos sem cabeça, como `doctor`, `plan`, `run`, `
 
 ## Como faço para relatar um problema de segurança?
 
-Não abra uma edição pública por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.
+Não abra um problema público por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.

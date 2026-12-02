@@ -355,9 +355,14 @@ export interface ProjectView {
   starting: boolean;
   /**
    * Whether Deepsand has this project's sandbox frozen, which it does while a permission dialog
-   * is open so the agent cannot work ahead of the decision.
+   * is open or while the agent has been idle.
    */
   paused: boolean;
+  /**
+   * Why it is paused when the reason is idleness. `paused` is also true while a permission
+   * dialog is open; this lets the window say "idle — type to resume" instead of "held".
+   */
+  idlePaused: boolean;
   workspaceExists: boolean;
   grantCount: number;
   pendingRequests: number;
@@ -436,6 +441,11 @@ export interface DockerStatus {
   server_version: string;
   operating_system: string;
   desktop: boolean;
+  /**
+   * Stopped by this app's idle stage, not unreachable. The status strip shows a neutral
+   * message and the next Run (or the power-menu Start) wakes it.
+   */
+  idle_sleep: boolean;
   image_present: boolean;
   detail: string;
 }
@@ -507,6 +517,8 @@ export interface RequestedToolDetail {
 
 export interface PermissionRequestView {
   id: string;
+  /** Restored from an earlier session; answering queues a prompt for the resumed conversation. */
+  deferred: boolean;
   projectId: string;
   projectName: string;
   /**
@@ -564,6 +576,8 @@ export interface PresentationImageView {
  */
 export interface PresentationView {
   id: string;
+  /** Restored from an earlier session; answering queues a prompt for the resumed conversation. */
+  deferred: boolean;
   projectId: string;
   projectName: string;
   kind: "html" | "image";
@@ -700,6 +714,9 @@ export function accessLabel(access: Access): string {
  * replaced by a generic sentence.
  */
 export function dockerDetail(detail: string): string {
+  if (detail.startsWith("Docker Desktop is stopped to save resources")) {
+    return t("docker.detailIdleSleep");
+  }
   if (detail.startsWith("Docker Desktop is not running")) {
     return t("docker.detailNotRunning");
   }

@@ -23,7 +23,7 @@ L'application de bureau et le pilote de ligne de commande `deepsandctl` utilisen
 
 Le pont MCP expose deux outils d'affichage lorsque le projet les permet : `deepsand_present_html` pour une page statique et `deepsand_show_image` pour une image ou un carrousel. `deepsand_core::presentation` est la porte entre l'agent et la fenêtre privilégiée.
 
-Le module nettoie le HTML, construit le document iframe et son CSP, résout les chemins d'image à l'intérieur de `/workspace` ou d'une subvention, vérifie le format de l'image et la taille totale et valide la réponse à l'action. La fenêtre restitue le HTML dans une iframe de bac à sable vide et restitue les actions de manière native en dehors de celle-ci. Une réponse de présentation contient l'index et le nombre d'images sélectionnés pour un carrousel, et il s'agit de données pour le modèle plutôt que d'une décision d'autorisation.
+Le module nettoie le HTML, construit le document iframe et son CSP, résout les chemins d'image à l'intérieur de `/workspace` ou d'une subvention, vérifie le format de l'image et la taille totale et valide la réponse à l'action. La fenêtre restitue le HTML dans une iframe de bac à sable vide et restitue les actions de manière native en dehors de celle-ci. Les deux outils acceptent les mêmes contrôles natifs : `actions` pour les boutons et les champs de texte, et `questions` comme raccourci pour un commentaire facultatif ou une série de questions. Une réponse de présentation contient toutes les valeurs saisies, l'index et le nombre d'images sélectionnés pour un carrousel, et il s'agit de données pour le modèle plutôt que d'une décision d'autorisation.
 
 Les outils d'affichage sont des capacités par projet, désactivées par défaut et ne font pas partie de la file d'attente des demandes d'autorisation. En bloquer un stocke la capacité du projet et répond immédiatement à toute présentation en attente.
 
@@ -40,6 +40,14 @@ Le conteneur est volontairement contraint :
 - Les sockets d’exécution du conteneur sont rejetées par leur nom.
 - Les capacités sont supprimées avant l'exécution de DeepCode et `no-new-privileges` est défini.
 - Les sockets d'exécution du conteneur et autres montages interdits ne se ferment pas plutôt que de produire un plan plus faible.
+
+## Demandes d'inactivité, de mise en veille et de restauration
+
+L'inactivité est une décision de ressources dans `deepsand_core::idle`, pas une décision de sécurité. Cinq minutes tranquilles mettent le conteneur en pause ; trente minutes tranquilles avec chaque bac à sable déjà en pause, arrêtez Docker Desktop. La première étape nécessite l'horloge silencieuse de l'opérateur et le rapport d'activité rédigé par `runtime/bin/patch-deepcode-activity.mjs`. Une fenêtre contextuelle en attente utilise la propre RFC 3339 `created_at` de la requête comme horloge lorsque l'opérateur est resté silencieux, et `note_popup_activity` réinitialise cette horloge en fonction des événements de pointeur ou de clé dans une fenêtre contextuelle. Des preuves manquantes, obsolètes ou occupées signifient que le bac à sable reste éveillé.
+
+Avant qu'une session inactive ne soit arrêtée, `stop_broker` écrit ses identifiants de requête sans réponse dans un side-car `deferred-requests.json` réservé à l'hôte. Les fichiers de requête restent dans le spool. Lors de l'exécution suivante, la dernière conversation reprend, le courtier réannonce chaque demande avec `deferred: true` et `deepsand_check_request` reste le collecteur. Répondre à une fenêtre contextuelle restaurée met en file d'attente une invite de relecture ; une fois que le CLI est à une invite non occupée, l'hôte le soumet en tant que nouvel utilisateur. L'appel MCP suspendu lui-même n'est pas relu. Un fichier de requête ne peut pas revendiquer `deferred` et le side-car réside dans le répertoire d'état, que le bac à sable voit en lecture seule.
+
+Voir [Fonctionnalités du bureau](./desktop) pour le comportement face à l'opérateur.
 
 ## Autorisations
 

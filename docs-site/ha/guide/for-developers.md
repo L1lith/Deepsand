@@ -14,7 +14,7 @@ Wannan shafin na masu haɓakawa ne waɗanda ke son siffar fasaha na tsarin. Idan
 Deepsand app ne na tebur na Tauri tare da manyan yadudduka uku:
 
 - **Tagan** sigar SolidJS ce. Yana sanya jihar kuma yana aika da niyya; ba ya yanke shawara.
-- **Layer na Tauri** yana fallasa umarnin tebur kuma yana fassara saman umarni iri ɗaya zuwa uwar garken HTTP madauki don abokan ciniki masu nisa.
+- **Layer na Tauri** yana fallasa umarnin tebur kuma yana fassara saman umarni iri ɗaya zuwa uwar garken HTTP madauki don abokan ciniki na nesa.
 - **Saukewa: `deepsand-core`** ya mallaki dokoki. Tabbatar da hanyar, shirin `docker run`, dillali mai izini, wakili na egress, ɓoyayyen kantin sayar da sirri, da kantin kayan jihar duk suna zaune a wurin.
 
 Aikace-aikacen tebur da direban layin umarni `deepsandctl` suna amfani da mahimmanci iri ɗaya, don haka ba za su iya karkata ba akan shawarar tsaro.
@@ -23,7 +23,7 @@ Aikace-aikacen tebur da direban layin umarni `deepsandctl` suna amfani da mahimm
 
 Gadar MCP tana fallasa kayan aikin nuni guda biyu lokacin da aikin ya ba su damar: `deepsand_present_html` don shafi na tsaye da `deepsand_show_image` don hoto ɗaya ko carousel. `deepsand_core::presentation` ita ce kofa tsakanin wakili da taga mai gata.
 
-Tsarin yana tsaftace HTML, yana gina takaddun iframe da CSP ɗin sa, yana warware hanyoyin hoto a cikin `/workspace` ko kyauta, duba tsarin hoton da jimillar girman, kuma yana tabbatar da amsar aikin. Tagan yana sanya HTML a cikin akwatin sandbox iframe kuma yana yin ayyuka na asali a wajensa. Amsar gabatarwa tana ɗauke da fihirisar hoto da aka zaɓa da ƙidaya don carousel, kuma bayanai ne don ƙirar maimakon yanke shawara.
+Tsarin yana tsabtace HTML, yana gina takaddar iframe da CSP ɗin sa, yana warware hanyoyin hoto a cikin `/workspace` ko kyauta, duba tsarin hoton da jimillar girman, kuma yana tabbatar da amsar aikin. Tagan yana sanya HTML a cikin akwatin sandbox iframe kuma yana yin ayyuka na asali a wajensa. Duk kayan aikin biyu suna karɓar iko na asali iri ɗaya: `actions` don maɓalli da filayen rubutu, da `questions` azaman gajeriyar hannu don sharhin zaɓi ɗaya ko jerin tambayoyi. Amsar gabatarwa tana ɗaukar kowane nau'i nau'i, fihirisar hoto da aka zaɓa da ƙidaya don carousel, kuma bayanai ne don ƙirar maimakon yanke shawarar izini.
 
 Kayan aikin nuni suna da iyawar kowane-aiki, an kashe su, kuma basa cikin layin neman izini. Toshe ɗaya yana adana damar aiki kuma yana amsa kowane gabatarwar jira nan take.
 
@@ -39,11 +39,19 @@ An danne kwantena da gangan:
 - An ɗora spool mai amsawa da kundin adireshi na jihohi karatu-kawai.
 - An ƙi soketsan lokacin kwantena da suna.
 - Ana sauke iyakoki kafin DeepCode ya gudana, kuma an saita `no-new-privileges`.
-- Kwantena-lokacin aiki da sauran abubuwan hawa da aka haramta sun kasa rufe maimakon samar da tsari mara ƙarfi.
+- Wuraren lokacin kwantena da sauran tsaunukan da aka haramta sun kasa rufe maimakon samar da tsari mara ƙarfi.
+
+## Rago, barci da mayar da buƙatun
+
+Rashin zaman banza yanke shawara ne na albarkatu a cikin `deepsand_core::idle`, ba na tsaro ba. Mintuna biyar na shiru a dakata da akwati; Mintuna talatin shiru tare da kowane akwatin yashi da aka riga an dakatar da Docker Desktop. Matakin farko yana buƙatar shuruwar agogon mai aiki da rahoton ayyukan da `runtime/bin/patch-deepcode-activity.mjs` ya rubuta. Buga mai jiran aiki yana amfani da nasa RFC 3339 `created_at` a matsayin agogon sa lokacin da mai aiki yayi shuru, kuma `note_popup_activity` yana sake saita wannan agogon akan mai nuni ko abubuwan da suka faru a cikin popup. Rasa, datti ko shaida mai aiki yana nufin akwatin yashi ya tsaya a farke.
+
+Kafin a dakatar da zaman zaman banza, `stop_broker` yana rubuta ids ɗin buƙatun sa wanda ba a amsa ba zuwa ga motar gefe `deferred-requests.json` mai masaukin baki kawai. Fayilolin buƙatun suna tsayawa a cikin spool. A Gudu na gaba za a ci gaba da tattaunawa ta ƙarshe, dillali ya sake sanar da kowace buƙata tare da `deferred: true`, kuma `deepsand_check_request` ya kasance mai tarawa. Amsa bayanan da aka dawo da su yana yin layukan sake kunnawa; da zarar CLI ya kasance a cikin gaggawar da ba ta aiki ba, mai watsa shiri yana ƙaddamar da shi azaman sabon mai amfani. Ba a sake kunna kiran MCP da aka dakatar ba. Fayil ɗin buƙata ba zai iya da'awar `deferred` ba, kuma motar gefe tana zaune a cikin kundin jaha, wanda akwatin yashi ke gani kawai karantawa.
+
+Dubi [Fasalolin Desktop](./desktop) don yanayin fuskantar mai aiki.
 
 ## Izini
 
-Akwatin yashi na iya neman ƙarin shiga, amma ba zai iya ba da shi ba. Ana rubuta buƙatar izini zuwa spool; dillalin mai masaukin baki ya inganta shi kuma ya dakatar da akwati. Mai aiki yana ganin buƙatar kuma ya yanke shawara.
+Akwatin yashi na iya neman ƙarin shiga, amma ba zai iya ba da shi ba. Ana rubuta buƙatar izini zuwa spool; dillalin mai watsa shiri ya inganta shi kuma ya dakatar da akwati. Mai aiki ya ga buƙatar kuma ya yanke shawara.
 
 Amincewa da buƙatun kundin adireshi yana sake ƙirƙirar akwati tare da sabon ɗaurin ɗaure kuma ya ci gaba da zama. Ƙi yana ɗaya daga cikin amsoshi biyu, kuma an gaya wa samfurin wanda: **Kar a sake tambaya** shine ƙarshe, yayin da **Ba yanzu** ya ƙi wannan lokacin kuma ya ce samfurin na iya sake tambaya daga baya. Ana adana ƙima ta ƙarshe akan aikin kuma mai watsa shiri ya aiwatar da shi: ba a taɓa yin wani dutse don hanya ko wani abu a ƙarƙashinsa ba, kuma wanda aka ƙi ya zama ƙa'idar ƙin yarda da ke rufe reshen yanki. An jera tubalan a cikin Izini kuma ana iya ɗaga su a can, saboda shawarar da ba ta da hanyar dawowa tarko ce maimakon zaɓi.
 
@@ -60,7 +68,7 @@ Manufar hanyar sadarwa tana da hanyoyi guda huɗu:
 | `internet` | Samun damar Intanet, tare da toshe kewayon gida da na sirri a cikin akwati. |
 | `full` | Samun damar Intanet ba tare da toshe cibiyar sadarwar gida ba. |
 
-Ana warware shigarwar sunan mai masauki ta hanyar wakili, wanda ya ƙi keɓantacce, madauki, hanyar haɗin kai da sakamakon da aka tanada. Ana aiwatar da shigar da adireshi kai tsaye ta kwantena, wanda shine abin da ke barin abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba. Ana buga tashar jiragen ruwa mai suna akan madaidaicin madaidaicin kawai.
+Ana warware shigarwar sunan mai masauki ta hanyar wakili, wanda ya ƙi masu zaman kansu, madauki, hanyar haɗin gida da sakamakon da aka tanada. Ana aiwatar da shigar da adireshi kai tsaye ta kwantena, wanda shine abin da ke barin abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba. Ana buga tashar jiragen ruwa mai suna akan madaidaicin madaidaicin kawai.
 
 ## Sirri da sabuntawa
 

@@ -9,7 +9,7 @@ description: >-
 
 Deepsand aikace-aikacen tebur ne wanda ke ba da damar mataimaki na coding AI don taimakawa tare da aiki a cikin keɓaɓɓen filin aiki.
 
-Yi la'akari da shi azaman benci na aiki a wani ɗakin. Kuna kawo aikin da kuke son a taimaka dashi. Mataimakin zai iya amfani da wannan benci na aiki da kayan da kuka mika shi, amma ba zai iya yawo cikin sauran gidan ku ba.
+Yi la'akari da shi azaman benci na aiki a wani ɗakin. Kuna kawo aikin da kuke son a taimaka dashi. Mataimakin zai iya amfani da wannan benci na aiki da kayan da kuke mikawa, amma ba zai iya yawo cikin sauran gidan ku ba.
 
 ## Abin da yake da amfani
 
@@ -30,9 +30,11 @@ Deepsand yana bawa mataimaki na ainihi aiki da kayan aiki na gaske. Yana iya gud
 
 ## Ganin abin da mataimakin ya yi
 
-Lokacin da aka kunna samfoti, mataimaki na iya nuna izgili na shafi, hoton allo, ko carousel na hotuna a cikin taga Deepsand. Hakanan yana iya ƙara maɓalli da filayen rubutu, don haka zaku iya zaɓar zaɓi ko bayyana canji maimakon buga shi a cikin tasha.
+Lokacin da aka kunna samfoti, mataimaki na iya nuna izgili na shafi, hoton allo, ko carousel na hotuna a cikin taga Deepsand. Hakanan yana iya ƙara maɓalli, filayen rubutu ko gajeriyar hanyar tambaya, don haka zaku iya zaɓar zaɓi ko bayyana canji maimakon buga shi a cikin tasha.
 
 Wannan wata hanya ce ta duba sakamakon, ba mai bincike kai tsaye ba. Shafukan samfoti ba za su iya tafiyar da JavaScript ba, ɗora abun ciki mai nisa ko isa ga fayilolinku, kuma amsa ɗaya baya ba da damar yin amfani da komai. Idan ba ku ƙara son iyawa, buɗe menu na **…** akan samfoti kuma toshe shi don aikin.
+
+Idan ba a amsa samfoti ko buƙatar izini ba lokacin da zaman ya tsaya, Deepsand zai dawo da shi a Gudu na gaba kuma ya ba da amsar ku a cikin tattaunawar da aka ci gaba.
 
 ## Abin da "wurin aiki daban" ke nufi
 
@@ -40,7 +42,7 @@ Mataimakin yana ganin babban fayil ɗin aikin da kuka zaɓa da manyan fayilolin 
 
 Lokacin da yake buƙatar wani abu a wajen wurin aiki, dole ne ya yi tambaya. Deepsand yana dakatar da mataimaki kuma yana nuna maka buƙatar. Ba a raba komai har sai kun amince da shi.
 
-## Wane ne don
+## Wanene don
 
 - **Mutanen da suka saba yin code:** sami taimako tare da ƙaramin aiki ba tare da fara koyon kayan aikin kwantena ba.
 - **Gogaggun masu haɓakawa:** yana ba wakilin AI yanayi mai iyaka, duba ainihin umarnin Docker, da sarrafa hanyar sadarwa da samun damar kayan aiki.
@@ -49,7 +51,7 @@ Lokacin da yake buƙatar wani abu a wajen wurin aiki, dole ne ya yi tambaya. Dee
 ## Abin da kuka tsaya a cikin iko
 
 - Wani babban fayil kowane aikin yana amfani da shi.
-- Wadanne karin manyan fayiloli, idan akwai, mai taimakawa zai iya isa.
+- Wadanne karin manyan fayiloli, idan akwai, mataimaki na iya kaiwa.
 - Wadanne gidajen yanar gizo zai iya tuntuɓar su.
 - Wadanne kayan aikin aka shigar a cikin filin aiki.
 - Wanne samfuri da takaddun shaida ake amfani da su.

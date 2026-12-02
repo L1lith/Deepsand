@@ -28,9 +28,11 @@ Deepsand gives the assistant a real project and real tools. It can run commands,
 
 ## Seeing what the assistant made
 
-When previews are enabled, the assistant can show a page mockup, a screenshot, or a carousel of images in Deepsand's window. It can also add buttons and text fields, so you can choose an option or describe a change instead of typing it in the terminal.
+When previews are enabled, the assistant can show a page mockup, a screenshot, or a carousel of images in Deepsand's window. It can also add buttons, text fields or a short question form, so you can choose an option or describe a change instead of typing it in the terminal.
 
 This is a way to look at the result, not a live browser. Preview pages cannot run JavaScript, load remote content or reach your files, and answering one never grants access to anything. If you no longer want the capability, open the **…** menu on the preview and block it for the project.
+
+If you leave a preview or permission request unanswered when the session stops, Deepsand restores it on the next Run and feeds your answer back into the resumed conversation.
 
 ## What "a separate workspace" means
 

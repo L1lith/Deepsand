@@ -81,6 +81,8 @@ Việc dừng hộp cát sẽ kết thúc vùng chứa. Bắt đầu lại nó s
 
 Tab **Phần cuối** là phiên DeepCode CLI trực tiếp. Nhập yêu cầu và nhấn **Đi vào** hoặc sử dụng lệnh gạch chéo để điều khiển phiên. `/new` bắt đầu một cuộc trò chuyện mới, `/resume` tiếp tục cuộc trò chuyện trước đó, `/model` thay đổi mô hình và `/` mở menu lệnh.
 
+`Shift+Enter` hoặc `Ctrl+J` thêm ngắt dòng. `Ctrl+C` sao chép lựa chọn, trong khi `Ctrl+T` làm gián đoạn lượt chạy. Kéo tệp vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình và Deepsand sẽ chèn đường dẫn hộp cát cho bạn.
+
 Đọc [Sử dụng thiết bị đầu cuối DeepCode](./deepcode-terminal) để biết các lệnh chính, phím tắt và các bước khôi phục.
 
 ## Trả lời yêu cầu cấp phép
@@ -91,6 +93,10 @@ Khi DeepCode cần một thư mục, đích mạng, công cụ hoặc tài nguy�
 - **Không phải bây giờ** từ chối lần này; người mẫu có thể hỏi lại sau.
 - **Đừng hỏi lại** từ chối nó và Deepsand sau đó từ chối đường dẫn đó (và mọi thứ bên dưới nó) hoặc chính máy chủ đó (và các tên miền phụ của nó), không chỉ bằng lời nói. Mọi khối đều được liệt kê trong Quyền, nơi bạn có thể nâng lại khối đó.
 - Cấp thư mục sẽ tạo lại vùng chứa có gắn kết mới.
+
+Bản xem trước của Trợ lý sử dụng ý tưởng tương tự: chúng là những câu hỏi dành cho bạn chứ không phải cấp quyền và hộp cát vẫn bị tạm dừng khi một hộp cát được mở. Sau năm phút yên tĩnh, danh sách dự án hiển thị **nhàn rỗi**; gõ vào thiết bị đầu cuối sẽ tiếp tục nó. Sau ba mươi phút yên tĩnh khi mọi hộp cát không hoạt động, Docker Desktop có thể hiển thị **Docker đang ngủ**; Chạy hoặc **Bắt đầu Docker Desktop** đánh thức nó.
+
+Nếu một yêu cầu hoặc bản xem trước chưa được trả lời được mở khi phiên dừng hoặc ứng dụng đóng, Deepsand sẽ khôi phục yêu cầu đó trong Lần chạy tiếp theo và đưa câu trả lời của bạn trở lại cuộc trò chuyện được tiếp tục.
 
 Đọc [Cách hộp cát hoạt động](./security) trước khi cấp quyền truy cập vào thư mục chứa các tệp nhạy cảm.
 

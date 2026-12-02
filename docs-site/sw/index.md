@@ -46,8 +46,9 @@ features:
   - title: Tazama kile msaidizi alifanya
     details: >-
       Unapowasha onyesho la kukagua, DeepCode inaweza kuonyesha ukurasa tuli, picha ya skrini au
-      jukwa la picha kwenye dirisha la programu, ikiwa na vitufe vya hiari na sehemu za maandishi.
-      Onyesho la kukagua haliwezi kutekeleza msimbo au kutoa ufikiaji.
+      jukwa la picha kwenye dirisha la programu, ikiwa na vitufe vya hiari, sehemu za maandishi au
+      fomu ya swali fupi. Onyesho la kukagua haliwezi kutekeleza msimbo au kutoa ufikiaji, na
+      lisilojibiwa litarejeshwa kwenye Run inayofuata.
   - title: Ondoka unapomaanisha
     details: >-
       Menyu ya nishati ina Toka kwa Kompyuta ya Mezani. Huondoa ikoni ya trei, hufunga dirisha na

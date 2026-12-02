@@ -39,7 +39,7 @@ Penggunaan API dipotong dari saldo ini. Platform ini menunjukkan saldo, pengguna
 
 1. Buka bagian **Kunci API** pada platform.
 2. Pilih **Buat kunci API baru** atau tombol setara.
-3. Berikan kunci tersebut nama yang Anda kenali, seperti **Deepsand**.
+3. Berikan kunci tersebut nama yang Anda kenali, misalnya **Deepsand**.
 4. Buat kunci dan segera salin.
 
 Kuncinya biasanya hanya ditampilkan sekali. Perlakukan itu seperti kata sandi: siapa pun yang memilikinya dapat membelanjakan kredit di akun Anda.

@@ -1,8 +1,8 @@
 ---
 title: Deepsand ni nini?
 description: >-
-  Mwongozo wa lugha rahisi wa kile Deepsand hufanya, ni ya nani, na kwa nini ni salama zaidi kuliko
-  kumpa msaidizi wa AI kompyuta yako yote.
+  Mwongozo wa lugha rahisi wa kile Deepsand hufanya, ni ya nani, na kwa nini ni salama kuliko kumpa
+  msaidizi wa AI kompyuta yako yote.
 ---
 
 # Deepsand ni nini?
@@ -30,15 +30,17 @@ Deepsand inampa msaidizi mradi halisi na zana halisi. Inaweza kutekeleza amri, k
 
 ## Kuona kile msaidizi alifanya
 
-Onyesho la kuchungulia linapowashwa, msaidizi anaweza kuonyesha nakala ya ukurasa, picha ya skrini, au jukwa la picha kwenye dirisha la Deepsand. Inaweza pia kuongeza vitufe na sehemu za maandishi, kwa hivyo unaweza kuchagua chaguo au kuelezea mabadiliko badala ya kuiandika kwenye terminal.
+Onyesho la kuchungulia linapowashwa, msaidizi anaweza kuonyesha nakala ya ukurasa, picha ya skrini, au jukwa la picha kwenye dirisha la Deepsand. Inaweza pia kuongeza vitufe, sehemu za maandishi au fomu ya swali fupi, ili uweze kuchagua chaguo au kuelezea mabadiliko badala ya kuiandika kwenye terminal.
 
 Hii ni njia ya kuangalia matokeo, sio kivinjari cha moja kwa moja. Kurasa za onyesho la kukagua haziwezi kutumia JavaScript, kupakia maudhui ya mbali au kufikia faili zako, na kujibu mtu hakutoi ufikiaji wa chochote. Ikiwa hutaki tena uwezo huo, fungua menyu ya **…** kwenye onyesho la kukagua na uizuie kwa mradi.
+
+Ukiacha ombi la kuchungulia au ruhusa bila kujibiwa kipindi kinaposimama, Deepsand huirejesha kwenye Run inayofuata na kulisha jibu lako kwenye mazungumzo yanayoendelea.
 
 ## Nini maana ya "sehemu tofauti ya kazi".
 
 Mratibu huona folda ya mradi unayochagua na folda unazoshiriki kimakusudi. Haioni kiotomatiki hati zako, picha, vipakuliwa, miradi mingine, manenosiri au diski yako yote.
 
-Wakati inahitaji kitu nje ya nafasi ya kazi, lazima iulize. Deepsand inasitisha msaidizi na kukuonyesha ombi. Hakuna kinachoshirikiwa hadi uidhinishe.
+Wakati inahitaji kitu nje ya nafasi ya kazi, lazima iulize. Deepsand husitisha mratibu na kukuonyesha ombi. Hakuna kinachoshirikiwa hadi uidhinishe.
 
 ## Ni kwa ajili ya nani
 

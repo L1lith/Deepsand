@@ -51,13 +51,13 @@ Giữ thanh trượt trên **Cân bằng** cho hầu hết các tác vụ. Đây
 
 ## Deepsand chỉ hoạt động với DeepSeek phải không?
 
-Không. DeepSeek là mặc định vì đây là mô hình và điểm cuối mà Deepsand đi kèm, nhưng Deepsand định cấu hình DeepCode CLI bằng tên mô hình, URL cơ sở và khóa API. Bạn có thể trỏ nó vào một nhà cung cấp khác hiển thị API mà CLI có thể gọi, thường là điểm cuối tương thích với OpenAI.
+Không. DeepSeek là mặc định vì đây là mô hình và điểm cuối mà Deepsand đi kèm, nhưng Deepsand định cấu hình DeepCode CLI bằng tên mô hình, URL cơ sở và khóa API. Bạn có thể trỏ nó đến một nhà cung cấp khác hiển thị API mà CLI có thể gọi, thường là điểm cuối tương thích với OpenAI.
 
 Đặt URL cơ sở và mô hình của nhà cung cấp trong **Cài đặt** hoặc trong thông tin xác thực của chính dự án và lưu trữ khóa API của nhà cung cấp đó ở cùng một nơi. Chính sách mạng của sandbox cũng phải cho phép điểm cuối của nhà cung cấp.
 
 ## Điều gì xảy ra nếu Docker Desktop không chạy hoặc ngừng phản hồi?
 
-Deepsand không thể khởi động hộp cát nếu không có động cơ Docker. Nếu Docker Desktop không chạy, hãy khởi động nó và đợi động cơ khởi động xong. Deepsand kiểm tra lại khi cửa sổ lấy lại tiêu điểm và dải trạng thái yêu cầu thử lại.
+Deepsand không thể khởi động hộp cát mà không có động cơ Docker. Nếu Docker Desktop không chạy, hãy khởi động nó và đợi động cơ khởi động xong. Deepsand kiểm tra lại khi cửa sổ lấy lại tiêu điểm và dải trạng thái yêu cầu thử lại.
 
 Đôi khi Docker Desktop vẫn chạy nhưng động cơ của nó đã ngừng phản hồi. Khởi động lại Deepsand không khắc phục được điều đó; Bản thân Docker Desktop cần được khởi động lại.
 
@@ -82,15 +82,35 @@ Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deep
 
 Bản xem trước HTML được làm sạch trên máy chủ, không chạy JavaScript và không thể tải các trang hoặc tệp từ xa từ máy tính của bạn. Bản xem trước hình ảnh chấp nhận PNG, JPEG, GIF và WebP từ dự án hoặc thư mục dùng chung. Băng chuyền có thể chứa tối đa 12 hình ảnh, có thể duyệt bằng mũi tên, dấu chấm hoặc phím mũi tên.
 
-Trợ lý có thể thêm các nút và trường văn bản. Chúng là tùy chọn và nhãn của chúng là cách diễn đạt riêng của trợ lý. Câu trả lời xem trước không phải là quyền: nó không bao giờ cấp thư mục, đích mạng hoặc bí mật. Sử dụng menu **…** để chặn khả năng hiển thị cho dự án; việc chặn là cuối cùng cho đến khi bạn bật lại tính năng này trong Công cụ. Xem [Tính năng máy tính để bàn](./desktop) để biết toàn bộ luồng.
+Trợ lý có thể thêm các nút và trường văn bản, đồng thời một trong hai loại bản xem trước có thể chứa một dạng câu hỏi ngắn: một nhận xét tùy chọn hoặc một loạt câu hỏi được gửi cùng nhau. Chúng là tùy chọn và nhãn của chúng là cách diễn đạt riêng của trợ lý. Câu trả lời xem trước không phải là quyền: nó không bao giờ cấp thư mục, đích mạng hoặc bí mật. Sử dụng menu **…** để chặn khả năng hiển thị cho dự án; việc chặn là cuối cùng cho đến khi bạn bật lại tính năng này trong Công cụ. Xem [Tính năng máy tính để bàn](./desktop) để biết toàn bộ luồng.
 
 ## Tại sao các nút bên trong bản xem trước HTML không có tác dụng gì?
 
-Chúng là một phần của trang tĩnh, không phải trang điều khiển trực tiếp. JavaScript bị vô hiệu hóa có chủ ý, do đó tác nhân không thể chạy mã trong cửa sổ đặc quyền của Deepsand. Nếu trợ lý muốn lựa chọn, trợ lý phải thêm các nút hoặc trường văn bản do máy chủ hiển thị bên dưới bản xem trước; đó là những điều khiển gửi câu trả lời.
+Chúng là một phần của trang tĩnh, không phải trang điều khiển trực tiếp. JavaScript bị vô hiệu hóa có chủ ý, do đó tác nhân không thể chạy mã trong cửa sổ đặc quyền của Deepsand. Nếu trợ lý muốn lựa chọn, nó phải thêm các nút do máy chủ hiển thị, trường văn bản hoặc biểu mẫu câu hỏi bên dưới bản xem trước; đó là những điều khiển gửi câu trả lời.
+
+## Điều gì xảy ra với bản xem trước mở hoặc yêu cầu cấp phép khi Deepsand đóng?
+
+Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó, do đó công việc sẽ không bị mất khi quá trình đã dừng.
+
+## Tại sao hộp cát tạm dừng hoặc Docker Desktop chuyển sang chế độ ngủ?
+
+Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm CPU. Sau ba mươi phút yên tĩnh, khi mọi hộp cát đã bị tạm dừng, nó sẽ dừng Docker Desktop để giải phóng bộ nhớ của VM. Tương tác với cửa sổ bật lên được tính là hoạt động, vì vậy việc đọc hoặc điền vào cửa sổ bật lên sẽ không kích hoạt bộ hẹn giờ nhàn rỗi. Danh sách dự án hiển thị **nhàn rỗi** hoặc **cầm** và trạng thái Docker hiển thị **Docker đang ngủ** bằng nút Bắt đầu; lần chạy tiếp theo sẽ tự động đánh thức nó.
+
+## Làm cách nào để thêm dòng mới vào lời nhắc?
+
+Nhấn `Shift+Enter` hoặc `Ctrl+J` ở nơi bạn muốn nghỉ. Riêng `Enter` sẽ gửi lời nhắc. Văn bản nhiều dòng đã dán được chèn với các ngắt dòng nguyên vẹn thay vì được gửi từng dòng một.
+
+## Ctrl + C làm gì bây giờ?
+
+Nó sao chép lựa chọn thiết bị đầu cuối. Không có lựa chọn, nó không làm gì cả và không bao giờ gián đoạn. Sử dụng `Ctrl+T` để làm gián đoạn lượt hoặc lệnh đang chạy; `Esc` cũng làm gián đoạn lượt mô hình hiện tại. `Ctrl+Shift+C` là một phím tắt sao chép khác.
+
+## Làm cách nào để đính kèm ảnh chụp màn hình hoặc tệp?
+
+Kéo một hoặc nhiều tệp vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình hoặc tệp bằng `Ctrl+V`. Deepsand chèn đường dẫn hộp cát vào dấu nhắc dưới dạng văn bản; xem lại và nhấn `Enter` để gửi. Một tệp bên trong dự án hoặc một thư mục được cấp sẽ được tham chiếu ở nơi hộp cát đã nhìn thấy nó. Một tệp từ bất kỳ nơi nào khác sẽ được sao chép vào một thư mục tạm thời đến sau khi bạn xác nhận và lựa chọn **Đừng cảnh báo tôi nữa** nằm trong **Cài đặt → Hành vi**.
 
 ## Làm cách nào để thoát hoàn toàn Deepsand?
 
-Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Hành vi**.
+Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Hành vi**.
 
 ## Có giao diện dòng lệnh không?
 

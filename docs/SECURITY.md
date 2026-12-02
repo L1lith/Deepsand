@@ -351,10 +351,17 @@ and container names, paths, Docker availability, errors, and the panic that ende
 contains no API keys, tokens or secret values -- the traced messages carry identifiers and
 error text, not credentials -- and it is the file to send when something fails silently.
 
-Files you paste or drop into the terminal are read by the app and copied into the *sandbox*
-(its own `~/.deepcode/attachments`), never into your repository, and only because you asked. The
-window never sees those bytes as anything but a transport: it reads them from the clipboard,
-hands them to the app, and types back the path inside the sandbox that the agent can read.
+Files you drag or paste into the terminal are handled by where they came from, never into your
+repository, and only because you asked. A file inside `/workspace` or a grant is named where the
+sandbox already sees it (`/workspace/...` or `/grants/...`); nothing is copied. A file from
+anywhere else is copied into `/tmp/deepsand-incoming` after you confirm: that is tmpfs, outside
+every mount, so it cannot be swept into a `git add -A` and disappears when the container is
+recreated. Clipboard images and files have no host path, so they go to the sandbox's
+`~/.deepcode/attachments`; clipboard text is inserted as text rather than as files. The window
+never sees host file bytes as anything but a transport: clipboard bytes are read there, drop
+paths are handed over, and the app types back the path inside the sandbox that the agent can
+read. Size caps apply on both sides, and one file failing is reported without discarding the
+others.
 
 Listings the app makes on your behalf -- asking the configured API which models it offers, and
 the update check -- are made by the app process with your credentials, never by the window,

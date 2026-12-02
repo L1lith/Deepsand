@@ -30,6 +30,8 @@ use std::path::Path;
 /// Largest markup the model may submit. A preview is a message, not a website build.
 pub const MAX_HTML_BYTES: usize = 48 * 1024;
 pub const MAX_TITLE_CHARS: usize = 120;
+/// The combined budget for `actions` and `questions`. One answer map is built from both,
+/// so two separate limits would let the values outgrow `MAX_VALUES`.
 pub const MAX_ACTIONS: usize = 16;
 pub const MAX_ACTION_ID_CHARS: usize = 32;
 pub const MAX_ACTION_LABEL_CHARS: usize = 120;
@@ -81,7 +83,7 @@ pub fn parse_html_args(args: &serde_json::Value) -> Result<HtmlPresentation, Str
         ));
     }
     let title = text(args, "title", MAX_TITLE_CHARS).unwrap_or_else(|| "Preview".to_string());
-    let actions = parse_actions(args.get("actions"))?;
+    let actions = parse_controls(args)?;
     let body = sanitize_html(html);
     if body.trim().is_empty() {
         return Err("html has no renderable content after sanitising.".to_string());
@@ -99,7 +101,7 @@ pub fn parse_image_args(
     grants: &[crate::model::Grant],
 ) -> Result<ImagePresentation, String> {
     reject_nul(args, "image request")?;
-    let actions = parse_actions(args.get("actions"))?;
+    let actions = parse_controls(args)?;
     let mut total_bytes = 0u64;
     let mut slides = Vec::new();
 
@@ -262,19 +264,35 @@ fn truncate_chars(value: &str, limit: usize) -> String {
     value.chars().take(limit).collect()
 }
 
-fn parse_actions(value: Option<&serde_json::Value>) -> Result<Vec<PresentationAction>, String> {
-    let Some(value) = value else {
-        return Ok(Vec::new());
-    };
-    let Some(items) = value.as_array() else {
-        return Err("actions must be an array.".to_string());
-    };
-    if items.len() > MAX_ACTIONS {
-        return Err(format!("at most {MAX_ACTIONS} actions are allowed."));
-    }
-
+/// Everything the agent asked the operator to do: buttons, text fields, and question forms.
+///
+/// `questions` is sugar for a series of text fields. It exists because "ask the operator a
+/// few questions" is the common shape and should not require the model to remember that a
+/// text field is encoded as an action with `kind: "text"`. Both lists share one id space and
+/// one total budget, so a button and a question cannot claim the same key and an answer
+/// cannot be ambiguous about which control produced it.
+fn parse_controls(args: &serde_json::Value) -> Result<Vec<PresentationAction>, String> {
     let mut seen = HashSet::new();
-    let mut actions = Vec::with_capacity(items.len());
+    let mut actions = Vec::new();
+    if let Some(value) = args.get("actions") {
+        parse_action_list(value, &mut seen, &mut actions)?;
+    }
+    if let Some(value) = args.get("questions") {
+        parse_question_list(value, &mut seen, &mut actions)?;
+    }
+    Ok(actions)
+}
+
+fn parse_action_list(
+    value: &serde_json::Value,
+    seen: &mut HashSet<String>,
+    actions: &mut Vec<PresentationAction>,
+) -> Result<(), String> {
+    let items = value
+        .as_array()
+        .ok_or_else(|| "actions must be an array.".to_string())?;
+    check_control_budget(actions.len(), items.len())?;
+
     for item in items {
         let id = item
             .get("id")
@@ -282,14 +300,7 @@ fn parse_actions(value: Option<&serde_json::Value>) -> Result<Vec<PresentationAc
             .map(str::trim)
             .filter(|id| !id.is_empty())
             .ok_or_else(|| "every action needs an id.".to_string())?;
-        if !is_safe_action_id(id) {
-            return Err(format!(
-                "action id '{id}' must be 1-{MAX_ACTION_ID_CHARS} lowercase letters, digits, '-' or '_'."
-            ));
-        }
-        if !seen.insert(id.to_string()) {
-            return Err(format!("action id '{id}' is used more than once."));
-        }
+        claim_action_id(id, seen)?;
         let label = item
             .get("label")
             .and_then(|value| value.as_str())
@@ -306,26 +317,95 @@ fn parse_actions(value: Option<&serde_json::Value>) -> Result<Vec<PresentationAc
                 ))
             }
         };
-        let placeholder = item
-            .get("placeholder")
-            .and_then(|value| value.as_str())
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(|value| truncate_chars(value, MAX_PLACEHOLDER_CHARS))
-            .unwrap_or_default();
-        let multiline = item
-            .get("multiline")
-            .and_then(|value| value.as_bool())
-            .unwrap_or(false);
         actions.push(PresentationAction {
             id: id.to_string(),
             kind,
             label,
-            placeholder,
-            multiline,
+            placeholder: placeholder(item),
+            multiline: multiline(item),
         });
     }
-    Ok(actions)
+    Ok(())
+}
+
+/// A question is always a text field; `kind` is accepted only when it already says so.
+fn parse_question_list(
+    value: &serde_json::Value,
+    seen: &mut HashSet<String>,
+    actions: &mut Vec<PresentationAction>,
+) -> Result<(), String> {
+    let items = value
+        .as_array()
+        .ok_or_else(|| "questions must be an array.".to_string())?;
+    check_control_budget(actions.len(), items.len())?;
+
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| "every question needs an id.".to_string())?;
+        claim_action_id(id, seen)?;
+        if let Some(kind) = item.get("kind").and_then(|value| value.as_str()) {
+            if kind != "text" {
+                return Err(format!(
+                    "question '{id}' is a text field; kind '{kind}' is not understood."
+                ));
+            }
+        }
+        let label = item
+            .get("label")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|label| !label.is_empty())
+            .map(|label| truncate_chars(label, MAX_ACTION_LABEL_CHARS))
+            .ok_or_else(|| format!("question '{id}' needs a label."))?;
+        actions.push(PresentationAction {
+            id: id.to_string(),
+            kind: crate::model::PresentationActionKind::Text,
+            label,
+            placeholder: placeholder(item),
+            multiline: multiline(item),
+        });
+    }
+    Ok(())
+}
+
+fn claim_action_id(id: &str, seen: &mut HashSet<String>) -> Result<(), String> {
+    if !is_safe_action_id(id) {
+        return Err(format!(
+            "control id '{id}' must be 1-{MAX_ACTION_ID_CHARS} lowercase letters, digits, '-' or '_'."
+        ));
+    }
+    if !seen.insert(id.to_string()) {
+        return Err(format!("control id '{id}' is used more than once."));
+    }
+    Ok(())
+}
+
+fn check_control_budget(already: usize, adding: usize) -> Result<(), String> {
+    if already + adding > MAX_ACTIONS {
+        return Err(format!(
+            "at most {MAX_ACTIONS} actions and questions are allowed together."
+        ));
+    }
+    Ok(())
+}
+
+fn placeholder(item: &serde_json::Value) -> String {
+    item.get("placeholder")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|value| truncate_chars(value, MAX_PLACEHOLDER_CHARS))
+        .unwrap_or_default()
+}
+
+fn multiline(item: &serde_json::Value) -> bool {
+    item.get("multiline")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
 }
 
 fn is_safe_action_id(id: &str) -> bool {
@@ -358,8 +438,9 @@ pub fn validate_answer(
     }
 
     let actions = match request.kind {
-        crate::model::RequestKind::PresentHtml => parse_actions(request.args.get("actions"))?,
-        crate::model::RequestKind::ShowImage => parse_actions(request.args.get("actions"))?,
+        crate::model::RequestKind::PresentHtml | crate::model::RequestKind::ShowImage => {
+            parse_controls(&request.args)?
+        }
         _ => return Err("this request is not a presentation.".to_string()),
     };
     let text_ids: HashSet<&str> = actions
@@ -832,6 +913,7 @@ mod tests {
             }),
             created_at: "2026-11-27T00:00:00Z".into(),
             pid: None,
+            deferred: false,
         };
         let answer = validate_answer(
             &req,
@@ -862,6 +944,7 @@ mod tests {
             args: json!({ "actions": actions }),
             created_at: "2026-11-27T00:00:00Z".into(),
             pid: None,
+            deferred: false,
         }
     }
 
@@ -909,5 +992,114 @@ mod tests {
         )
         .unwrap();
         assert_eq!(answer.status, "submitted");
+    }
+
+    #[test]
+    fn a_series_of_questions_is_a_form_of_text_fields() {
+        let parsed = parse_html_args(&json!({
+            "html": "<p>Two quick questions.</p>",
+            "questions": [
+                { "id": "summary", "label": "Is this summary accurate?" },
+                {
+                    "id": "changes",
+                    "label": "What should change?",
+                    "placeholder": "Optional",
+                    "multiline": true
+                }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(parsed.actions.len(), 2);
+        assert!(
+            parsed
+                .actions
+                .iter()
+                .all(|action| action.kind == PresentationActionKind::Text),
+            "questions are fields, never buttons"
+        );
+        assert_eq!(parsed.actions[1].placeholder, "Optional");
+        assert!(parsed.actions[1].multiline);
+
+        let root = temp_dir("question-image");
+        std::fs::write(root.join("shot.png"), png_bytes()).unwrap();
+        let image = parse_image_args(
+            &json!({
+                "path": "/workspace/shot.png",
+                "questions": [{ "id": "feel", "label": "How does it look?" }]
+            }),
+            &root,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(image.actions.len(), 1);
+        assert_eq!(image.actions[0].kind, PresentationActionKind::Text);
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn questions_and_actions_share_one_id_space_and_one_budget() {
+        assert!(
+            parse_html_args(&json!({
+                "html": "<p>ok</p>",
+                "actions": [{ "id": "same", "label": "A button" }],
+                "questions": [{ "id": "same", "label": "A question" }]
+            }))
+            .is_err(),
+            "one answer key cannot mean two controls"
+        );
+
+        assert!(
+            parse_html_args(&json!({
+                "html": "<p>ok</p>",
+                "questions": [{ "id": "q1", "label": "Why?", "kind": "button" }]
+            }))
+            .is_err(),
+            "a question is a text field; a button in that list is refused"
+        );
+
+        let too_many: Vec<serde_json::Value> = (0..=MAX_ACTIONS)
+            .map(|index| json!({ "id": format!("q{index}"), "label": "Question" }))
+            .collect();
+        assert!(parse_html_args(&json!({ "html": "<p>ok</p>", "questions": too_many })).is_err());
+    }
+
+    #[test]
+    fn a_question_form_answer_carries_every_typed_value() {
+        let req = crate::model::PermissionRequest {
+            id: "req_questions".into(),
+            kind: RequestKind::PresentHtml,
+            project: "p1".into(),
+            workspace: "/workspace".into(),
+            args: json!({
+                "html": "<p>Feedback</p>",
+                "questions": [
+                    { "id": "summary", "label": "Accurate?" },
+                    { "id": "changes", "label": "What should change?" }
+                ]
+            }),
+            created_at: "2026-12-01T00:00:00Z".into(),
+            pid: None,
+            deferred: false,
+        };
+        let values = BTreeMap::from([
+            ("summary".to_string(), "  yes  ".to_string()),
+            ("changes".to_string(), "more contrast".to_string()),
+        ]);
+        let answer = validate_answer(&req, "submitted", Some("submit"), None, &values).unwrap();
+        assert_eq!(answer.action_id.as_deref(), Some("submit"));
+        assert_eq!(answer.values["summary"], "yes");
+        assert_eq!(answer.values["changes"], "more contrast");
+        assert!(
+            validate_answer(
+                &req,
+                "submitted",
+                Some("submit"),
+                None,
+                &BTreeMap::from([("not-a-question".into(), "x".into())])
+            )
+            .is_err(),
+            "a value key the request never declared is refused"
+        );
     }
 }

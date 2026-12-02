@@ -21,7 +21,7 @@ The desktop app and the command-line driver `deepsandctl` use the same core, so 
 
 The MCP bridge exposes two display tools when the project enables them: `deepsand_present_html` for a static page and `deepsand_show_image` for one image or a carousel. `deepsand_core::presentation` is the gate between the agent and the privileged window.
 
-The module sanitises HTML, builds the iframe document and its CSP, resolves image paths inside `/workspace` or a grant, checks the image format and total size, and validates the action answer. The window renders the HTML in an empty-sandbox iframe and renders actions natively outside it. A presentation answer carries the selected image index and count for a carousel, and it is data for the model rather than a permission decision.
+The module sanitises HTML, builds the iframe document and its CSP, resolves image paths inside `/workspace` or a grant, checks the image format and total size, and validates the action answer. The window renders the HTML in an empty-sandbox iframe and renders actions natively outside it. Both tools accept the same native controls: `actions` for buttons and text fields, and `questions` as shorthand for one optional comment or a series of questions. A presentation answer carries any typed values, the selected image index and count for a carousel, and it is data for the model rather than a permission decision.
 
 The display tools are per-project capabilities, default off, and are not part of the permission-request queue. Blocking one stores the capability off for the project and answers any waiting presentation immediately.
 
@@ -38,6 +38,14 @@ The container is deliberately constrained:
 - Container-runtime sockets are rejected by name.
 - Capabilities are dropped before DeepCode runs, and `no-new-privileges` is set.
 - Container-runtime sockets and other forbidden mounts fail closed rather than producing a weaker plan.
+
+## Idle, sleep and restored requests
+
+Idleness is a resource decision in `deepsand_core::idle`, not a security one. Five quiet minutes pause the container; thirty quiet minutes with every sandbox already paused stop Docker Desktop. The first stage needs the operator's quiet clock and the activity report written by `runtime/bin/patch-deepcode-activity.mjs`. A pending popup uses the request's own RFC 3339 `created_at` as its clock when the operator has been quiet, and `note_popup_activity` resets that clock on pointer or key events inside a popup. Missing, stale or busy evidence means the sandbox stays awake.
+
+Before an idle session is stopped, `stop_broker` writes its unanswered request ids to a host-only `deferred-requests.json` sidecar. The request files stay in the spool. On the next Run the last conversation is resumed, the broker re-announces each request with `deferred: true`, and `deepsand_check_request` remains the collector. Answering a restored popup queues a replay prompt; once the CLI is at a non-busy prompt, the host submits it as a new user turn. The suspended MCP call itself is not replayed. A request file cannot claim `deferred`, and the sidecar lives in the state directory, which the sandbox sees read-only.
+
+See [Desktop features](./desktop) for the operator-facing behaviour.
 
 ## Permissions
 

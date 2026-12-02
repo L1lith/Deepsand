@@ -81,6 +81,8 @@ Menghentikan kotak pasir akan mengakhiri wadah. Memulainya kembali akan melanjut
 
 Tab **Terminal** adalah sesi DeepCode CLI langsung. Ketik permintaan dan tekan **Memasuki**, atau gunakan perintah garis miring untuk mengontrol sesi. `/new` memulai percakapan baru, `/resume` melanjutkan percakapan sebelumnya, `/model` mengubah model, dan `/` membuka menu perintah.
 
+`Shift+Enter` atau `Ctrl+J` menambahkan jeda baris. `Ctrl+C` menyalin pilihan, sementara `Ctrl+T` menyela putaran lari. Seret file ke terminal atau tempel tangkapan layar dan Deepsand akan menyisipkan jalur kotak pasir untuk Anda.
+
 Baca [Menggunakan terminal DeepCode](./deepcode-terminal) untuk perintah utama, pintasan keyboard, dan langkah pemulihan.
 
 ## Menjawab permintaan izin
@@ -89,8 +91,12 @@ Ketika DeepCode memerlukan direktori, tujuan jaringan, alat, atau sumber daya la
 
 - **Berikan akses** mengizinkan permintaan dan melanjutkan sesi.
 - **Tidak sekarang** menolaknya kali ini; model mungkin bertanya lagi nanti.
-- **Jangan bertanya lagi** menolaknya, dan Deepsand kemudian menolak jalur tersebut (dan semua yang ada di bawahnya) atau host itu (dan subdomainnya) itu sendiri, tidak hanya dengan kata-kata. Setiap blok tercantum dalam Izin, tempat Anda dapat mengangkatnya kembali.
+- **Jangan bertanya lagi** menolaknya, dan Deepsand kemudian menolak jalur tersebut (dan semua yang ada di bawahnya) atau host itu (dan subdomainnya) itu sendiri, tidak hanya dengan kata-kata. Setiap blok tercantum dalam Izin, di mana Anda dapat mengangkatnya kembali.
 - Hibah direktori membuat ulang kontainer dengan mount baru terpasang.
+
+Pratinjau Asisten menggunakan ide yang sama: ini adalah pertanyaan untuk Anda, bukan pemberian izin, dan kotak pasir tetap dijeda saat ada yang terbuka. Setelah lima menit tenang, daftar proyek menampilkan **menganggur**; mengetik di terminal akan melanjutkannya. Setelah tiga puluh menit tenang dengan setiap sandbox menganggur, Docker Desktop mungkin menampilkan **Docker tertidur**; Jalankan atau **Mulai Docker Desktop** membangunkannya.
+
+Jika permintaan atau pratinjau yang belum terjawab terbuka saat sesi berhenti atau aplikasi ditutup, Deepsand memulihkannya pada Proses berikutnya dan memasukkan jawaban Anda kembali ke percakapan yang dilanjutkan.
 
 Baca [Cara kerja kotak pasir](./security) sebelum memberikan akses ke direktori yang berisi file sensitif.
 

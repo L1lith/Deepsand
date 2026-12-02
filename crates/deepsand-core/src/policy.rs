@@ -347,6 +347,12 @@ pub fn plan_run(input: &PlanInput<'_>) -> Result<RunPlan> {
         ("DEEPSAND_PROJECT".into(), project.id.clone()),
         ("DEEPSAND_UID".into(), settings::SANDBOX_UID.to_string()),
         ("DEEPSAND_GID".into(), settings::SANDBOX_GID.to_string()),
+        // The patched CLI writes its idle report here. It is inside the writable request
+        // mount, under a directory the request scanner ignores; it decides no permission.
+        (
+            "DEEPSAND_ACTIVITY_DIR".into(),
+            settings::CONTAINER_ACTIVITY_DIR.to_string(),
+        ),
     ];
 
     // The addresses the operator named in the allowlist, and the ports those entries

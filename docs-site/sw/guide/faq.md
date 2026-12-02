@@ -11,7 +11,7 @@ Hapana. Sanduku la mchanga huona saraka ya mradi katika `/workspace` na saraka u
 
 ## Ni nini hufanyika ninapoidhinisha ombi la saraka?
 
-Deepsand huongeza saraka kama ruzuku, hutengeneza tena kontena kwa kipachiko kipya kilichoambatishwa, na kuanzisha tena kipindi cha DeepCode. Sanduku la mchanga linaloendesha haliwezi kupata sehemu ya kufunga bila kuundwa upya.
+Deepsand huongeza saraka kama ruzuku, hutengeneza tena kontena na kipachiko kipya kilichoambatishwa, na kuanzisha tena kipindi cha DeepCode. Sanduku la mchanga linaloendesha haliwezi kupata sehemu ya kufunga bila kuundwa upya.
 
 ## Mazungumzo yangu yamehifadhiwa wapi?
 
@@ -23,7 +23,7 @@ Kuondoa mradi kutoka Deepsand hakufuti kiasi hicho. Kufuta data ya DeepCode ya m
 
 Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hifadhi ya funguo za mfumo wa uendeshaji, na hudungwa kwenye kisanduku cha mchanga kama vigeuzo vya mazingira tu inapoanza. Kiolesura kinaonyesha majina na urefu, kamwe si maadili yaliyohifadhiwa.
 
-Kitambulisho kinaweza pia kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
+Kitambulisho pia kinaweza kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
 
 ## Je, kila mradi unaweza kutumia modeli tofauti?
 
@@ -31,7 +31,7 @@ Ndiyo. Mradi unaweza kurithi usanidi wa seva pangishi au kubatilisha muundo, URL
 
 ## Je, ni modeli gani nitumie ili kupunguza gharama?
 
-Tumia muundo wa flash kwa kazi nyingi. Deepsand chaguomsingi hadi `deepseek-v4-flash`, ambayo ni chaguo nafuu zaidi kwa usimbaji wa kila siku, maelezo na uhariri. Hifadhi `deepseek-v4-pro` kwa kazi ambapo flash inatatizika waziwazi au unahitaji uwezo wake wa ziada, kwa sababu mfano wa pro unagharimu zaidi kuendesha.
+Tumia muundo wa flash kwa kazi nyingi. Deepsand chaguomsingi hadi `deepseek-v4-flash`, ambayo ni chaguo nafuu zaidi kwa usimbaji wa kila siku, maelezo na uhariri. Hifadhi `deepseek-v4-pro` kwa kazi ambapo flash inatatizika kwa uwazi au unahitaji uwezo wake wa ziada, kwa sababu mfano wa pro unagharimu zaidi kuendesha.
 
 Badilisha miundo kutoka kwa kichwa cha mradi au na `/model` kwenye terminal ya DeepCode. Ikiwa unajaribu Deepsand kwa mara ya kwanza, anza na flash na nenda kwa mtaalamu pekee wakati una kazi inayohitaji.
 
@@ -78,19 +78,39 @@ Fungua **Mipangilio**, kisha **Sasisho**, na uangalie toleo jipya zaidi. Toleo h
 
 ## Muhtasari wa HTML na onyesho la picha ni nini?
 
-Wanaruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Zimezimwa kwa chaguo-msingi na zinaweza kuwashwa kando katika **Zana → Kiolesura cha wakala**. **Mipangilio → Mipangilio mipya ya mradi** hudhibiti miradi mipya inaanza nayo.
+Huruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Zimezimwa kwa chaguo-msingi na zinaweza kuwashwa kando katika **Zana → Kiolesura cha wakala**. **Mipangilio → Mipangilio mipya ya mradi** hudhibiti miradi mipya inaanza nayo.
 
 Onyesho la kuchungulia la HTML husafishwa kwenye seva pangishi, halitumii JavaScript, na haliwezi kupakia kurasa za mbali au faili kutoka kwa kompyuta yako. Onyesho la kukagua picha linakubali PNG, JPEG, GIF na WebP kutoka kwa mradi au folda iliyoshirikiwa. Jukwaa linaweza kushikilia hadi picha 12, zinazoweza kuvinjariwa kwa mishale, nukta au vitufe vya mishale.
 
-Mratibu anaweza kuongeza vifungo na sehemu za maandishi. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Jibu la onyesho la kukagua sio ruhusa: haitoi kamwe folda, lengwa la mtandao au siri. Tumia menyu ya **…** ili kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
+Mratibu anaweza kuongeza vitufe na sehemu za maandishi, na aina yoyote ya onyesho la kukagua inaweza kuwa na fomu ya swali fupi: maoni moja ya hiari au mfululizo wa maswali yaliyowasilishwa pamoja. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Jibu la onyesho la kukagua sio ruhusa: halitoi folda, mahali pa kufika mtandao au siri. Tumia menyu ya **…** ili kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
 
 ## Kwa nini vitufe ndani ya hakikisho la HTML havifanyi chochote?
 
-Ni sehemu ya ukurasa tuli, sio vidhibiti vya moja kwa moja. JavaScript imezimwa kimakusudi, kwa hivyo wakala hawezi kutekeleza msimbo katika dirisha la upendeleo la Deepsand. Ikiwa msaidizi anataka chaguo, ni lazima aongeze vitufe vinavyoonyeshwa na mpangishaji au sehemu za maandishi chini ya onyesho la kukagua; hizo ni vidhibiti vinavyotuma jibu.
+Wao ni sehemu ya ukurasa tuli, si vidhibiti vya moja kwa moja. JavaScript imezimwa kimakusudi, kwa hivyo wakala hawezi kutekeleza msimbo katika dirisha la upendeleo la Deepsand. Ikiwa msaidizi anataka chaguo, ni lazima aongeze vitufe vinavyoonyeshwa na seva pangishi, sehemu za maandishi au fomu ya swali chini ya onyesho la kukagua; hizo ni vidhibiti vinavyotuma jibu.
+
+## Je! ni nini hufanyika kwa ombi la kuchungulia wazi au ombi la ruhusa Deepsand inapofungwa?
+
+Deepsand huihifadhi. Kwenye Run inayofuata inaanza tena mazungumzo ya mwisho na kufungua tena dirisha ibukizi kwa noti ya **Imerejeshwa kutoka kwa kikao cha awali**. Kuijibu hurejesha uamuzi katika mazungumzo hayo yaliyorejeshwa, ili kazi isipotee na mchakato uliosimamishwa.
+
+## Kwa nini sanduku la mchanga lilisitishwa au Docker Desktop ililala?
+
+Baada ya dakika tano za utulivu Deepsand inasitisha kisanduku cha mchanga ili kuokoa CPU. Baada ya dakika thelathini za utulivu, wakati kila sanduku la mchanga tayari limesitishwa, husimamisha Docker Desktop ili kuachilia kumbukumbu ya VM. Kuingiliana na kidirisha ibukizi huhesabiwa kama shughuli, kwa hivyo kusoma au kujaza moja hakusababishi kipima muda cha kutofanya kitu. Orodha ya mradi inaonyesha **bila kazi** au **uliofanyika**, na hali ya Docker inaonyesha **Docker amelala** na kifungo cha Mwanzo; Run inayofuata inaiamsha kiotomatiki.
+
+## Je, ninawezaje kuongeza laini mpya kwa kidokezo?
+
+Bonyeza `Shift+Enter` au `Ctrl+J` unapotaka mapumziko. `Enter` pekee hutuma arifa. Maandishi ya mistari mingi yaliyobandikwa huingizwa na vipasua vyake vikiwa shwari badala ya kutumwa mstari mmoja kwa wakati mmoja.
+
+## Ctrl+C hufanya nini sasa?
+
+Inakili uteuzi wa terminal. Bila uteuzi haifanyi chochote, na haikatishi kamwe. Tumia `Ctrl+T` kukatiza zamu inayoendesha au amri; `Esc` pia hukatiza zamu ya mtindo wa sasa. `Ctrl+Shift+C` ni njia ya mkato ya nakala.
+
+## Je, ninaambatishaje picha ya skrini au faili?
+
+Buruta faili moja au zaidi kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye haraka kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**.
 
 ## Ninawezaje kuacha Deepsand kabisa?
 
-Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia** badala yake.
+Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia** badala yake.
 
 ## Kuna kiolesura cha mstari wa amri?
 

@@ -22,6 +22,7 @@
 mod cli_refresh;
 pub mod commands;
 mod host_config;
+mod idle;
 mod tool_updates;
 mod tray;
 mod instance;
@@ -467,6 +468,14 @@ pub fn run() {
                 deepsand_core::toolcache::CHECK_INTERVAL,
             );
 
+            // The second idle stage: stop Docker Desktop once there has been no session and
+            // no operator activity for a long time. It sleeps before its first look, so it
+            // does not race the window's startup probe for the Docker CLI.
+            let idle_handle = app.handle().clone();
+            let _ = std::thread::Builder::new()
+                .name("deepsand-idle".into())
+                .spawn(move || idle::watch(idle_handle));
+
             if started_hidden {
                 if let Some(window) = tauri::Manager::get_webview_window(app.handle(), "main") {
                     let _ = window.hide();
@@ -570,6 +579,7 @@ pub fn run() {
             commands::write_to_session,
             commands::resize_session,
             commands::list_pending_requests,
+            commands::note_popup_activity,
             commands::answer_request,
             commands::get_settings,
             commands::set_settings,
@@ -584,6 +594,9 @@ pub fn run() {
             // Desktop-only: this exits the host process, bypassing close-to-tray. A remote
             // client must never be able to stop the host it reached.
             commands::quit_to_desktop,
+            // Desktop-only for the same reason: it hides the operator's window and leaves the
+            // tray icon as the only way back. A remote client has no tray to click.
+            commands::minimize_to_tray,
             commands::check_tool_updates_now,
             commands::list_secrets,
             commands::set_secret,
@@ -632,6 +645,9 @@ pub fn run() {
             // commands and absent from the remote command table for the same reason: a
             // remote client must not be able to end containers on the host it reached.
             commands::restart_docker_runtime,
+            // Starts Docker Desktop when it is stopped. Desktop-only; a remote client has no
+            // business starting programs on the host it reached.
+            commands::start_docker_runtime,
             // Self-updates. Desktop-only with the plugin, and absent from the remote
             // command table on purpose: a remote client must not be able to replace the
             // binary on the host it reached.

@@ -38,7 +38,7 @@ Deepsand gives the assistant a **real project, real tools and a real terminal** 
 | **Share only what is needed** | Grant another directory, a hostname or one address and port. A hostname goes through the filtering proxy; an address can be reached directly for a database or other non-HTTP client. |
 | **Give it tools** | Pick from the capability catalogue or ask for a Debian package. The selection is baked into the project image and rebuilt when it changes. |
 | **Keep credentials out of the repository** | The app-wide API key lives in the operating system keystore, and project secrets are encrypted at rest. Keys never enter the project folder. |
-| **See the result** | With previews enabled, the assistant can show a static page, a screenshot or an image carousel in the app window, with optional buttons and text fields. |
+| **See the result** | With previews enabled, the assistant can show a static page, a screenshot or an image carousel in the app window, with optional buttons, text fields or a short question form. |
 | **Leave cleanly** | Close to the tray when you want a background session, or use **Quit to Desktop** to remove the tray icon, close the window and stop every sandbox. |
 
 ## See what the assistant made
@@ -47,12 +47,25 @@ Agent previews are off by default. Turn them on per project in **Tools → Agent
 
 - **HTML previews** are sanitised on the host and rendered in a scriptless, networkless iframe. The agent cannot run code in Deepsand's window.
 - **Images** can be a single PNG, JPEG, GIF or WebP from the project or a grant, or a carousel of up to 12 with captions.
-- **Buttons and text fields** are rendered natively below the preview. Their labels are the agent's own wording, and they are entirely optional.
+- **Buttons and text fields** are rendered natively below the preview. The assistant can also ask for a single optional comment or a short series of questions; the labels are its own wording, and all controls are optional.
 - **Fullscreen** is remembered separately for HTML and images. The red **×** closes a preview, and the **…** menu can block the capability for the project.
+- **Restored automatically** — an unanswered permission request or preview is cached when the session stops or Docker Desktop sleeps, then re-opened on the next Run. Your answer is fed back into the resumed conversation.
 
 ![An image carousel shown by the assistant](assets/readme/preview.png)
 
 A preview is data for the model, never a permission grant. Answering one cannot add a mount, allow a host or reveal a secret.
+
+## Idle time
+
+Deepsand pauses an idle sandbox after five quiet minutes and stops Docker Desktop after thirty quiet minutes when every sandbox is already idle. A popup counts as activity while you are using it; an unanswered one is preserved and restored on the next Run rather than being lost with the session.
+
+## Terminal essentials
+
+- `Enter` sends. `Shift+Enter` or `Ctrl+J` inserts a newline, and pasted multi-line text keeps its line breaks.
+- `Ctrl+C` (or `Ctrl+Shift+C`) copies the terminal selection. `Ctrl+T` interrupts the running turn or command; `Esc` also interrupts the current model turn.
+- Drag files onto the terminal or paste a screenshot or file. Deepsand inserts the sandbox path as text; files from outside the permitted directories are copied to an ephemeral incoming folder after you confirm.
+
+See [Using the DeepCode terminal](https://deepsand.webslc.com/guide/deepcode-terminal) for the full shortcut and attachment behaviour.
 
 ## How it works
 

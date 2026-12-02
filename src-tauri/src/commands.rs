@@ -138,6 +138,19 @@ fn status_with_verdict(status: DockerStatus, wedged: bool) -> DockerStatus {
 }
 
 pub fn docker_status_impl(state: &AppState) -> CmdResult<DockerStatus> {
+    // A desktop this app stopped for idleness is not an unreachable daemon. Returning the
+    // reason here keeps the status strip neutral, and avoids paying for three CLI calls on a
+    // daemon the app knows it stopped. A successful start/restart clears the flag.
+    if state.idle_docker_stopped() {
+        state.note_docker_available(false);
+        return Ok(DockerStatus {
+            available: false,
+            desktop: true,
+            idle_sleep: true,
+            detail: deepsand_core::docker::IDLE_SLEEP_DETAIL.to_string(),
+            ..DockerStatus::default()
+        });
+    }
 
     let image = store(&state).settings().image.clone();
     let status = match state.docker() {
@@ -148,6 +161,7 @@ pub fn docker_status_impl(state: &AppState) -> CmdResult<DockerStatus> {
             ..DockerStatus::default()
         },
     };
+    state.note_docker_available(status.available);
     Ok(status_with_verdict(
         status,
         state.runtime_wedged.load(std::sync::atomic::Ordering::SeqCst),
@@ -186,14 +200,30 @@ fn project_view(state: &impl AsAppState, project: &Project) -> ProjectView {
     let store = store(state);
     let grant_count = store.active_grants(&project.id).len();
     drop(store);
+    // A presentation is a question too: it holds the sandbox and belongs in the project's
+    // "asking" badge even though it is answered in the presentation panel rather than a
+    // permission dialog.
     let pending = state
         .app_state()
         .pending_requests()
         .into_iter()
-        .filter(|request| request.project == project.id && request.kind.is_permission())
+        .filter(|request| request.project == project.id && request.kind.holds_sandbox())
         .count();
     let paused = state.app_state().is_frozen(&project.id);
-    ProjectView::new(project, running, starting, paused, grant_count, pending)
+    // A pending dialog is the more specific reason for the freeze, so the row says "held".
+    // The idle reason is still recorded internally, which is what stage two reads.
+    let idle_paused = paused
+        && state.app_state().idle_pause_requested(&project.id)
+        && pending == 0;
+    ProjectView::new(
+        project,
+        running,
+        starting,
+        paused,
+        idle_paused,
+        grant_count,
+        pending,
+    )
 }
 
 #[tauri::command]
@@ -635,6 +665,11 @@ pub fn answer_presentation_impl(
     if !request.kind.is_presentation() {
         return Err("that request is not a presentation.".to_string());
     }
+    let deferred = request.deferred;
+    // Choosing in the panel is an operator interaction with this project: it resets the idle
+    // clock, so the sandbox does not stay paused after the answer and then immediately become
+    // eligible again on the next tick.
+    state.note_user_input(&request.project);
 
     let answer = deepsand_core::presentation::validate_answer(
         &request,
@@ -680,6 +715,9 @@ pub fn answer_presentation_impl(
         .map_err(fail)?;
     broker.clear_request(&request.id);
     state.resolve_request(&request.id);
+    if deferred {
+        queue_deferred_replay(app, state, &broker, &request.project, &request.id);
+    }
 
     if let Ok(guard) = state.store.lock() {
         guard.append_audit(
@@ -721,6 +759,7 @@ pub fn dev_show_presentation(
     image_paths: Option<Vec<String>>,
     title: Option<String>,
     actions: Option<Vec<PresentationAction>>,
+    questions: Option<Vec<serde_json::Value>>,
 ) -> CmdResult<PresentationView> {
     #[cfg(not(debug_assertions))]
     {
@@ -734,6 +773,7 @@ pub fn dev_show_presentation(
             &image_paths,
             &title,
             &actions,
+            &questions,
         );
         return Err("dev_show_presentation is only available in a development build".to_string());
     }
@@ -747,6 +787,7 @@ pub fn dev_show_presentation(
                     "title": title.unwrap_or_default(),
                     "html": html.ok_or_else(|| "html is required for a development preview".to_string())?,
                     "actions": actions.unwrap_or_default(),
+                    "questions": questions.unwrap_or_default(),
                     "purpose": "Development preview",
                 }),
             ),
@@ -774,6 +815,10 @@ pub fn dev_show_presentation(
                 args.insert("title".to_string(), serde_json::json!(title));
                 args.insert("actions".to_string(), serde_json::json!(actions.unwrap_or_default()));
                 args.insert(
+                    "questions".to_string(),
+                    serde_json::json!(questions.unwrap_or_default()),
+                );
+                args.insert(
                     "purpose".to_string(),
                     serde_json::json!("Development preview"),
                 );
@@ -790,6 +835,7 @@ pub fn dev_show_presentation(
             args,
             created_at: deepsand_core::now_ms().to_string(),
             pid: None,
+            deferred: false,
         };
         let view = presentation_view(&state, &request)?;
         state.register_request(request);
@@ -1885,6 +1931,21 @@ async fn start_session_impl_inner(
     // means this one must return instead of starting a container the operator replaced.
     let attempt = state.bump_start_epoch(&project_id);
 
+    // The second idle stage stops Docker Desktop when no sandbox exists. A Run is the
+    // operator asking for it back, so wake it before anything else tries to talk to the
+    // engine. The start lock is already held, so the window shows one "Starting..." state for
+    // the whole wake-and-launch rather than a button with nothing behind it.
+    if state.idle_docker_stopped() {
+        tracing::info!("the idle stage stopped Docker Desktop; starting it for this run");
+        start_docker_runtime_impl(state).map_err(|err| {
+            format!("Docker Desktop could not be started for this run: {err}")
+        })?;
+        let _ = app.emit(
+            events::STATE_CHANGED,
+            serde_json::json!({ "reason": "docker-idle-wake" }),
+        );
+    }
+
     // A session may already be live; stop it first so start is idempotent.
     state.stop_session_internal(&project_id);
     let stop_before = state.stop_epoch(&project_id);
@@ -2426,6 +2487,11 @@ if resolved.api_key.is_none() {
     }
 
     start_broker(app, state, &project_id);
+    // An answer to a restored popup may have been queued while no session existed (or while
+    // a grant was rebuilding one). Deliver it now that the resumed CLI is on screen.
+    if state.broker(&project_id).has_replays() {
+        spawn_replay_flush(app.clone(), project_id.clone());
+    }
 
     let _ = app.emit(
         events::SESSION_STATUS,
@@ -2502,6 +2568,13 @@ fn spawn_session(
     life: Arc<SessionLife>,
 ) -> CmdResult<Session> {
     let _ = warnings;
+    {
+        let state = tauri::Manager::state::<AppState>(app);
+        // A new CLI process starts its own idle clock, and the report left by the previous one
+        // (or by a previous run of this project) must not make it look quiet before it paints.
+        state.note_user_input(project_id);
+        state.broker(project_id).clear_activity();
+    }
     let output_app = app.clone();
     let output_project = project_id.to_string();
     let exit_app = app.clone();
@@ -2656,6 +2729,12 @@ fn spawn_session(
 impl AppState {
     /// Stop a session without going through the webview. Also idempotent.
     pub fn stop_session_internal(&self, project_id: &str) {
+        // A stop is an operator action even when an automatic restart asked for it; the stage
+        // two timer should count from the last thing that happened, not from an old input.
+        // The per-project clock matters too: a stale quiet value here would let the broker
+        // watcher re-pause the container while this function is removing it.
+        self.note_user_input(project_id);
+        self.clear_idle_pause(project_id);
         // Thaw before anything else. A frozen container refuses everything -- `docker exec` is
         // refused outright, and the removal below is the one step that has to work whatever state
         // the sandbox was left in. Done here rather than left to `remove_container` so the agent
@@ -2705,6 +2784,14 @@ impl AppState {
         // Nothing is frozen once its container is gone. A stale memory would make the window
         // describe a sandbox that no longer exists.
         self.clear_frozen(project_id);
+        // The idle reason, the quiet clock and the input gate are all per-session too.
+        self.forget_project_idle_state(project_id);
+        // A report from this CLI process must not make the next one look idle before it paints.
+        self.broker(project_id).clear_activity();
+        // `stop_broker` forgets the in-memory pending set, but it deliberately leaves request
+        // files alone. An unanswered request is what the next start's broker announces again;
+        // only an answer or an explicit close removes the file. That is what makes a popup
+        // closed by the app, a crash or an idle sleep re-open on the next run.
         self.stop_broker(project_id);
         if let Some(proxy) = self
             .proxies
@@ -2769,13 +2856,37 @@ pub async fn write_to_session(app: AppHandle, project_id: String, data: String) 
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = tauri::Manager::state::<AppState>(&handle);
-        write_to_session_impl(&state, project_id, data)
+        let was_idle = state.idle_pause_requested(&project_id);
+        let result = write_to_session_impl(&state, project_id, data);
+        // The keystroke may have woken an idle sandbox. The project list's "held" badge is
+        // read from `is_frozen`, so it needs to hear that the pause is over; a decision freeze
+        // is untouched by the write and the event is harmless there.
+        if result.is_ok() && was_idle {
+            let _ = handle.emit(
+                events::STATE_CHANGED,
+                serde_json::json!({ "reason": "sandbox-idle-resumed" }),
+            );
+        }
+        result
     })
     .await
     .map_err(|err| format!("the keystroke could not be delivered: {err}"))?
 }
 
 pub fn write_to_session_impl(state: &AppState, project_id: String, data: String) -> CmdResult<()> {
+    // One gate per project makes "wake the paused sandbox" and "write the byte that woke it"
+    // one step. Without it, two keystrokes arriving as two commands can both decide to wake,
+    // and the second can be reported as a failure after the first already succeeded.
+    let gate = state.input_gate(&project_id);
+    let _gate = gate.lock().unwrap_or_else(|p| p.into_inner());
+
+    // The wake happens before the write, so the first byte is delivered to a running process
+    // rather than sitting in a PTY buffer until somebody else resumes it. The clock resets
+    // even if the wake fails: the operator did interact, and a retry should not be suppressed
+    // by the idleness timer.
+    state.note_user_input(&project_id);
+    wake_idle_sandbox(state, &project_id)?;
+
     // The session map is not held across the write. A PTY whose reader has stopped taking
     // input blocks in `write_all`, and a Stop or a resize waiting for that same lock is the
     // window sitting on "Stopping..." while the operator holds Ctrl+C into a terminal that is
@@ -2801,6 +2912,63 @@ pub fn write_to_session_impl(state: &AppState, project_id: String, data: String)
     writer.flush().map_err(fail)
 }
 
+/// Thaw a sandbox that was paused for idleness, before writing the input that woke it.
+///
+/// Only the idle reason may be taken back by a keystroke. A permission dialog or a
+/// presentation keeps the container frozen: the agent must not read the terminal while the
+/// operator is still deciding. The reason is cleared unconditionally, because the operator
+/// interacting means a later keystroke should not be treated as the same wake.
+fn wake_idle_sandbox(state: &AppState, project_id: &str) -> CmdResult<()> {
+    let idle = state.clear_idle_pause(project_id);
+    let decision_pending = state
+        .pending_requests()
+        .iter()
+        .any(|request| request.project == project_id && request.kind.holds_sandbox());
+    if !idle || decision_pending || !state.is_frozen(project_id) {
+        return Ok(());
+    }
+
+    let name = {
+        let store = store(state);
+        match store.project(project_id) {
+            Ok(project) => project.container_name(),
+            Err(err) => {
+                state.mark_idle_pause(project_id);
+                return Err(fail(err));
+            }
+        }
+    };
+    let docker = match state.docker() {
+        Ok(docker) => docker,
+        Err(err) => {
+            state.mark_idle_pause(project_id);
+            return Err(fail(err));
+        }
+    };
+    // A successful unpause is the normal path. The bounded inspect is the recovery: Docker can
+    // report an error for an unpause that in fact happened, and proceeding to write when the
+    // container says it is no longer paused is what keeps the first keystroke. `None` ("could
+    // not ask") is not "awake"; the input is reported undelivered instead of written into a
+    // frozen PTY.
+    let resumed = docker.unpause_container_within(&name, WAKE_LEASH)
+        || docker.container_paused_within(&name, WAKE_LEASH) == Some(false);
+    if resumed {
+        state.clear_frozen(project_id);
+        tracing::info!(project = %project_id, "sandbox resumed by the first keystroke");
+        return Ok(());
+    }
+
+    // The reason goes back, so the next keystroke tries again rather than writing into a
+    // container that is still frozen. The caller reports the failure; the input is not lost
+    // silently.
+    state.mark_idle_pause(project_id);
+    Err(
+        "the sandbox is paused for idleness and did not resume, so this input was not sent. \
+         Try again in a moment."
+            .to_string(),
+    )
+}
+
 #[tauri::command]
 pub async fn resize_session(app: AppHandle, project_id: String, rows: u16, cols: u16) -> CmdResult<()> {
     // Async for the same reason writes are: a terminal resize is a ConPTY call.
@@ -2820,6 +2988,13 @@ pub async fn resize_session(app: AppHandle, project_id: String, rows: u16, cols:
 const MAX_TERMINAL_ROWS: u16 = 400;
 const MAX_TERMINAL_COLS: u16 = 1000;
 
+/// The leash for waking a sandbox the idle stage paused.
+///
+/// The first keystroke waits on this. `docker unpause` answers in well under a second on a
+/// healthy daemon; ten seconds means a daemon that has stopped answering fails the keystroke
+/// with an explanation instead of holding it for the command timeout.
+const WAKE_LEASH: Duration = Duration::from_secs(10);
+
 pub fn resize_session_impl(state: &AppState, project_id: String, rows: u16, cols: u16) -> CmdResult<()> {
     // Zero is a pane that is hidden or not laid out yet, not a request for a 1x1 terminal.
     if rows == 0 || cols == 0 {
@@ -2827,6 +3002,10 @@ pub fn resize_session_impl(state: &AppState, project_id: String, rows: u16, cols
     }
     let rows = rows.min(MAX_TERMINAL_ROWS);
     let cols = cols.min(MAX_TERMINAL_COLS);
+    // A window layout is an interaction with the app; it resets the quiet clock but does not
+    // wake a paused sandbox. Waking on every layout pass would make the idle pause impossible,
+    // and the first keystroke is what needs a running process.
+    state.note_user_input(&project_id);
     // Remembered even when there is no session: the pane asks for its size before a Run, and
     // a restart creates a new PTY, so the last requested size is the size the next start must
     // use. Dropping it is what left the sandbox drawing for 40x120 inside a different box.
@@ -3114,6 +3293,7 @@ fn request_view(state: &impl AsAppState, request: &PermissionRequest) -> Permiss
 
     PermissionRequestView {
         id: request.id.clone(),
+        deferred: request.deferred,
         project_id: request.project.clone(),
         project_name,
         kind: request.kind.as_str().to_string(),
@@ -3163,6 +3343,7 @@ fn presentation_view(
 
     let common = |kind: &str, title: String, actions| PresentationView {
         id: request.id.clone(),
+        deferred: request.deferred,
         project_id: request.project.clone(),
         project_name: project_name.clone(),
         kind: kind.to_string(),
@@ -3232,6 +3413,16 @@ fn list_pending_presentations_impl(
         .collect())
 }
 
+/// The operator clicked or typed inside a popup.
+///
+/// Popups are outside the terminal, so without this the idle clock would keep running while
+/// the operator reads a long presentation or fills in a question form. It resets the same
+/// clocks a terminal keystroke does and decides nothing.
+#[tauri::command]
+pub fn note_popup_activity(state: State<'_, AppState>, project_id: String) {
+    state.note_user_input(&project_id);
+}
+
 #[tauri::command]
 pub fn list_pending_requests(state: State<'_, AppState>) -> CmdResult<Vec<PermissionRequestView>> {
     list_pending_requests_impl(&state)
@@ -3243,8 +3434,9 @@ pub fn list_pending_requests_impl(state: &AppState) -> CmdResult<Vec<PermissionR
         .pending_requests()
         .iter()
         // Presentations share the spool and the pending map, but they are not permission
-        // dialogs: they have their own panel, their own answer command, and must never
-        // freeze the sandbox or appear in this list.
+        // dialogs: they have their own panel and their own answer command, so they must never
+        // appear in this list. They do hold the sandbox while open -- the watcher asks
+        // `holds_sandbox`, which is a different question from "is this a permission dialog".
         .filter(|request| request.kind.is_permission())
         .map(|request| request_view(&state, request))
         .collect())
@@ -3301,6 +3493,107 @@ fn answer_secret_request(
     }
 }
 
+/// Keep a restored popup's answer for the resumed conversation.
+///
+/// The request file survives the stop, the answer is written to the response file, and this
+/// prompt tells the new CLI to collect it with `deepsand_check_request`. A new process cannot
+/// be handed the old tool call, so the answer becomes a user turn that carries the decision
+/// into the same conversation instead of pretending the suspended call is still waiting.
+fn queue_deferred_replay(
+    app: &AppHandle,
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+    request_id: &str,
+) {
+    // The flusher reads and removes the queue under the same lock, so an answer arriving
+    // during a flush cannot be read-then-deleted away.
+    let _flush = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
+    if let Err(err) = broker.clear_deferred(request_id) {
+        tracing::warn!(project = %project_id, request = %request_id, error = %err, "could not clear a deferred marker");
+    }
+    let prompt = format!(
+        "[Deepsand] The operator answered request {request_id}, which was left pending when \
+         this sandbox stopped. Call deepsand_check_request with request_id \"{request_id}\" to \
+         read the decision or presentation, then continue from where you left off."
+    );
+    if let Err(err) = broker.queue_replay(&prompt) {
+        tracing::warn!(project = %project_id, request = %request_id, error = %err, "could not queue a replay prompt");
+        return;
+    }
+    spawn_replay_flush(app.clone(), project_id.to_string());
+}
+
+/// Deliver queued replay prompts once the resumed CLI is actually at its prompt.
+///
+/// An answer that granted a mount restarts the container; waiting for a non-busy activity
+/// report is what keeps the prompt out of the old session that is about to be replaced. The
+/// fallback is deliberate: an older image has no activity report, and a prompt that arrives
+/// a little early is still read by the TUI's input buffer.
+fn spawn_replay_flush(app: AppHandle, project_id: String) {
+    let _ = std::thread::Builder::new()
+        .name(format!("deepsand-replay-{project_id}"))
+        .spawn(move || {
+            let state = app.state::<AppState>();
+            // Give a grant-triggered restart its 2.5 s hand-off before looking at the session.
+            std::thread::sleep(Duration::from_secs(3));
+            let started = Instant::now();
+            loop {
+                if state.is_shutting_down() {
+                    return;
+                }
+                if state.is_running(&project_id) {
+                    let broker = state.broker(&project_id);
+                    if broker
+                        .read_activity()
+                        .is_some_and(|activity| !activity.busy)
+                    {
+                        break;
+                    }
+                }
+                if started.elapsed() >= Duration::from_secs(90) {
+                    if !state.is_running(&project_id) {
+                        return;
+                    }
+                    // An older image may have no activity report; writing then is better than
+                    // losing the answer. A fresh report that still says "busy" means a turn is
+                    // running, so leave the prompt queued for the next time the CLI is idle
+                    // rather than typing into the middle of it.
+                    if state
+                        .broker(&project_id)
+                        .read_activity()
+                        .is_some_and(|activity| activity.busy)
+                    {
+                        tracing::info!("the resumed sandbox is busy; leaving its replay prompt queued");
+                        return;
+                    }
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(250));
+            }
+
+            let broker = state.broker(&project_id);
+            // Hold the queue lock only for the read-and-remove. The write below takes the
+            // store and input locks, and holding this one across them would invert the
+            // answer path's ordering (store -> replay_flush).
+            let prompts = {
+                let _flush = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
+                broker.take_replays()
+            };
+            for prompt in prompts {
+                if let Err(err) = write_to_session_impl(
+                    &state,
+                    project_id.clone(),
+                    format!("{prompt}\r"),
+                ) {
+                    tracing::warn!(project = %project_id, error = %err, "a replay prompt could not be delivered");
+                    let _ = broker.queue_replay(&prompt);
+                    break;
+                }
+            }
+        });
+}
+
 /// `async` on purpose: answering a secret reaches the OS keystore and writes the project's
 /// encrypted store. A synchronous Tauri command runs on the UI thread, so any slow keystore
 /// call there is a window that stops painting. The re-entrant-lock deadlock this command used
@@ -3316,6 +3609,11 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
     let request = state
         .resolve_request(&request_id)
         .ok_or_else(|| format!("request {request_id} is no longer waiting for a decision"))?;
+    let deferred = request.deferred;
+    // Answering a dialog is activity. Without this, a sandbox that had also become idle
+    // while the dialog was open would be thawed by the decision and then paused again on the
+    // next tick, because its quiet clock was still old.
+    state.note_user_input(&request.project);
 
     let broker = state.broker(&request.project);
     let allow = payload.decision.eq_ignore_ascii_case("allow");
@@ -3376,6 +3674,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
         };
         broker.answer(&response).map_err(fail)?;
         broker.clear_request(&request_id);
+        if deferred {
+            queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+        }
         guard.append_audit(
             &request.project,
             &format!(
@@ -3457,6 +3758,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                     .answer(&PermissionResponse::deny(&request_id, &message))
                     .map_err(fail)?;
                 broker.clear_request(&request_id);
+                if deferred {
+                    queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                }
                 guard.append_audit(
                     &request.project,
                     &format!("DENY  network {} ({message})", patterns.join(", ")),
@@ -3499,6 +3803,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 ))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
+            if deferred {
+                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+            }
 
             // Push the new list into the live proxy so the agent's next attempt
             // succeeds without a restart.
@@ -3561,6 +3868,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 // Leaving the request file behind re-announces it on the next tick -- and,
                 // worse, on the next launch -- so a refused secret would keep coming back.
                 broker.clear_request(&request_id);
+                if deferred {
+                    queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                }
                 guard.append_audit(&request.project, &format!("DENY  secret ({refusal})"));
                 drop(guard);
                 let _ = app.emit(
@@ -3598,6 +3908,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                         events::STATE_CHANGED,
                         serde_json::json!({ "reason": "secret-added" }),
                     );
+                    if deferred {
+                        queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                    }
                     return Ok(true);
                 }
                 Err(message) => {
@@ -3617,6 +3930,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                     // "Nothing was applied", the model gets the reason, and the dialog is
                     // gone. An `Err` here would report a delivery failure for a decision
                     // that was delivered.
+                    if deferred {
+                        queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                    }
                     return Ok(false);
                 }
             }
@@ -3652,6 +3968,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                     .answer(&PermissionResponse::deny(&request_id, &message))
                     .map_err(fail)?;
                 broker.clear_request(&request_id);
+                if deferred {
+                    queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                }
                 guard.append_audit(
                     &request.project,
                     &format!("DENY  tool {} ({message})", requested.join(", ")),
@@ -3700,6 +4019,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 ))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
+            if deferred {
+                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+            }
             let _ = app.emit(
                 events::BROKER_RESOLVED,
                 serde_json::json!({ "requestId": request_id, "decision": "allow" }),
@@ -3740,6 +4062,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                     .answer(&PermissionResponse::deny(&request_id, &message))
                     .map_err(fail)?;
                 broker.clear_request(&request_id);
+                if deferred {
+                    queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                }
                 guard.append_audit(
                     &request.project,
                     &format!("DENY  package {} ({message})", named.join(", ")),
@@ -3791,6 +4116,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 ))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
+            if deferred {
+                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+            }
             let _ = app.emit(
                 events::BROKER_RESOLVED,
                 serde_json::json!({ "requestId": request_id, "decision": "allow" }),
@@ -3815,6 +4143,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
         let message = "no directory was chosen, so there was nothing to share";
         broker.answer(&PermissionResponse::deny(&request_id, message)).map_err(fail)?;
         broker.clear_request(&request_id);
+        if deferred {
+            queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+        }
         guard.append_audit(&request.project, &format!("DENY  {} ({message})", request.description()));
         drop(guard);
         let _ = app.emit(
@@ -3851,6 +4182,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 ))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
+            if deferred {
+                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+            }
             store(&state).append_audit(
                 &request.project,
                 &format!(
@@ -3894,6 +4228,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 .answer(&PermissionResponse::deny(&request_id, &message))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
+            if deferred {
+                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+            }
             store(&state).append_audit(
                 &request.project,
                 &format!("DENY  {} (refused by policy: {message})", request.description()),
@@ -3919,29 +4256,87 @@ async fn restart_after_grant(app: AppHandle, project_id: String) {
     let _ = start_session(app.clone(), state, project_id, Some(true), None).await;
 }
 
-/// Freeze the project's sandbox while a permission dialog is open, and thaw it once there is
-/// nothing left to decide.
+/// Hold the project's sandbox still while an operator decision is open or the agent has been
+/// idle, and thaw it once neither is true.
 ///
-/// This is the whole point of the freeze: the agent cannot run, so it cannot work ahead on an
-/// answer the operator has not given. What bounds it is DeepCode's own MCP budget -- an MCP
-/// `tools/call` is capped at 60 s, and a `docker pause` freezes processes rather than the clock,
-/// so a decision that takes longer than that ends the tool call the agent was waiting on. The
-/// agent is not left in the dark by that: `deepsand_list_requests` collects the decision
-/// afterwards, which is the tool that exists for exactly this.
+/// "Decision" includes a presentation: a preview or a question form is something the agent
+/// asked the operator to look at or answer, and letting it keep working means it can act on an
+/// answer that has not been given yet. The panel is the dialog, from the sandbox's point of
+/// view; only the window's surface differs.
 ///
-/// Edge-triggered from the pending set rather than run every tick. Docker costs 180-600 ms a call
-/// here and the watcher ticks every 400 ms, so pausing unconditionally would be a Docker
-/// invocation per tick; the `frozen` set is the memory of what Docker agreed to.
+/// Idleness is the second reason. The patched CLI reports when its prompt is waiting (see
+/// `runtime/bin/patch-deepcode-activity.mjs`), and `deepsand_core::idle::pause_due` combines
+/// that with the operator's own quiet clock. The rule is deliberately asymmetric: a missing
+/// report, a busy report, a stale report, or a turn that ended a moment ago all keep the
+/// sandbox awake. Pausing a running turn would cost the turn; leaving an idle one alone only
+/// costs CPU.
+///
+/// Edge-triggered from the desired state rather than run every tick. Docker costs 180-600 ms a
+/// call here and the watcher ticks every 400 ms, so pausing unconditionally would be a Docker
+/// invocation per tick; the `frozen` set is the memory of what Docker agreed to. The idle
+/// reason is tracked separately so a keystroke can tell an idle pause from a decision freeze.
 fn sync_frozen_sandbox(app: &AppHandle, project_id: &str) {
     let state = app.state::<AppState>();
     let has_pending = state
         .pending_requests()
         .iter()
-        .any(|request| request.project == project_id && request.kind.is_permission());
+        .any(|request| request.project == project_id && request.kind.holds_sandbox());
+    let quiet = state.project_user_quiet_for(project_id);
+
+    // The activity file is only read once the operator has been quiet long enough for it to
+    // matter, and never while a dialog is open. A pending decision is already a reason to
+    // pause, and its own path owns the transition; the popup's age is a better clock than the
+    // agent's report there, because the agent is blocked on the operator rather than working.
+    let (name, activity) = {
+        let store = store(&state);
+        let project = match store.project(project_id) {
+            Ok(project) => project,
+            Err(_) => return,
+        };
+        let activity = if !has_pending
+            && !state.is_starting(project_id)
+            && quiet.is_some_and(|quiet| quiet >= deepsand_core::idle::PAUSE_AFTER)
+        {
+            Broker::new(store.data_dir(), project_id).read_activity()
+        } else {
+            None
+        };
+        (project.container_name(), activity)
+    };
+
+    // A build or the copy of its tools into a running sandbox is work, and `docker exec` into
+    // a paused container is refused. The prompt may look idle while the host is still busy.
+    let host_busy = state.any_build_in_flight() || state.any_tools_arriving();
+    // A popup the operator has stopped interacting with is idleness too. The sandbox is already
+    // frozen for the decision, but without this the idle reason is cleared and the AFK stage
+    // never sees the time spent waiting; a popup that is aborted by the environment would then
+    // leave the sandbox with no idle state at all. The popup's creation time is the clock, and
+    // `note_popup_activity` keeps it fresh while the operator is actually using it.
+    let pending_idle = has_pending
+        && quiet.is_some_and(|quiet| quiet >= deepsand_core::idle::PAUSE_AFTER)
+        && state
+            .pending_idle_for(project_id)
+            .is_some_and(|age| age >= deepsand_core::idle::PAUSE_AFTER);
+    let idle_due = !state.is_starting(project_id)
+        && !host_busy
+        && (pending_idle
+            || quiet.is_some_and(|quiet| {
+                deepsand_core::idle::pause_due(now_ms(), quiet, activity.as_ref())
+            }));
+    // Keep the reason current even when Docker needs no call. A decision freeze can become an
+    // idle pause without a thaw in between; without this the keystroke that follows the
+    // answer would have no reason to wake the sandbox.
+    if idle_due {
+        state.mark_idle_pause(project_id);
+    } else {
+        state.clear_idle_pause(project_id);
+    }
+
+    let desired = has_pending || idle_due;
     // The rule lives in the core, where it is tested: it is what keeps this from being a Docker
     // invocation on every 400 ms tick of the watcher.
     let Some(freeze) =
-        deepsand_core::docker::freeze_transition(has_pending, state.is_frozen(project_id))
+        deepsand_core::docker::freeze_transition(desired, state.is_frozen(project_id))
     else {
         return;
     };
@@ -3949,22 +4344,27 @@ fn sync_frozen_sandbox(app: &AppHandle, project_id: &str) {
     let Ok(docker) = state.docker() else {
         return;
     };
-    let name = {
-        let store = store(&state);
-        match store.project(project_id) {
-            Ok(project) => project.container_name(),
-            Err(_) => return,
-        }
-    };
 
     if freeze {
         if docker.pause_container(&name) {
             state.mark_frozen(project_id);
-            tracing::info!(project = %project_id, "sandbox frozen while the operator decides");
+            if idle_due && !has_pending {
+                tracing::info!(
+                    project = %project_id,
+                    quiet_secs = quiet.map(|quiet| quiet.as_secs()).unwrap_or_default(),
+                    "sandbox paused while the agent waits for input"
+                );
+                let _ = app.emit(
+                    events::STATE_CHANGED,
+                    serde_json::json!({ "reason": "sandbox-idle-paused" }),
+                );
+            } else {
+                tracing::info!(project = %project_id, "sandbox frozen while the operator decides");
+            }
         } else {
             // Not fatal, and not retried in a loop: a container that is not running cannot be
             // frozen, and the dialog is still the control either way.
-            tracing::warn!(project = %project_id, "could not freeze the sandbox for a decision");
+            tracing::warn!(project = %project_id, "could not freeze the sandbox");
         }
         return;
     }
@@ -3973,7 +4373,15 @@ fn sync_frozen_sandbox(app: &AppHandle, project_id: &str) {
     // again on every tick, and the container is about to be stopped or recreated in the case
     // where a grant changed what it can see -- `stop_session_internal` thaws before that.
     if state.clear_frozen(project_id) && docker.unpause_container(&name) {
-        tracing::info!(project = %project_id, "sandbox resumed after a decision");
+        if has_pending {
+            tracing::info!(project = %project_id, "sandbox resumed after a decision");
+        } else {
+            tracing::info!(project = %project_id, "sandbox resumed by the operator");
+            let _ = app.emit(
+                events::STATE_CHANGED,
+                serde_json::json!({ "reason": "sandbox-idle-resumed" }),
+            );
+        }
     }
 }
 
@@ -4032,6 +4440,7 @@ fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
                         {
                             let _ = broker.answer(&PermissionResponse::deny(&request.id, &message));
                             broker.clear_request(&request.id);
+                            let _ = broker.clear_deferred(&request.id);
                             if let Ok(store) = app.state::<AppState>().store.lock() {
                                 store.append_audit(
                                     &project_id,
@@ -4068,6 +4477,7 @@ fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
                                         &message,
                                     ));
                                     broker.clear_request(&request_id);
+                                    let _ = broker.clear_deferred(&request_id);
                                     if let Ok(store) = state.store.lock() {
                                         store.append_audit(
                                             &project_id,
@@ -5899,6 +6309,25 @@ pub fn quit_to_desktop(app: tauri::AppHandle) -> CmdResult<()> {
     Ok(())
 }
 
+/// Hide the window but leave Deepsand running, reachable through the tray icon.
+///
+/// This is the power menu's one-off hide, not the persisted `close_to_tray` setting: the
+/// operator asked for this once. The icon is installed **before** the window is hidden,
+/// because a successful hide with a failed icon is exactly the state this app refuses to
+/// create -- a window that can vanish with no way back. `tray::install` is idempotent, so
+/// using it repeatedly while the setting is off is harmless, and the ordinary exit path
+/// still removes it.
+#[tauri::command]
+pub fn minimize_to_tray(app: tauri::AppHandle) -> CmdResult<()> {
+    crate::tray::install(&app).map_err(fail)?;
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "the main window is not available".to_string())?;
+    window.hide().map_err(fail)?;
+    tracing::info!("the window was hidden from the power menu; the tray icon is the way back");
+    Ok(())
+}
+
 /// Ask the registries now, whatever the cadence says.
 ///
 /// This is the button in Settings: the operator asking rather than the app deciding, so it works
@@ -6671,6 +7100,9 @@ pub async fn restart_docker_runtime(
 pub fn restart_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
     let docker = state.docker().map_err(fail)?;
     let image = store(&state).settings().image.clone();
+    // The operator is asking for this now; the stage two timer must not stop the desktop
+    // again while they are still using what it started.
+    state.note_user_activity();
 
     tracing::warn!("restarting Docker Desktop and its engine at the operator's request");
     // Best effort: a step that fails is often one that was already true, so what decides is
@@ -6691,7 +7123,64 @@ pub fn restart_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
     state
         .runtime_wedged
         .store(false, std::sync::atomic::Ordering::SeqCst);
+    state.clear_idle_docker_stopped();
+    state.note_docker_available(true);
     tracing::info!("Docker's container runtime answered again after the restart");
+    Ok(())
+}
+
+/// Start Docker Desktop when it is not running.
+///
+/// The sibling of [`restart_docker_runtime`], and deliberately a different plan: a start runs
+/// `docker desktop start` and nothing else. It does not stop Docker Desktop or end its WSL
+/// distro, because there is nothing to end and an operator who asked to start a machine did
+/// not ask for it to be interrupted. `confirmed` is the operator's click, passed rather than
+/// assumed; like the restart this is desktop-only and absent from the remote command table.
+#[tauri::command]
+pub async fn start_docker_runtime(app: AppHandle, confirmed: bool) -> CmdResult<()> {
+    if !confirmed {
+        return Err(
+            "starting Docker Desktop has to be confirmed by the operator".to_string(),
+        );
+    }
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        start_docker_runtime_impl(&state)
+    })
+    .await
+    .map_err(|err| format!("the start could not be completed: {err}"))?
+}
+
+pub fn start_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
+    let docker = state.docker().map_err(fail)?;
+    let image = store(&state).settings().image.clone();
+    // Same rule as a restart: starting is activity, not a reason to stop again.
+    state.note_user_activity();
+
+    tracing::warn!("starting Docker Desktop at the operator's request");
+    // One bounded step. What decides is not the command's exit status -- `docker desktop
+    // start` can be a no-op that reports an already-running Desktop -- but whether a container
+    // starts afterwards, so the wait below is the real verification.
+    for line in docker.start_engine() {
+        tracing::info!(step = %line, "engine start");
+    }
+
+    docker
+        .await_runtime(&image, deepsand_core::docker::ENGINE_RECOVERY_DEADLINE)
+        .map_err(|err| {
+            format!(
+                "Docker Desktop did not answer after it was started: {err}. Docker Desktop can \
+                 take a minute to come up; if it is still starting, try again in a moment."
+            )
+        })?;
+
+    state
+        .runtime_wedged
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    state.clear_idle_docker_stopped();
+    state.note_docker_available(true);
+    tracing::info!("Docker's container runtime answered after the start");
     Ok(())
 }
 
@@ -7424,6 +7913,7 @@ mod blocked_request_tests {
             args,
             created_at: String::new(),
             pid: None,
+            deferred: false,
         }
     }
 
@@ -7578,6 +8068,121 @@ mod secret_answer_tests {
         assert!(
             !broker.dirs().requests.join(request_file_name(id)).exists(),
             "a refusal has to clear the request too, or the dialog comes back"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A popup closed by the app or by a crash is not a decision.
+///
+/// `stop_broker` forgets the in-memory pending set, but the request file has to survive so the
+/// next start's broker can announce it again. Only `answer_*` removes the file. This is the
+/// whole feature: a request that was never answered reappears on the next run, while one the
+/// operator closed stays closed.
+#[cfg(test)]
+mod request_reopen_tests {
+    use super::*;
+    use deepsand_core::broker::request_file_name;
+
+    #[test]
+    fn an_unanswered_request_survives_the_session_for_the_next_run() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-request-reopen-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let state = AppState::new(Store::fallback(dir.clone()), None);
+        let data_dir = state.store.lock().unwrap().data_dir().to_path_buf();
+        let broker = Broker::new(&data_dir, "p1");
+        broker.ensure().unwrap();
+
+        let id = "req_reopen_0001";
+        let request = PermissionRequest {
+            id: id.to_string(),
+            kind: RequestKind::NetworkAccess,
+            project: "p1".to_string(),
+            workspace: "/workspace".to_string(),
+            args: serde_json::json!({ "patterns": ["example.org"] }),
+            created_at: deepsand_core::now_ms().to_string(),
+            pid: None,
+            deferred: false,
+        };
+        std::fs::write(
+            broker.dirs().requests.join(request_file_name(id)),
+            serde_json::to_string(&request).unwrap(),
+        )
+        .unwrap();
+        state.register_request(request);
+
+        // The session goes away without an answer: an app close, a crash or the idle sleep.
+        state.cleanup_session("p1");
+
+        assert!(
+            state.pending_requests().is_empty(),
+            "the in-memory dialog is gone with the session"
+        );
+        assert!(
+            broker.dirs().requests.join(request_file_name(id)).is_file(),
+            "the unanswered request file has to survive for the next run"
+        );
+        assert!(
+            broker.deferred_ids().contains(id),
+            "the next run has to know this one needs its answer replayed"
+        );
+        let reopened = broker.scan();
+        assert_eq!(reopened.len(), 1);
+        assert_eq!(reopened[0].id, id);
+        assert!(
+            reopened[0].deferred,
+            "the re-announced request is marked for replay, not as a fresh popup"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A popup uses its own timestamp, not the agent's busy report. The bridge writes RFC 3339,
+    /// so a parser that assumed epoch milliseconds would silently never mark a popup idle.
+    #[test]
+    fn a_pending_popup_is_idle_by_its_own_age() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-pending-age-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let state = AppState::new(Store::fallback(dir.clone()), None);
+        let old = PermissionRequest {
+            id: "req_old_0001".to_string(),
+            kind: RequestKind::NetworkAccess,
+            project: "p1".to_string(),
+            workspace: "/workspace".to_string(),
+            args: serde_json::json!({ "patterns": ["example.org"] }),
+            created_at: deepsand_core::iso_from_ms(
+                deepsand_core::now_ms() - 10 * 60 * 1000,
+            ),
+            pid: None,
+            deferred: false,
+        };
+        let fresh = PermissionRequest {
+            id: "req_fresh_0002".to_string(),
+            kind: RequestKind::NetworkAccess,
+            project: "p2".to_string(),
+            workspace: "/workspace".to_string(),
+            args: serde_json::json!({ "patterns": ["example.org"] }),
+            created_at: deepsand_core::iso_from_ms(deepsand_core::now_ms()),
+            pid: None,
+            deferred: false,
+        };
+        state.register_request(old);
+        state.register_request(fresh);
+
+        assert!(
+            state
+                .pending_idle_for("p1")
+                .is_some_and(|age| age >= deepsand_core::idle::PAUSE_AFTER),
+            "the ten-minute-old popup is eligible"
+        );
+        assert!(
+            state
+                .pending_idle_for("p2")
+                .is_some_and(|age| age < deepsand_core::idle::PAUSE_AFTER),
+            "a popup that just opened is not"
         );
         let _ = std::fs::remove_dir_all(dir);
     }

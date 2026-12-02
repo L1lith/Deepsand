@@ -19,6 +19,9 @@
 
 use crate::error::{Result, SandboxError};
 use crate::model::*;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 /// Generous for a request, tiny for an attacker trying to fill the host disk.
@@ -27,6 +30,15 @@ pub const MAX_REQUEST_BYTES: u64 = 64 * 1024;
 pub const MAX_PENDING_REQUESTS: usize = 25;
 /// Longest identifier we will accept in a file name.
 pub const MAX_REQUEST_ID_LEN: usize = 80;
+/// A tiny, fixed shape. The activity report is a hint about idleness, not a document.
+pub const MAX_ACTIVITY_BYTES: u64 = 4 * 1024;
+/// Request ids that survived a session stop and await re-announcement.
+const DEFERRED_FILE: &str = "deferred-requests.json";
+/// Prompts queued after a restored popup was answered; flushed when the CLI is ready.
+const REPLAY_FILE: &str = "replay-prompts.json";
+/// A few answers at most; this is not a log.
+const MAX_REPLAY_PROMPTS: usize = 8;
+const MAX_REPLAY_BYTES: u64 = 64 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct BrokerDirs {
@@ -45,6 +57,29 @@ pub struct Broker {
 pub struct RejectedRequest {
     pub file: String,
     pub reason: String,
+}
+
+/// What the patched DeepCode CLI says about its own prompt.
+///
+/// This is a **hint for resource management, never an authorisation**. The sandbox can write
+/// it, so the host must not let it decide a permission, a mount or anything else the sandbox
+/// could want; its only effect is whether an otherwise quiet container is paused. A hostile
+/// agent can therefore keep itself awake (a resource cost) or get itself paused (self-harm),
+/// and neither widens the boundary.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AgentActivity {
+    /// The report's own shape version. Unused today, kept so a future change can be seen.
+    pub v: u32,
+    /// True while a prompt is being handled, compacting is running, or a background process
+    /// the CLI knows about is alive. False means the prompt is waiting for the operator.
+    pub busy: bool,
+    /// When this busy/idle state began. The host requires a full quiet period in this state,
+    /// so a turn that just finished does not become eligible the instant it ends.
+    pub since_ms: i64,
+    /// When this report was written. The CLI refreshes it, so a stale report is not trusted.
+    pub at_ms: i64,
+    pub pid: Option<u32>,
 }
 
 impl Broker {
@@ -74,6 +109,161 @@ impl Broker {
         Ok(())
     }
 
+    /// Where the patched CLI reports whether its prompt is waiting.
+    ///
+    /// It lives *inside* the request mount, under a directory rather than as a `*.json`
+    /// file, so the request scanner ignores it: that scanner is looking for requests, and a
+    /// report is not one. Keeping it in the existing writable channel means no second mount
+    /// and no change to the "only requests are writable" rule.
+    fn activity_path(&self) -> PathBuf {
+        self.dirs.requests.join("activity").join("agent.json")
+    }
+
+    /// Read the CLI's activity report, if it wrote a usable one.
+    ///
+    /// The sandbox controls this file, so the read is deliberately literal: a symlink, a
+    /// directory, an oversized file or text that is not the expected object is "no report".
+    /// The caller treats that as "do not pause", which is the safe direction -- an agent
+    /// that cannot report cannot get its own container frozen by accident.
+    pub fn read_activity(&self) -> Option<AgentActivity> {
+        let path = self.activity_path();
+        let metadata = std::fs::symlink_metadata(&path).ok()?;
+        if !metadata.file_type().is_file() || metadata.len() > MAX_ACTIVITY_BYTES {
+            return None;
+        }
+        let raw = std::fs::read_to_string(&path).ok()?;
+        if raw.contains('\u{0}') {
+            return None;
+        }
+        serde_json::from_str(&raw).ok()
+    }
+
+    /// Remove the report at the start and end of a session, so a stale idle state from a
+    /// previous CLI process cannot make a fresh sandbox look quiet before it has painted.
+    pub fn clear_activity(&self) {
+        let _ = std::fs::remove_file(self.activity_path());
+    }
+
+    fn state_file(&self, name: &str) -> PathBuf {
+        self.dirs.state.join(name)
+    }
+
+    fn read_state_list(path: &Path, max_bytes: u64) -> Vec<String> {
+        let Ok(metadata) = std::fs::symlink_metadata(path) else {
+            return Vec::new();
+        };
+        if !metadata.file_type().is_file() || metadata.len() > max_bytes {
+            return Vec::new();
+        }
+        let Ok(raw) = std::fs::read_to_string(path) else {
+            return Vec::new();
+        };
+        if raw.contains('\u{0}') {
+            return Vec::new();
+        }
+        serde_json::from_str::<Vec<String>>(&raw).unwrap_or_default()
+    }
+
+    /// Write a small host-side list durably. These files live in the project's `state`
+    /// directory, which the sandbox sees read-only; they are not a request/answer channel.
+    fn write_state_list(path: &Path, values: &[String]) -> Result<()> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        if values.is_empty() {
+            let _ = std::fs::remove_file(path);
+            return Ok(());
+        }
+        let tmp = path.with_extension("part");
+        let text = serde_json::to_string_pretty(values)?;
+        {
+            let mut file = std::fs::File::create(&tmp)?;
+            file.write_all(text.as_bytes())?;
+            file.sync_all()?;
+        }
+        std::fs::rename(&tmp, path)?;
+        Ok(())
+    }
+
+    /// Ids of requests that were left unanswered when a session stopped.
+    ///
+    /// The request files themselves are the cache: this sidecar only says "this one was not
+    /// answered, it was interrupted". It survives an app restart because it is written before
+    /// the session's pending set is forgotten.
+    pub fn deferred_ids(&self) -> HashSet<String> {
+        Self::read_state_list(&self.state_file(DEFERRED_FILE), MAX_REQUEST_BYTES)
+            .into_iter()
+            .collect()
+    }
+
+    pub fn mark_deferred(&self, id: &str) -> Result<()> {
+        if !is_safe_request_id(id) {
+            return Ok(());
+        }
+        let mut ids = self.deferred_ids();
+        if !ids.insert(id.to_string()) {
+            return Ok(());
+        }
+        let mut sorted: Vec<String> = ids.into_iter().collect();
+        sorted.sort();
+        Self::write_state_list(&self.state_file(DEFERRED_FILE), &sorted)
+    }
+
+    pub fn clear_deferred(&self, id: &str) -> Result<()> {
+        if !is_safe_request_id(id) {
+            return Ok(());
+        }
+        let mut ids = self.deferred_ids();
+        if !ids.remove(id) {
+            return Ok(());
+        }
+        let mut sorted: Vec<String> = ids.into_iter().collect();
+        sorted.sort();
+        Self::write_state_list(&self.state_file(DEFERRED_FILE), &sorted)
+    }
+
+    /// Drop deferred marks whose request file is no longer in the spool.
+    ///
+    /// Best effort: an id without a request can no longer be re-announced, and keeping it
+    /// would only grow the sidecar. A write failure leaves the old list in place.
+    pub fn prune_deferred(&self, open: &HashSet<String>) {
+        let ids = self.deferred_ids();
+        if ids.iter().all(|id| open.contains(id)) {
+            return;
+        }
+        let mut sorted: Vec<String> = ids
+            .into_iter()
+            .filter(|id| open.contains(id))
+            .collect();
+        sorted.sort();
+        let _ = Self::write_state_list(&self.state_file(DEFERRED_FILE), &sorted);
+    }
+
+    /// Queue a prompt that will tell the resumed conversation how a restored popup was
+    /// answered. It is flushed by the app once the CLI is running and at its prompt.
+    pub fn queue_replay(&self, prompt: &str) -> Result<()> {
+        let mut prompts = Self::read_state_list(&self.state_file(REPLAY_FILE), MAX_REPLAY_BYTES);
+        prompts.push(prompt.to_string());
+        if prompts.len() > MAX_REPLAY_PROMPTS {
+            let excess = prompts.len() - MAX_REPLAY_PROMPTS;
+            prompts.drain(0..excess);
+        }
+        Self::write_state_list(&self.state_file(REPLAY_FILE), &prompts)
+    }
+
+    pub fn has_replays(&self) -> bool {
+        !Self::read_state_list(&self.state_file(REPLAY_FILE), MAX_REPLAY_BYTES).is_empty()
+    }
+
+    /// Take the queued prompts. Removing the file is what makes a flush at-most-once;
+    /// a failed write requeues, and a crash before the write leaves them for the next Run.
+    pub fn take_replays(&self) -> Vec<String> {
+        let path = self.state_file(REPLAY_FILE);
+        let prompts = Self::read_state_list(&path, MAX_REPLAY_BYTES);
+        let _ = std::fs::remove_file(path);
+        prompts
+    }
+
     /// Ids of requests currently sitting in the spool.
     pub fn open_request_ids(&self) -> Vec<String> {
         let mut ids: Vec<String> = self
@@ -94,6 +284,7 @@ impl Broker {
     pub fn scan_detailed(&self) -> (Vec<PermissionRequest>, Vec<RejectedRequest>) {
         let mut accepted = Vec::new();
         let mut rejected = Vec::new();
+        let deferred = self.deferred_ids();
 
         let entries = match std::fs::read_dir(&self.dirs.requests) {
             Ok(entries) => entries,
@@ -107,7 +298,7 @@ impl Broker {
                 continue;
             }
             match self.read_request(&entry.path(), &name) {
-                Ok(request) => {
+                Ok(mut request) => {
                     // A request that already has an answer is not open. That state is
                     // reachable without any bug in this build: `answer` writes the response
                     // and `clear_request` removes the request as a second step, so a crash
@@ -120,11 +311,17 @@ impl Broker {
                         self.clear_request(&request.id);
                         continue;
                     }
+                    request.deferred = deferred.contains(&request.id);
                     accepted.push(request)
                 }
                 Err(reason) => rejected.push(RejectedRequest { file: name, reason: reason.to_string() }),
             }
         }
+
+        // Every valid request file is "open" for the deferred sidecar, including the ones
+        // beyond the display cap; pruning against the capped list would forget a real request.
+        let open: HashSet<String> = accepted.iter().map(|request| request.id.clone()).collect();
+        self.prune_deferred(&open);
 
         accepted.sort_by(|a, b| a.created_at.cmp(&b.created_at));
         // Surface the oldest MAX_PENDING and report the rest as rejected so a
@@ -174,6 +371,9 @@ impl Broker {
         // one would make the operator approve the wrong thing, so it is dropped
         // rather than shown when it is obviously not a host path.
         parsed.args = sanitize_args(parsed.args);
+        // `deferred` is host state, set from the host-only sidecar after this parse. A
+        // request file is writable by the sandbox and must not be able to claim it.
+        parsed.deferred = false;
 
         Ok(parsed)
     }
@@ -655,6 +855,56 @@ mod tests {
         assert!(!fixture.broker.dirs().responses.join("..").join("escape.json").exists());
     }
 
+    /// A request that survived a session stop is only "restored" when the host-side sidecar
+    /// says so; the request file itself is sandbox-writable and cannot claim it.
+    #[test]
+    fn a_deferred_request_is_marked_by_the_host_and_pruned_when_it_disappears() {
+        let fixture = Fixture::new();
+        let id = "req_deferred_1";
+        let path = fixture.write_request(id, "network_access", None);
+        fixture.broker.mark_deferred(id).unwrap();
+
+        let requests = fixture.broker.scan();
+        assert_eq!(requests.len(), 1);
+        assert!(requests[0].deferred, "the host mark is what marks it restored");
+
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        value["deferred"] = serde_json::json!(true);
+        std::fs::write(&path, value.to_string()).unwrap();
+        fixture.broker.clear_deferred(id).unwrap();
+        let requests = fixture.broker.scan();
+        assert!(
+            !requests[0].deferred,
+            "a request file writable by the sandbox must not be able to claim it was deferred"
+        );
+
+        fixture.broker.mark_deferred(id).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        let _ = fixture.broker.scan();
+        assert!(
+            fixture.broker.deferred_ids().is_empty(),
+            "a mark whose request file is gone cannot announce anything and is pruned"
+        );
+    }
+
+    #[test]
+    fn replay_prompts_are_queued_and_taken_once() {
+        let fixture = Fixture::new();
+        assert!(!fixture.broker.has_replays());
+        fixture.broker.queue_replay("one").unwrap();
+        fixture.broker.queue_replay("two").unwrap();
+        assert!(fixture.broker.has_replays());
+        assert_eq!(
+            fixture.broker.take_replays(),
+            vec!["one".to_string(), "two".to_string()]
+        );
+        assert!(
+            !fixture.broker.has_replays(),
+            "taking the prompts is what makes the flush at-most-once"
+        );
+    }
+
     #[test]
     fn an_oversized_request_is_rejected() {
         let fixture = Fixture::new();
@@ -1060,5 +1310,60 @@ mod tests {
         // grant cannot be approved by accident.
         let empty = sanitize_args(serde_json::json!({ "packages": ["--help", " "] }));
         assert!(empty.get("packages").is_none());
+    }
+
+    /// The activity report is a hint, so it is read literally and anything odd is "no
+    /// report". The host then does not pause, which is the safe direction.
+    #[test]
+    fn an_activity_report_is_read_and_a_useless_one_is_refused() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("activity");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("agent.json");
+        std::fs::write(
+            &path,
+            serde_json::to_string(&serde_json::json!({
+                "v": 1,
+                "busy": false,
+                "sinceMs": 100,
+                "atMs": 200,
+                "pid": 7
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let report = fixture.broker.read_activity().expect("a valid report is read");
+        assert!(!report.busy);
+        assert_eq!(report.since_ms, 100);
+        assert_eq!(report.at_ms, 200);
+        assert_eq!(report.pid, Some(7));
+
+        // A directory where the file should be is not a report.
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir_all(&path).unwrap();
+        assert!(fixture.broker.read_activity().is_none());
+        std::fs::remove_dir_all(&path).unwrap();
+
+        // Nor is a file larger than the fixed budget.
+        std::fs::write(&path, "x".repeat((MAX_ACTIVITY_BYTES as usize) + 1)).unwrap();
+        assert!(fixture.broker.read_activity().is_none());
+
+        fixture.broker.clear_activity();
+        assert!(!path.exists(), "clearing removes the report a new session must not inherit");
+    }
+
+    /// The activity directory lives inside the writable request mount, so the request scanner
+    /// has to ignore it. Otherwise every heartbeat would surface as a malformed request.
+    #[test]
+    fn an_activity_directory_is_not_a_request() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("activity");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("agent.json"), "{}").unwrap();
+
+        let (requests, rejected) = fixture.broker.scan_detailed();
+        assert!(requests.is_empty());
+        assert!(rejected.is_empty(), "the heartbeat is not a rejected request");
     }
 }

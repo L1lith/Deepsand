@@ -26,9 +26,11 @@ Se desinfecta una vista previa HTML en el host. JavaScript nunca se ejecuta y la
 
 Una vista previa de imagen acepta archivos PNG, JPEG, GIF y WebP de `/workspace` o una carpeta compartida. El host valida el archivo y envía los datos de la imagen de la ventana, nunca una ruta del host. Un carrusel puede llevar varias imágenes; utilice las flechas, los puntos o las teclas de flecha izquierda y derecha para explorarlos.
 
-### Botones, campos de texto y respuestas.
+### Botones, campos de texto, preguntas y respuestas.
 
-El asistente puede agregar botones y campos de texto debajo de una vista previa. Estos controles son opcionales y el asistente elige sus etiquetas. Un botón envía su identificación de acción; un campo de texto envía lo que escribes. Una respuesta en carrusel también le indica al asistente qué imagen estabas mirando.
+El asistente puede agregar botones, campos de texto o un formulario de pregunta breve debajo de una vista previa. Estos controles son opcionales y el asistente elige sus etiquetas. Un botón envía su identificación de acción; un campo de texto envía lo que escribes. Una respuesta en carrusel también le indica al asistente qué imagen estabas mirando.
+
+Tanto las vistas previas HTML como las imágenes también pueden llevar un **formulario de pregunta**: un comentario opcional o una breve serie de preguntas enviadas juntas. Cada pregunta recibe una etiqueta nativa y un marcador de posición opcional o un campo multilínea fuera de la vista previa. La respuesta llega con el resto de la respuesta de la presentación; Siguen siendo datos para el modelo, no una decisión de permiso.
 
 Las tres posibles respuestas son:
 
@@ -42,9 +44,27 @@ Una vista previa es **no es un diálogo de permiso**. Responder uno nunca otorga
 
 Utilice el botón de cuatro esquinas para expandir una vista previa a toda la ventana y el botón rojo **×** para cerrarla. El menú **…** contiene **Bloque para este proyecto**. Deepsand recuerda la pantalla completa por separado para las vistas previas HTML y las imágenes, por lo que la siguiente vista previa del mismo tipo se abre como la dejó por última vez.
 
+### Ventanas emergentes restauradas
+
+Una solicitud de permiso o una vista previa sin respuesta no se descarta cuando la sesión se detiene, la aplicación se cierra o Docker Desktop entra en modo de suspensión. El host almacena en caché la solicitud; en la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con **"Restaurado desde una sesión anterior. Su respuesta reanudará la conversación".**.
+
+Responderlo registra la decisión normal y vuelve a poner la respuesta en cola en la conversación reanudada. La antigua llamada a la herramienta en el contenedor no se puede reproducir, pero la decisión se entrega al modelo en lugar de perderse con el proceso detenido.
+
+## Tiempos de inactividad y estados
+
+Deepsand pausa una zona de pruebas después de cinco minutos de tranquilidad. Leer o completar una ventana emergente cuenta como actividad; una ventana emergente sin respuesta se trata como inactiva una vez que ha estado abierta durante el mismo período y su solicitud se almacena en caché para la siguiente ejecución.
+
+Después de treinta minutos de tranquilidad, cuando todos los entornos sandbox ya están inactivos, Deepsand detiene Docker Desktop para liberar su memoria. Un contenedor del que no puede dar cuenta (otra aplicación, otra instancia Deepsand o un huérfano) mantiene la VM en funcionamiento.
+
+La ventana muestra el estado en tres lugares:
+
+- **Lista de proyectos:** **preguntando** para una solicitud pendiente, **sostuvo** mientras hay una decisión abierta y **inactivo** cuando el entorno de pruebas está en pausa por inactividad.
+- **Barra de terminales:** “pausado mientras está inactivo: escriba para reanudar”, “pausado mientras espera su respuesta” o “reanudando…” durante la primera pulsación de tecla.
+- **Estado Docker:** **Docker dormido** después de la segunda etapa, con un botón **Iniciar Docker Desktop**. La acción Docker del menú de encendido cambia entre **Comenzar** y **Reanudar** de la misma manera.
+
 ## Salir al escritorio y a la bandeja
 
-El botón de encendido en la parte inferior de la barra lateral izquierda abre un pequeño menú con **Salir al escritorio**. Esa es una salida real: elimina el ícono de la bandeja, cierra la ventana y detiene las zonas de pruebas. No deja un proceso oculto en la barra de tareas.
+El botón de encendido en la parte inferior de la barra lateral izquierda abre un pequeño menú con **Minimizar a bandeja**, una acción Docker que muestra **Iniciar Docker Desktop** cuando está inactivo y **Reiniciar Docker Desktop** cuando se está ejecutando, y **Salir al escritorio**. Salir es una salida real: elimina el icono de la bandeja, cierra la ventana y detiene las zonas de pruebas. No deja un proceso oculto en la barra de tareas.
 
 El botón de cierre normal sigue a **Configuración → Comportamiento**:
 

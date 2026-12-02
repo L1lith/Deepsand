@@ -41,7 +41,9 @@ When the assistant shows an HTML preview or an image, the content is validated o
 
 An image must resolve inside `/workspace` or a grant, be a recognised PNG, JPEG, GIF or WebP file, and be passed to the window as data rather than a host path. A carousel applies the same validation to every slide and has a total size limit.
 
-The buttons and text fields that answer a preview are native host controls outside the iframe. The assistant cannot supply a callback or a URL. A preview answer is data for the model, never a permission grant: it cannot add a mount, allow a host or expose a secret. Closing and blocking are interface decisions; blocking turns the display capability off for the project.
+The buttons, text fields and question forms that answer a preview are native host controls outside the iframe. The assistant cannot supply a callback or a URL. A preview answer is data for the model, never a permission grant: it cannot add a mount, allow a host or expose a secret. Closing and blocking are interface decisions; blocking turns the display capability off for the project.
+
+A restored popup is the same request file and goes through the same validation and answer path. The `deferred` marker is written by the host in the state directory, which the sandbox sees read-only; a request file cannot claim it. Replaying an answer tells the resumed model to collect it with `deepsand_check_request`; it grants nothing by itself.
 
 ## What you decide
 

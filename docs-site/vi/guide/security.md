@@ -13,7 +13,7 @@ Lời hứa của Deepsand rất hẹp và có thể kiểm tra được: hộp 
 
 Vùng chứa không có chế độ xem hệ thống tệp máy chủ ngoài các giá trị gắn kết mà Deepsand đã chọn. Các đường dẫn máy chủ khác không tồn tại bên trong không gian tên gắn kết của vùng chứa, do đó không có tệp máy chủ nào để thoát tới.
 
-Mọi thứ khác được mô tả ở đây là phòng thủ có chiều sâu trên ranh giới đó.
+Mọi thứ khác được mô tả ở đây là phòng thủ theo chiều sâu trên ranh giới đó.
 
 ## Những gì được thi hành
 
@@ -41,7 +41,9 @@ Khi trợ lý hiển thị bản xem trước HTML hoặc hình ảnh, nội dun
 
 Hình ảnh phải phân giải bên trong `/workspace` hoặc một khoản trợ cấp, là tệp PNG, JPEG, GIF hoặc WebP được công nhận và được chuyển đến cửa sổ dưới dạng dữ liệu thay vì đường dẫn máy chủ. Băng chuyền áp dụng cùng một xác thực cho mọi trang trình bày và có tổng giới hạn kích thước.
 
-Các nút và trường văn bản trả lời bản xem trước là các điều khiển máy chủ gốc bên ngoài iframe. Trợ lý không thể cung cấp lệnh gọi lại hoặc URL. Câu trả lời xem trước là dữ liệu cho mô hình, không bao giờ là cấp quyền: nó không thể thêm giá trị gắn kết, cho phép máy chủ lưu trữ hoặc tiết lộ bí mật. Đóng và chặn là các quyết định về giao diện; chặn sẽ tắt khả năng hiển thị cho dự án.
+Các nút, trường văn bản và biểu mẫu câu hỏi trả lời bản xem trước là các điều khiển máy chủ gốc bên ngoài iframe. Trợ lý không thể cung cấp lệnh gọi lại hoặc URL. Câu trả lời xem trước là dữ liệu cho mô hình, không bao giờ là cấp quyền: nó không thể thêm giá trị gắn kết, cho phép máy chủ lưu trữ hoặc tiết lộ bí mật. Đóng và chặn là các quyết định về giao diện; chặn sẽ tắt khả năng hiển thị cho dự án.
+
+Cửa sổ bật lên được khôi phục là cùng một tệp yêu cầu và đi qua cùng một đường dẫn xác thực và trả lời. Điểm đánh dấu `deferred` được máy chủ ghi trong thư mục trạng thái mà hộp cát xem ở chế độ chỉ đọc; một tập tin yêu cầu không thể yêu cầu nó. Việc phát lại một câu trả lời sẽ yêu cầu mô hình được tiếp tục thu thập nó bằng `deepsand_check_request`; bản thân nó không cấp gì cả.
 
 ## Những gì bạn quyết định
 

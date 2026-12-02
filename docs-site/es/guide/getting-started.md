@@ -27,7 +27,7 @@ Si está desarrollando Deepsand, el repositorio README tiene los comandos source
 
 No necesita DeepCode instalado o configurado antes de usar Deepsand. Deepsand ejecuta DeepCode dentro del entorno sandbox y viene con valores predeterminados sensatos para el modelo y el punto final.
 
-Lo único que necesitas es una clave modelo API. La siguiente sección explica cómo obtener una clave DeepSeek, o puede usar una clave de otro proveedor. Guárdalo en **Configuración → Tecla API**.
+Lo único que necesitas es una clave modelo API. La siguiente sección explica cómo obtener una clave de DeepSeek, o puede usar una clave de otro proveedor. Guárdalo en **Configuración → Tecla API**.
 
 Si ya utiliza DeepCode CLI en esta computadora, Deepsand puede heredar el modelo, la URL base y la clave de su configuración DeepCode existente. Un proyecto también puede anular esas credenciales en su propia configuración.
 
@@ -48,11 +48,11 @@ La clave de toda la aplicación se guarda en el almacén de claves de su sistema
 3. Elija el directorio de trabajo.
 4. Crea el proyecto.
 
-El directorio de trabajo se convierte en `/workspace` dentro del sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
+El directorio de trabajo se convierte en `/workspace` dentro del entorno sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
 
 ## Elige un modelo
 
-Utilice un **modelo flash** para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` solo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
+Utilice un **modelo flash** para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` sólo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
 
 Puedes cambiar el modelo en **Ajustes**, desde la cabecera del proyecto, o con `/model` en el terminal DeepCode.
 
@@ -81,6 +81,8 @@ Detener la caja de arena finaliza el contenedor. Al iniciarlo de nuevo, se reanu
 
 La pestaña **Terminal** es la sesión DeepCode CLI en vivo. Escriba una solicitud y presione **Ingresar**, o use un comando de barra diagonal para controlar la sesión. `/new` inicia una nueva conversación, `/resume` continúa una anterior, `/model` cambia el modelo y `/` abre el menú de comandos.
 
+`Shift+Enter` o `Ctrl+J` agrega un salto de línea. `Ctrl+C` copia la selección, mientras que `Ctrl+T` interrumpe el giro en ejecución. Arrastre archivos al terminal o pegue una captura de pantalla y Deepsand insertará la ruta de la zona de pruebas por usted.
+
 Lea [Usando el terminal DeepCode](./deepcode-terminal) para conocer los comandos principales, los atajos de teclado y los pasos de recuperación.
 
 ## Responder solicitudes de permiso
@@ -91,6 +93,10 @@ Cuando DeepCode necesita un directorio, un destino de red, una herramienta u otr
 - **Ahora no** lo rechaza esta vez; El modelo puede volver a preguntar más tarde.
 - **no vuelvas a preguntar** lo rechaza, y Deepsand luego rechaza esa ruta (y todo lo que hay debajo de ella) o ese host (y sus subdominios), no solo con palabras. Cada bloque aparece en Permisos, donde puedes eliminarlo nuevamente.
 - Una concesión de directorio recrea el contenedor con el nuevo montaje adjunto.
+
+Las vistas previas del asistente utilizan la misma idea: son preguntas para usted, no concesiones de permisos, y la zona de pruebas permanece en pausa mientras hay una abierta. Después de cinco minutos de tranquilidad, la lista de proyectos muestra **inactivo**; escribir en la terminal lo reanuda. Después de treinta minutos de tranquilidad con cada zona de pruebas inactiva, Docker Desktop puede mostrar **Docker dormido**; Ejecútelo o **Iniciar Docker Desktop** lo reactiva.
+
+Si una solicitud o vista previa sin respuesta está abierta cuando se detiene la sesión o se cierra la aplicación, Deepsand la restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada.
 
 Lea [Cómo funciona la caja de arena](./security) antes de otorgar acceso a un directorio que contenga archivos confidenciales.
 

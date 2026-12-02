@@ -41,7 +41,9 @@ Quando o assistente mostra uma visualização HTML ou uma imagem, o conteúdo é
 
 Uma imagem deve ser resolvida dentro de `/workspace` ou uma concessão, ser um arquivo PNG, JPEG, GIF ou WebP reconhecido e ser passada para a janela como dados em vez de um caminho de host. Um carrossel aplica a mesma validação a cada slide e tem um limite de tamanho total.
 
-Os botões e campos de texto que respondem a uma visualização são controles de host nativos fora do iframe. O assistente não pode fornecer um retorno de chamada ou URL. Uma resposta de visualização são dados para o modelo, nunca uma concessão de permissão: ela não pode adicionar uma montagem, permitir um host ou expor um segredo. Fechar e bloquear são decisões de interface; o bloqueio desativa a capacidade de exibição do projeto.
+Os botões, campos de texto e formulários de perguntas que respondem a uma visualização são controles de host nativos fora do iframe. O assistente não pode fornecer um retorno de chamada ou URL. Uma resposta de visualização são dados para o modelo, nunca uma concessão de permissão: ela não pode adicionar uma montagem, permitir um host ou expor um segredo. Fechar e bloquear são decisões de interface; o bloqueio desativa a capacidade de exibição do projeto.
+
+Um pop-up restaurado é o mesmo arquivo de solicitação e passa pelo mesmo caminho de validação e resposta. O marcador `deferred` é gravado pelo host no diretório de estado, que o sandbox vê como somente leitura; um arquivo de solicitação não pode reivindicá-lo. A repetição de uma resposta informa ao modelo retomado para coletá-la com `deepsand_check_request`; não concede nada por si só.
 
 ## O que você decide
 

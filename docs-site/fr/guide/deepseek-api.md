@@ -19,7 +19,7 @@ Vous aurez besoin de :
 - Un mode de paiement pour le crédit API.
 - Quelques minutes pour créer la clé et la coller dans Deepsand.
 
-Le DeepSeek API est facturé séparément du site Web de chat et de l'application mobile DeepSeek. L'ajout de crédit sur la plateforme API est ce qui permet à l'assistant de faire des requêtes.
+Le DeepSeek API est facturé séparément du site Web de discussion DeepSeek et de l'application mobile. L'ajout de crédit sur la plateforme API est ce qui permet à l'assistant de faire des requêtes.
 
 ## 1. Créez un compte DeepSeek
 

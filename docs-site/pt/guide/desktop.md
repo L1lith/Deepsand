@@ -27,9 +27,11 @@ Uma visualização HTML é higienizada no host. O JavaScript nunca é executado 
 
 Uma visualização de imagem aceita arquivos PNG, JPEG, GIF e WebP de `/workspace` ou de uma pasta compartilhada. O host valida o arquivo e envia os dados da imagem da janela, nunca um caminho do host. Um carrossel pode conter diversas imagens; use as setas, os pontos ou as teclas de seta esquerda e direita para navegar por eles.
 
-### Botões, campos de texto e respostas
+### Botões, campos de texto, perguntas e respostas
 
-O assistente pode adicionar botões e campos de texto abaixo de uma visualização. Esses controles são opcionais e o assistente escolhe seus rótulos. Um botão envia seu ID de ação; um campo de texto envia o que você digita. Uma resposta em carrossel também informa ao assistente qual imagem você estava vendo.
+O assistente pode adicionar botões, campos de texto ou um pequeno formulário de perguntas abaixo de uma visualização. Esses controles são opcionais e o assistente escolhe seus rótulos. Um botão envia seu ID de ação; um campo de texto envia o que você digita. Uma resposta em carrossel também informa ao assistente qual imagem você estava vendo.
+
+Tanto as visualizações HTML quanto as imagens também podem conter um **formulário de pergunta**: um comentário opcional ou uma pequena série de perguntas enviadas juntas. Cada pergunta recebe um rótulo nativo e um espaço reservado opcional ou campo multilinha fora da visualização. A resposta chega com o restante da resposta da apresentação; ainda são dados para o modelo, não uma decisão de permissão.
 
 As três respostas possíveis são:
 
@@ -43,9 +45,27 @@ Uma prévia é **não é uma caixa de diálogo de permissão**. Responder nunca 
 
 Use o botão de quatro cantos para expandir a visualização para toda a janela e o **×** vermelho para fechá-la. O menu **…** contém **Bloquear para este projeto**. Deepsand lembra a tela inteira separadamente para visualizações e imagens HTML, então a próxima visualização do mesmo tipo abre do jeito que você a deixou pela última vez.
 
+### Pop-ups restaurados
+
+Uma solicitação de permissão ou visualização não respondida não é descartada quando a sessão é interrompida, o aplicativo fecha ou Docker Desktop entra em suspensão. O host armazena a solicitação em cache; na próxima execução retoma a última conversa e reabre o popup com **"Restaurado de uma sessão anterior. Sua resposta retomará a conversa."**
+
+Responder registra a decisão normal e coloca a resposta de volta na conversa retomada. A antiga chamada de ferramenta no contêiner não pode ser reproduzida, mas a decisão é entregue ao modelo em vez de perdida com o processo interrompido.
+
+## Tempo ocioso e status
+
+Deepsand pausa uma sandbox após cinco minutos de silêncio. Ler ou preencher um pop-up conta como atividade; um pop-up sem resposta é tratado como inativo depois de ter sido aberto pelo mesmo período e sua solicitação é armazenada em cache para a próxima execução.
+
+Após trinta minutos de silêncio, quando cada sandbox já está ocioso, Deepsand interrompe Docker Desktop para liberar sua memória. Um contêiner que ele não pode contabilizar – outro aplicativo, outra instância Deepsand ou um órfão – mantém a VM em execução.
+
+A janela mostra o estado em três locais:
+
+- **Lista de projetos:** **perguntando** para uma solicitação pendente, **mantido** enquanto uma decisão está aberta e **parado** quando o sandbox está pausado por inatividade.
+- **Barra terminal:** “pausado enquanto ocioso - digite para retomar”, “pausado enquanto aguarda sua resposta” ou “retomando…” durante o primeiro pressionamento de tecla.
+- **Situação Docker:** **Docker dormindo** após o segundo estágio, com botão **Iniciar Docker Desktop**. A ação Docker do menu de energia muda entre **Começar** e **Reiniciar** da mesma maneira.
+
 ## Saia para a área de trabalho e a bandeja
 
-O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Sair para a área de trabalho**. Essa é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
+O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Minimizar para bandeja**, uma ação Docker que mostra **Iniciar Docker Desktop** quando está em suspensão e **Reinicie Docker Desktop** quando está em execução e **Sair para a área de trabalho**. Sair é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
 
 O botão de fechamento normal segue **Configurações → Comportamento**:
 

@@ -446,6 +446,19 @@ async function main() {
     const image = withDisplay.tools.find((tool) => tool.name === "deepsand_show_image");
     assert.match(image.description, /one image or a carousel of images/);
   });
+  check("both display tools offer a question form", () => {
+    const html = withDisplay.tools.find((tool) => tool.name === "deepsand_present_html");
+    const image = withDisplay.tools.find((tool) => tool.name === "deepsand_show_image");
+    assert.ok(html.inputSchema.properties.questions, "HTML previews can ask questions");
+    assert.ok(image.inputSchema.properties.questions, "images can ask questions");
+    assert.ok(html.inputSchema.properties.actions, "HTML previews can add buttons and fields");
+    assert.ok(image.inputSchema.properties.actions, "images can add buttons and fields");
+    assert.match(html.description, /series of questions/);
+    assert.match(image.description, /series of questions/);
+    // A model that tries a form inside the HTML must be told where the real controls are.
+    assert.match(html.inputSchema.properties.html.description, /form or input inside the markup is stripped/);
+    assert.match(html.inputSchema.properties.html.description, /questions/);
+  });
 
   const infoWithDisplay = textOf(await bridge.callTool("deepsand_sandbox_info", {}));
   check("sandbox_info reports the two per-project display switches", () => {
@@ -482,6 +495,37 @@ async function main() {
     assert.match(htmlText, /SUBMITTED/);
     assert.match(htmlText, /action_id: compact/);
     assert.match(htmlText, /notes: keep it short/);
+  });
+
+  const publishHtmlQuestions = broker.answer("present_html", {
+    decision: "allow",
+    presentation: {
+      status: "submitted",
+      actionId: "submit",
+      values: { summary: "Accurate", changes: "More contrast" },
+    },
+  });
+  const htmlQuestionsResult = await bridge.callTool("deepsand_present_html", {
+    html: "<p>Two questions.</p>",
+    purpose: "collecting feedback",
+    questions: [
+      { id: "summary", label: "Is this summary accurate?" },
+      { id: "changes", label: "What should change?", multiline: true },
+    ],
+  });
+  const htmlQuestionsReq = await publishHtmlQuestions;
+  const htmlQuestionsText = textOf(await htmlQuestionsResult);
+  check("an HTML preview carries its question form to the operator", () => {
+    assert.equal(htmlQuestionsReq.kind, "present_html");
+    assert.equal(htmlQuestionsReq.args.questions.length, 2);
+    assert.equal(htmlQuestionsReq.args.questions[1].multiline, true);
+    assert.deepEqual(htmlQuestionsReq.args.actions, [], "questions are not silently mixed into actions");
+  });
+  check("an HTML question form returns every typed value", () => {
+    assert.match(htmlQuestionsText, /SUBMITTED/);
+    assert.match(htmlQuestionsText, /action_id: submit/);
+    assert.match(htmlQuestionsText, /summary: Accurate/);
+    assert.match(htmlQuestionsText, /changes: More contrast/);
   });
 
   const publishClosed = broker.answer("show_image", {
@@ -535,6 +579,37 @@ async function main() {
     assert.match(carouselText, /SUBMITTED/);
     assert.match(carouselText, /action_id: pick/);
     assert.match(carouselText, /image: 2 of 3/);
+  });
+
+  const publishImageQuestions = broker.answer("show_image", {
+    decision: "allow",
+    presentation: {
+      status: "submitted",
+      actionId: "submit",
+      values: { feel: "Good", notes: "More contrast" },
+    },
+  });
+  const imageQuestionsResult = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    purpose: "collecting feedback",
+    questions: [
+      { id: "feel", label: "How does it feel?" },
+      { id: "notes", label: "Anything to change?", multiline: true },
+    ],
+  });
+  const imageQuestionsReq = await publishImageQuestions;
+  const imageQuestionsText = textOf(await imageQuestionsResult);
+  check("an image presentation carries its question form to the operator", () => {
+    assert.equal(imageQuestionsReq.kind, "show_image");
+    assert.equal(imageQuestionsReq.args.questions.length, 2);
+    assert.equal(imageQuestionsReq.args.questions[1].multiline, true);
+    assert.equal(imageQuestionsReq.args.path, "/workspace/shot.png");
+  });
+  check("an image question form returns every typed value", () => {
+    assert.match(imageQuestionsText, /SUBMITTED/);
+    assert.match(imageQuestionsText, /action_id: submit/);
+    assert.match(imageQuestionsText, /feel: Good/);
+    assert.match(imageQuestionsText, /notes: More contrast/);
   });
 
   const bothImages = await bridge.callTool("deepsand_show_image", {

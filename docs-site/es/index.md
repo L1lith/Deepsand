@@ -45,9 +45,10 @@ features:
       inspeccionar exactamente lo que el sandbox puede y no puede alcanzar.
   - title: Mira lo que hizo el asistente.
     details: >-
-      Cuando habilita las vistas previas, DeepCode puede mostrar una página estática, una captura de
-      pantalla o un carrusel de imágenes en la ventana de la aplicación, con botones y campos de
-      texto opcionales. Una vista previa no puede ejecutar código ni otorgar acceso.
+      Cuando habilitas las vistas previas, DeepCode puede mostrar una página estática, una captura
+      de pantalla o un carrusel de imágenes en la ventana de la aplicación, con botones opcionales,
+      campos de texto o un formulario de pregunta breve. Una vista previa no puede ejecutar código
+      ni otorgar acceso, y una sin respuesta se restaura en la siguiente ejecución.
   - title: Vete cuando lo digas en serio
     details: >-
       El menú de encendido tiene Salir al escritorio. Elimina el icono de la bandeja, cierra la

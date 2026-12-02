@@ -47,8 +47,9 @@ interface Store {
   /**
    * Presentations the selected project's agent is waiting on.
    *
-   * Kept separate from `requests`: these are not permission decisions, they do not freeze the
-   * sandbox, and they are rendered by the presentation panel rather than a dialog.
+   * Kept separate from `requests`: these are not permission decisions and are rendered by the
+   * presentation panel rather than a dialog. The sandbox is held while one is open, exactly as
+   * it is for a dialog, because the agent must not act before the operator answers.
    */
   presentations: PresentationView[];
   fatal: string | null;
@@ -232,7 +233,9 @@ export async function refreshDockerStatus() {
   try {
     const docker = await api.dockerStatus();
     setStore("info", "docker", docker);
-    if (docker.available) {
+    // "Asleep for idleness" is a settled answer, not a failure to retry: the next Run or the
+    // Start button wakes it, and polling a daemon the app itself stopped would be noise.
+    if (docker.available || docker.idle_sleep) {
       if (dockerRetry !== null) {
         window.clearTimeout(dockerRetry);
         dockerRetry = null;
@@ -269,6 +272,19 @@ export async function restartDocker(): Promise<void> {
   await api.restartDockerRuntime();
   // The backend has already dropped its `runtime_wedged` verdict, so this is what turns the
   // status strip back to "Docker <version>" rather than leaving it on the refusal.
+  await refreshDockerStatus();
+}
+
+/**
+ * Start a stopped Docker Desktop.
+ *
+ * Separate from `restartDocker` because the host runs a different plan: a start runs
+ * `docker desktop start` and nothing else, while a restart stops Docker Desktop and ends the
+ * WSL distro its engine runs in. The caller chooses from what the status strip knows; neither
+ * function decides for itself, so a wedged Desktop is restarted rather than merely started.
+ */
+export async function startDocker(): Promise<void> {
+  await api.startDockerRuntime();
   await refreshDockerStatus();
 }
 
@@ -579,6 +595,18 @@ export async function wireEvents(): Promise<() => void> {
     }),
 
     api.onSessionStatus((payload) => {
+      if (payload.status === "stopped") {
+        // The session's pending set died with it. Hide its popups instead of leaving a dialog
+        // that cannot be answered; the request files stay on disk and the next Run's broker
+        // announces them again. A user answer removes those files, so this is not a re-open of
+        // something already decided.
+        setStore("presentations", (list) =>
+          list.filter((entry) => entry.projectId !== payload.projectId),
+        );
+        setStore("requests", (list) =>
+          list.filter((entry) => entry.projectId !== payload.projectId),
+        );
+      }
       void refreshProjects();
       // A background start -- the automatic restart after an unexpected exit, or the
       // resume-on-launch -- has no promise for the window to catch, so its failure arrives here.

@@ -7,7 +7,7 @@ description: Bii o ṣe le lo DeepCode CLI inu Deepsand, awọn pipaṣẹ idink
 
 Deepsand nṣiṣẹ [DeepCode CLI](https://github.com/lessweb/deepcode-cli) inu apoti iyanrin. Taabu **Ebute** jẹ igba DeepCode laaye: tẹ ibeere kan ni ede deede, tabi lo ọkan ninu awọn pipaṣẹ slash DeepCode lati ṣakoso igba naa.
 
-O ko fi DeepCode sori ẹrọ ti ara rẹ. Deepsand bẹrẹ CLI ninu apo eiyan ise agbese, nibiti o ti le rii `/workspace` ati awọn ilana ti o ti pin.
+Iwọ ko fi DeepCode sori ẹrọ tirẹ. Deepsand bẹrẹ CLI ninu apo eiyan ise agbese, nibiti o ti le rii `/workspace` ati awọn ilana ti o ti pin.
 
 Kọ ẹkọ diẹ sii lori [Oju-iwe ile ise agbese DeepCode](https://deepcode.vegamo.cn/) tabi ni [DeepCode ibi ipamọ](https://github.com/lessweb/deepcode-cli).
 
@@ -45,7 +45,7 @@ Awọn pipaṣẹ Slash bẹrẹ pẹlu `/`. Titẹ `/` lori tirẹ ṣii akoj�
 | `/init` | Ṣẹda faili `AGENTS.md` pẹlu awọn ilana iṣẹ akanṣe |
 | `/skills` | Ṣe atokọ awọn ọgbọn ti o wa si DeepCode |
 | `/mcp` | Ṣe afihan ipo olupin MCP ati awọn irinṣẹ to wa |
-| `/undo` | Mu koodu pada, ibaraẹnisọrọ tabi awọn mejeeji si aaye iṣaaju |
+| `/undo` | Pada koodu pada, ibaraẹnisọrọ tabi mejeeji si aaye iṣaaju |
 | `/exit` | Jade DeepCode |
 
 Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki o maṣe rọpo awọn ilana ti o wa tẹlẹ.
@@ -55,34 +55,47 @@ Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki
 | Bọtini | Igbese |
 | --- | --- |
 | `Enter` | Firanṣẹ kiakia |
-| `Shift+Enter` | Fi titun laini |
+| `Shift+Enter` | Fi titun ila dipo ti a fi |
 | `Ctrl+J` | Fi titun laini |
+| `Ctrl+C` tabi `Ctrl+Shift+C` | Daakọ aṣayan ebute |
+| `Ctrl+T` | Idilọwọ titan awoṣe nṣiṣẹ tabi ilana |
 | `Esc` | Idilọwọ awọn ti isiyi awoṣe Tan |
-| `Ctrl+V` | Lẹẹmọ aworan nigbati awoṣe ti o yan ṣe atilẹyin awọn aworan |
+| `Ctrl+V`, `Ctrl+Shift+V` tabi `Shift+Insert` | Lẹẹmọ ọrọ, aworan tabi awọn faili |
 | `Ctrl+D` lemeji | Jade DeepCode |
 
-Lẹhin idalọwọduro titan pẹlu `Esc`, o le tẹ ibeere miiran. Apoti iyanrin ko tun bẹrẹ.
+`Enter` rán. `Shift+Enter` ati `Ctrl+J` fi opin si ila kan, ati awọn ọrọ ila-pupọ ti a fiweranṣẹ jẹ deede si awọn kikọ sii laini ki o tọju awọn ila rẹ dipo ki o fi silẹ ni ẹẹkan fun laini. Eleyi ọrọ nitori a ebute ko le fi Shift sinu baiti Tẹ fi; Deepsand tumọ ọna abuja si ọna ila tuntun kanna ti CLI ti loye tẹlẹ.
+
+`Ctrl+C` daakọ yiyan, ati pẹlu ko si yiyan o ṣe ohunkohun: ko si ohun to da gbigbi. Lo `Ctrl+T` lati da idaduro ṣiṣiṣẹ tabi pipaṣẹ; `Esc` tun ṣe idiwọ titan awoṣe lọwọlọwọ daradara. Lẹhin idilọwọ, o le tẹ ibeere miiran; apoti iyanrin ko tun bẹrẹ.
+
+## Lilọ awọn faili ati awọn sikirinisoti
+
+`Ctrl+V` (tabi `Ctrl+Shift+V`, `Shift+Insert`, tabi akojọ aṣayan ọrọ **Lẹẹmọ**) n ṣakoso ọrọ, awọn aworan ati awọn faili:
+
+- Ti fi ọrọ sii sinu itọka, lai fi silẹ. Ọrọ ila-pupọ ntọju awọn fifọ laini rẹ.
+- Aworan tabi faili lati agekuru agekuru naa jẹ daakọ sinu apoti iyanrin ati fi ọna rẹ sii sinu itọsi naa.
+- Ṣe ayẹwo ọrọ ti a fi sii tabi ọna ati tẹ `Enter` nigbati o ba ṣetan lati firanṣẹ.
 
 ## Jiju awọn faili sinu ebute
 
-Fa faili kan sori ebute naa ati pe ọna rẹ ti tẹ sinu rẹ.
+Fa ọkan tabi diẹ sii awọn faili sori ebute naa ati awọn ọna wọn ti fi sii sinu itọsi bi ọrọ; ohunkohun ti wa ni rán titi ti o ba tẹ `Enter`.
 
-- Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
+- Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe naa, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
 - Faili kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
+- Ti faili kan ko ba le somọ, awọn miiran ti wa ni ṣi fi sii ati pe idi naa ni a royin; aburu buburu ko da awon ti o dara sile.
 
 ## Awọn awotẹlẹ lati ọdọ oluranlọwọ
 
-Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti iṣẹ akanṣe naa ba mu **Awọn irinṣẹ → Aṣoju wiwo** ṣiṣẹ, oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini ati awọn aaye ọrọ ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
+Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti iṣẹ akanṣe naa ba mu **Awọn irinṣẹ → Aṣoju wiwo** ṣiṣẹ, oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
 
 Awotẹlẹ kii ṣe ajọṣọrọ igbanilaaye. Ko le ṣiṣe JavaScript, fifuye akoonu latọna jijin, ka awọn faili ogun tabi fifun ni iwọle. **×** pupa ti pa a, bọtini igun mẹrin jẹ ki o ni kikun iboju, ati **…** akojọ aṣayan le dènà agbara ifihan fun iṣẹ naa. Iboju ni kikun jẹ iranti lọtọ fun HTML ati awọn aworan.
 
-Wo [Awọn ẹya ara ẹrọ tabili](./desktop#agent-previews) fun ihuwasi pipe ati awọn idari.
+Ti awotẹlẹ ti ko dahun tabi ibeere igbanilaaye ba wa ni sisi nigbati igba ba duro, ohun elo naa tilekun tabi Docker Desktop sun, Deepsand ṣaṣe rẹ ki o tun ṣii ni Ṣiṣe atẹle. Agbejade naa sọ pe o ti tun pada; didahun o jẹ ifunni ipinnu pada sinu ibaraẹnisọrọ ti o tun pada. Wo [Awọn ẹya ara ẹrọ tabili](./desktop) fun agbejade-pada-pada ati ihuwasi-akoko laišišẹ.
 
 ## Duro titi di oni
 
 DeepCode CLI ti fi sori ẹrọ inu aworan iyanrin, ati pe apoti iyanrin ko le ṣe imudojuiwọn ararẹ. Ṣaaju ki o to bẹrẹ kọọkan Deepsand beere npm kini itusilẹ tuntun jẹ ati, ti aworan naa ba ni agbalagba, tun ṣe apakan ti aworan naa ni akọkọ - nitorinaa ebute naa ko ṣii lori ẹya ti o n beere lọwọ rẹ lati ṣe imudojuiwọn. Idahun naa jẹ iranti fun mẹẹdogun wakati kan, nitorinaa eyi jẹ ibeere kan ju ọkan lọ fun ṣiṣe, ati pe ti npm ko ba le de ọdọ apoti iyanrin bẹrẹ lori ẹya ti o ti ni tẹlẹ.
 
-## Awọn igba, awọn awoṣe ati ki o tunṣe
+## Awọn akoko, awọn awoṣe ati ki o tunṣe
 
 - `/new` bẹrẹ pẹlu ibaraẹnisọrọ mimọ. Awọn faili ise agbese ko ni paarẹ.
 - `/resume` ati `/continue` mu ibaraẹnisọrọ iṣaaju pada.
@@ -102,12 +115,12 @@ Nigbati DeepCode ba beere fun itọsọna miiran, opin irin ajo nẹtiwọọki 
 - **Maṣe beere lẹẹkansi** kọ ọ, ati Deepsand lẹhinna kọ ọna naa (ati ohun gbogbo labẹ rẹ) tabi ogun naa (ati awọn subdomains) funrararẹ, kii ṣe ni awọn ọrọ nikan. Gbogbo bulọọki wa ni atokọ ni Awọn igbanilaaye, nibi ti o ti le gbe soke lẹẹkansi.
 - Ifọwọsi iwe-itọsọna kan tun ṣe eiyan pẹlu oke tuntun.
 
-Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju pinpin ilana ti o ni awọn faili ifarabalẹ ninu.
+Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju pinpin ilana ti o ni awọn faili ifura ninu.
 
 ## Ti ebute ko ba bẹrẹ
 
 - **Aworan naa sonu:** Deepsand kọ o akọkọ. Wo **Iṣẹ-ṣiṣe** fun ilọsiwaju kikọ.
-- **Docker Desktop ko nṣiṣẹ tabi ti di:** bẹrẹ rẹ ki o duro fun ẹrọ lati pari ibẹrẹ. Ti Docker Desktop ba nṣiṣẹ ṣugbọn ẹrọ rẹ ko dahun, tun bẹrẹ Docker Desktop. Lo iṣakoso **Tun Docker Desktop bẹrẹ…** in-app nigbati Deepsand fihan. Bibẹẹkọ, lori Windows tẹ-ọtun Docker whale ni agbegbe iwifunni ati yan **Tun bẹrẹ**; lori macOS lo aami igi akojọ aṣayan Docker; lori Linux ṣii akojọ aṣayan **Laasigbotitusita** ti Docker Desktop. Tun bẹrẹ Docker Desktop dopin gbogbo eiyan lori ẹrọ naa. Wo [Docker FAQ](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+- **Docker Desktop ko nṣiṣẹ tabi ti di:** bẹrẹ rẹ ki o duro de ẹrọ lati pari ibẹrẹ. Ti Docker Desktop ba nṣiṣẹ ṣugbọn ẹrọ rẹ ko dahun, tun bẹrẹ Docker Desktop. Lo iṣakoso **Tun Docker Desktop bẹrẹ…** in-app nigbati Deepsand fihan. Bibẹẹkọ, lori Windows-ọtun tẹ Docker whale ni agbegbe iwifunni ati yan **Tun bẹrẹ**; lori macOS lo aami igi akojọ aṣayan Docker; lori Linux ṣii akojọ aṣayan **Laasigbotitusita** ti Docker Desktop. Tun bẹrẹ Docker Desktop dopin gbogbo eiyan lori ẹrọ naa. Wo [Docker FAQ](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 - **Bọtini API sonu tabi kọ:** ṣii **Eto** ati fi bọtini to wulo pamọ.
 - **DeepCode jade:** tẹ **Ṣiṣe** lẹẹkansi. Igba iṣaaju le tun bẹrẹ pẹlu `/resume`.
 

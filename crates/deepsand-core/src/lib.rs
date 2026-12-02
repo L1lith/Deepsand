@@ -28,6 +28,7 @@ pub mod docker_memory;
 pub mod docker_shares;
 pub mod error;
 pub mod git;
+pub mod idle;
 pub mod image_gc;
 pub mod model;
 pub mod models;

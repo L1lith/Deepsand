@@ -28,7 +28,7 @@ Nhập một yêu cầu bình thường và nhấn **Đi vào**. Ví dụ:
 Find the failing test in this project and explain what is wrong.
 ```
 
-DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi nó cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
+DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
 
 ## Các lệnh gạch chéo chính
 
@@ -55,28 +55,41 @@ Một dự án có thể đã có `AGENTS.md`; kiểm tra trước khi sử dụ
 | Chìa khóa | Hành động |
 | --- | --- |
 | `Enter` | Gửi lời nhắc |
-| `Shift+Enter` | Chèn một dòng mới |
+| `Shift+Enter` | Chèn dòng mới thay vì gửi |
 | `Ctrl+J` | Chèn một dòng mới |
+| `Ctrl+C` hoặc `Ctrl+Shift+C` | Sao chép lựa chọn thiết bị đầu cuối |
+| `Ctrl+T` | Làm gián đoạn quá trình hoặc lượt mô hình đang chạy |
 | `Esc` | Ngắt lượt mô hình hiện tại |
-| `Ctrl+V` | Dán hình ảnh khi mô hình đã chọn hỗ trợ hình ảnh |
+| `Ctrl+V`, `Ctrl+Shift+V` hoặc `Shift+Insert` | Dán văn bản, hình ảnh hoặc tập tin |
 | `Ctrl+D` hai lần | Thoát khỏi DeepCode |
 
-Sau khi tạm dừng một lượt bằng `Esc`, bạn có thể nhập một yêu cầu khác. Hộp cát không được khởi động lại.
+`Enter` gửi. `Shift+Enter` và `Ctrl+J` chèn ngắt dòng và văn bản nhiều dòng được dán được chuẩn hóa thành nguồn cấp dữ liệu dòng để nó giữ nguyên các dòng thay vì gửi một lần trên mỗi dòng. Điều này quan trọng vì thiết bị đầu cuối không thể đặt Shift vào byte Enter gửi; Deepsand dịch phím tắt thành cùng một đường dẫn dòng mới mà CLI đã hiểu.
+
+`Ctrl+C` sao chép lựa chọn và không có lựa chọn nào thì nó không làm gì cả: nó không còn là sự gián đoạn nữa. Sử dụng `Ctrl+T` để làm gián đoạn lượt hoặc lệnh đang chạy; `Esc` vẫn làm gián đoạn lượt mô hình hiện tại. Sau khi ngắt, bạn có thể gõ yêu cầu khác; hộp cát không được khởi động lại.
+
+## Dán tập tin và ảnh chụp màn hình
+
+`Ctrl+V` (hoặc `Ctrl+Shift+V`, `Shift+Insert` hoặc **Dán** của menu ngữ cảnh) xử lý văn bản, hình ảnh và tệp:
+
+- Văn bản được chèn vào lời nhắc mà không cần gửi nó. Văn bản nhiều dòng giữ nguyên ngắt dòng.
+- Một hình ảnh hoặc tệp từ bảng ghi tạm được sao chép vào hộp cát và đường dẫn của nó được chèn vào dấu nhắc.
+- Xem lại văn bản hoặc đường dẫn đã chèn và nhấn `Enter` khi bạn sẵn sàng gửi nó.
 
 ## Thả tập tin vào thiết bị đầu cuối
 
-Kéo một tệp vào thiết bị đầu cuối và đường dẫn của nó sẽ được nhập cho bạn.
+Kéo một hoặc nhiều tệp vào thiết bị đầu cuối và đường dẫn của chúng được chèn vào dấu nhắc dưới dạng văn bản; không có gì được gửi cho đến khi bạn nhấn `Enter`.
 
 - Một tệp bên trong thư mục dự án hoặc bên trong thư mục bạn đã chia sẻ với dự án sẽ được tham chiếu đến nơi hộp cát đã nhìn thấy nó (`/workspace/...` hoặc `/grants/...`). Không có gì được sao chép.
-- Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị thả không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+- Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị rơi không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+- Nếu không đính kèm được một file thì các file còn lại vẫn được chèn vào và báo lý do; một giọt xấu không loại bỏ những cái tốt.
 
 ## Bản xem trước từ trợ lý
 
-Thiết bị đầu cuối không phải là nơi duy nhất DeepCode có thể giao tiếp. Nếu dự án kích hoạt **Công cụ → Giao diện đại lý**, trợ lý có thể hiển thị bản xem trước HTML tĩnh, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong lớp phủ trên thiết bị đầu cuối. Nó có thể thêm các nút và trường văn bản bên dưới bản xem trước và nhãn của chúng là cách diễn đạt riêng.
+Thiết bị đầu cuối không phải là nơi duy nhất DeepCode có thể giao tiếp. Nếu dự án kích hoạt **Công cụ → Giao diện đại lý**, trợ lý có thể hiển thị bản xem trước HTML tĩnh, ảnh chụp màn hình hoặc băng chuyền hình ảnh trong lớp phủ trên thiết bị đầu cuối. Nó có thể thêm các nút, trường văn bản hoặc một mẫu câu hỏi ngắn bên dưới bản xem trước và nhãn của chúng là cách diễn đạt riêng.
 
 Bản xem trước không phải là hộp thoại cấp phép. Nó không thể chạy JavaScript, tải nội dung từ xa, đọc tệp máy chủ hoặc cấp quyền truy cập. **×** màu đỏ đóng nó lại, nút bốn góc làm cho nó ở chế độ toàn màn hình và menu **…** có thể chặn khả năng hiển thị đó cho dự án. Toàn màn hình được ghi nhớ riêng cho HTML và hình ảnh.
 
-Xem [Tính năng máy tính để bàn](./desktop#agent-previews) để biết hành vi hoàn chỉnh và các điều khiển.
+Nếu bản xem trước chưa được trả lời hoặc yêu cầu cấp phép được mở khi phiên dừng, ứng dụng sẽ đóng hoặc Docker Desktop ở chế độ ngủ, Deepsand sẽ lưu vào bộ nhớ đệm và mở lại vào lần chạy tiếp theo. Cửa sổ bật lên cho biết nó đã được khôi phục; việc trả lời nó sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục. Xem [Tính năng máy tính để bàn](./desktop) để biết hành vi bật lên và thời gian rảnh được khôi phục.
 
 ## Luôn cập nhật
 

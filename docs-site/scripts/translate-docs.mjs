@@ -181,6 +181,16 @@ const OVERRIDES = {
       },
     },
   },
+  yo: {
+    pages: {
+      "guide/faq.md": {
+        lines: {
+          "## What are HTML previews and image display?":
+            "## Kini awọn awotẹlẹ HTML ati ifihan aworan?",
+        },
+      },
+    },
+  },
 };
 
 const PROTECTED = [

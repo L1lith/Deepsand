@@ -1098,11 +1098,12 @@ impl RequestKind {
         }
     }
 
-    /// Whether this is a permission decision, the kind that freezes the sandbox.
+    /// Whether this is a permission decision rather than a presentation.
     ///
-    /// Presentations are not decisions about access: nothing is granted and the agent is
-    /// not blocked from continuing while the operator reads one. Keeping them out of this
-    /// set is what stops a displayed preview from pausing somebody else's work.
+    /// This is the filter for the permission-dialog list and the project's "asking" count,
+    /// not the freeze rule: presentations get their own panel and their own answer command.
+    /// Both kinds hold the sandbox still while the operator answers -- see
+    /// [`Self::holds_sandbox`].
     pub fn is_permission(self) -> bool {
         !self.is_presentation()
     }
@@ -1110,6 +1111,29 @@ impl RequestKind {
     /// Whether this request is about showing something rather than granting something.
     pub fn is_presentation(self) -> bool {
         matches!(self, RequestKind::PresentHtml | RequestKind::ShowImage)
+    }
+
+    /// Whether an open request of this kind holds the sandbox still.
+    ///
+    /// Every request that reaches the window is a question the agent is waiting on: a
+    /// permission decision, or a preview/form it asked the operator to answer. Letting the
+    /// agent run while the operator reads or types means it can work ahead of an answer
+    /// that has not been given yet. An auto-refused request never enters the pending set,
+    /// so it never holds anything.
+    ///
+    /// The match is exhaustive on purpose: a new request kind has to decide whether it
+    /// waits for the operator, rather than inheriting an answer by accident.
+    pub fn holds_sandbox(self) -> bool {
+        match self {
+            RequestKind::DirectoryAccess
+            | RequestKind::LocateResource
+            | RequestKind::NetworkAccess
+            | RequestKind::ToolInstall
+            | RequestKind::PackageInstall
+            | RequestKind::Secret
+            | RequestKind::PresentHtml
+            | RequestKind::ShowImage => true,
+        }
     }
 }
 
@@ -1133,6 +1157,11 @@ pub struct PermissionRequest {
     pub created_at: String,
     #[serde(default)]
     pub pid: Option<u32>,
+    /// Set by the host, never by the sandbox: this request was unanswered when its session
+    /// stopped and is being re-announced. Answering it queues a prompt for the resumed
+    /// conversation, because the MCP call that asked is gone.
+    #[serde(default)]
+    pub deferred: bool,
 }
 
 impl PermissionRequest {
@@ -1523,6 +1552,11 @@ pub struct DockerStatus {
     /// True for Docker Desktop, where host paths are not visible to the daemon
     /// and therefore `--security-opt seccomp=<host path>` cannot be used.
     pub desktop: bool,
+    /// True when this app stopped Docker Desktop because nothing was running. `available` is
+    /// false in that state too, but it is not a fault: the window shows a neutral "asleep"
+    /// status and the next Run (or the power-menu Start) wakes it.
+    #[serde(default)]
+    pub idle_sleep: bool,
     pub image_present: bool,
     pub detail: String,
 }
@@ -1804,6 +1838,23 @@ mod request_gate_tests {
         assert!(snapshot.requests_disabled_message.is_empty());
     }
 
+    /// A presentation is not a permission decision, but it is still a question the agent
+    /// is waiting on. The freeze is driven by `holds_sandbox`, so both kinds have to be in
+    /// it -- a preview that let the agent keep working would be a decision it took for
+    /// itself. Keeping `is_permission` narrow is what stops the dialog list from showing
+    /// presentations twice.
+    #[test]
+    fn a_presentation_holds_the_sandbox_like_a_permission_request() {
+        assert!(RequestKind::DirectoryAccess.holds_sandbox());
+        assert!(RequestKind::PresentHtml.holds_sandbox());
+        assert!(RequestKind::ShowImage.holds_sandbox());
+        assert!(RequestKind::PresentHtml.is_presentation());
+        assert!(
+            !RequestKind::PresentHtml.is_permission(),
+            "presentations keep their own panel, not the permission-dialog list"
+        );
+    }
+
     /// Off is off, and the explanation travels with the flag: the bridge relays this text
     /// rather than keeping its own copy, so there is one sentence for the model to hear
     /// whichever way it finds out.
@@ -2055,6 +2106,14 @@ mod agents_md_gate_tests {
         assert!(md.contains("deepsand_present_html"), "{md}");
         assert!(md.contains("deepsand_show_image"), "{md}");
         assert!(md.contains("JavaScript never runs"), "{md}");
+        assert!(
+            md.contains("`questions` is shorthand for a form"),
+            "the model has to be told how to ask a series of questions: {md}"
+        );
+        assert!(
+            md.contains("sandbox is held while either panel is open"),
+            "the hold is a capability fact, and the model acts on it: {md}"
+        );
         assert!(
             md.contains("never for approval"),
             "a presentation must not become a consent surface: {md}"

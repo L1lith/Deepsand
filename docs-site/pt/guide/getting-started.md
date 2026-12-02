@@ -81,6 +81,8 @@ Parar a sandbox encerra o contêiner. Iniciá-lo novamente retoma a sessão Deep
 
 A guia **terminal** é a sessão DeepCode CLI ao vivo. Digite uma solicitação e pressione **Digitar** ou use um comando de barra para controlar a sessão. `/new` inicia uma nova conversa, `/resume` continua uma anterior, `/model` altera o modelo e `/` abre o menu de comando.
 
+`Shift+Enter` ou `Ctrl+J` adiciona uma quebra de linha. `Ctrl+C` copia a seleção, enquanto `Ctrl+T` interrompe o turno em execução. Arraste os arquivos para o terminal ou cole uma captura de tela e Deepsand insere o caminho da sandbox para você.
+
 Leia [Usando o terminal DeepCode](./deepcode-terminal) para os comandos principais, atalhos de teclado e etapas de recuperação.
 
 ## Respondendo a solicitações de permissão
@@ -91,6 +93,10 @@ Quando DeepCode precisa de um diretório, um destino de rede, uma ferramenta ou 
 - **Agora não** recusa desta vez; o modelo pode perguntar novamente mais tarde.
 - **Não pergunte novamente** recusa, e Deepsand então recusa esse caminho (e tudo abaixo dele) ou o próprio host (e seus subdomínios), não apenas em palavras. Cada bloco está listado em Permissões, onde você pode retirá-lo.
 - Uma concessão de diretório recria o contêiner com a nova montagem anexada.
+
+As visualizações do assistente usam a mesma ideia: são perguntas para você, não concessões de permissão, e o sandbox permanece pausado enquanto um está aberto. Após cinco minutos de silêncio, a lista de projetos mostra **parado**; digitar no terminal o retoma. Após trinta minutos tranquilos com cada sandbox ocioso, Docker Desktop pode mostrar **Docker dormindo**; Execute ou **Iniciar Docker Desktop** o ativa.
+
+Se uma solicitação ou visualização não respondida estiver aberta quando a sessão for interrompida ou o aplicativo for fechado, Deepsand a restaura na próxima execução e realimenta sua resposta na conversa retomada.
 
 Leia [Como funciona a caixa de areia](./security) antes de conceder acesso a um diretório que contém arquivos confidenciais.
 

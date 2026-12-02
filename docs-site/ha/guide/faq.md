@@ -45,7 +45,7 @@ Madogarar tunani tana kusa da mai zaɓin ƙira a cikin taken aikin. Yana sarrafa
 | **Mai sauri** | Tunani kaɗan, don ƙananan ƙayyadaddun gyare-gyare. |
 | **Daidaitacce** | Matsakaicin tunani. Tsayawa ta tsakiya da madaidaicin ma'ana don aikin gaske. |
 | **Zurfafa** | Yi tunani sosai kamar yadda samfurin zai iya. A hankali kuma mafi tsada. |
-| **Tsohuwar** | Tsaya zuwa ga mai watsa shiri `settings.json`; idan bai ce komai ba, DeepCode ya koma Balanced. |
+| **Default** | Tsaya zuwa ga mai watsa shiri `settings.json`; idan bai ce komai ba, DeepCode ya koma Balanced. |
 
 Ajiye faifai akan **Daidaitacce** don yawancin ayyuka. Yana da saitin tsakiya, kuma yana ba da sakamako mai kyau ba tare da biyan kuɗi mafi hankali ba, mafi tsada dalili akan kowace bukata. Matsar zuwa **Zurfafa** kawai don matsaloli masu wuyar gaske, kuma yi amfani da **Kashe** ko **Mai sauri** don ƙarami, gyare-gyaren tsinkaya.
 
@@ -74,23 +74,43 @@ Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `n
 
 ## Ta yaya zan sabunta Deepsand?
 
-Bude **Saituna**, sannan ****, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
 
 ## Menene samfotin HTML da nunin hoto?
 
 Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. An kashe su ta tsohuwa kuma ana iya kunna su daban a cikin **Kayan aiki → Agent dubawa**. **Saituna → Sabbin gazawar aikin** yana sarrafa abin da sabbin ayyuka ke farawa da su.
 
-Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma ba zai iya loda shafuka masu nisa ko fayiloli daga kwamfutarka ba. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
+Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma baya iya loda shafuka masu nisa ko fayiloli daga kwamfutarka. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
 
-Mataimakin na iya ƙara maɓalli da filayen rubutu. Ba na zaɓi ba ne, kuma tambarin su shine nasa kalmomin mataimaki. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
+Mataimakin na iya ƙara maɓalli da filayen rubutu, kuma kowane irin samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine kalmomin mataimaki. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
 
 ## Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
 
-Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da shi ko filayen rubutu a ƙasan samfoti; waɗancan ne masu sarrafa ke aika amsa.
+Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da su, filayen rubutu ko fam ɗin tambaya a ƙasan samfoti; waɗancan ne masu sarrafa ke aika amsa.
+
+## Me zai faru da buɗaɗɗen samfoti ko buƙatar izini lokacin da Deepsand ya rufe?
+
+Deepsand yana adana shi. A Gudu na gaba yana dawo da magana ta ƙarshe kuma ta sake buɗe buɗaɗɗen tare da bayanin **An dawo daga zaman farko**. Amsa shi yana ciyar da shawarar komawa cikin waccan tattaunawar da aka dawo, don haka aikin ba ya ɓace tare da tsayawar tsari.
+
+## Me yasa akwatin yashi ya tsaya ko Docker Desktop yayi barci?
+
+Bayan mintuna biyar shiru Deepsand ya tsayar da akwatin yashi don ajiye CPU. Bayan mintuna talatin na shiru, lokacin da kowane akwatin yashi ya riga ya tsaya, yana dakatar da Docker Desktop don yantar da ƙwaƙwalwar VM. Yin hulɗa tare da bugu yana ƙidaya azaman aiki, don haka karantawa ko cika ɗaya baya haifar da mai ƙidayar lokaci. Jerin aikin yana nuna **zaman banza** ko **gudanar**, kuma matsayin Docker yana nuna **Docker barci** tare da maɓallin Fara; Gudu na gaba yana tada shi kai tsaye.
+
+## Ta yaya zan ƙara sabon layi zuwa faɗakarwa?
+
+Danna `Shift+Enter` ko `Ctrl+J` inda kake son hutu. `Enter` shi kadai ke aika sakon. Ana shigar da rubutun layukan da aka liƙa tare da tsinkewar layinsa ba tare da aika layi ɗaya lokaci ɗaya ba.
+
+## Me Ctrl+C ke yi yanzu?
+
+Yana kwafin zaɓin tasha. Ba tare da zaɓe ba ya yin komai, kuma ba ya katsewa. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` kuma yana katse jujjuyawar ƙirar yanzu. `Ctrl+Shift+C` wata gajeriyar hanya ce ta kwafi.
+
+## Ta yaya zan haɗa hoton allo ko fayil?
+
+Jawo ɗaya ko fiye fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**.
 
 ## Ta yaya zan bar Deepsand gaba daya?
 
-Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Maɓallin rufewa na al'ada yana bin **Saituna → Hali** maimakon.
+Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Maɓallin rufewa na al'ada yana bin **Saituna → Hali** maimakon.
 
 ## Akwai layin umarni?
 

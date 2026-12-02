@@ -26,9 +26,11 @@ Un aperçu HTML est nettoyé sur l'hôte. JavaScript ne s'exécute jamais et l'a
 
 Un aperçu d'image accepte les fichiers PNG, JPEG, GIF et WebP de `/workspace` ou d'un dossier partagé. L'hôte valide le fichier et envoie les données d'image de la fenêtre, jamais un chemin d'hôte. Un carrousel peut contenir plusieurs images ; utilisez les flèches, les points ou les touches fléchées gauche et droite pour les parcourir.
 
-### Boutons, champs de texte et réponses
+### Boutons, champs de texte, questions et réponses
 
-L'assistant peut ajouter des boutons et des champs de texte sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
+L'assistant peut ajouter des boutons, des champs de texte ou un court formulaire de question sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
+
+Les aperçus HTML et les images peuvent également comporter un **formulaire de questions** : un commentaire facultatif ou une courte série de questions soumises ensemble. Chaque question reçoit une étiquette native et un espace réservé ou un champ multiligne facultatif en dehors de l’aperçu. La réponse arrive avec le reste de la réponse de présentation ; il s'agit toujours de données pour le modèle, pas d'une décision d'autorisation.
 
 Les trois réponses possibles sont :
 
@@ -40,11 +42,29 @@ Un aperçu est **pas une boîte de dialogue d'autorisation**. Répondre à une q
 
 ### Plein écran et blocage
 
-Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtre et le **×** rouge pour le fermer. Le menu **…** contient **Bloquer pour ce projet**. Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé en dernier.
+Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtre et le **×** rouge pour le fermer. Le menu **…** contient **Bloquer pour ce projet**. Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé pour la dernière fois.
+
+### Popups restaurés
+
+Une demande d'autorisation ou un aperçu sans réponse n'est pas supprimé lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille. L'hôte met la demande en cache ; lors de la prochaine exécution, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec **"Rétabli à partir d'une session précédente. Votre réponse reprendra la conversation."**
+
+Y répondre enregistre la décision normale et met la réponse en file d'attente dans la conversation reprise. L'ancien appel d'outil intégré au conteneur ne peut pas être rejoué, mais la décision est transmise au modèle plutôt que perdue avec le processus arrêté.
+
+## Temps d'inactivité et statuts
+
+Deepsand met un bac à sable en pause après cinq minutes silencieuses. Lire ou remplir une fenêtre contextuelle compte comme une activité ; une fenêtre contextuelle sans réponse est traitée comme inactive une fois qu'elle a été ouverte pendant la même période et sa demande est mise en cache pour la prochaine exécution.
+
+Après trente minutes de silence, lorsque chaque bac à sable est déjà inactif, Deepsand arrête Docker Desktop pour libérer sa mémoire. Un conteneur dont il ne peut pas tenir compte (celui d'une autre application, une autre instance Deepsand ou un orphelin) permet à la VM de fonctionner.
+
+La fenêtre affiche l'état à trois endroits :
+
+- **Liste des projets :** **demander** pour une demande en attente, **détenu** lorsqu'une décision est ouverte et **inactif** lorsque le bac à sable est suspendu pour inactivité.
+- **Bornier :** « en pause pendant l'inactivité — tapez pour reprendre », « en pause en attendant votre réponse » ou « en reprenant… » lors de la première frappe.
+- **Statut Docker :** **Docker endormi** après la deuxième étape, avec un bouton **Démarrer Docker Desktop**. L'action Docker du menu d'alimentation change de la même manière entre **Commencer** et **Redémarrage**.
 
 ## Quitter vers le bureau et la barre d'état
 
-Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Quitter vers le bureau**. C'est une véritable sortie : cela supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
+Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Réduire dans le plateau**, une action Docker qui affiche **Démarrer Docker Desktop** lorsqu'il est en veille et **Redémarrer Docker Desktop** lorsqu'il est en cours d'exécution, et **Quitter vers le bureau**. Quitter est une véritable sortie : il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
 
 Le bouton de fermeture normal suit **Paramètres → Comportement** :
 

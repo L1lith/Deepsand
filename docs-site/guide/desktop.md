@@ -24,9 +24,11 @@ An HTML preview is sanitised on the host. JavaScript never runs, and the preview
 
 An image preview accepts PNG, JPEG, GIF and WebP files from `/workspace` or a shared folder. The host validates the file and sends the window image data, never a host path. A carousel can carry several images; use the arrows, the dots or the left and right arrow keys to browse them.
 
-### Buttons, text fields and answers
+### Buttons, text fields, questions and answers
 
-The assistant may add buttons and text fields below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
+The assistant may add buttons, text fields or a short question form below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
+
+Both HTML previews and images can also carry a **question form**: one optional comment, or a short series of questions submitted together. Each question gets a native label and optional placeholder or multiline field outside the preview. The answer arrives with the rest of the presentation answer; it is still data for the model, not a permission decision.
 
 The three possible answers are:
 
@@ -40,9 +42,27 @@ A preview is **not a permission dialog**. Answering one never grants a folder, a
 
 Use the four-corner button to expand a preview to the whole window, and the red **×** to close it. The **…** menu contains **Block for this project**. Deepsand remembers fullscreen separately for HTML previews and images, so the next preview of the same kind opens the way you last left it.
 
+### Restored popups
+
+An unanswered permission request or preview is not thrown away when the session stops, the app closes, or Docker Desktop goes to sleep. The host caches the request; on the next Run it resumes the last conversation and reopens the popup with **“Restored from an earlier session. Your answer will resume the conversation.”**
+
+Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call cannot be replayed, but the decision is delivered to the model rather than lost with the stopped process.
+
+## Idle time and statuses
+
+Deepsand pauses a sandbox after five quiet minutes. Reading or filling in a popup counts as activity; an unanswered popup is treated as idle once it has been open for the same period, and its request is cached for the next Run.
+
+After thirty quiet minutes, when every sandbox is already idle, Deepsand stops Docker Desktop to free its memory. A container it cannot account for — another app's, another Deepsand instance or an orphan — keeps the VM running.
+
+The window shows the state in three places:
+
+- **Project list:** **asking** for a pending request, **held** while a decision is open, and **idle** when the sandbox is paused for inactivity.
+- **Terminal bar:** “paused while idle — type to resume”, “paused while waiting for your answer”, or “resuming…” during the first keystroke.
+- **Docker status:** **Docker asleep** after the second stage, with a **Start Docker Desktop** button. The power menu's Docker action changes between **Start** and **Restart** in the same way.
+
 ## Quit to Desktop and the tray
 
-The power button at the bottom of the left sidebar opens a small menu with **Quit to Desktop**. That is a real exit: it removes the tray icon, closes the window and stops the sandboxes. It does not leave a process hidden in the taskbar.
+The power button at the bottom of the left sidebar opens a small menu with **Minimize to Tray**, a Docker action that shows **Start Docker Desktop** when it is asleep and **Restart Docker Desktop** when it is running, and **Quit to Desktop**. Quit is a real exit: it removes the tray icon, closes the window and stops the sandboxes. It does not leave a process hidden in the taskbar.
 
 The normal close button follows **Settings → Behaviour**:
 

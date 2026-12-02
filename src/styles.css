@@ -477,6 +477,29 @@ th.folder-cell {
   background: var(--danger-soft);
 }
 
+/* The Docker and tray items are ordinary actions, not exits; only Quit keeps the danger
+   colour. A disabled item is the same label with a quieter face, because the menu closes on a
+   click and there is nowhere else to show "already working". */
+.sidebar-power-item-neutral {
+  color: var(--text);
+}
+
+.sidebar-power-item-neutral:hover:not(:disabled) {
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.sidebar-power-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sidebar-power-separator {
+  height: 1px;
+  margin: 0.25rem 0.15rem;
+  background: var(--border);
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -1193,6 +1216,13 @@ pre.output {
 
 .queue-note .btn {
   flex: none;
+}
+
+/* The sandbox is paused because it has been idle, not because of a failure. A quiet amber
+   treatment matches the "idle" badge without claiming something is wrong. */
+.queue-note-idle {
+  background: var(--warn-soft);
+  color: #ffe9bd;
 }
 
 

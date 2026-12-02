@@ -364,6 +364,23 @@ time.sleep(120)
             let _ = child.wait();
             panic!("the helper never took the lock, so this proves nothing");
         }
+        // Taking the lock and writing the record are two lines in the helper, and `claim`
+        // reads the record to classify what it found. Waiting only for the lock made this
+        // test race the helper's next line: it saw no record, decided the instance was
+        // live, and got `Secondary` instead of the zombie it had just created.
+        let mut recorded = false;
+        for _ in 0..60 {
+            if read_record(&dir).is_some_and(|record| record.pid == child.id()) {
+                recorded = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        if !recorded {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the helper took the lock but never wrote the record this test needs");
+        }
 
         match claim(&dir) {
             Claim::Cleared(_lock, pid) => {

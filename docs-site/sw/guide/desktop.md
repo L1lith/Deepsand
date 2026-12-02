@@ -26,9 +26,11 @@ Onyesho la kuchungulia la HTML husafishwa kwa seva pangishi. JavaScript haifanyi
 
 Onyesho la kukagua picha linakubali faili za PNG, JPEG, GIF na WebP kutoka `/workspace` au folda iliyoshirikiwa. Mpangishi huidhinisha faili na kutuma data ya picha ya dirisha, kamwe sio njia ya mwenyeji. Jukwaa linaweza kubeba picha kadhaa; tumia mishale, vitone au vitufe vya vishale vya kushoto na kulia ili kuvivinjari.
 
-### Vifungo, sehemu za maandishi na majibu
+### Vifungo, sehemu za maandishi, maswali na majibu
 
-Mratibu anaweza kuongeza vitufe na sehemu za maandishi chini ya onyesho la kukagua. Vidhibiti hivi ni vya hiari, na msaidizi huchagua lebo zao. Kitufe hutuma kitambulisho chake cha kitendo; sehemu ya maandishi hutuma unachoandika. Jibu la jukwa pia humwambia msaidizi ni picha gani ulikuwa unatazama.
+Mratibu anaweza kuongeza vitufe, sehemu za maandishi au fomu ya swali fupi chini ya onyesho la kukagua. Vidhibiti hivi ni vya hiari, na msaidizi huchagua lebo zao. Kitufe hutuma kitambulisho chake cha kitendo; sehemu ya maandishi hutuma unachoandika. Jibu la jukwa pia humwambia msaidizi ni picha gani ulikuwa unatazama.
+
+Muhtasari na picha za HTML pia zinaweza kubeba **fomu ya swali**: maoni moja ya hiari, au mfululizo mfupi wa maswali yaliyowasilishwa pamoja. Kila swali hupata lebo asilia na kishikilia nafasi cha hiari au uga wa mistari mingi nje ya onyesho la kukagua. Jibu linakuja na majibu mengine ya uwasilishaji; bado ni data ya modeli, sio uamuzi wa ruhusa.
 
 Majibu matatu yanayowezekana ni:
 
@@ -42,9 +44,27 @@ Onyesho la kukagua ni **si kidirisha cha ruhusa**. Kujibu moja hakutoi folda, ma
 
 Tumia kitufe cha kona nne kupanua onyesho la kukagua dirisha zima, na **×** nyekundu kuifunga. Menyu ya **…** ina **Zuia kwa mradi huu**. Deepsand hukumbuka skrini nzima kando kwa onyesho la kuchungulia na picha za HTML, kwa hivyo onyesho la kukagua linalofuata la aina ile ile hufungua jinsi ulivyoiacha mara ya mwisho.
 
+### Ibukizi zilizorejeshwa
+
+Ombi la ruhusa ambalo halijajibiwa au onyesho la kuchungulia halitupiwi wakati kipindi kinasimama, programu inafungwa, au Docker Desktop inalala. Mwenyeji huhifadhi ombi; kwenye Run inayofuata inaanza tena mazungumzo ya mwisho na kufungua tena dirisha ibukizi kwa **"Imerejeshwa kutoka kwa kipindi cha awali. Jibu lako litarejesha mazungumzo."**
+
+Kujibu hurekodi uamuzi wa kawaida na kupanga jibu kwenye foleni kwenye mazungumzo yanayoendelea. Simu ya zamani ya chombo cha chombo haiwezi kurudiwa, lakini uamuzi unawasilishwa kwa mfano badala ya kupotea na mchakato uliosimamishwa.
+
+## Wakati wa kutofanya kitu na hali
+
+Deepsand inasitisha kisanduku cha mchanga baada ya dakika tano za utulivu. Kusoma au kujaza kidirisha ibukizi kama shughuli; dirisha ibukizi ambalo halijajibiwa linachukuliwa kuwa halina kitu mara tu likiwa limefunguliwa kwa muda sawa na ombi lake limehifadhiwa kwa Uendeshaji unaofuata.
+
+Baada ya dakika thelathini za utulivu, wakati kila sanduku la mchanga tayari halifanyi kazi, Deepsand inasimamisha Docker Desktop ili kuachilia kumbukumbu yake. Chombo ambacho hakiwezi kuhesabu - programu nyingine, mfano mwingine wa Deepsand au yatima - huweka VM kufanya kazi.
+
+Dirisha linaonyesha hali katika sehemu tatu:
+
+- **Orodha ya mradi:** **kuuliza** kwa ombi linalosubiri, **uliofanyika** wakati uamuzi uko wazi, na **bila kazi** wakati sanduku la mchanga limesitishwa kwa kutotumika.
+- **Upau wa kituo:** "imesitishwa wakati bila kufanya kitu - andika ili kuendelea", "imesitishwa wakati unangojea jibu lako", au "inaendelea..." wakati wa kubofya kitufe cha kwanza.
+- **Hali ya Docker:** **Docker amelala** baada ya hatua ya pili, na kitufe cha **Anzisha Docker Desktop**. Kitendo cha menyu ya nguvu cha Docker kinabadilika kati ya **Anza** na **Anzisha upya** kwa njia ile ile.
+
 ## Acha kwenye Desktop na tray
 
-Kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto hufungua menyu ndogo na **Acha kwa Kompyuta ya Mezani**. Hiyo ni exit halisi: huondoa icon ya tray, kufunga dirisha na kuacha masanduku ya mchanga. Haiachi mchakato uliofichwa kwenye upau wa kazi.
+Kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto hufungua menyu ndogo na **Punguza kwa Tray**, kitendo cha Docker kinachoonyesha **Anzisha Docker Desktop** wakati imelala na **Anzisha tena Docker Desktop** inapofanya kazi, na **Acha kwa Kompyuta ya Mezani**. Kuacha ni kutoka kwa kweli: huondoa ikoni ya tray, hufunga dirisha na kusimamisha sanduku za mchanga. Haiachi mchakato uliofichwa kwenye upau wa kazi.
 
 Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia**:
 
@@ -77,7 +97,7 @@ Hiki ni kitendo cha matengenezo, sio kitu Deepsand hufanya wakati wa matumizi ya
 
 Inapowashwa, kila msikilizaji ana tokeni ya mpokeaji, kufungia nje baada ya majaribio yasiyofaulu ya mara kwa mara na maisha ya hiari katika kuwashwa tena. Zima maisha chaguomsingi isipokuwa unahitaji kipindi cha mbali cha muda mrefu: dirisha lililofunguliwa kwa mchana mmoja bado halipaswi kufunguliwa mwezi ujao.
 
-Wateja wa mbali wanaweza kutumia mradi sawa na sehemu ya awali, lakini hawawezi kuchukua nafasi ya kitambulisho cha mfano wa mwenyeji, kusakinisha sasisho au kuacha mchakato wa seva pangishi. Hizo zinasalia kuwa vitendo vya kompyuta ya mezani pekee.
+Wateja wa mbali wanaweza kutumia mradi sawa na sehemu ya kulipia, lakini hawawezi kuchukua nafasi ya kitambulisho cha muundo wa seva pangishi, kusakinisha sasisho au kuacha mchakato wa seva pangishi. Hizo zinasalia kuwa vitendo vya kompyuta ya mezani pekee.
 
 ## Kurasa zinazohusiana
 

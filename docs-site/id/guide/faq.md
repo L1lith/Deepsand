@@ -21,7 +21,7 @@ Menghapus proyek dari Deepsand tidak menghapus volume tersebut. Menghapus data D
 
 ## Di mana kunci dan rahasia API disimpan?
 
-Rahasia dienkripsi saat disimpan dengan kunci yang disimpan oleh keystore sistem operasi, dan dimasukkan ke dalam kotak pasir sebagai variabel lingkungan hanya ketika rahasia dimulai. Antarmuka menunjukkan nama dan panjangnya, bukan nilai yang disimpan.
+Rahasia dienkripsi saat disimpan dengan kunci yang dipegang oleh keystore sistem operasi, dan dimasukkan ke dalam kotak pasir sebagai variabel lingkungan hanya ketika rahasia dimulai. Antarmuka menunjukkan nama dan panjangnya, bukan nilai yang disimpan.
 
 Kredensial juga dapat diwarisi dari konfigurasi host DeepCode Anda. Mereka tidak disalin ke folder proyek.
 
@@ -82,15 +82,35 @@ Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mend
 
 Pratinjau HTML dibersihkan di host, tidak menjalankan JavaScript, dan tidak dapat memuat halaman atau file jarak jauh dari komputer Anda. Pratinjau gambar menerima PNG, JPEG, GIF dan WebP dari proyek atau folder bersama. Korsel dapat menampung hingga 12 gambar, dapat dijelajahi dengan panah, titik, atau tombol panah.
 
-Asisten dapat menambahkan tombol dan kolom teks. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
+Asisten dapat menambahkan tombol dan kolom teks, dan jenis pratinjau apa pun dapat memuat formulir pertanyaan singkat: satu komentar opsional atau serangkaian pertanyaan yang diajukan bersama. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
 
 ## Mengapa tombol di dalam pratinjau HTML tidak melakukan apa pun?
 
-Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript sengaja dinonaktifkan, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol atau kolom teks yang dirender host di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
+Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript dinonaktifkan dengan sengaja, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol yang dirender oleh host, bidang teks, atau formulir pertanyaan di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
+
+## Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
+
+Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan mengembalikan keputusan ke dalam percakapan yang dilanjutkan, sehingga pekerjaan tidak hilang dengan proses yang dihentikan.
+
+## Mengapa kotak pasir dijeda atau Docker Desktop tertidur?
+
+Setelah lima menit tenang, Deepsand menjeda kotak pasir untuk menghemat CPU. Setelah tiga puluh menit tenang, ketika setiap sandbox sudah dijeda, Docker Desktop akan berhenti untuk mengosongkan memori VM. Berinteraksi dengan popup dihitung sebagai aktivitas, jadi membaca atau mengisi popup tidak memicu timer idle. Daftar proyek memperlihatkan **menganggur** atau **dipegang**, dan status Docker memperlihatkan **Docker tertidur** dengan tombol Mulai; Run berikutnya akan membangunkannya secara otomatis.
+
+## Bagaimana cara menambahkan baris baru ke prompt?
+
+Tekan `Shift+Enter` atau `Ctrl+J` di tempat yang Anda inginkan jeda. `Enter` sendiri yang mengirimkan prompt. Teks multi-baris yang ditempelkan disisipkan dengan jeda baris utuh, bukan dikirim satu baris dalam satu waktu.
+
+## Apa yang dilakukan Ctrl+C sekarang?
+
+Ini menyalin pilihan terminal. Tanpa adanya pilihan, ia tidak melakukan apa pun, dan tidak pernah menyela. Gunakan `Ctrl+T` untuk menghentikan giliran atau perintah yang sedang berjalan; `Esc` juga mengganggu pergantian model saat ini. `Ctrl+Shift+C` adalah pintasan penyalinan lainnya.
+
+## Bagaimana cara melampirkan tangkapan layar atau file?
+
+Seret satu atau lebih file ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**.
 
 ## Bagaimana cara saya keluar sepenuhnya dari Deepsand?
 
-Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Tombol tutup normal mengikuti **Pengaturan → Perilaku**.
+Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki tindakan **Minimalkan ke Baki** dan Docker yang memulai atau memulai ulang Docker Desktop. Tombol tutup normal mengikuti **Pengaturan → Perilaku**.
 
 ## Apakah ada antarmuka baris perintah?
 

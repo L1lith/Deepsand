@@ -82,6 +82,10 @@ export const dockerStatus = () => call<DockerStatus>("docker_status");
 export const restartDockerRuntime = () =>
   call<void>("restart_docker_runtime", { confirmed: true });
 
+/** Start a stopped Docker Desktop. Unlike the restart, it ends nothing. */
+export const startDockerRuntime = () =>
+  call<void>("start_docker_runtime", { confirmed: true });
+
 /** Docker Desktop's host file-sharing list; `null` when this platform has no such list. */
 export const dockerShareReport = () =>
   call<DockerShareReport | null>("docker_share_report");
@@ -178,6 +182,14 @@ export const setCloseToTray = (enabled: boolean) =>
 
 /** Exit completely, bypassing close-to-tray. The window disappears before this settles. */
 export const quitToDesktop = () => call<void>("quit_to_desktop");
+
+/**
+ * Hide the window and keep Deepsand running.
+ *
+ * The tray icon is installed before the window is hidden, so the way back exists even when
+ * "close to tray" is off. This does not change that setting; it is a one-off hide.
+ */
+export const minimizeToTray = () => call<void>("minimize_to_tray");
 
 export const listSecrets = (projectId: string) =>
   call<SecretListView>("list_secrets", { projectId });
@@ -450,6 +462,9 @@ export const resizeSession = (projectId: string, rows: number, cols: number) =>
 /* --- permission requests ------------------------------------------------- */
 
 export const listPendingRequests = () => call<PermissionRequestView[]>("list_pending_requests");
+/** A click or keypress inside a popup: keeps the idle clock from counting the operator as away. */
+export const notePopupActivity = (projectId: string) =>
+  call<void>("note_popup_activity", { projectId });
 export const answerRequest = (payload: DecisionPayload) =>
   call<boolean>("answer_request", { payload });
 

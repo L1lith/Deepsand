@@ -26,9 +26,11 @@ Pratinjau HTML dibersihkan di host. JavaScript tidak pernah berjalan, dan pratin
 
 Pratinjau gambar menerima file PNG, JPEG, GIF dan WebP dari `/workspace` atau folder bersama. Host memvalidasi file dan mengirimkan data gambar jendela, bukan jalur host. Korsel dapat memuat beberapa gambar; gunakan panah, titik, atau tombol panah kiri dan kanan untuk menelusurinya.
 
-### Tombol, bidang teks, dan jawaban
+### Tombol, bidang teks, pertanyaan dan jawaban
 
-Asisten dapat menambahkan tombol dan bidang teks di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+Asisten dapat menambahkan tombol, kolom teks, atau formulir pertanyaan singkat di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+
+Pratinjau HTML dan gambar juga dapat membawa **bentuk pertanyaan**: satu komentar opsional, atau serangkaian pertanyaan singkat yang dikirimkan bersama. Setiap pertanyaan mendapat label asli dan bidang placeholder atau multibaris opsional di luar pratinjau. Jawabannya muncul bersama jawaban presentasi lainnya; ini masih berupa data untuk model, bukan keputusan izin.
 
 Tiga kemungkinan jawaban adalah:
 
@@ -42,16 +44,34 @@ Pratinjaunya adalah **bukan dialog izin**. Menjawabnya tidak akan pernah memberi
 
 Gunakan tombol empat sudut untuk memperluas pratinjau ke seluruh jendela, dan **×** merah untuk menutupnya. Menu **…** berisi **Blokir untuk proyek ini**. Deepsand mengingat layar penuh secara terpisah untuk pratinjau HTML dan gambar, sehingga pratinjau berikutnya yang sejenis akan terbuka seperti terakhir kali Anda meninggalkannya.
 
+### Popup yang dipulihkan
+
+Permintaan izin atau pratinjau yang belum terjawab tidak dibuang saat sesi berhenti, aplikasi ditutup, atau Docker Desktop memasuki mode tidur. Tuan rumah menyimpan permintaan tersebut dalam cache; pada Jalankan berikutnya, ia melanjutkan percakapan terakhir dan membuka kembali popup dengan **"Dipulihkan dari sesi sebelumnya. Jawaban Anda akan melanjutkan percakapan."**
+
+Menjawabnya akan mencatat keputusan normal dan memasukkan jawabannya kembali ke percakapan yang dilanjutkan. Pemanggilan alat dalam kontainer yang lama tidak dapat diputar ulang, namun keputusan dikirimkan ke model dan bukannya hilang seiring dengan terhentinya proses.
+
+## Waktu dan status menganggur
+
+Deepsand menjeda sandbox setelah lima menit tenang. Membaca atau mengisi popup dihitung sebagai aktivitas; popup yang tidak terjawab dianggap menganggur setelah dibuka pada periode yang sama, dan permintaannya disimpan dalam cache untuk Proses berikutnya.
+
+Setelah tiga puluh menit tenang, ketika setiap kotak pasir sudah tidak digunakan, Deepsand menghentikan Docker Desktop untuk mengosongkan memorinya. Sebuah container yang tidak dapat dipertanggungjawabkannya — aplikasi lain, instance Deepsand lain, atau container yatim piatu — membuat VM tetap berjalan.
+
+Jendela menunjukkan negara bagian di tiga tempat:
+
+- **Daftar proyek:** **meminta** untuk permintaan yang tertunda, **dipegang** saat keputusan terbuka, dan **menganggur** saat kotak pasir dijeda karena tidak ada aktivitas.
+- **Bilah terminal:** “dijeda saat menganggur — ketik untuk melanjutkan”, “dijeda sambil menunggu jawaban Anda”, atau “melanjutkan…” saat penekanan tombol pertama.
+- **Status Docker:** **Docker tertidur** setelah tahap kedua, dengan tombol **Mulai Docker Desktop**. Tindakan Docker menu daya berubah antara **Awal** dan **Mulai ulang** dengan cara yang sama.
+
 ## Keluar ke Desktop dan baki
 
-Tombol power di bagian bawah sidebar kiri membuka menu kecil dengan **Keluar dari Desktop**. Itu adalah jalan keluar yang sebenarnya: menghapus ikon baki, menutup jendela dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
+Tombol daya di bagian bawah sidebar kiri membuka menu kecil dengan **Minimalkan ke Baki**, tindakan Docker yang menampilkan **Mulai Docker Desktop** saat tertidur dan **Mulai ulang Docker Desktop** saat sedang berjalan, dan **Keluar dari Desktop**. Keluar adalah jalan keluar yang sebenarnya: ia menghapus ikon baki, menutup jendela, dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
 
 Tombol tutup normal mengikuti **Pengaturan → Perilaku**:
 
 - Dengan **dekat dengan nampan** nonaktif, menutup jendela akan menghentikan kotak pasir dan keluar.
 - Dengan mengaktifkannya, jendela akan tersembunyi dan ikon baki akan kembali.
 
-**Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka. Sandbox masih mulai hanya ketika Anda menjalankannya.
+**Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka. Kotak pasir masih mulai hanya ketika Anda menjalankannya.
 
 ## Pembaruan dan alat yang di-cache
 

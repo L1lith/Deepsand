@@ -804,7 +804,7 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
     );
@@ -882,6 +882,36 @@ fn the_deepcode_layer_keeps_the_busy_footer_to_one_line() {
         mentions < apply,
         "the footer patch runs after the earlier patches, so an unknown renderer or mention \
          shape stops the build before a third patch begins"
+    );
+}
+
+/// The activity report is what lets the host tell a waiting prompt from a turn that is still
+/// running. Its self-test is structural and runs before the apply; the check proves the
+/// installed copy carries the effect, and the ordering keeps an unknown bundle from being
+/// patched by a later script.
+#[test]
+fn the_deepcode_layer_reports_when_the_prompt_is_waiting() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-activity.mjs --self-test")
+        .expect("the activity patch has to prove its report before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-activity.mjs --apply")
+        .expect("the DeepCode layer has to install the activity report");
+    let check = text
+        .find("patch-deepcode-activity.mjs --check")
+        .expect("the DeepCode layer has to verify the activity patch it applied");
+
+    assert!(
+        self_test < apply && apply < check,
+        "the activity patch runs self-test, apply, then check"
+    );
+    let footer = text
+        .find("patch-deepcode-footer.mjs --apply")
+        .expect("the footer patch runs first");
+    assert!(
+        footer < apply,
+        "the activity patch runs after the footer patch, so an unknown bundle fails before it"
     );
 }
 

@@ -9,7 +9,7 @@ Deepsand huendesha [DeepCode CLI](https://github.com/lessweb/deepcode-cli) ndani
 
 Hujasakinisha DeepCode kwenye mashine yako mwenyewe. Deepsand huanzisha CLI kwenye kontena la mradi, ambapo inaweza kuona `/workspace` na saraka ambazo umeshiriki.
 
-Jifunze zaidi juu ya [Ukurasa wa nyumbani wa mradi wa DeepCode](https://deepcode.vegamo.cn/) au katika [Hifadhi ya DeepCode](https://github.com/lessweb/deepcode-cli).
+Jifunze zaidi kwenye [Ukurasa wa nyumbani wa mradi wa DeepCode](https://deepcode.vegamo.cn/) au katika [Hifadhi ya DeepCode](https://github.com/lessweb/deepcode-cli).
 
 ## Anzisha kipindi
 
@@ -55,28 +55,41 @@ Mradi unaweza kuwa tayari una `AGENTS.md`; angalia kabla ya kutumia `/init` ili 
 | Ufunguo | Kitendo |
 | --- | --- |
 | `Enter` | Tuma kidokezo |
-| `Shift+Enter` | Weka laini mpya |
+| `Shift+Enter` | Ingiza laini mpya badala ya kuwasilisha |
 | `Ctrl+J` | Weka laini mpya |
+| `Ctrl+C` au `Ctrl+Shift+C` | Nakili chaguo la wastaafu |
+| `Ctrl+T` | Kataza zamu ya modeli inayoendesha au mchakato |
 | `Esc` | Kataza zamu ya mtindo wa sasa |
-| `Ctrl+V` | Bandika picha wakati muundo uliochaguliwa unaauni picha |
+| `Ctrl+V`, `Ctrl+Shift+V` au `Shift+Insert` | Bandika maandishi, picha au faili |
 | `Ctrl+D` mara mbili | Acha DeepCode |
 
-Baada ya kukatiza zamu na `Esc`, unaweza kuandika ombi lingine. Sanduku la mchanga halijaanzishwa upya.
+`Enter` hutuma. `Shift+Enter` na `Ctrl+J` huingiza mkato wa mstari, na maandishi ya mistari mingi iliyobandikwa hurekebishwa kuwa milisho ya laini kwa hivyo huweka laini zake badala ya kuwasilisha mara moja kwa kila mstari. Hii ni muhimu kwa sababu terminal haiwezi kuweka Shift kwenye byte Enter inatuma; Deepsand hutafsiri njia ya mkato katika njia ile ile ya laini mpya ambayo CLI tayari inaelewa.
+
+`Ctrl+C` inakili uteuzi, na bila uteuzi haifanyi chochote: sio kukatiza tena. Tumia `Ctrl+T` kukatiza zamu inayoendesha au amri; `Esc` bado inakatiza zamu ya mtindo wa sasa pia. Baada ya kukatiza, unaweza kuandika ombi lingine; kisanduku cha mchanga hakijaanzishwa tena.
+
+## Inabandika faili na picha za skrini
+
+`Ctrl+V` (au `Ctrl+Shift+V`, `Shift+Insert`, au **Bandika** ya menyu ya muktadha) hushughulikia maandishi, picha na faili:
+
+- Maandishi yameingizwa kwenye kidokezo, bila kuwasilisha. Maandishi ya mistari mingi huweka mapumziko yake ya mstari.
+- Picha au faili kutoka kwa ubao wa kunakili hunakiliwa kwenye kisanduku cha mchanga na njia yake inaingizwa kwenye kidokezo.
+- Kagua maandishi au njia iliyoingizwa na ubonyeze `Enter` ukiwa tayari kuituma.
 
 ## Inadondosha faili kwenye terminal
 
-Buruta faili kwenye terminal na njia yake inaandikwa kwa ajili yako.
+Buruta faili moja au zaidi kwenye terminal na njia zake zimewekwa kwenye kidokezo kama maandishi; hakuna kitu kinachotumwa hadi ubonyeze `Enter`.
 
 - Faili iliyo ndani ya folda ya mradi, au ndani ya saraka ambayo umeshiriki na mradi, inarejelewa ambapo sanduku la mchanga tayari linaiona (`/workspace/...` au `/grants/...`). Hakuna kitu kinachonakiliwa.
 - Faili kutoka popote pengine inakiliwa katika `/tmp/deepsand-incoming` ndani ya sandbox, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
+- Ikiwa faili moja haiwezi kuunganishwa, wengine bado wameingizwa na sababu inaripotiwa; tone baya haliwatupi wazuri.
 
 ## Muhtasari kutoka kwa msaidizi
 
-Kituo sio mahali pekee DeepCode inaweza kuwasiliana. Mradi ukiwasha **Zana → Kiolesura cha wakala**, mratibu anaweza kuonyesha onyesho la kukagua tuli la HTML, picha ya skrini, au jukwa la picha katika mwekeleo juu ya terminal. Inaweza kuongeza vitufe na sehemu za maandishi chini ya onyesho la kukagua, na lebo zake ni maneno yake yenyewe.
+Kituo sio mahali pekee DeepCode inaweza kuwasiliana. Mradi ukiwasha **Zana → Kiolesura cha wakala**, mratibu anaweza kuonyesha onyesho la kukagua tuli la HTML, picha ya skrini, au jukwa la picha katika mwekeleo juu ya terminal. Inaweza kuongeza vitufe, sehemu za maandishi au fomu ya swali fupi chini ya onyesho la kukagua, na lebo zake ni maneno yake yenyewe.
 
 Onyesho la kuchungulia sio kidirisha cha ruhusa. Haiwezi kuendesha JavaScript, kupakia maudhui ya mbali, kusoma faili za seva pangishi au kutoa ufikiaji. **×** nyekundu huifunga, kitufe cha pembe nne huifanya kuwa skrini nzima, na menyu ya **…** inaweza kuzuia uwezo huo wa kuonyesha kwa mradi. Skrini nzima inakumbukwa kando kwa HTML na picha.
 
-Tazama [Vipengele vya Desktop](./desktop#agent-previews) kwa tabia kamili na vidhibiti.
+Ikiwa ombi la kuchungulia ambalo halijajibiwa au ombi la ruhusa limefunguliwa kipindi kinaposimama, programu itafungwa au Docker Desktop italala, Deepsand huihifadhi na kuifungua tena kwenye Run inayofuata. Ibukizi inasema ilirejeshwa; kujibu kunarudisha uamuzi kwenye mazungumzo yaliyorejeshwa. Tazama [Vipengele vya Desktop](./desktop) kwa kidukizo kilichorejeshwa na tabia ya wakati wa kutofanya kitu.
 
 ## Kukaa hadi sasa
 
@@ -107,8 +120,8 @@ Soma [Jinsi sandbox inavyofanya kazi](./security) kabla ya kushiriki saraka amba
 ## Ikiwa terminal haianza
 
 - **Picha haipo:** Deepsand huijenga kwanza. Tazama **Shughuli** kwa maendeleo ya ujenzi.
-- **Docker Desktop haifanyi kazi au imekwama:** iwashe na usubiri injini imalize kuanza. Ikiwa Docker Desktop inafanya kazi lakini injini yake haijibu, anzisha tena Docker Desktop. Tumia kidhibiti cha **Anzisha tena Docker Desktop...** cha ndani ya programu Deepsand kinapokionyesha. Vinginevyo, kwenye Windows bofya kulia kwenye nyangumi Docker katika eneo la taarifa na uchague **Anzisha upya**; kwenye macOS tumia ikoni ya upau wa menyu ya Docker; kwenye Linux fungua menyu ya **Tatua** ya Docker Desktop. Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine. Tazama [Maswali Yanayoulizwa Mara kwa Mara ya Docker](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
-- **Kitufe cha API hakipo au kimekataliwa:** fungua **Mipangilio** na uhifadhi ufunguo halali.
+- **Docker Desktop haifanyi kazi au imekwama:** iwashe na usubiri injini imalize kuanza. Ikiwa Docker Desktop inafanya kazi lakini injini yake haijibu, anzisha tena Docker Desktop. Tumia kidhibiti cha **Anzisha tena Docker Desktop...** cha ndani ya programu Deepsand kinapokionyesha. Vinginevyo, kwenye Windows bofya kulia kwenye nyangumi Docker katika eneo la taarifa na uchague **Anzisha upya**; kwenye macOS tumia ikoni ya upau wa menyu ya Docker; kwenye Linux fungua menyu ya Docker Desktop ya **Tatua**. Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine. Tazama [Maswali Yanayoulizwa Mara kwa Mara ya Docker](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+- **Kitufe cha API hakipo au kukataliwa:** fungua **Mipangilio** na uhifadhi ufunguo halali.
 - **DeepCode imetoka:** bonyeza **Kimbia** tena. Kipindi kilichotangulia kinaweza kurejeshwa kwa `/resume`.
 
 ## Kurasa zinazohusiana

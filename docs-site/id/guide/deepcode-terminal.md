@@ -57,28 +57,41 @@ Sebuah proyek mungkin sudah memiliki `AGENTS.md`; periksa sebelum menggunakan `/
 | Kunci | Aksi |
 | --- | --- |
 | `Enter` | Kirim perintah |
-| `Shift+Enter` | Sisipkan baris baru |
+| `Shift+Enter` | Sisipkan baris baru alih-alih mengirimkan |
 | `Ctrl+J` | Sisipkan baris baru |
+| `Ctrl+C` atau `Ctrl+Shift+C` | Salin pilihan terminal |
+| `Ctrl+T` | Interupsi putaran atau proses model yang sedang berjalan |
 | `Esc` | Interupsi giliran model saat ini |
-| `Ctrl+V` | Tempelkan gambar ketika model yang dipilih mendukung gambar |
+| `Ctrl+V`, `Ctrl+Shift+V` atau `Shift+Insert` | Tempel teks, gambar, atau file |
 | `Ctrl+D` dua kali | Keluar dari DeepCode |
 
-Setelah menghentikan belokan dengan `Esc`, Anda dapat mengetikkan permintaan lain. Kotak pasir tidak dimulai ulang.
+`Enter` mengirimkan. `Shift+Enter` dan `Ctrl+J` menyisipkan jeda baris, dan teks multi-baris yang ditempelkan dinormalisasi ke umpan baris sehingga teks tersebut mempertahankan barisnya alih-alih mengirimkan satu kali per baris. Ini penting karena terminal tidak dapat memasukkan Shift ke dalam byte yang dikirim Enter; Deepsand menerjemahkan pintasan ke jalur baris baru yang sama dengan yang sudah dipahami CLI.
+
+`Ctrl+C` menyalin pilihan, dan tanpa pilihan, ia tidak melakukan apa pun: ia bukan lagi interupsi. Gunakan `Ctrl+T` untuk menghentikan giliran atau perintah yang sedang berjalan; `Esc` juga masih mengganggu pergantian model saat ini. Setelah menyela, Anda dapat mengetikkan permintaan lain; kotak pasir tidak dimulai ulang.
+
+## Menempelkan file dan tangkapan layar
+
+`Ctrl+V` (atau `Ctrl+Shift+V`, `Shift+Insert`, atau **Pasta** menu konteks) menangani teks, gambar, dan file:
+
+- Teks dimasukkan ke dalam prompt, tanpa mengirimkannya. Teks multi-baris mempertahankan jeda barisnya.
+- Gambar atau file dari clipboard disalin ke kotak pasir dan jalurnya dimasukkan ke dalam prompt.
+- Tinjau teks atau jalur yang disisipkan dan tekan `Enter` saat Anda siap mengirimkannya.
 
 ## Menjatuhkan file ke terminal
 
-Seret file ke terminal dan jalurnya akan diketikkan untuk Anda.
+Seret satu atau lebih file ke terminal dan jalurnya dimasukkan ke dalam prompt sebagai teks; tidak ada yang dikirim sampai Anda menekan `Enter`.
 
 - File di dalam folder proyek, atau di dalam direktori yang Anda bagikan dengan proyek, dirujuk ke tempat kotak pasir sudah melihatnya (`/workspace/...` atau `/grants/...`). Tidak ada yang disalin.
-- File dari mana pun disalin ke `/tmp/deepsand-incoming` di dalam kotak pasir, dan Deepsand bertanya terlebih dahulu. Folder tersebut bukan bagian dari repositori mana pun, sehingga file yang dijatuhkan tidak dapat dimasukkan ke dalam commit, dan file tersebut akan hilang saat kotak pasir dibuat ulang. Dialog memiliki saklar **Jangan peringatkan aku lagi**, yang pengaturannya sama dengan **Pengaturan → Perilaku → Peringatkan sebelum membuang file dari luar proyek**.
+- File dari mana pun disalin ke `/tmp/deepsand-incoming` di dalam kotak pasir, dan Deepsand bertanya terlebih dahulu. Folder tersebut bukan bagian dari repositori mana pun, sehingga file yang dijatuhkan tidak dapat dimasukkan ke dalam commit, dan file tersebut akan hilang saat kotak pasir dibuat ulang. Dialog memiliki saklar **Jangan peringatkan aku lagi**, yang pengaturannya sama dengan **Pengaturan → Perilaku → Peringatkan sebelum menjatuhkan file dari luar proyek**.
+- Jika satu file tidak dapat dilampirkan, file lainnya tetap dimasukkan dan alasannya dilaporkan; setetes yang buruk tidak membuang yang baik.
 
 ## Pratinjau dari asisten
 
-Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika proyek mengaktifkan **Alat → Antarmuka agen**, asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol dan bidang teks di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
+Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika proyek mengaktifkan **Alat → Antarmuka agen**, asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol, bidang teks atau formulir pertanyaan singkat di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
 
 Pratinjau bukanlah dialog izin. Itu tidak dapat menjalankan JavaScript, memuat konten jarak jauh, membaca file host atau memberikan akses. **×** merah menutupnya, tombol empat sudut menjadikannya layar penuh, dan menu **…** dapat memblokir kemampuan tampilan tersebut untuk proyek tersebut. Layar penuh diingat secara terpisah untuk HTML dan gambar.
 
-Lihat [Fitur desktop](./desktop#agent-previews) untuk perilaku lengkap dan kontrolnya.
+Jika pratinjau atau permintaan izin yang belum terjawab terbuka saat sesi berhenti, aplikasi ditutup, atau Docker Desktop tertidur, Deepsand menyimpannya dalam cache dan membukanya kembali pada Proses berikutnya. Munculan mengatakan itu telah dipulihkan; menjawabnya akan mengembalikan keputusan tersebut ke dalam percakapan yang dilanjutkan. Lihat [Fitur desktop](./desktop) untuk perilaku popup yang dipulihkan dan waktu idle.
 
 ## Tetap up to date
 
@@ -86,7 +99,7 @@ DeepCode CLI dipasang di dalam gambar kotak pasir, dan kotak pasir tidak dapat m
 
 ## Sesi, model, dan pembatalan
 
-- `/new` dimulai kembali dengan percakapan yang bersih. File proyek tidak dihapus.
+- `/new` dimulai dengan percakapan yang bersih. File proyek tidak dihapus.
 - `/resume` dan `/continue` membawa kembali percakapan sebelumnya.
 - `/model` mengubah model, cara berpikir, dan upaya penalaran untuk sesi tersebut. Header proyek juga memiliki pemilih model dan penggeser pemikiran; **Seimbang** adalah titik tengah dan pengaturan yang direkomendasikan untuk sebagian besar pekerjaan.
 - `/undo` memulihkan kode, percakapan atau keduanya ke titik sebelumnya. Ini adalah cara tercepat untuk mundur dari perubahan yang tidak Anda inginkan.
@@ -95,7 +108,7 @@ Riwayat percakapan berada di volume status Deepsand proyek, bukan di repositori 
 
 ## Izin dan kotak pasir
 
-Terminal berada di dalam wadah, sehingga ia melihat proyek di `/workspace` dan direktori yang Anda bagikan secara eksplisit, dan tidak ada yang lain di komputer Anda.
+Terminal ada di dalam container, sehingga ia melihat proyek di `/workspace` dan direktori yang Anda bagikan secara eksplisit, dan tidak ada yang lain di komputer Anda.
 
 Ketika DeepCode meminta direktori lain, tujuan jaringan, alat atau sumber daya lain, Deepsand membekukan kotak pasir dan menampilkan dialog izin.
 

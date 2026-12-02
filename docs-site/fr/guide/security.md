@@ -41,7 +41,9 @@ Lorsque l'assistant affiche un aperçu HTML ou une image, le contenu est validé
 
 Une image doit être résolue à l'intérieur de `/workspace` ou d'une subvention, être un fichier PNG, JPEG, GIF ou WebP reconnu et être transmise à la fenêtre en tant que données plutôt qu'en tant que chemin d'hôte. Un carrousel applique la même validation à chaque diapositive et a une limite de taille totale.
 
-Les boutons et champs de texte qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ou d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet.
+Les boutons, champs de texte et formulaires de questions qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ni d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet.
+
+Une fenêtre contextuelle restaurée est le même fichier de requête et passe par le même chemin de validation et de réponse. Le marqueur `deferred` est écrit par l'hôte dans le répertoire d'état, que le bac à sable voit en lecture seule ; un dossier de demande ne peut pas le réclamer. La relecture d'une réponse indique au modèle repris de la collecter avec `deepsand_check_request` ; il n'accorde rien par lui-même.
 
 ## Ce que tu décides
 

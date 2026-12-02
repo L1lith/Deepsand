@@ -668,6 +668,7 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
                 server_version: "(offline review)".into(),
                 operating_system: if cfg!(windows) { "Docker Desktop (assumed)" } else { "Linux (assumed)" }.into(),
                 desktop: cfg!(windows) || cfg!(target_os = "macos"),
+                idle_sleep: false,
                 image_present: false,
                 detail: "reviewed with --offline; nothing was started".into(),
             },

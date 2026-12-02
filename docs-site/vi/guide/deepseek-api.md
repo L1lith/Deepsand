@@ -40,7 +40,7 @@ Việc sử dụng API được khấu trừ từ số dư này. Nền tảng n�
 1. Mở phần **Phím API** của nền tảng.
 2. Chọn **Tạo khóa API mới** hoặc nút tương đương.
 3. Đặt cho khóa một cái tên mà bạn sẽ nhận ra, chẳng hạn như **Deepsand**.
-4. Tạo khóa và sao chép nó ngay lập tức.
+4. Tạo key và sao chép nó ngay lập tức.
 
 Chìa khóa thường chỉ được hiển thị một lần. Hãy coi nó như một mật khẩu: bất kỳ ai có nó đều có thể sử dụng tín dụng trong tài khoản của bạn.
 

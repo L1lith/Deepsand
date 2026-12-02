@@ -22,6 +22,7 @@ import {
   restartDocker,
   restartDockerAction,
   revealProjectDir,
+  startDocker,
   selectProject,
   selectedProject,
   sessionOperation,
@@ -142,6 +143,20 @@ export default function App() {
     void api.quitToDesktop();
   }
 
+  /**
+   * Hide the window but keep the app running.
+   *
+   * The backend installs the tray icon before hiding, so a failure leaves the window where
+   * the operator can see it rather than stranding it. The menu closes first so the window
+   * does not disappear from under an open popup.
+   */
+  function minimizeToTray() {
+    setPowerOpen(false);
+    void api.minimizeToTray().catch((error) => {
+      toast("error", t("app.couldNotMinimizeToTray"), describeError(error));
+    });
+  }
+
   function toggleSidebar() {
     const hidden = !sidebarHidden();
     setSidebarHidden(hidden);
@@ -215,7 +230,7 @@ export default function App() {
   };
 
   /**
-   * A Docker restart started from the status strip.
+   * A Docker start or restart, from the status strip or the power menu.
    *
    * Local rather than `sessionBusy`, because this is not a project's session -- the strip is
    * global. No launch is retried from here either: starting a project nobody asked to start
@@ -224,17 +239,59 @@ export default function App() {
    */
   const [dockerBusy, setDockerBusy] = createSignal(false);
 
-  async function restartDockerFromStatus() {
+  /**
+   * Whether the Docker action should restart rather than start.
+   *
+   * A daemon that answers is running, so it is restarted. So is a Desktop whose probe reached
+   * far enough to know it is Desktop (`desktop` is also true for the remembered-wedge state,
+   * where the daemon answers `version` but cannot start a container): that is the machine a
+   * start would not repair. Everything else -- the first probe still in flight, or a stopped
+   * Desktop with no daemon to ask -- is a start.
+   */
+  const dockerActionRestarts = () => {
+    const docker = store.info?.docker;
+    // A Desktop this app stopped for idleness is a start, not a restart. `desktop` is true in
+    // that status so the action is still offered; `idle_sleep` is what makes it a start.
+    if (docker?.idle_sleep === true) return false;
+    return docker?.available === true || docker?.desktop === true;
+  };
+  /**
+   * Whether this machine is a Docker Desktop machine, as far as the window can tell.
+   *
+   * Unknown (the first probe has not answered) still offers the action, because a stopped
+   * Desktop is exactly when the operator reaches for it. A daemon that answered and said it
+   * is *not* Desktop is the one case where showing "Restart Docker Desktop" would be a lie.
+   */
+  const dockerMenuVisible = () => {
+    const docker = store.info?.docker;
+    return !docker || !docker.available || docker.desktop;
+  };
+  const dockerMenuLabel = () =>
+    dockerActionRestarts() ? t("app.restartDockerDesktop") : t("app.startDockerDesktop");
+
+  async function restartDockerFromStatus(starting = false) {
     if (dockerBusy()) return;
     setDockerBusy(true);
     try {
-      await restartDocker();
+      if (starting) await startDocker();
+      else await restartDocker();
       toast("ok", t("app.dockerBack"));
     } catch (error) {
-      toast("error", t("app.couldNotRestartDocker"), describeError(error));
+      toast(
+        "error",
+        starting ? t("app.couldNotStartDocker") : t("app.couldNotRestartDocker"),
+        describeError(error),
+      );
     } finally {
       setDockerBusy(false);
     }
+  }
+
+  /** The power menu's Docker item: start a stopped Desktop, restart one that is running. */
+  function dockerFromPowerMenu() {
+    const starting = !dockerActionRestarts();
+    setPowerOpen(false);
+    void restartDockerFromStatus(starting);
   }
 
   // The oldest outstanding request is the one on screen; the rest queue behind.
@@ -540,11 +597,15 @@ export default function App() {
                       <Show when={entry.pendingRequests > 0}>
                         <span class="badge badge-danger">{t("app.asking", { count: entry.pendingRequests })}</span>
                       </Show>
-                      {/* Held while a dialog is open: the sandbox is frozen, so "running" would
-                          otherwise be the only thing this row said about it. */}
+                      {/* Frozen for a decision or for idleness. The two are different promises:
+                          a dialog is "held", an idle sandbox is "idle" and the next keystroke
+                          wakes it. */}
                       <Show when={entry.paused}>
-                        <span class="badge badge-warn">
-                          <span class="dot" /> {t("app.held")}
+                        <span
+                          class="badge badge-warn"
+                          title={entry.idlePaused ? t("app.idleTitle") : undefined}
+                        >
+                          <span class="dot" /> {entry.idlePaused ? t("app.idle") : t("app.held")}
                         </span>
                       </Show>
                     </div>
@@ -570,22 +631,40 @@ export default function App() {
                 <Show
                   when={docker().available}
                   fallback={
-                    <>
-                      <span class="badge badge-danger">
-                        <span class="dot" /> {t("app.dockerUnreachable")}
+                    <Show
+                      when={docker().idle_sleep}
+                      fallback={
+                        <>
+                          <span class="badge badge-danger">
+                            <span class="dot" /> {t("app.dockerUnreachable")}
+                          </span>
+                          <span class="faint">{dockerDetail(docker().detail)}</span>
+                          {/* Only Docker Desktop can be restarted this way; a bare daemon is
+                              the business of whatever supervises it. Nothing is retried from
+                              here -- see `restartDockerFromStatus`. */}
+                          <Show when={docker().desktop}>
+                            <RestartDockerControl
+                              compact
+                              busy={dockerBusy()}
+                              onConfirm={() => void restartDockerFromStatus()}
+                            />
+                          </Show>
+                        </>
+                      }
+                    >
+                      {/* Asleep because nothing has run: a neutral state, not an error. */}
+                      <span class="badge">
+                        <span class="dot" /> {t("app.dockerAsleep")}
                       </span>
                       <span class="faint">{dockerDetail(docker().detail)}</span>
-                      {/* Only Docker Desktop can be restarted this way; a bare daemon is the
-                          business of whatever supervises it. Nothing is retried from here --
-                          see `restartDockerFromStatus`. */}
-                      <Show when={docker().desktop}>
-                        <RestartDockerControl
-                          compact
-                          busy={dockerBusy()}
-                          onConfirm={() => void restartDockerFromStatus()}
-                        />
-                      </Show>
-                    </>
+                      <button
+                        class="btn btn-sm"
+                        disabled={dockerBusy()}
+                        onClick={() => void restartDockerFromStatus(true)}
+                      >
+                        {t("app.startDockerDesktop")}
+                      </button>
+                    </Show>
                   }
                 >
                   <div class="row-inline">
@@ -622,6 +701,26 @@ export default function App() {
                 </button>
                 <Show when={powerOpen()}>
                   <div class="sidebar-power-menu" role="menu">
+                    <Show when={dockerMenuVisible()}>
+                      <button
+                        class="sidebar-power-item sidebar-power-item-neutral"
+                        type="button"
+                        role="menuitem"
+                        disabled={dockerBusy()}
+                        onClick={dockerFromPowerMenu}
+                      >
+                        {dockerMenuLabel()}
+                      </button>
+                      <div class="sidebar-power-separator" role="separator" />
+                    </Show>
+                    <button
+                      class="sidebar-power-item sidebar-power-item-neutral"
+                      type="button"
+                      role="menuitem"
+                      onClick={minimizeToTray}
+                    >
+                      {t("app.minimizeToTray")}
+                    </button>
                     <button
                       class="sidebar-power-item"
                       type="button"

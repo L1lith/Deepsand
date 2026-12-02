@@ -26,9 +26,11 @@ Bản xem trước HTML được vệ sinh trên máy chủ. JavaScript không b
 
 Bản xem trước hình ảnh chấp nhận các tệp PNG, JPEG, GIF và WebP từ `/workspace` hoặc thư mục dùng chung. Máy chủ xác thực tệp và gửi dữ liệu hình ảnh cửa sổ, không bao giờ gửi đường dẫn máy chủ. Một băng chuyền có thể chứa nhiều hình ảnh; sử dụng các mũi tên, dấu chấm hoặc phím mũi tên trái và phải để duyệt chúng.
 
-### Các nút, trường văn bản và câu trả lời
+### Nút, trường văn bản, câu hỏi và câu trả lời
 
-Trợ lý có thể thêm các nút và trường văn bản bên dưới bản xem trước. Các điều khiển này là tùy chọn và trợ lý sẽ chọn nhãn của chúng. Một nút gửi id hành động của nó; một trường văn bản sẽ gửi nội dung bạn nhập. Câu trả lời dạng băng chuyền cũng cho trợ lý biết bạn đang xem hình ảnh nào.
+Trợ lý có thể thêm các nút, trường văn bản hoặc mẫu câu hỏi ngắn bên dưới bản xem trước. Các điều khiển này là tùy chọn và trợ lý sẽ chọn nhãn của chúng. Một nút gửi id hành động của nó; một trường văn bản sẽ gửi nội dung bạn nhập. Câu trả lời dạng băng chuyền cũng cho trợ lý biết bạn đang xem hình ảnh nào.
+
+Cả bản xem trước và hình ảnh HTML cũng có thể mang **dạng câu hỏi**: một nhận xét tùy chọn hoặc một loạt câu hỏi ngắn được gửi cùng nhau. Mỗi câu hỏi sẽ có một nhãn gốc và phần giữ chỗ tùy chọn hoặc trường nhiều dòng bên ngoài bản xem trước. Câu trả lời đi kèm với phần còn lại của câu trả lời thuyết trình; nó vẫn là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
 
 Ba câu trả lời có thể là:
 
@@ -42,9 +44,27 @@ Bản xem trước là **không phải là hộp thoại cấp phép**. Việc t
 
 Sử dụng nút bốn góc để mở rộng bản xem trước ra toàn bộ cửa sổ và **×** màu đỏ để đóng nó. Menu **…** chứa **Chặn cho dự án này**. Deepsand ghi nhớ toàn màn hình riêng biệt cho các bản xem trước và hình ảnh HTML, do đó, bản xem trước tiếp theo cùng loại sẽ mở ra theo cách bạn đã thoát lần cuối.
 
+### Cửa sổ bật lên được khôi phục
+
+Yêu cầu cấp phép hoặc bản xem trước chưa được trả lời sẽ không bị loại bỏ khi phiên dừng, ứng dụng đóng hoặc Docker Desktop chuyển sang chế độ ngủ. Máy chủ lưu trữ yêu cầu; trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên với **"Đã khôi phục từ phiên trước. Câu trả lời của bạn sẽ tiếp tục cuộc trò chuyện."**
+
+Việc trả lời sẽ ghi lại quyết định thông thường và đưa câu trả lời trở lại cuộc trò chuyện được tiếp tục. Lệnh gọi công cụ trong vùng chứa cũ không thể được phát lại nhưng quyết định được gửi đến mô hình thay vì bị mất khi quá trình đã dừng.
+
+## Thời gian và trạng thái nhàn rỗi
+
+Deepsand tạm dừng hộp cát sau năm phút yên tĩnh. Đọc hoặc điền vào cửa sổ bật lên được tính là hoạt động; một cửa sổ bật lên chưa được trả lời được coi là không hoạt động khi nó đã được mở trong cùng khoảng thời gian và yêu cầu của nó được lưu vào bộ đệm cho Lần chạy tiếp theo.
+
+Sau ba mươi phút yên tĩnh, khi mọi hộp cát đều ở trạng thái rảnh, Deepsand sẽ dừng Docker Desktop để giải phóng bộ nhớ. Một vùng chứa mà nó không thể chiếm — của một ứng dụng khác, một phiên bản Deepsand khác hoặc một phiên bản mồ côi — giúp VM tiếp tục chạy.
+
+Cửa sổ hiển thị trạng thái ở ba nơi:
+
+- **Danh sách dự án:** **hỏi** cho yêu cầu đang chờ xử lý, **cầm** khi có quyết định mở và **nhàn rỗi** khi hộp cát bị tạm dừng do không hoạt động.
+- **Thanh đầu cuối:** “tạm dừng khi không hoạt động - gõ để tiếp tục”, “tạm dừng trong khi chờ câu trả lời của bạn” hoặc “tiếp tục…” trong lần nhấn phím đầu tiên.
+- **Trạng thái Docker:** **Docker đang ngủ** sau giai đoạn thứ hai, với nút **Bắt đầu Docker Desktop**. Hành động Docker của menu nguồn thay đổi giữa **Bắt đầu** và **Khởi động lại** theo cùng một cách.
+
 ## Thoát khỏi Desktop và khay
 
-Nút nguồn ở cuối thanh bên trái sẽ mở ra một menu nhỏ với **Thoát khỏi máy tính để bàn**. Đó là một lối thoát thực sự: nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng các hộp cát. Nó không để lại một tiến trình ẩn trên thanh tác vụ.
+Nút nguồn ở cuối thanh bên trái sẽ mở ra một menu nhỏ với **Thu nhỏ vào khay**, một hành động Docker hiển thị **Bắt đầu Docker Desktop** khi nó ở chế độ ngủ và **Khởi động lại Docker Desktop** khi nó đang chạy và **Thoát khỏi máy tính để bàn**. Thoát là một lối thoát thực sự: nó loại bỏ biểu tượng trên khay, đóng cửa sổ và dừng các hộp cát. Nó không để lại một tiến trình ẩn trên thanh tác vụ.
 
 Nút đóng thông thường tuân theo **Cài đặt → Hành vi**:
 

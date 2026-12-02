@@ -82,15 +82,35 @@ Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand
 
 Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut pas charger de pages ou de fichiers distants depuis votre ordinateur. Un aperçu d'image accepte les formats PNG, JPEG, GIF et WebP du projet ou d'un dossier partagé. Un carrousel peut contenir jusqu'à 12 images, consultables avec des flèches, des points ou les touches fléchées.
 
-L'assistant peut ajouter des boutons et des champs de texte. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour bloquer une capacité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
+L'assistant peut ajouter des boutons et des champs de texte, et l'un ou l'autre type d'aperçu peut comporter un court formulaire de question : un commentaire facultatif ou une série de questions soumises ensemble. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour bloquer une capacité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
 
 ## Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
 
-Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons ou des champs de texte rendus par l'hôte sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
+Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
+
+## Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
+
+Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette conversation reprise, de sorte que le travail n'est pas perdu avec le processus arrêté.
+
+## Pourquoi le bac à sable s'est-il arrêté ou pourquoi Docker Desktop s'est-il endormi ?
+
+Après cinq minutes de silence, Deepsand met le bac à sable en pause pour économiser le processeur. Après trente minutes de silence, lorsque chaque sandbox est déjà en pause, il arrête Docker Desktop pour libérer la mémoire de la VM. Interagir avec une fenêtre contextuelle compte comme une activité, donc en lire ou en remplir une ne déclenche pas le minuteur d'inactivité. La liste des projets affiche **inactif** ou **détenu**, et l'état Docker affiche **Docker endormi** avec un bouton Démarrer ; la prochaine exécution le réveille automatiquement.
+
+## Comment ajouter une nouvelle ligne à une invite ?
+
+Appuyez sur `Shift+Enter` ou `Ctrl+J` à l'endroit où vous souhaitez faire la pause. `Enter` envoie seul l'invite. Le texte multiligne collé est inséré avec ses sauts de ligne intacts plutôt que d'être envoyé ligne par ligne.
+
+## Que fait Ctrl+C maintenant ?
+
+Il copie la sélection du terminal. Sans sélection, il ne fait rien et n'interrompt jamais. Utilisez `Ctrl+T` pour interrompre le tour ou la commande en cours ; `Esc` interrompt également le tour du modèle en cours. `Ctrl+Shift+C` est un autre raccourci de copie.
+
+## Comment joindre une capture d'écran ou un fichier ?
+
+Faites glisser un ou plusieurs fichiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**.
 
 ## Comment puis-je quitter complètement Deepsand ?
 
-Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le bouton de fermeture normal suit plutôt **Paramètres → Comportement**.
+Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le plateau** et une action Docker qui démarre ou redémarre Docker Desktop. Le bouton de fermeture normal suit plutôt **Paramètres → Comportement**.
 
 ## Existe-t-il une interface de ligne de commande ?
 

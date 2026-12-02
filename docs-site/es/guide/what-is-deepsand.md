@@ -30,9 +30,11 @@ Deepsand le brinda al asistente un proyecto real y herramientas reales. Puede ej
 
 ## Viendo lo que hizo el asistente
 
-Cuando las vistas previas están habilitadas, el asistente puede mostrar una maqueta de página, una captura de pantalla o un carrusel de imágenes en la ventana de Deepsand. También puede agregar botones y campos de texto, para que puedas elegir una opción o describir un cambio en lugar de escribirlo en la terminal.
+Cuando las vistas previas están habilitadas, el asistente puede mostrar una maqueta de página, una captura de pantalla o un carrusel de imágenes en la ventana de Deepsand. También puede agregar botones, campos de texto o un formulario de pregunta breve, para que puedas elegir una opción o describir un cambio en lugar de escribirlo en la terminal.
 
 Esta es una forma de ver el resultado, no un navegador en vivo. Las páginas de vista previa no pueden ejecutar JavaScript, cargar contenido remoto ni acceder a sus archivos, y responder una nunca otorga acceso a nada. Si ya no desea la capacidad, abra el menú **…** en la vista previa y bloquéelo para el proyecto.
+
+Si deja una vista previa o una solicitud de permiso sin respuesta cuando se detiene la sesión, Deepsand la restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada.
 
 ## Qué significa "un espacio de trabajo separado"
 

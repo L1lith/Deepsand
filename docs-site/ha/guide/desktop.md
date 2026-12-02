@@ -22,13 +22,15 @@ Sabbin ayyuka na iya farawa tare da ko dai iyawa a kunne. Saita abubuwan da suka
 
 ### Abin da samfotin zai iya nunawa
 
-Ana tsabtace samfotin HTML akan mai masaukin baki. JavaScript baya gudana, kuma samfotin ba zai iya loda shafuka masu nisa, fom ko fayiloli daga kwamfutarka ba. Wannan ganganci ne: wakili ya kamata ya iya nuna maka sakamako ba tare da karɓar mashigin bincike kai tsaye a cikin taga mai gata ba.
+Ana tsabtace samfotin HTML akan mai masaukin baki. JavaScript baya gudana, kuma samfotin ba zai iya loda shafuka masu nisa, fom ko fayiloli daga kwamfutarka ba. Wannan da gangan ne: wakili ya kamata ya iya nuna maka sakamako ba tare da karɓar mashigin bincike kai tsaye a cikin taga mai gata ba.
 
 Siffar hoto tana karɓar fayilolin PNG, JPEG, GIF da WebP daga `/workspace` ko babban fayil ɗin da aka raba. Mai watsa shiri yana inganta fayil ɗin kuma ya aika bayanan hoton taga, ba hanyar mai masauki ba. Carousel na iya ɗaukar hotuna da yawa; yi amfani da kibiyoyi, dige-dige ko maɓallan kibiya na hagu da dama don bincika su.
 
-### Maɓallai, filayen rubutu da amsoshi
+### Maɓallai, filayen rubutu, tambayoyi da amsoshi
 
-Mataimakin na iya ƙara maɓalli da filayen rubutu a ƙasan samfoti. Waɗannan abubuwan sarrafawa na zaɓi ne, kuma mataimaki ya zaɓi alamun su. Maɓalli yana aika id ɗin aikinsa; filin rubutu yana aika abin da kuke bugawa. Amsar carousel kuma tana gaya wa mataimakan wane hoton da kuke kallo.
+Mataimakin na iya ƙara maɓalli, filayen rubutu ko gajeriyar hanyar tambaya a ƙasan samfoti. Waɗannan abubuwan sarrafawa na zaɓi ne, kuma mataimaki ya zaɓi alamun su. Maɓalli yana aika id ɗin aikinsa; filin rubutu yana aika abin da kuke bugawa. Amsar carousel kuma tana gaya wa mataimakan wane hoton da kuke kallo.
+
+Duk samfotin HTML da hotuna kuma suna iya ɗaukar **form tambaya**: sharhi ɗaya na zaɓi, ko gajeriyar jerin tambayoyin da aka gabatar tare. Kowace tambaya tana samun lakabin asali da mai riƙe da zaɓi ko filin layi mai yawa a wajen samfoti. Amsar ta zo tare da sauran amsar gabatarwa; har yanzu bayanai ne don samfurin, ba yanke shawara ba.
 
 Amsoshin guda uku masu yiwuwa su ne:
 
@@ -42,9 +44,27 @@ Samfoti shine **ba maganganun izini ba**. Amsa mutum baya ba da babban fayil, wu
 
 Yi amfani da maɓallin kusurwa huɗu don faɗaɗa samfoti zuwa gabaɗayan taga, da kuma ja **×** don rufe ta. Menu na **…** ya ƙunshi **Toshe don wannan aikin**. Deepsand yana tunawa da cikakken allo daban don samfoti da hotuna na HTML, don haka samfoti na gaba iri ɗaya yana buɗe hanyar da kuka bar ta ƙarshe.
 
+### Abubuwan da aka dawo dasu
+
+Ba a jefar da buƙatar izini ko samfoti da ba a amsa ba lokacin da zaman ya tsaya, ƙa'idar ta rufe, ko Docker Desktop ya tafi barci. Mai watsa shiri yana adana buƙatar; a Gudu na gaba zai dawo magana ta ƙarshe kuma ya sake buɗe popup tare da **"An dawo daga zaman farko. Amsar ku za ta ci gaba da tattaunawar."**
+
+Amsa shi yana rikodin yanke shawara na yau da kullun kuma ya yi layi da amsa a cikin tattaunawar da aka ci gaba. Ba za a iya sake kunna tsohuwar kiran kayan aiki a cikin kwantena ba, amma an ba da shawarar zuwa samfurin maimakon a rasa tare da dakatarwar tsari.
+
+## Zaman banza da matsayi
+
+Deepsand yana dakatar da akwatin yashi bayan mintuna biyar shuru. Karatu ko cikowa a cikin bugu yana ƙidaya azaman aiki; buɗaɗɗen da ba a amsa ba ana ɗaukarsa azaman mara amfani da zarar an buɗe shi tsawon lokaci guda, kuma ana adana buƙatarsa ​​don Gudu na gaba.
+
+Bayan mintuna talatin na shiru, lokacin da kowane akwatin yashi ya riga ya zama mara amfani, Deepsand yana tsayawa Docker Desktop don yantar da ƙwaƙwalwar ajiyarsa. Akwatin da ba zai iya lissafinsa ba - wani app, wani misali na Deepsand ko maraya - yana riƙe VM yana gudana.
+
+Tagan yana nuna halin da ake ciki a wurare uku:
+
+- **Jerin ayyukan:** **tambaya** don buƙatun da ake jira, **gudanar** yayin da yanke shawara ke buɗe, da **zaman banza** lokacin da aka dakatar da akwatin yashi don rashin aiki.
+- **Bar tasha:** "an dakata yayin aiki - rubuta don ci gaba", "an dakata yayin jiran amsar ku", ko "ci gaba da ci gaba..." yayin maɓallin farko.
+- **Matsayin Docker:** **Docker barci** bayan mataki na biyu, tare da maɓallin **Fara Docker Desktop**. Ayyukan menu na wutar lantarki na Docker yana canzawa tsakanin **Fara** da **Sake kunnawa** ta hanya guda.
+
 ## Bar zuwa Desktop da tray
 
-Maɓallin wutar lantarki a ƙasan bar labarun gefe na hagu yana buɗe ƙaramin menu tare da **Bar zuwa Desktop**. Wannan fita ce ta gaske: yana cire alamar tire, yana rufe taga kuma yana dakatar da akwatunan yashi. Ba ya barin tsari a ɓoye a cikin taskbar.
+Maɓallin wutar lantarki a ƙasan gefen hagu yana buɗe ƙaramin menu tare da **Rage zuwa Tray**, aikin Docker wanda ke nuna **Fara Docker Desktop** lokacin da yake barci da **Sake kunna Docker Desktop** lokacin da yake gudana, da **Bar zuwa Desktop**. Barin fita ne na gaske: yana cire alamar tire, yana rufe taga kuma yana dakatar da akwatunan yashi. Ba ya barin tsari a ɓoye a cikin taskbar.
 
 Maɓallin rufewa na al'ada yana biye da **Saituna → Hali**:
 
@@ -75,9 +95,9 @@ Wannan aikin kulawa ne, ba wani abu da Deepsand ke yi ba yayin amfani na yau da 
 
 **Saituna → Samun nisa** na iya yin hidimar taga Deepsand zuwa wata na'ura akan HTTP. An kashe ta ta tsohuwa.
 
-Lokacin da aka kunna, kowane mai sauraro yana da alamar mai ɗaukar hoto, kullewa bayan yunƙurin rashin nasarar da aka yi akai-akai da kuma tsawon rayuwa na zaɓi a cikin sake farawa. A kashe tsohowar rayuwar sai dai idan kuna buƙatar dogon zama mai nisa: taga da aka buɗe na rana ɗaya bai kamata a buɗe wata mai zuwa ba.
+Lokacin da aka kunna, kowane mai sauraro yana da alamar mai ɗaukar hoto, kullewa bayan yunƙurin rashin nasarar da aka yi akai-akai da tsawon rayuwa na zaɓi a duk lokacin sake farawa. A kashe tsohowar rayuwar sai dai idan kuna buƙatar dogon zama mai nisa: taga da aka buɗe na rana ɗaya bai kamata a buɗe wata mai zuwa ba.
 
-Abokan ciniki masu nisa za su iya amfani da aikin iri ɗaya da farfajiyar tasha, amma ba za su iya maye gurbin shaidar ƙirar mai watsa shiri ba, shigar da sabuntawa ko barin tsarin mai watsa shiri. Waɗancan sun rage ayyukan tebur kawai.
+Abokan ciniki masu nisa za su iya amfani da aikin iri ɗaya da farfajiyar tasha, amma ba za su iya maye gurbin ƙirar ƙirar mai watsa shiri ba, shigar da sabuntawa ko barin tsarin mai watsa shiri. Waɗancan sun rage ayyukan tebur kawai.
 
 ## Shafukan da ke da alaƙa
 

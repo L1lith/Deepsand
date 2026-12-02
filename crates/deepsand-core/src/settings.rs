@@ -35,6 +35,9 @@ pub const CONTAINER_SETTINGS: &str = "/etc/deepsand/settings.json";
 pub const CONTAINER_AGENTS: &str = "/etc/deepsand/AGENTS.md";
 pub const CONTAINER_MCP_BRIDGE: &str = "/usr/local/lib/deepsand/deepsand-mcp-bridge.mjs";
 pub const CONTAINER_REQUESTS: &str = "/deepsand/ipc/requests";
+/// The patched CLI's activity report, inside the writable request mount. A subdirectory,
+/// because the request scanner owns `*.json` files directly in that mount.
+pub const CONTAINER_ACTIVITY_DIR: &str = "/deepsand/ipc/requests/activity";
 pub const CONTAINER_RESPONSES: &str = "/deepsand/ipc/responses";
 pub const CONTAINER_STATE: &str = "/deepsand/state";
 pub const CONTAINER_GRANTS_ROOT: &str = "/grants";
@@ -456,11 +459,17 @@ pub fn build_agents_md(
             );
         }
         out.push_str(
-            "Actions are optional and entirely yours: no buttons or text fields are added\n\
-             unless you ask, and the labels are your own text. A button sends its id; text\n\
-             fields send their values. A typical image review is two buttons, for example\n\
-             “Looks good” and “Looks bad”, plus a text field for a change request. If text\n\
-             fields have no buttons, the host adds one Send button.\n\n\
+            "Actions and questions are optional and entirely yours: no buttons or text fields\n\
+             are added unless you ask, and the labels are your own text. A button sends its id;\n\
+             text fields send their values. `questions` is shorthand for a form: each entry\n\
+             becomes a text field, so one entry is optional feedback and several are a series\n\
+             of questions submitted together. A typical image review is two buttons, for\n\
+             example “Looks good” and “Looks bad”, plus a `questions` entry for a change\n\
+             request. Do not put a `<form>` or `<input>` in the HTML: it is stripped. The only\n\
+             way to collect an answer is the native `questions`/`actions` controls described\n\
+             here. If there are text fields and no buttons, the host adds one Send button.\n\n\
+             The sandbox is held while either panel is open, exactly as during a permission\n\
+             dialog: you cannot work ahead of an answer the operator has not given yet.\n\n\
              The answer is `SUBMITTED` (the operator chose; you get the action id, values and,\n\
              for a carousel, the image index and count), `CLOSED` (dismissed without a choice;\n\
              do not reopen it) or `BLOCKED` (they also turned the capability off for the\n\

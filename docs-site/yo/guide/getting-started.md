@@ -29,7 +29,7 @@ O ko nilo DeepCode ti fi sori ẹrọ tabi tunto ṣaaju lilo Deepsand. Deepsand
 
 Ohun kan ti o nilo ni bọtini awoṣe API kan. Abala ti o tẹle n ṣalaye bi o ṣe le gba bọtini DeepSeek, tabi o le lo bọtini kan lati ọdọ olupese miiran. Fipamọ ni **Eto → API bọtini**.
 
-Ti o ba ti lo DeepCode CLI tẹlẹ lori kọnputa yii, Deepsand le dipo jogun awoṣe, URL ipilẹ ati bọtini lati iṣeto DeepCode ti o wa tẹlẹ. Iṣẹ akanṣe tun le yi awọn iwe-ẹri wọnyẹn pada ni awọn eto tirẹ.
+Ti o ba ti lo DeepCode CLI tẹlẹ lori kọnputa yii, Deepsand le jogun awoṣe dipo, URL ipilẹ ati bọtini lati iṣeto DeepCode ti o wa tẹlẹ. Iṣẹ akanṣe tun le yi awọn iwe-ẹri wọnyẹn pada ni awọn eto tirẹ.
 
 ## Gba bọtini API kan
 
@@ -39,7 +39,7 @@ Deepsand nilo bọtini API lati ọdọ olupese awoṣe ṣaaju ki oluranlọw�
 - **Ti o ba ti ni ọkan tẹlẹ:** ṣii **Eto**, lẹẹmọ rẹ sinu aaye **API bọtini** ki o yan **Fi bọtini pamọ**.
 - **Ti o ba fẹ bọtini iṣẹ akanṣe kan:** ṣii awọn eto iṣẹ akanṣe naa ki o tẹ sii sibẹ dipo.
 
-Bọtini jakejado app ti wa ni ipamọ ninu ibi-ipamọ ẹrọ ẹrọ ṣiṣe rẹ, kii ṣe si faili ipinlẹ Deepsand. Ferese nikan fihan awọn ohun kikọ mẹrin ti o kẹhin lẹhin fifipamọ.
+Bọtini jakejado app wa ni ipamọ ninu ibi-itaja ẹrọ ẹrọ rẹ, kii ṣe si faili ipinlẹ Deepsand. Ferese nikan fihan awọn ohun kikọ mẹrin ti o kẹhin lẹhin fifipamọ.
 
 ## Ṣẹda ise agbese
 
@@ -48,7 +48,7 @@ Bọtini jakejado app ti wa ni ipamọ ninu ibi-ipamọ ẹrọ ẹrọ ṣiṣe
 3. Yan itọsọna iṣẹ.
 4. Ṣẹda ise agbese.
 
-Itọsọna iṣẹ naa di `/workspace` inu apoti iyanrin. Deepsand kọ awọn ipa-ọna gẹgẹbi gbongbo eto faili, ilana ile rẹ, awọn ile itaja ijẹrisi ati ilana ilana data tirẹ.
+Itọsọna iṣẹ di `/workspace` inu apoti iyanrin. Deepsand kọ awọn ipa-ọna gẹgẹbi gbongbo eto faili, ilana ile rẹ, awọn ile itaja ijẹrisi ati ilana ilana data tirẹ.
 
 ## Yan awoṣe kan
 
@@ -61,8 +61,8 @@ O le yi awoṣe pada ni **Eto**, lati akọsori iṣẹ akanṣe, tabi pẹlu `/
 Awọn ero esun ni tókàn si awọn awoṣe selector ni ise agbese akọsori. O ṣakoso iye ero ti awoṣe ṣe ṣaaju idahun.
 
 - **Paa:** ko si ero. Yara ju, ṣugbọn o kere julọ ṣọra.
-- **Yara:** kekere ero, fun kekere daradara-pato àtúnṣe.
-- **Iwontunwonsi:** ironu dede ati iduro aarin. Eyi jẹ aifọwọyi ti oye fun iṣẹ gidi.
+- **Yiyara:** kekere ero, fun kekere daradara-pato àtúnṣe.
+- **Iwontunwonsi:** ironu dede ati iduro aarin. Eyi jẹ aiyipada ti oye fun iṣẹ gidi.
 - **Jin:** o pọju ero. O lọra ati gbowolori julọ.
 - **Aiyipada:** da duro si alejo `settings.json`; ti ko ba sọ nkankan, ṣubu DeepCode pada si Iwontunws.funfun.
 
@@ -81,16 +81,22 @@ Idekun apoti iyanrin pari opin eiyan naa. Bibẹrẹ lẹẹkansi tun bẹrẹ i
 
 Taabu **Ebute** ni igba DeepCode CLI laaye. Tẹ ibeere kan tẹ **Wọle**, tabi lo aṣẹ idinku lati ṣakoso igba naa. `/new` bẹrẹ ibaraẹnisọrọ tuntun, `/resume` tẹsiwaju ni iṣaaju, `/model` yipada awoṣe, ati `/` ṣi akojọ aṣayan aṣẹ.
 
+`Shift+Enter` tabi `Ctrl+J` ṣe afikun isinmi laini. `Ctrl+C` daakọ yiyan, nigba ti `Ctrl+T` da gbigbi titan nṣiṣẹ. Fa awọn faili sori ebute tabi lẹẹmọ sikirinifoto kan ati Deepsand fi ọna apoti iyanrin sii fun ọ.
+
 Ka [Lilo ebute DeepCode](./deepcode-terminal) fun awọn aṣẹ akọkọ, awọn ọna abuja keyboard ati awọn igbesẹ imularada.
 
 ## Ndahun awọn ibeere igbanilaaye
 
 Nigbati DeepCode nilo itọsọna kan, opin irin ajo nẹtiwọọki kan, ọpa kan tabi orisun miiran, Deepsand da duro apoti iyanrin ati ṣafihan ibeere naa.
 
-- **Ifunni wiwọle** gba ibeere laaye ati tun bẹrẹ igba naa.
+- **Ifunni wiwọle** gba ibeere naa laaye ati tun bẹrẹ igba naa.
 - **Ko bayi** kọ ni akoko yii; awoṣe le beere lẹẹkansi nigbamii.
 - **Maṣe beere lẹẹkansi** kọ ọ, ati Deepsand lẹhinna kọ ọna naa (ati ohun gbogbo labẹ rẹ) tabi ogun naa (ati awọn subdomains) funrararẹ, kii ṣe ni awọn ọrọ nikan. Gbogbo bulọọki wa ni atokọ ni Awọn igbanilaaye, nibi ti o ti le gbe soke lẹẹkansi.
 - Ẹbun liana tun ṣe eiyan pẹlu oke tuntun ti a so.
+
+Awọn awotẹlẹ oluranlọwọ lo ero kanna: wọn jẹ awọn ibeere fun ọ, kii ṣe awọn ifunni igbanilaaye, ati pe apoti iyanrin duro ni idaduro lakoko ti ọkan wa ni sisi. Lẹhin iṣẹju marun idakẹjẹ akojọ akanṣe fihan **laišišẹ**; titẹ ni ebute tun bẹrẹ rẹ. Lẹhin ọgbọn iṣẹju idakẹjẹ pẹlu gbogbo apoti iyanrin ti ko ṣiṣẹ, Docker Desktop le ṣafihan **Docker sun oorun**; Ṣiṣe tabi **Bẹrẹ Docker Desktop** ji o.
+
+Ti ibeere ti ko dahun tabi awotẹlẹ ba wa ni sisi nigbati igba ba duro tabi app naa tilekun, Deepsand yoo mu pada ni Ṣiṣe atẹle ati ifunni idahun rẹ pada si ibaraẹnisọrọ ti o tun pada.
 
 Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju fifun ni iraye si itọsọna ti o ni awọn faili ifura ninu.
 
@@ -100,8 +106,8 @@ Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju fifun ni iraye 
 | --- | --- |
 | Ebute | Awọn ifiwe DeepCode igba inu awọn sandbox. |
 | Awọn igbanilaaye | Awọn ilana ti o pin, atokọ iyọọda nẹtiwọki ati itọpa iṣayẹwo. |
-| Awọn irinṣẹ | Awọn irinṣẹ ti a yan sinu aworan iṣẹ akanṣe, Awọn agbara akojọpọ, Awọn ede, Awọn alakoso Package, Awọn ohun elo, Imọ-ẹrọ Yiyipada. Ko si ohun ti o wa ni titan nipasẹ aiyipada, ati iyipada aṣayan tun ṣe aworan naa. |
-| Asiri | Awọn iye ti paroko ti abẹrẹ bi awọn oniyipada ayika ni ibẹrẹ. |
+| Awọn irinṣẹ | Awọn irinṣẹ ti a yan sinu aworan iṣẹ akanṣe, Awọn agbara akojọpọ, Awọn ede, Awọn alakoso Package, Awọn ohun elo, Imọ-ẹrọ Yiyipada. Ko si ohun ti o wa ni titan nipasẹ aiyipada, ati iyipada yiyan tun ṣe aworan naa. |
+| Asiri | Awọn iye ìpàrokò itasi bi awọn oniyipada ayika ni ibẹrẹ. |
 | aṣayan iṣẹ-ṣiṣe | Awọn ariyanjiyan `docker run` gangan, akọọlẹ kikọ ati awọn igbiyanju egress dina. |
 
 ## Next awọn igbesẹ

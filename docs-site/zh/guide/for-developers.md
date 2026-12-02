@@ -21,7 +21,7 @@ Deepsand 是一个 Tauri 桌面应用程序，具有三个主要层：
 
 当项目启用时，MCP 桥会公开两个显示工具：用于静态页面的 `deepsand_present_html` 和用于一张图像或轮播的 `deepsand_show_image`。 `deepsand_core::presentation`是代理和特权窗口之间的大门。
 
-该模块清理 HTML、构建 iframe 文档及其 CSP、解析 `/workspace` 或授权内的图像路径、检查图像格式和总大小，并验证操作答案。该窗口在空沙箱 iframe 中呈现 HTML，并在其外部呈现本机操作。演示答案携带所选图像索引和轮播计数，它是模型的数据而不是权限决策。
+该模块清理 HTML、构建 iframe 文档及其 CSP、解析 `/workspace` 或授权内的图像路径、检查图像格式和总大小，并验证操作答案。该窗口在空沙箱 iframe 中呈现 HTML，并在其外部呈现本机操作。这两种工具都接受相同的本机控件：`actions` 用于按钮和文本字段，`questions` 作为一个可选注释或一系列问题的简写。演示答案携带任何键入的值、所选图像索引和轮播计数，并且它是模型的数据而不是权限决策。
 
 显示工具是针对每个项目的功能，默认关闭，并且不属于权限请求队列的一部分。阻止一项会为项目保留功能并立即回答任何等待的演示。
 
@@ -38,6 +38,14 @@ Deepsand 是一个 Tauri 桌面应用程序，具有三个主要层：
 - 容器运行时套接字按名称拒绝。
 - 在 DeepCode 运行之前删除功能，并设置 `no-new-privileges`。
 - 容器运行时套接字和其他禁止的安装无法关闭，而不是产生较弱的计划。
+
+## 空闲、睡眠和恢复的请求
+
+在 `deepsand_core::idle` 中，空闲是一种资源决策，而不是安全决策。容器暂停五分钟；安静三十分钟，每个沙箱都已暂停，停止 Docker Desktop。第一阶段需要操作员安静的时钟和`runtime/bin/patch-deepcode-activity.mjs`编写的活动报告。当操作员安静时，待处理的弹出窗口使用请求自己的 RFC 3339 `created_at` 作为其时钟，并且 `note_popup_activity` 在弹出窗口内的指针或按键事件上重置该时钟。丢失、陈旧或繁忙的证据意味着沙箱保持清醒状态。
+
+在空闲会话停止之前，`stop_broker` 将其未应答的请求 ID 写入仅主机 `deferred-requests.json` sidecar。请求文件保留在假脱机中。在下一次运行时，将恢复最后一个对话，代理使用 `deferred: true` 重新宣布每个请求，并且 `deepsand_check_request` 仍然是收集器。回答恢复的弹出窗口会排队重播提示；一旦 CLI 处于非忙提示符，主机将其作为新用户轮次提交。挂起的 MCP 调用本身不会重播。请求文件无法声明 `deferred`，并且 sidecar 位于状态目录中，沙箱将其视为只读。
+
+有关面向操作员的行为，请参阅 [桌面功能](./desktop)。
 
 ## 权限
 
@@ -79,7 +87,7 @@ deepsandctl requests <project>
 deepsandctl network <project> <mode>
 ```
 
-`plan --offline` 在不启动容器的情况下打印确切的 `docker run` argv，这对于查看更改的策略很有用。
+`plan --offline` 在不启动容器的情况下打印确切的 `docker run` argv，这对于查看更改的策略非常有用。
 
 ## 阅读更多
 

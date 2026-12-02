@@ -47,8 +47,10 @@ features:
   - title: Voyez ce que l'assistant a fait
     details: >-
       Lorsque vous activez les aperçus, DeepCode peut afficher une page statique, une capture
-      d'écran ou un carrousel d'images dans la fenêtre de l'application, avec des boutons et des
-      champs de texte facultatifs. Un aperçu ne peut pas exécuter de code ni accorder l'accès.
+      d'écran ou un carrousel d'images dans la fenêtre de l'application, avec des boutons
+      facultatifs, des champs de texte ou un court formulaire de question. Un aperçu ne peut pas
+      exécuter de code ni accorder l'accès, et un aperçu sans réponse est restauré lors de
+      l'exécution suivante.
   - title: Pars quand tu le penses
     details: >-
       Le menu d'alimentation contient Quitter vers le bureau. Il supprime l'icône de la barre
@@ -58,7 +60,7 @@ features:
 ## A quoi ça ressemble
 
 <AppScreenshot>
-La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite et le statut, le modèle et le contrôle d'exécution Docker en haut. Il s'agit de l'application elle-même, dans cette langue.
+La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite et le statut Docker, le modèle et le contrôle d'exécution en haut. Il s'agit de l'application elle-même, dans cette langue.
 </AppScreenshot>
 
 ## Trouver le bon point de départ
@@ -69,6 +71,6 @@ La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite 
 
 **À l'aise avec Docker, les terminaux et les modèles de menaces ?** Accédez directement à [Sous le capot](./guide/for-developers) pour connaître l'architecture et les limites de sécurité.
 
-**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
+**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
 
 **Besoin d'une réponse rapide ?** Vérifiez le [questions fréquemment posées](./guide/faq).

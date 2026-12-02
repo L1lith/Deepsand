@@ -41,7 +41,9 @@ Cuando el asistente muestra una vista previa HTML o una imagen, el contenido se 
 
 Una imagen debe resolverse dentro de `/workspace` o una concesión, ser un archivo PNG, JPEG, GIF o WebP reconocido y pasarse a la ventana como datos en lugar de una ruta de host. Un carrusel aplica la misma validación a cada diapositiva y tiene un límite de tamaño total.
 
-Los botones y campos de texto que responden a una vista previa son controles de host nativos fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto.
+Los botones, campos de texto y formularios de preguntas que responden a una vista previa son controles nativos del host fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto.
+
+Una ventana emergente restaurada es el mismo archivo de solicitud y pasa por la misma ruta de validación y respuesta. El host escribe el marcador `deferred` en el directorio de estado, que el sandbox considera de solo lectura; un archivo de solicitud no puede reclamarlo. Al reproducir una respuesta, se le indica al modelo reanudado que la recopile con `deepsand_check_request`; no concede nada por sí solo.
 
 ## lo que tu decidas
 

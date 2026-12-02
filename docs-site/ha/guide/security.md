@@ -13,7 +13,7 @@ Alkawarin Deepsand kunkuntar ne kuma abin iya gwadawa: akwatin yashi na iya isa 
 
 ## Iyakar
 
-Kwanin ba shi da ra'ayi na tsarin fayil ɗin mai watsa shiri ban da ɗaurin ɗaure Deepsand ya zaɓa. Sauran hanyoyin masaukin ba su wanzu a cikin wurin tudun sunaye na kwantena, don haka babu fayil ɗin masaukin da zai tsere zuwa.
+Akwatin ba shi da ra'ayi game da tsarin fayil ɗin mai masaukin baki ban da ɗaurin ɗaure Deepsand ya zaɓa. Sauran hanyoyin masaukin ba su wanzu a cikin wurin dutsen suna, don haka babu fayil ɗin rundunar da za a tsere zuwa.
 
 Duk abin da aka kwatanta anan shine tsaro a cikin zurfin kan iyakar.
 
@@ -35,15 +35,17 @@ Duk abin da aka kwatanta anan shine tsaro a cikin zurfin kan iyakar.
 | Intanet | Samun damar Intanet, tare da toshe kewayon gida da na sirri a cikin akwati. |
 | Cikakkun | Samun damar Intanet ba tare da toshe cibiyar sadarwar gida ba. Yi amfani da shi kawai lokacin da akwatin yashi yana buƙatar ainihin hanyar sadarwar ku ta gida. |
 
-Sunan mai ba da izini yana wucewa ta hanyar wakili, wanda ke warware sunan da kansa kuma ya ƙi sakamako a sararin adireshi na sirri. Ana ba da izinin adireshin da aka ba da izini kai tsaye ta dokokin kwantena, saboda abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba zai iya amfani da wakili. Hakanan ana buga tashar jiragen ruwa mai suna a cikin shigarwa akan madaidaicin madaidaicin mai watsa shiri, ba a kan kowane ma'amala ba.
+Sunan mai ba da izini yana wucewa ta hanyar wakili, wanda ke warware sunan da kansa kuma ya ƙi sakamako a cikin sararin adireshi na sirri. Ana ba da izinin adireshin da aka ba da izini kai tsaye ta dokokin kwantena, saboda abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba zai iya amfani da wakili. Hakanan ana buga tashar tashar jiragen ruwa mai suna a cikin shigarwa akan madaidaicin madaidaicin mai watsa shiri, ba a kan kowane ma'amala ba.
 
 ## Previews bayanai ne, ba lamba ba
 
 Lokacin da mataimaki ya nuna samfotin HTML ko hoto, abun ciki yana inganta akan mai watsa shiri kafin taga ya gan shi. An tsabtace HTML, an cire rubutun da hanyoyin haɗin gwiwa, kuma ana yin shi a cikin iframe tare da sifa `sandbox` mara komai da manufofinta na `default-src 'none'`. JavaScript ba ya aiki, kuma samfotin ba zai iya loda albarkatun cibiyar sadarwa ko karanta fayilolin mai watsa shiri ba.
 
-Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman jimla.
+Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman duka.
 
-Maɓallai da filayen rubutu waɗanda ke amsa samfoti su ne ikon sarrafa baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa shine yanke shawara; tarewa yana kashe ikon nuni don aikin.
+Maɓallai, filayen rubutu da siffofin tambaya waɗanda ke amsa samfoti su ne masu sarrafa baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa yanke shawara ne na dubawa; tarewa yana kashe ikon nuni don aikin.
+
+Fayil ɗin da aka dawo da shi shine fayil ɗin buƙata iri ɗaya kuma yana tafiya ta hanyar tabbatarwa da kuma hanyar amsawa iri ɗaya. Alamar `deferred` an rubuta ta mai watsa shiri a cikin kundin tsarin mulki, wanda akwatin yashi yana ganin karantawa kawai; fayil ɗin nema ba zai iya da'awar shi ba. Sake kunna amsa yana gaya wa samfurin da aka dawo don tattara shi tare da `deepsand_check_request`; ba ya ba da kome da kanta.
 
 ## Abin da kuka yanke shawara
 

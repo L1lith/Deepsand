@@ -57,28 +57,41 @@ Un projet peut déjà avoir un `AGENTS.md` ; vérifiez avant d'utiliser `/init`
 | Clé | Actions |
 | --- | --- |
 | `Enter` | Envoyer l'invite |
-| `Shift+Enter` | Insérer une nouvelle ligne |
+| `Shift+Enter` | Insérez une nouvelle ligne au lieu de soumettre |
 | `Ctrl+J` | Insérer une nouvelle ligne |
+| `Ctrl+C` ou `Ctrl+Shift+C` | Copiez la sélection du terminal |
+| `Ctrl+T` | Interrompre le tour ou le processus du modèle en cours |
 | `Esc` | Interrompre le tour du modèle en cours |
-| `Ctrl+V` | Collez une image lorsque le modèle sélectionné prend en charge les images |
+| `Ctrl+V`, `Ctrl+Shift+V` ou `Shift+Insert` | Coller du texte, une image ou des fichiers |
 | `Ctrl+D` deux fois | Quitter DeepCode |
 
-Après avoir interrompu un tour avec `Esc`, vous pouvez saisir une autre requête. Le bac à sable n'est pas redémarré.
+`Enter` envoie. `Shift+Enter` et `Ctrl+J` insèrent un saut de ligne et le texte multiligne collé est normalisé en sauts de ligne afin qu'il conserve ses lignes au lieu de le soumettre une fois par ligne. Ceci est important car un terminal ne peut pas mettre Shift dans l'octet envoyé par Enter ; Deepsand traduit le raccourci dans le même chemin de nouvelle ligne que CLI comprend déjà.
+
+`Ctrl+C` copie la sélection, et sans sélection il ne fait rien : ce n'est plus l'interruption. Utilisez `Ctrl+T` pour interrompre un tour ou une commande en cours ; `Esc` interrompt également le tour du modèle en cours. Après l'interruption, vous pouvez saisir une autre demande ; le bac à sable n'est pas redémarré.
+
+## Coller des fichiers et des captures d'écran
+
+`Ctrl+V` (ou `Ctrl+Shift+V`, `Shift+Insert` ou **Coller** du menu contextuel) gère le texte, les images et les fichiers :
+
+- Le texte est inséré dans l'invite, sans la soumettre. Le texte multiligne conserve ses sauts de ligne.
+- Une image ou un fichier du presse-papiers est copié dans le bac à sable et son chemin est inséré dans l'invite.
+- Vérifiez le texte ou le chemin inséré et appuyez sur `Enter` lorsque vous êtes prêt à l'envoyer.
 
 ## Déposer des fichiers dans le terminal
 
-Faites glisser un fichier sur le terminal et son chemin est saisi pour vous.
+Faites glisser un ou plusieurs fichiers sur le terminal et leurs chemins sont insérés dans l'invite sous forme de texte ; rien n'est envoyé tant que vous n'appuyez pas sur `Enter`.
 
 - Un fichier dans le dossier du projet, ou dans un répertoire que vous avez partagé avec le projet, est référencé là où le bac à sable le voit déjà (`/workspace/...` ou `/grants/...`). Rien n'est copié.
 - Un fichier provenant de n'importe où ailleurs est copié dans `/tmp/deepsand-incoming` à l'intérieur du bac à sable, et Deepsand le demande en premier. Ce dossier ne fait partie d'aucun référentiel, donc un fichier supprimé ne peut pas aboutir dans une validation et il disparaît lorsque le bac à sable est recréé. La boîte de dialogue comporte un commutateur **Ne me préviens plus**, qui correspond au même paramètre que **Paramètres → Comportement → Avertir avant de supprimer des fichiers depuis l'extérieur du projet**.
+- Si un fichier ne peut pas être joint, les autres sont quand même insérés et la raison est signalée ; une mauvaise goutte n’écarte pas les bonnes.
 
 ## Aperçus de l'assistant
 
-Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le projet active **Outils → Interface agent**, l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons et des champs de texte sous l'aperçu, et leurs étiquettes sont son propre libellé.
+Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le projet active **Outils → Interface agent**, l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons, des champs de texte ou un court formulaire de question sous l'aperçu, et leurs étiquettes sont son propre libellé.
 
 Un aperçu n'est pas une boîte de dialogue d'autorisation. Il ne peut pas exécuter JavaScript, charger du contenu distant, lire des fichiers hôtes ou accorder l'accès. Le **×** rouge le ferme, le bouton aux quatre coins le met en plein écran et le menu **…** peut bloquer cette capacité d'affichage pour le projet. Le plein écran est mémorisé séparément pour le HTML et les images.
 
-Voir [Fonctionnalités du bureau](./desktop#agent-previews) pour le comportement complet et les contrôles.
+Si un aperçu ou une demande d'autorisation sans réponse est ouvert lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille, Deepsand la met en cache et la rouvre lors de la prochaine exécution. La fenêtre contextuelle indique qu'il a été restauré ; y répondre renvoie la décision dans la reprise de la conversation. Voir [Fonctionnalités du bureau](./desktop) pour le comportement des fenêtres contextuelles restaurées et des temps d'inactivité.
 
 ## Rester à jour
 
@@ -86,7 +99,7 @@ Le DeepCode CLI est installé dans l'image du bac à sable et le bac à sable ne
 
 ## Sessions, modèles et annulation
 
-- `/new` recommence avec une conversation claire. Les fichiers de projet ne sont pas supprimés.
+- `/new` recommence avec une conversation claire. Les fichiers du projet ne sont pas supprimés.
 - `/resume` et `/continue` ramènent une conversation antérieure.
 - `/model` modifie le modèle, le mode de réflexion et l'effort de raisonnement pour la session. L'en-tête du projet comporte également un sélecteur de modèle et un curseur de réflexion ; **Équilibré** est la butée centrale et le réglage recommandé pour la plupart des travaux.
 - `/undo` restaure le code, la conversation ou les deux à un point antérieur. C’est le moyen le plus rapide de revenir sur un changement que vous ne souhaitiez pas.

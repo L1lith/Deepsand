@@ -253,6 +253,7 @@ mod tests {
             args,
             created_at: "2026-10-12T00:00:00Z".into(),
             pid: None,
+            deferred: false,
         }
     }
 

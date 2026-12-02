@@ -57,28 +57,41 @@ Um projeto já pode ter um `AGENTS.md`; verifique antes de usar `/init` para nã
 | Chave | Ação |
 | --- | --- |
 | `Enter` | Envie o prompt |
-| `Shift+Enter` | Insira uma nova linha |
+| `Shift+Enter` | Insira uma nova linha em vez de enviar |
 | `Ctrl+J` | Insira uma nova linha |
+| `Ctrl+C` ou `Ctrl+Shift+C` | Copie a seleção do terminal |
+| `Ctrl+T` | Interromper a rotação ou processo do modelo em execução |
 | `Esc` | Interromper a virada do modelo atual |
-| `Ctrl+V` | Colar uma imagem quando o modelo selecionado suportar imagens |
+| `Ctrl+V`, `Ctrl+Shift+V` ou `Shift+Insert` | Colar texto, imagem ou arquivos |
 | `Ctrl+D` duas vezes | Sair do DeepCode |
 
-Após interromper uma curva com `Esc`, você pode digitar outra solicitação. A sandbox não foi reiniciada.
+`Enter` envia. `Shift+Enter` e `Ctrl+J` inserem uma quebra de linha e o texto de várias linhas colado é normalizado para feeds de linha, de modo que mantém suas linhas em vez de enviar uma vez por linha. Isso é importante porque um terminal não pode colocar Shift no byte que Enter envia; Deepsand traduz o atalho no mesmo caminho de nova linha que CLI já entende.
+
+`Ctrl+C` copia a seleção e sem seleção não faz nada: não é mais a interrupção. Use `Ctrl+T` para interromper um turno ou comando em execução; `Esc` ainda interrompe a rotação do modelo atual. Após interromper, você pode digitar outra solicitação; a sandbox não é reiniciada.
+
+## Colando arquivos e capturas de tela
+
+`Ctrl+V` (ou `Ctrl+Shift+V`, `Shift+Insert` ou **Colar** do menu de contexto) lida com texto, imagens e arquivos:
+
+- O texto é inserido no prompt, sem enviá-lo. O texto multilinha mantém suas quebras de linha.
+- Uma imagem ou arquivo da área de transferência é copiado para a sandbox e seu caminho é inserido no prompt.
+- Revise o texto ou caminho inserido e pressione `Enter` quando estiver pronto para enviá-lo.
 
 ## Soltando arquivos no terminal
 
-Arraste um arquivo para o terminal e seu caminho será digitado para você.
+Arraste um ou mais arquivos para o terminal e seus caminhos serão inseridos no prompt como texto; nada é enviado até que você pressione `Enter`.
 
 - Um arquivo dentro da pasta do projeto, ou dentro de um diretório que você compartilhou com o projeto, é referenciado onde o sandbox já o vê (`/workspace/...` ou `/grants/...`). Nada é copiado.
 - Um arquivo de qualquer outro lugar é copiado para `/tmp/deepsand-incoming` dentro da sandbox e Deepsand pergunta primeiro. Essa pasta não faz parte de nenhum repositório, portanto, um arquivo descartado não pode acabar em um commit e desaparece quando o sandbox é recriado. A caixa de diálogo possui uma opção **Não me avise novamente**, que tem a mesma configuração de **Configurações → Comportamento → Avisar antes de descartar arquivos de fora do projeto**.
+- Se um arquivo não puder ser anexado, os demais ainda serão inseridos e o motivo será informado; uma queda ruim não descarta as boas.
 
 ## Prévias do assistente
 
-O terminal não é o único lugar onde DeepCode pode se comunicar. Se o projeto habilitar **Ferramentas → Interface do agente**, o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões e campos de texto abaixo da visualização, e seus rótulos têm seu próprio texto.
+O terminal não é o único lugar onde DeepCode pode se comunicar. Se o projeto habilitar **Ferramentas → Interface do agente**, o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões, campos de texto ou um pequeno formulário de pergunta abaixo da visualização, e seus rótulos têm seu próprio texto.
 
-Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode bloquear essa capacidade de exibição para o projeto. A tela cheia é lembrada separadamente para HTML e imagens.
+Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode bloquear essa capacidade de exibição para o projeto. A tela inteira é lembrada separadamente para HTML e imagens.
 
-Consulte [Recursos da área de trabalho](./desktop#agent-previews) para obter o comportamento completo e os controles.
+Se uma visualização ou solicitação de permissão não respondida for aberta quando a sessão for interrompida, o aplicativo fechar ou Docker Desktop entrar em suspensão, Deepsand o armazenará em cache e o reabrirá na próxima execução. O pop-up diz que foi restaurado; respondê-la realimenta a decisão na conversa retomada. Consulte [Recursos da área de trabalho](./desktop) para obter o comportamento do pop-up restaurado e do tempo ocioso.
 
 ## Manter-se atualizado
 

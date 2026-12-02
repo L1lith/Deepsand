@@ -32,8 +32,8 @@ features:
   - title: Ibudo itọsọna, kii ṣe imọ-ipari
     details: >-
       Ṣẹda iṣẹ akanṣe kan, tẹ Ṣiṣe, ati ṣiṣẹ pẹlu oluranlọwọ ni ebute ti a ṣe sinu. O ko nilo lati
-      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn itọsọna salaye DeepCode ase ti o
-      yoo kosi lo.
+      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn guide salaye DeepCode ase ti o yoo
+      kosi lo.
   - title: Fun olubere ati amoye
     details: >-
       Bẹrẹ pẹlu ṣiṣan itọsọna. Ṣawari awọn awoṣe, awọn irinṣẹ, awọn ofin nẹtiwọọki, itọpa iṣayẹwo,
@@ -45,8 +45,9 @@ features:
   - title: Wo ohun ti oluranlọwọ ṣe
     details: >-
       Nigbati o ba mu awọn awotẹlẹ ṣiṣẹ, DeepCode le ṣe afihan oju-iwe aimi kan, sikirinifoto tabi
-      carousel ti awọn aworan ninu ferese ohun elo, pẹlu awọn bọtini aṣayan ati awọn aaye ọrọ.
-      Awotẹlẹ ko le ṣiṣẹ koodu tabi fifun wiwọle.
+      carousel ti awọn aworan ninu ferese ohun elo, pẹlu awọn bọtini aṣayan, awọn aaye ọrọ tabi
+      fọọmu ibeere kukuru kan. Awotẹlẹ ko le ṣiṣẹ koodu tabi fifun ni iwọle, ati pe ti a ko dahun
+      yoo mu pada lori Ṣiṣe atẹle.
   - title: Fi silẹ nigbati o tumọ si
     details: >-
       Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tilekun window ati duro awọn apoti

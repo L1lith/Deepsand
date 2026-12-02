@@ -32,6 +32,7 @@ npm run app:dev         # app with hot reload
 | `npm run test:ink-patch` | the Ink renderer patch's own claims: applying it twice, refusing a shape it does not know, and — against a fake terminal — one viewport per repaint, no scrollback wipe, no scrolling, nothing lost. Also run at image build time; part of `npm test` so it cannot rot |
 | `npm run test:mentions-patch` | the mention-index patch's claims: applying it twice, refusing a shape it does not know, and — running the scanner out of the file being patched — real source found, `.github` found, a vendored `.toolchain` and a hidden symlink not. Also run at image build time (after the apply, because it measures the result) |
 | `npm run test:footer-patch` | the busy-footer patch's claims: applying it twice, refusing a shape it does not know, and — compiling the patched function from the text that will be written — a 40-line command comes out as one line. Also run at image build time |
+| `npm run test:activity-patch` | the activity-report patch's claims: the injected effect writes a valid idle/busy report to a temporary directory, applying it twice is a no-op, and an unrecognised bundle is refused. Also run at image build time |
 | `npm test` | every suite above, in order |
 | `npm run build` | `tsc --noEmit` + `vite build` (frontend typecheck) |
 | `npm run runtime:build` | build and tag the sandbox image |
@@ -242,9 +243,14 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     otherwise the model cannot tell which screenshot a click refers to. Both
     capabilities are off by default, can be blocked per project, and a presentation
     can never approve a permission — a button click is data for the model, not
-    consent. Fullscreen is remembered separately for HTML and images in the window;
-    that is presentation state, not a host policy decision. `dev_show_presentation`
-    exists only for debug screenshots and is inert in a release build.
+    consent. It is still a question the agent is waiting on, so an open panel holds
+    the sandbox exactly as a permission dialog does (`RequestKind::holds_sandbox`);
+    a presentation that is not a decision about access must not also be a license to
+    keep working ahead of one. `questions` is shorthand for a series of text fields,
+    submitted together by the panel. Fullscreen is remembered separately for HTML and
+    images in the window; that is presentation state, not a host policy decision.
+    `dev_show_presentation` exists only for debug screenshots and is inert in a
+    release build.
 
 ## Conventions
 
@@ -587,6 +593,9 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   existing state file is understood rather than silently ignored. The sidebar's power menu is
   the explicit exit: **Quit to Desktop** removes the tray icon and calls `app.exit(0)`, so a
   close-to-tray setting cannot leave a process alive that the operator believes they quit.
+  Its **Minimize to Tray** is a one-off hide, not the setting: `minimize_to_tray` installs the
+  icon *before* hiding the window, so the action that can make the window vanish cannot do it
+  without a way back, and it leaves `close_to_tray` unchanged.
 * **A build that stops talking is stopped.** The readers are blocked on the child's pipe, so
   the only thing that can interrupt a `docker build` which has stopped producing output is
   ending the process: `BUILD_SILENCE_LIMIT` (ten minutes of *silence*, not of elapsed time, and
@@ -1029,6 +1038,54 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   a frozen container refuses `exec` and cannot take a signal; and nothing may be left frozen when
   the app goes away, so `stop_session_internal` thaws and clears, and an orphan sweep at startup
   removes whatever a crash left behind.
+* **An idle sandbox is paused in two stages, and the first stage needs DeepCode to say it is
+  waiting.** Five quiet minutes pause the *container*; after thirty quiet minutes with no
+  **active** sandbox -- no session running a turn, no start, no build -- every idle-paused
+  session is stopped deliberately and Docker Desktop is stopped to free its VM. The rules are
+  pure functions in `deepsand_core::idle`, not in the watcher: `pause_due` needs the operator's
+  own quiet clock **and** a fresh report saying the prompt is waiting; a pending popup instead
+  uses the request's own `created_at` once the operator has been quiet, because the agent is
+  blocked on the operator rather than working; `desktop_stop_due` needs no active session, no
+  start and no build. A pending popup does not keep the VM awake; its request id is recorded
+  for replay before the session is stopped. The report comes from
+  `runtime/bin/patch-deepcode-activity.mjs`, which
+  adds an effect to the CLI's `App` and writes
+  `/deepsand/ipc/requests/activity/agent.json` with `busy`, `sinceMs` and a heartbeat `atMs`.
+  A missing, stale or busy report means **do not pause** a prompt -- pausing a running turn
+  costs the turn, while leaving an idle container alone only costs CPU. The report is a
+  resource hint, never an authorisation: the sandbox can write it, and it decides no
+  permission, mount or network rule. The file is under a directory in the already-writable
+  request mount, so no second writable mount is added.
+
+  Waking is part of the same contract. `wake_idle_sandbox` runs under a per-project input gate
+  *before* the write, so the first keystroke is delivered to a running process and two
+  concurrent keystrokes cannot both try to unpause; a failed unpause returns an error rather
+  than dropping the input, and a bounded `inspect` recovers an unpause Docker reported as
+  failed but actually performed. Only the idle reason may be taken back by a keystroke: a
+  permission or presentation freeze keeps the container frozen, and the terminal bar says the
+  sandbox is held rather than offering to resume it. `note_popup_activity` (called on
+  pointer/key events in a popup, throttled) resets the quiet clock while the operator is
+  actually using the popup; without it, a long question form would look like an absent
+  operator. Answering a dialog and a window resize reset the quiet clock too.
+
+  The second stage stops its own idle sessions first, with their exit marked expected so the
+  automatic restart does not fight the sleep, and then Docker Desktop only when every running
+  container is one of those sessions: an unaccounted-for container -- another app's, a second
+  Deepsand instance, an orphan -- keeps the VM alive. A waiting popup is **not** a guard.
+  `stop_broker` writes its id to the host-only deferred sidecar before forgetting the in-memory
+  pending set; the request file itself stays in the spool, because only answering or closing
+  removes one. The next Run resumes the last conversation, the broker re-announces the request
+  as `deferred`, and the popup says it was restored. Answering it writes the normal response
+  and queues a replay prompt. The app waits until the resumed CLI is at a non-busy prompt and
+  sends `deepsand_check_request <id>` as a user turn, so the decision reaches the same
+  conversation. That is the honest shape: the old MCP call cannot be replayed, but it is
+  cached and its answer is. A request file writable by the sandbox cannot claim `deferred`;
+  only the sidecar in the state directory (read-only to the sandbox) can.
+  `start_session_impl` starts Docker Desktop first when the idle stage stopped it; the status
+  strip reports that state as `idle_sleep`, not as an unreachable daemon. The same path is what
+  makes a popup closed by an app crash or a window teardown reappear on the next Run. The
+  activity patch is in `TUI_PATCHES`, has its own `npm run test:activity-patch`, and
+  `runtime_revision` covers it because it lives under `runtime/bin/`.
 * **The store lock is not re-entrant, and a synchronous command holds it on the UI thread.**
   `store(&state)` locks `AppState::store`, so calling it while a `MutexGuard` from the same
   thread is alive deadlocks instead of failing. The secret branch of `answer_request` did
@@ -1054,6 +1111,15 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `deepsand-state-` prefix. It re-checks that the volume is gone before reporting success.
   Nothing in this path receives the host project path, which is the property that makes the
   button safe next to "Remove project".
+* **Terminal input is translated, not passed through.** `Ctrl+C` copies the xterm selection
+  (`Ctrl+Shift+C` too) and never sends `0x03`; `Ctrl+T` sends `0x03` for the old interrupt, and
+  `Esc` still interrupts the current model turn. `Shift+Enter` sends LF (the Ctrl+J path),
+  because ConPTY coalesces a CSI-u shift+return with the preceding text and the CLI then never
+  sees it alone. `pasteText` normalises CRLF/CR to LF and strips control bytes, so pasted
+  multi-line text inserts line breaks rather than sending one prompt per line. Dropped files and
+  pasted images/files go through `attachments::in_sandbox_path`: workspace/grant paths are named
+  where they already are, anything else is copied to `/tmp/deepsand-incoming` after confirmation
+  and its sandbox path is inserted as text; nothing is submitted until Enter.
 * **Windows specifics.** The terminal is a real ConPTY via `portable-pty`. When a
   command passes Windows-style paths or `/`-prefixed arguments through this
   shell, set `MSYS2_ARG_CONV_EXCL='*'` or msys rewrites them.

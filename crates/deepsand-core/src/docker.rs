@@ -184,6 +184,32 @@ pub fn engine_restart_plan(windows: bool) -> Vec<EngineRestartStep> {
     }
 }
 
+/// The one step that starts a Docker Desktop which is not running.
+///
+/// Deliberately *not* the recovery plan. A start has nothing to stop, and ending the WSL
+/// distro is for an engine that is running and wedged. `docker desktop start` starts the app
+/// and recreates whatever VM the engine needs; turning a start into a stop-and-terminate
+/// would take down a machine the operator did not ask us to interrupt.
+pub fn engine_start_plan() -> Vec<EngineRestartStep> {
+    vec![EngineRestartStep::StartDockerDesktop]
+}
+
+/// The steps that stop Docker Desktop and free the VM it runs in.
+///
+/// This is the second idle stage, and it is only called when no sandbox exists. It ends with
+/// the engine's own WSL distro on Windows, the same way the restart plan does, because a
+/// stopped app can leave that distro resident; there is deliberately no start step.
+pub fn engine_stop_plan(windows: bool) -> Vec<EngineRestartStep> {
+    if windows {
+        vec![
+            EngineRestartStep::StopDockerDesktop,
+            EngineRestartStep::TerminateWslDistro("docker-desktop"),
+        ]
+    } else {
+        vec![EngineRestartStep::StopDockerDesktop]
+    }
+}
+
 /// The result of a host-file-sharing preflight.
 ///
 /// `ok` is the only thing callers should branch on; `detail` is written to be
@@ -571,6 +597,29 @@ impl Docker {
         // and a machine with no docker distro must not be told its WSL terminate failed.
         let distro = if cfg!(windows) { docker_wsl_distro() } else { None };
         engine_restart_plan(cfg!(windows))
+            .into_iter()
+            .map(|step| self.run_restart_step(step, distro.as_deref()))
+            .collect()
+    }
+
+    /// Start a Docker Desktop that is not running.
+    ///
+    /// One step, and bounded like a restart step: a start that hangs must not hold the
+    /// operator's button for the command timeout. The caller waits for the engine separately.
+    pub fn start_engine(&self) -> Vec<String> {
+        engine_start_plan()
+            .into_iter()
+            .map(|step| self.run_restart_step(step, None))
+            .collect()
+    }
+
+    /// Stop Docker Desktop and free the VM it runs in.
+    ///
+    /// The caller is responsible for proving there is no sandbox to lose: this method only
+    /// runs the steps. It returns one line per step for the log.
+    pub fn stop_engine(&self) -> Vec<String> {
+        let distro = if cfg!(windows) { docker_wsl_distro() } else { None };
+        engine_stop_plan(cfg!(windows))
             .into_iter()
             .map(|step| self.run_restart_step(step, distro.as_deref()))
             .collect()
@@ -1571,9 +1620,44 @@ impl Docker {
             .is_some_and(|out| out == "true")
     }
 
+    /// Whether a container is paused, bounded, with "could not ask" kept separate.
+    ///
+    /// This is used after an unpause command reported failure. Docker can return an error for
+    /// an unpause that in fact worked (or was already unnecessary), and proceeding to write is
+    /// what keeps a first keystroke. `None` must not be read as "not paused": if the daemon did
+    /// not answer, the safe answer is to report the input as undelivered rather than write into
+    /// a frozen PTY.
+    pub fn container_paused_within(
+        &self,
+        name: &str,
+        leash: std::time::Duration,
+    ) -> Option<bool> {
+        self.try_run_within(&self.fmt(&["inspect", "-f", "{{.State.Paused}}", name]), leash)
+            .map(|out| out == "true")
+    }
+
     pub fn container_running(&self, name: &str) -> bool {
         self.try_run(&self.fmt(&["inspect", "-f", "{{.State.Running}}", name]))
             .is_some_and(|out| out == "true")
+    }
+
+    /// Names of every running container, bounded.
+    ///
+    /// The idle stage subtracts the containers its own idle sessions own: those are about to be
+    /// stopped deliberately, so they are not a reason to keep the whole VM alive. A container it
+    /// cannot account for is. `None` means the question could not be asked, which is never zero.
+    pub fn running_container_names_within(
+        &self,
+        leash: std::time::Duration,
+    ) -> Option<Vec<String>> {
+        self.try_run_within(&self.fmt(&["ps", "--format", "{{.Names}}"]), leash)
+            .map(|out| {
+                out.lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
     }
 
     /// Every container Deepsand has created that carries the managed label, by name.
@@ -2095,6 +2179,14 @@ pub fn freeze_transition(has_pending: bool, currently_frozen: bool) -> Option<bo
 /// an indeterminate bar instead of a fabricated number.
 /// How many lines of build output a failure carries. Enough for the failing step's own
 /// message and its last line of context; not so many that the toast is a wall of text.
+/// What the status reports when this app stopped Docker Desktop for idleness.
+///
+/// It is deliberately not an "unreachable" sentence: nothing is broken, the operator asked for
+/// the feature, and the next Run (or the power-menu Start) wakes it.
+pub const IDLE_SLEEP_DETAIL: &str =
+    "Docker Desktop is stopped to save resources. It starts again when a project runs or from \
+     the application menu.";
+
 /// What to tell the operator when the daemon does not answer.
 ///
 /// The daemon and the Docker Desktop application are not the same thing. The window can be up
@@ -3230,6 +3322,43 @@ mod engine_restart_tests {
             engine_restart_plan(false),
             vec![EngineRestartStep::RestartDockerDesktop]
         );
+    }
+
+    /// Starting a stopped Desktop must not become a restart. Stopping and ending the WSL
+    /// distro are for an engine that is running and wedged; a start has nothing to stop, and
+    /// interrupting a machine the operator only asked to start is the wrong action.
+    #[test]
+    fn starting_a_stopped_desktop_does_not_stop_or_terminate_anything() {
+        let steps = engine_start_plan();
+        assert_eq!(steps, vec![EngineRestartStep::StartDockerDesktop]);
+        assert!(
+            !steps.iter().any(|step| matches!(
+                step,
+                EngineRestartStep::StopDockerDesktop | EngineRestartStep::TerminateWslDistro(_)
+            )),
+            "a start must not stop or terminate: {steps:?}"
+        );
+    }
+
+    /// The stop stage frees the VM without starting it again. On Windows it also ends the
+    /// engine's own WSL distro, because a stopped app can leave that distro resident.
+    #[test]
+    fn stopping_for_idleness_never_starts_anything() {
+        for windows in [true, false] {
+            let steps = engine_stop_plan(windows);
+            assert!(
+                !steps
+                    .iter()
+                    .any(|step| matches!(step, EngineRestartStep::StartDockerDesktop | EngineRestartStep::RestartDockerDesktop)),
+                "a stop plan must not start Docker Desktop: {steps:?}"
+            );
+            assert_eq!(steps.first(), Some(&EngineRestartStep::StopDockerDesktop));
+            assert_eq!(
+                steps.iter().any(|step| matches!(step, EngineRestartStep::TerminateWslDistro(_))),
+                windows,
+                "the named distro is ended only on the platform that has one"
+            );
+        }
     }
 
     /// `wsl -l -q` is UTF-16LE, so the search is done on decoded text, not on the raw bytes.

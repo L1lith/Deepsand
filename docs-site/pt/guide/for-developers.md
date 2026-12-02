@@ -23,7 +23,7 @@ O aplicativo de desktop e o driver de linha de comando `deepsandctl` usam o mesm
 
 A ponte MCP expõe duas ferramentas de exibição quando o projeto as habilita: `deepsand_present_html` para uma página estática e `deepsand_show_image` para uma imagem ou carrossel. `deepsand_core::presentation` é a porta entre o agente e a janela privilegiada.
 
-O módulo limpa HTML, constrói o documento iframe e seu CSP, resolve caminhos de imagem dentro de `/workspace` ou uma concessão, verifica o formato da imagem e o tamanho total e valida a resposta da ação. A janela renderiza o HTML em um iframe de sandbox vazio e renderiza ações nativamente fora dele. Uma resposta de apresentação carrega o índice e a contagem da imagem selecionada para um carrossel e são dados para o modelo, e não uma decisão de permissão.
+O módulo limpa HTML, constrói o documento iframe e seu CSP, resolve caminhos de imagem dentro de `/workspace` ou uma concessão, verifica o formato da imagem e o tamanho total e valida a resposta da ação. A janela renderiza o HTML em um iframe de sandbox vazio e renderiza ações nativamente fora dele. Ambas as ferramentas aceitam os mesmos controles nativos: `actions` para botões e campos de texto e `questions` como abreviação para um comentário opcional ou uma série de perguntas. Uma resposta de apresentação carrega quaisquer valores digitados, o índice da imagem selecionada e a contagem para um carrossel, e são dados para o modelo, e não uma decisão de permissão.
 
 As ferramentas de exibição são recursos por projeto, desativadas por padrão e não fazem parte da fila de solicitação de permissão. O bloqueio armazena a capacidade do projeto e responde imediatamente a qualquer apresentação em espera.
 
@@ -41,11 +41,19 @@ O contêiner é deliberadamente restrito:
 - Os recursos são eliminados antes da execução de DeepCode e `no-new-privileges` é definido.
 - Soquetes de tempo de execução de contêiner e outras montagens proibidas falham no fechamento em vez de produzir um plano mais fraco.
 
+## Solicitações inativas, suspensas e restauradas
+
+A ociosidade é uma decisão de recursos em `deepsand_core::idle`, não de segurança. Cinco minutos tranquilos pausam o contêiner; trinta minutos tranquilos com cada sandbox já pausado, parada Docker Desktop. O primeiro estágio precisa do relógio silencioso do operador e do relatório de atividades escrito por `runtime/bin/patch-deepcode-activity.mjs`. Um pop-up pendente usa o próprio RFC 3339 `created_at` da solicitação como relógio quando o operador está quieto e `note_popup_activity` redefine esse relógio no ponteiro ou em eventos principais dentro de um pop-up. Evidências ausentes, obsoletas ou ocupadas significam que a sandbox permanece ativa.
+
+Antes que uma sessão ociosa seja interrompida, `stop_broker` grava seus IDs de solicitação não respondidos em um arquivo secundário `deferred-requests.json` somente de host. Os arquivos de solicitação permanecem no spool. Na próxima execução, a última conversa é retomada, o corretor anuncia novamente cada solicitação com `deferred: true` e `deepsand_check_request` continua sendo o coletor. Responder a um pop-up restaurado coloca um prompt de repetição na fila; uma vez que o CLI está em um prompt de não ocupado, o host o envia como um novo usuário. A própria chamada MCP suspensa não é reproduzida. Um arquivo de solicitação não pode reivindicar `deferred`, e o arquivo secundário reside no diretório de estado, que o sandbox vê como somente leitura.
+
+Consulte [Recursos da área de trabalho](./desktop) para obter o comportamento voltado para o operador.
+
 ## Permissões
 
 A sandbox pode solicitar mais acesso, mas não pode concedê-lo. Uma solicitação de permissão é gravada em um spool; o host broker o valida e pausa o contêiner. O operador vê a solicitação e decide.
 
-A aprovação de uma solicitação de diretório recria o contêiner com a nova montagem de ligação e retoma a sessão. Uma recusa é uma de duas respostas, e o modelo é informado qual: **Não pergunte novamente** é final, enquanto **Agora não** recusa desta vez e diz que o modelo pode perguntar novamente mais tarde. Uma recusa final é armazenada no projeto e imposta pelo host: nenhuma montagem é criada para o caminho ou qualquer coisa abaixo dele, e um host recusado se torna uma regra de negação cobrindo seus subdomínios. Os bloqueios estão listados em Permissões e podem ser removidos lá, porque uma decisão sem caminho de volta é uma armadilha e não uma escolha.
+A aprovação de uma solicitação de diretório recria o contêiner com a nova montagem de ligação e retoma a sessão. A recusa é uma de duas respostas, e o modelo é informado qual: **Não pergunte novamente** é final, enquanto **Agora não** recusa desta vez e diz que o modelo pode perguntar novamente mais tarde. Uma recusa final é armazenada no projeto e imposta pelo host: nenhuma montagem é criada para o caminho ou qualquer coisa abaixo dele, e um host recusado se torna uma regra de negação cobrindo seus subdomínios. Os bloqueios estão listados em Permissões e podem ser removidos lá, porque uma decisão sem caminho de volta é uma armadilha e não uma escolha.
 
 Um pedido de algo que o sandbox já possui é recusado com uma explicação. Não existe um caminho de aprovação automático, porque uma aprovação silenciosa seria um consentimento que o operador nunca deu.
 

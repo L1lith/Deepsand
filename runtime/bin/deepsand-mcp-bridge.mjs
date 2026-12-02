@@ -108,15 +108,18 @@ const TOOLS = [
   {
     name: "deepsand_present_html",
     description:
-      "Show a static HTML preview in the operator's Deepsand window, with optional buttons and text fields for a " +
-      "choice. JavaScript is not allowed and never runs: the host sanitises the markup, strips scripts, links, forms " +
-      "and remote URLs, and renders it in an isolated frame outside your process. Use this for a website mockup, a " +
-      "layout choice, a visual comparison or a short question. Actions are optional: with no actions the preview is " +
-      "read-only. A button submits its id; a text field submits its value; labels are your own text. A SUBMITTED " +
-      "result is the operator's answer, CLOSED means they dismissed it without choosing, and BLOCKED means they also " +
-      "turned this capability off for the project (do not retry). The operator can also use the fullscreen control; " +
-      "that does not change your request. This tool is only offered when the operator has enabled HTML previews for " +
-      "the project.",
+      "Show a static HTML preview in the operator's Deepsand window, with optional buttons, text fields or a series " +
+      "of questions for the operator to answer. JavaScript is not allowed and never runs: the host sanitises the " +
+      "markup, strips scripts, links, forms and remote URLs, and renders it in an isolated frame outside your " +
+      "process. Use this for a website mockup, a layout choice, a visual comparison, or a feedback form. Actions and " +
+      "questions are optional: with neither the preview is read-only. Add `questions` when you want the operator to " +
+      "type feedback (one entry per question, each becomes a text field); a text-only form gets a Send button. A " +
+      "button submits its id; a text field submits its value; labels are your own text. A SUBMITTED result is the " +
+      "operator's answer, CLOSED means they dismissed it without choosing, and BLOCKED means they also turned this " +
+      "capability off for the project (do not retry). The sandbox is held while the panel is open, exactly as during " +
+      "a permission dialog, so the agent cannot act before the operator answers. The operator can also use the " +
+      "fullscreen control; that does not change your request. This tool is only offered when the operator has " +
+      "enabled HTML previews for the project.",
     inputSchema: {
       type: "object",
       properties: {
@@ -129,7 +132,8 @@ const TOOLS = [
           description:
             "The static markup to render. Use normal HTML and CSS. Scripts, event handlers, links, forms, iframes, " +
             "objects, external stylesheets and remote images are removed; images must be data: URLs of type PNG, " +
-            "JPEG, GIF or WebP. Keep it under 48 KB.",
+            "JPEG, GIF or WebP. A form or input inside the markup is stripped, so put anything the operator should " +
+            "fill in under `questions` or as a text action. Keep it under 48 KB.",
         },
         actions: {
           type: "array",
@@ -156,6 +160,27 @@ const TOOLS = [
             additionalProperties: false,
           },
         },
+        questions: {
+          type: "array",
+          description:
+            "Optional shorthand for a feedback form: each entry becomes a text field the operator can answer, " +
+            "all submitted together. Use this for one optional comment or for a series of questions. Ids share " +
+            "one namespace with `actions`, and the two lists share the total limit.",
+          items: {
+            type: "object",
+            properties: {
+              id: {
+                type: "string",
+                description: "Lowercase letters, digits, '-' or '_'; returned as a key in `values`.",
+              },
+              label: { type: "string", description: "The question shown above the field." },
+              placeholder: { type: "string", description: "Optional placeholder, for example 'Optional'." },
+              multiline: { type: "boolean", description: "Render the answer as a textarea." },
+            },
+            required: ["id", "label"],
+            additionalProperties: false,
+          },
+        },
         purpose: {
           type: "string",
           description: "One short sentence explaining what you are showing and why.",
@@ -169,14 +194,17 @@ const TOOLS = [
     name: "deepsand_show_image",
     description:
       "Show one image or a carousel of images from inside this sandbox in the operator's Deepsand window, with " +
-      "optional captions, buttons or text fields. This is the simple path for screenshots, charts or generated " +
-      "pictures: you do not need to build an HTML scene. Use `path` for one image or `images` for a carousel of up " +
-      "to 12; each path must be inside /workspace or a shared /grants directory, and remote URLs are refused. The " +
-      "host validates every file as PNG, JPEG, GIF or WebP, re-encodes it as a data URL and never gives the window a " +
-      "filesystem path. Actions are optional and entirely your choice: no buttons or fields are added for you, and " +
-      "the labels are your text. A SUBMITTED result carries the action id, any typed values, and (for a carousel) " +
-      "the image index and count the operator was looking at; CLOSED means they dismissed it; BLOCKED means they " +
-      "also turned image display off for the project (do not retry). The operator can browse the carousel with the " +
+      "optional captions, buttons, text fields or a series of questions. This is the simple path for screenshots, " +
+      "charts or generated pictures: you do not need to build an HTML scene. Use `path` for one image or `images` " +
+      "for a carousel of up to 12; each path must be inside /workspace or a shared /grants directory, and remote " +
+      "URLs are refused. The host validates every file as PNG, JPEG, GIF or WebP, re-encodes it as a data URL and " +
+      "never gives the window a filesystem path. Actions and questions are optional and entirely your choice: no " +
+      "buttons or fields are added for you, and the labels are your text. Add `questions` when you want optional " +
+      "feedback (one entry per question, each becomes a text field); a text-only form gets a Send button. A " +
+      "SUBMITTED result carries the action id, any typed values, and (for a carousel) the image index and count the " +
+      "operator was looking at; CLOSED means they dismissed it; BLOCKED means they also turned image display off " +
+      "for the project (do not retry). The sandbox is held while the panel is open, exactly as during a permission " +
+      "dialog, so the agent cannot act before the operator answers. The operator can browse the carousel with the " +
       "arrows or dots, and can use the fullscreen control without changing your request.",
     inputSchema: {
       type: "object",
@@ -220,6 +248,24 @@ const TOOLS = [
               label: { type: "string" },
               placeholder: { type: "string" },
               multiline: { type: "boolean" },
+            },
+            required: ["id", "label"],
+            additionalProperties: false,
+          },
+        },
+        questions: {
+          type: "array",
+          description:
+            "Optional shorthand for a feedback form: each entry becomes a text field under the image, and all " +
+            "answers are submitted together. Use one entry for an optional comment or several for a series of " +
+            "questions. Ids share one namespace with `actions`.",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", description: "Returned as a key in `values`." },
+              label: { type: "string", description: "The question shown above the field." },
+              placeholder: { type: "string", description: "Optional placeholder, for example 'Optional'." },
+              multiline: { type: "boolean", description: "Render the answer as a textarea." },
             },
             required: ["id", "label"],
             additionalProperties: false,
@@ -708,6 +754,13 @@ async function submitAndWait(kind, args) {
     if (response) return { status: "answered", response };
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
+  // One last read, after the deadline. The sandbox is frozen while the operator looks at
+  // the panel, and `Date.now()` still moves while the process does not: a decision that
+  // takes longer than the wait budget used to be discarded here and reported as PENDING
+  // even though the answer file was already written. One read makes the common long-answer
+  // case finish in the same tool call instead of costing the model a second one.
+  const late = await readResponseFile(id);
+  if (late) return { status: "answered", response: late };
   return { status: "pending", id };
 }
 
@@ -1146,6 +1199,20 @@ function renderPending(kind, id, verb) {
   );
 }
 
+/**
+ * The controls both display tools accept, in one place.
+ *
+ * HTML previews and images render the same native controls outside their content. Keeping the
+ * extraction shared is what stops one tool growing `questions` while the other quietly ignores
+ * it: an HTML preview with a question form is the same feature as an image with one, not a
+ * second implementation.
+ */
+function presentationControls(args) {
+  const actions = Array.isArray(args?.actions) ? args.actions : [];
+  const questions = Array.isArray(args?.questions) ? args.questions : [];
+  return questions.length > 0 ? { actions, questions } : { actions };
+}
+
 /* ------------------------------------------------------------------------- */
 /* Tool dispatch                                                              */
 /* ------------------------------------------------------------------------- */
@@ -1171,9 +1238,10 @@ async function callTool(name, args) {
       const purpose = String(args?.purpose ?? "").trim();
       if (!html) return textResult("html is required.", true);
       if (!purpose) return textResult("purpose is required.", true);
-      const actions = Array.isArray(args?.actions) ? args.actions : [];
+      const controls = presentationControls(args);
       const title = String(args?.title ?? "").trim();
-      const outcome = await submitAndWait("present_html", { title, html, actions, purpose });
+      const payload = { title, html, ...controls, purpose };
+      const outcome = await submitAndWait("present_html", payload);
       const early = earlyOutcome(outcome, "presentation", "the answer");
       if (early) return early;
       return renderPresentation(outcome.response);
@@ -1197,7 +1265,7 @@ async function callTool(name, args) {
         return textResult("path or images is required.", true);
       }
       if (!purpose) return textResult("purpose is required.", true);
-      const actions = Array.isArray(args?.actions) ? args.actions : [];
+      const controls = presentationControls(args);
       const title = String(args?.title ?? "").trim();
       const alt = String(args?.alt ?? "").trim();
       const caption = String(args?.caption ?? "").trim();
@@ -1205,7 +1273,7 @@ async function callTool(name, args) {
         title,
         alt,
         caption,
-        actions,
+        ...controls,
         purpose,
       };
       if (images.length > 0) payload.images = images;

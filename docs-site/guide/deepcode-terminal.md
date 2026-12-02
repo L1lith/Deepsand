@@ -55,28 +55,41 @@ A project may already have an `AGENTS.md`; check before using `/init` so you do 
 | Key | Action |
 | --- | --- |
 | `Enter` | Send the prompt |
-| `Shift+Enter` | Insert a newline |
+| `Shift+Enter` | Insert a newline instead of submitting |
 | `Ctrl+J` | Insert a newline |
+| `Ctrl+C` or `Ctrl+Shift+C` | Copy the terminal selection |
+| `Ctrl+T` | Interrupt the running model turn or process |
 | `Esc` | Interrupt the current model turn |
-| `Ctrl+V` | Paste an image when the selected model supports images |
+| `Ctrl+V`, `Ctrl+Shift+V` or `Shift+Insert` | Paste text, an image or files |
 | `Ctrl+D` twice | Quit DeepCode |
 
-After interrupting a turn with `Esc`, you can type another request. The sandbox is not restarted.
+`Enter` sends. `Shift+Enter` and `Ctrl+J` insert a line break, and pasted multi-line text is normalised to line feeds so it keeps its lines instead of submitting once per line. This matters because a terminal cannot put Shift into the byte Enter sends; Deepsand translates the shortcut into the same newline path the CLI already understands.
+
+`Ctrl+C` copies the selection, and with no selection it does nothing: it is no longer the interrupt. Use `Ctrl+T` to interrupt a running turn or command; `Esc` still interrupts the current model turn as well. After interrupting, you can type another request; the sandbox is not restarted.
+
+## Pasting files and screenshots
+
+`Ctrl+V` (or `Ctrl+Shift+V`, `Shift+Insert`, or the context menu's **Paste**) handles text, images and files:
+
+- Text is inserted into the prompt, without submitting it. Multi-line text keeps its line breaks.
+- An image or file from the clipboard is copied into the sandbox and its path is inserted into the prompt.
+- Review the inserted text or path and press `Enter` when you are ready to send it.
 
 ## Dropping files into the terminal
 
-Drag a file onto the terminal and its path is typed in for you.
+Drag one or more files onto the terminal and their paths are inserted into the prompt as text; nothing is sent until you press `Enter`.
 
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
 - A file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
+- If one file cannot be attached, the others are still inserted and the reason is reported; a bad drop does not discard the good ones.
 
 ## Previews from the assistant
 
-The terminal is not the only place DeepCode can communicate. If the project enables **Tools → Agent interface**, the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons and text fields below the preview, and their labels are its own wording.
+The terminal is not the only place DeepCode can communicate. If the project enables **Tools → Agent interface**, the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields or a short question form below the preview, and their labels are its own wording.
 
 A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can block that display capability for the project. Fullscreen is remembered separately for HTML and images.
 
-See [Desktop features](./desktop#agent-previews) for the complete behaviour and the controls.
+If an unanswered preview or permission request is open when the session stops, the app closes or Docker Desktop sleeps, Deepsand caches it and reopens it on the next Run. The popup says it was restored; answering it feeds the decision back into the resumed conversation. See [Desktop features](./desktop) for the restored-popup and idle-time behaviour.
 
 ## Staying up to date
 

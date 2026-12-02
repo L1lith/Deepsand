@@ -92,6 +92,15 @@ export function TerminalPane() {
    * takes over from it.
    */
   const [skipping, setSkipping] = createSignal(false);
+  /**
+   * True while the first keystroke into an idle-paused sandbox is thawing it.
+   *
+   * The backend does not write the byte until `docker unpause` answers, so this is the window
+   * in which the operator's input is being held on purpose rather than delivered. Showing it
+   * is what makes "nothing was swallowed" visible instead of a terminal that looks stuck.
+   */
+  const [waking, setWaking] = createSignal(false);
+  let wakingWrites = 0;
 
   /**
    * Put text into the CLI's prompt as text.
@@ -143,12 +152,25 @@ export function TerminalPane() {
     const dataSub = term.onData((data) => {
       const current = project();
       if (!current) return;
-      api.writeToSession(current.id, data).catch((error) => {
-        // Losing a keystroke when the container has just exited is expected.
-        if (!/no sandbox is running/i.test(describeError(error))) {
-          toast("warn", t("terminal.couldNotSendInput"), describeError(error));
-        }
-      });
+      // A pending dialog also freezes the sandbox, but typing cannot clear that reason.
+      const wasIdle = current.idlePaused && current.pendingRequests === 0;
+      if (wasIdle) {
+        wakingWrites += 1;
+        setWaking(true);
+      }
+      api
+        .writeToSession(current.id, data)
+        .catch((error) => {
+          // Losing a keystroke when the container has just exited is expected.
+          if (!/no sandbox is running/i.test(describeError(error))) {
+            toast("warn", t("terminal.couldNotSendInput"), describeError(error));
+          }
+        })
+        .finally(() => {
+          if (!wasIdle) return;
+          wakingWrites = Math.max(0, wakingWrites - 1);
+          if (wakingWrites === 0) setWaking(false);
+        });
     });
 
     // Keep the PTY the same size as the pane. The observer covers the pane's own box
@@ -988,11 +1010,30 @@ export function TerminalPane() {
        * running state the container name and a Stop. The text is `nowrap` + ellipsis so a
        * longer translation cannot wrap the bar into a second line and change the height again.
        */}
-      <div class="queue-note">
-        <span>
-          {project()?.running
-            ? t("terminal.containerRunning", { name: project()?.containerName ?? "" })
-            : t("terminal.notRunning", { name: project()?.name ?? "" })}
+      <div
+        class="queue-note"
+        classList={{ "queue-note-idle": project()?.idlePaused === true || waking() }}
+      >
+        <span
+          title={
+            waking()
+              ? undefined
+              : project()?.running && (project()?.pendingRequests ?? 0) > 0
+                ? t("terminal.heldTitle")
+                : project()?.idlePaused
+                  ? t("terminal.idleTitle")
+                  : undefined
+          }
+        >
+          {waking()
+            ? t("terminal.resuming", { name: project()?.containerName ?? "" })
+            : project()?.running
+              ? (project()?.pendingRequests ?? 0) > 0
+                ? t("terminal.containerHeld", { name: project()?.containerName ?? "" })
+                : project()?.idlePaused
+                  ? t("terminal.containerIdle", { name: project()?.containerName ?? "" })
+                  : t("terminal.containerRunning", { name: project()?.containerName ?? "" })
+              : t("terminal.notRunning", { name: project()?.name ?? "" })}
         </span>
         <Show
           when={project()?.running}

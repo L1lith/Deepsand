@@ -21,7 +21,7 @@ Deepsand là ứng dụng máy tính để bàn Tauri với ba lớp chính:
 
 Cầu MCP hiển thị hai công cụ hiển thị khi dự án kích hoạt chúng: `deepsand_present_html` cho một trang tĩnh và `deepsand_show_image` cho một hình ảnh hoặc băng chuyền. `deepsand_core::presentation` là cổng giữa tác nhân và cửa sổ đặc quyền.
 
-Mô-đun này lọc HTML, xây dựng tài liệu iframe và CSP của nó, giải quyết các đường dẫn hình ảnh bên trong `/workspace` hoặc một khoản trợ cấp, kiểm tra định dạng hình ảnh và tổng kích thước cũng như xác thực câu trả lời hành động. Cửa sổ hiển thị HTML trong iframe hộp cát trống và hiển thị các hành động nguyên bản bên ngoài nó. Câu trả lời của bản trình bày chứa chỉ mục hình ảnh đã chọn và được tính cho băng chuyền, đồng thời đó là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
+Mô-đun này lọc HTML, xây dựng tài liệu iframe và CSP của nó, giải quyết các đường dẫn hình ảnh bên trong `/workspace` hoặc một khoản trợ cấp, kiểm tra định dạng hình ảnh và tổng kích thước cũng như xác thực câu trả lời hành động. Cửa sổ hiển thị HTML trong iframe hộp cát trống và hiển thị các hành động nguyên bản bên ngoài nó. Cả hai công cụ đều chấp nhận các điều khiển gốc giống nhau: `actions` cho các nút và trường văn bản và `questions` dưới dạng tốc ký cho một nhận xét tùy chọn hoặc một loạt câu hỏi. Câu trả lời của bản trình bày mang bất kỳ giá trị đã nhập nào, chỉ mục hình ảnh đã chọn và số lượng cho băng chuyền, đồng thời đó là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
 
 Các công cụ hiển thị là các khả năng của từng dự án, được tắt theo mặc định và không nằm trong hàng đợi yêu cầu cấp phép. Việc chặn một tài khoản sẽ tắt khả năng của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
 
@@ -38,6 +38,14 @@ Thùng chứa bị hạn chế có chủ ý:
 - Ổ cắm thời gian chạy vùng chứa bị từ chối theo tên.
 - Khả năng bị loại bỏ trước khi DeepCode chạy và `no-new-privileges` được thiết lập.
 - Các ổ cắm trong thời gian chạy vùng chứa và các giá đỡ bị cấm khác không đóng được thay vì tạo ra một kế hoạch yếu hơn.
+
+## Yêu cầu nhàn rỗi, ngủ và khôi phục
+
+Sự nhàn rỗi là một quyết định về tài nguyên trong `deepsand_core::idle`, không phải là một quyết định về bảo mật. Năm phút yên tĩnh tạm dừng container; ba mươi phút yên tĩnh với mọi hộp cát đã bị tạm dừng, hãy dừng Docker Desktop. Giai đoạn đầu tiên cần đồng hồ yên tĩnh của người vận hành và báo cáo hoạt động do `runtime/bin/patch-deepcode-activity.mjs` viết. Cửa sổ bật lên đang chờ xử lý sử dụng RFC 3339 `created_at` của chính yêu cầu làm đồng hồ khi người vận hành im lặng và `note_popup_activity` đặt lại đồng hồ đó trên con trỏ hoặc các sự kiện quan trọng bên trong cửa sổ bật lên. Bằng chứng bị thiếu, cũ hoặc bận có nghĩa là hộp cát vẫn hoạt động.
+
+Trước khi dừng phiên nhàn rỗi, `stop_broker` ghi các id yêu cầu chưa được trả lời của nó vào sidecar `deferred-requests.json` chỉ dành cho máy chủ. Các tập tin yêu cầu vẫn còn trong bộ đệm. Trong lần Chạy tiếp theo, cuộc trò chuyện cuối cùng được tiếp tục, nhà môi giới thông báo lại từng yêu cầu với `deferred: true` và `deepsand_check_request` vẫn là người thu thập. Việc trả lời một cửa sổ bật lên được khôi phục sẽ đưa ra lời nhắc phát lại; khi CLI ở dấu nhắc không bận, máy chủ sẽ gửi nó khi đến lượt người dùng mới. Bản thân cuộc gọi MCP bị tạm dừng không được phát lại. Tệp yêu cầu không thể yêu cầu `deferred` và sidecar nằm trong thư mục trạng thái mà hộp cát thấy ở chế độ chỉ đọc.
+
+Xem [Tính năng máy tính để bàn](./desktop) để biết hành vi hướng tới người vận hành.
 
 ## Quyền
 
@@ -79,7 +87,7 @@ deepsandctl requests <project>
 deepsandctl network <project> <mode>
 ```
 
-`plan --offline` in đối số `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
+`plan --offline` in argv `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
 
 ## Đọc thêm
 

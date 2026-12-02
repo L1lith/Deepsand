@@ -16,6 +16,7 @@ runtime/
 │  ├─ patch-deepcode-ink.mjs     repaints one viewport where Ink rewrote the conversation
 │  ├─ patch-deepcode-mentions.mjs  builds the @-index after the first frame, not during it
 │  ├─ patch-deepcode-footer.mjs   keeps a running command to one footer line, input visible
+│  ├─ patch-deepcode-activity.mjs reports when the prompt is waiting, for idle pausing
 │  └─ deepsand-mcp-bridge.mjs    the API DeepCode asks permission through
 ├─ skills/
 │  ├─ deepsand-permissions/
@@ -174,6 +175,29 @@ whose `buildProcessLoadingText` or `busyStatusText` shape it does not recognise,
 proves the installed copy carries both edits. `--self-test` compiles the patched function from
 the text that will be written and asserts that a 40-line command comes out as one line.
 
+## The activity-report patch
+
+The host pauses a sandbox that has been idle for five minutes, but the PTY cannot tell a model
+thinking, a tool executing and a prompt waiting apart: all three are silence. `bin/patch-deepcode-activity.mjs`
+adds an effect to the CLI's `App` component that writes
+`/deepsand/ipc/requests/activity/agent.json` with `busy`, the time that state began and a
+heartbeat timestamp. The file sits in the already-writable request mount under a directory, so
+the request scanner ignores it and no new mount is needed.
+
+It is a resource hint, never an authorisation. The sandbox can write it; it decides no
+permission, mount or network rule, and a missing, stale or busy report means "do not pause".
+The effect does not run during a turn, so a long model call or a background process keeps the
+sandbox awake. A pending popup uses the request's own RFC 3339 `created_at` as its clock once
+the operator has been quiet, and the host's `note_popup_activity` (called on pointer or key
+events inside a popup) resets that clock; this is what lets a popup count as idle when it is
+ignored without treating a question form the operator is filling in as absent. After thirty
+quiet minutes, when every sandbox is already paused and no unaccounted-for container is
+running, the host stops Docker Desktop and preserves any unanswered requests for replay.
+
+`--apply` refuses a bundle whose `runningProcesses` state shape it does not recognise;
+`--check` proves the installed copy carries the effect; `--self-test` runs the injected effect
+against a temporary directory and applies the patch to a fixture twice.
+
 ## The MCP bridge
 
 `deepsand-mcp-bridge.mjs` is a stdio MCP server that DeepCode spawns because
@@ -199,10 +223,19 @@ It exposes these tools:
 | `deepsand_request_tool` | "I need a tool the image does not carry" — the operator approves an id from `deepsand_list_tools`, and the image is rebuilt. |
 | `deepsand_request_packages` | "I need a Debian package this image does not have" — installed by the next image build. |
 | `deepsand_request_secret` | "I need a key or token" — the operator approves the name and value. |
-| `deepsand_present_html` | Show a static preview with native buttons and text fields. Off unless the project enables it; scripts never run. |
-| `deepsand_show_image` | Show one image, or a carousel of up to 12, from the workspace or a grant. Captions and native actions are optional. Off unless the project enables it. |
+| `deepsand_present_html` | Show a static preview with native buttons, text fields or a `questions` form. Off unless the project enables it; scripts never run. |
+| `deepsand_show_image` | Show one image, or a carousel of up to 12, from the workspace or a grant. Captions, native actions and a `questions` form are optional. Off unless the project enables it. |
 | `deepsand_check_request` | Collect the answer to a request or presentation that came back as `PENDING`. |
 | `deepsand_list_requests` | List this sandbox's requests and where each one stands. |
+
+An open presentation holds the sandbox exactly as a permission dialog does: the agent
+cannot work ahead of an answer the operator has not given yet.
+
+If the session is stopped while a request is open, the host writes its id to a
+`deferred-requests.json` sidecar before forgetting the in-memory pending set; the request file
+stays in the spool. The next Run resumes the last conversation, re-announces it as `deferred`,
+and answering it queues a prompt that tells the resumed model to collect the answer with
+`deepsand_check_request`. The suspended MCP call is not replayed, but the decision is not lost.
 
 Because DeepCode caps MCP `tools/call` at 60 s, the bridge waits ~45 s and then
 answers `PENDING` with a request id rather than failing the call.

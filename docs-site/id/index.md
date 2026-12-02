@@ -45,8 +45,9 @@ features:
   - title: Lihat apa yang dibuat asistennya
     details: >-
       Saat Anda mengaktifkan pratinjau, DeepCode dapat menampilkan halaman statis, tangkapan layar,
-      atau carousel gambar di jendela aplikasi, dengan tombol opsional dan bidang teks. Pratinjau
-      tidak dapat menjalankan kode atau memberikan akses.
+      atau carousel gambar di jendela aplikasi, dengan tombol opsional, bidang teks, atau formulir
+      pertanyaan singkat. Pratinjau tidak dapat menjalankan kode atau memberikan akses, dan
+      pratinjau yang belum terjawab akan dipulihkan pada Proses berikutnya.
   - title: Tinggalkan saat Anda bersungguh-sungguh
     details: >-
       Menu daya memiliki Keluar ke Desktop. Ini menghilangkan ikon baki, menutup jendela dan

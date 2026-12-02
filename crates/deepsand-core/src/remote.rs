@@ -402,7 +402,10 @@ pub fn requirement(command: &str) -> Option<(Capability, Option<&'static str>)> 
         //    stolen token cannot extend its own reach or rotate itself away from
         //    the operator.
         //  * `restart_docker_runtime` ends every container on the host, which is a
-        //    power no remote client has any business holding.
+        //    power no remote client has any business holding; `start_docker_runtime`
+        //    starts a program on the host for the same reason.
+        //  * `quit_to_desktop` and `minimize_to_tray` act on the host's window and
+        //    process, not on a project, and a remote client has no tray to click.
         //  * `import_git_project` clones onto the host's filesystem and takes a
         //    credential, which a remote client has no business handing over.
         //  * `move_project` only changes the order of the local sidebar.

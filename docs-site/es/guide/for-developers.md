@@ -23,7 +23,7 @@ La aplicación de escritorio y el controlador de línea de comandos `deepsandctl
 
 El puente MCP expone dos herramientas de visualización cuando el proyecto las habilita: `deepsand_present_html` para una página estática y `deepsand_show_image` para una imagen o un carrusel. `deepsand_core::presentation` es la puerta entre el agente y la ventana privilegiada.
 
-El módulo desinfecta HTML, crea el documento iframe y su CSP, resuelve rutas de imágenes dentro de `/workspace` o una concesión, verifica el formato de la imagen y el tamaño total, y valida la respuesta de la acción. La ventana representa el HTML en un iframe de espacio aislado vacío y representa acciones de forma nativa fuera de él. Una respuesta de presentación lleva el índice de la imagen seleccionada y el recuento de un carrusel, y son datos para el modelo en lugar de una decisión de permiso.
+El módulo desinfecta HTML, crea el documento iframe y su CSP, resuelve rutas de imágenes dentro de `/workspace` o una subvención, verifica el formato de la imagen y el tamaño total, y valida la respuesta a la acción. La ventana representa el HTML en un iframe de espacio aislado vacío y representa acciones de forma nativa fuera de él. Ambas herramientas aceptan los mismos controles nativos: `actions` para botones y campos de texto, y `questions` como abreviatura de un comentario opcional o una serie de preguntas. Una respuesta de presentación contiene cualquier valor escrito, el índice de la imagen seleccionada y el recuento de un carrusel, y son datos para el modelo en lugar de una decisión de permiso.
 
 Las herramientas de visualización son capacidades por proyecto, están desactivadas de forma predeterminada y no forman parte de la cola de solicitud de permiso. Al bloquear uno se almacena la capacidad del proyecto y se responde inmediatamente a cualquier presentación en espera.
 
@@ -41,13 +41,21 @@ El contenedor está deliberadamente restringido:
 - Las capacidades se eliminan antes de que se ejecute DeepCode y se establezca `no-new-privileges`.
 - Los sockets de tiempo de ejecución de contenedores y otros montajes prohibidos no se cierran en lugar de producir un plan más débil.
 
+## Solicitudes de inactividad, suspensión y restauración
+
+La inactividad es una decisión de recursos en `deepsand_core::idle`, no de seguridad. Cinco minutos de tranquilidad pausan el contenedor; Treinta minutos tranquilos con cada sandbox ya en pausa, detén Docker Desktop. La primera etapa necesita el reloj silencioso del operador y el informe de actividad escrito por `runtime/bin/patch-deepcode-activity.mjs`. Una ventana emergente pendiente utiliza el propio RFC 3339 `created_at` de la solicitud como su reloj cuando el operador ha estado en silencio, y `note_popup_activity` restablece ese reloj en el puntero o eventos clave dentro de una ventana emergente. La evidencia faltante, obsoleta o ocupada significa que la zona de pruebas permanece activa.
+
+Antes de detener una sesión inactiva, `stop_broker` escribe sus identificadores de solicitud sin respuesta en un sidecar `deferred-requests.json` solo de host. Los archivos de solicitud permanecen en el spool. En la siguiente ejecución, se reanuda la última conversación, el corredor vuelve a anunciar cada solicitud con `deferred: true` y `deepsand_check_request` sigue siendo el recopilador. Responder a una ventana emergente restaurada pone en cola un mensaje de repetición; una vez que CLI se encuentra en un mensaje de no ocupado, el host lo envía como un nuevo turno de usuario. La llamada MCP suspendida no se reproduce. Un archivo de solicitud no puede reclamar `deferred` y el sidecar se encuentra en el directorio de estado, que el sandbox considera de solo lectura.
+
+Consulte [Funciones de escritorio](./desktop) para conocer el comportamiento de cara al operador.
+
 ## Permisos
 
 El sandbox puede solicitar más acceso, pero no puede concedérselo. Una solicitud de permiso se escribe en un spool; el intermediario host lo valida y pausa el contenedor. El operador ve la solicitud y decide.
 
 Al aprobar una solicitud de directorio se vuelve a crear el contenedor con el nuevo montaje de enlace y se reanuda la sesión. Un rechazo es una de dos respuestas, y se le dice al modelo cuál: **no vuelvas a preguntar** es definitiva, mientras que **Ahora no** rechaza esta vez y dice que el modelo puede volver a preguntar más tarde. Un rechazo final se almacena en el proyecto y el host lo aplica: nunca se crea ningún montaje para la ruta ni nada debajo de él, y un host rechazado se convierte en una regla de denegación que cubre sus subdominios. Los bloqueos se enumeran en Permisos y pueden eliminarse allí, porque una decisión sin vuelta atrás es una trampa más que una elección.
 
-Una solicitud de algo que el sandbox ya tiene se rechaza con una explicación. No existe una ruta de aprobación automática, porque una aprobación silenciosa sería un consentimiento que el operador nunca dio.
+Una solicitud de algo que ya tiene el sandbox se rechaza con una explicación. No existe una ruta de aprobación automática, porque una aprobación silenciosa sería un consentimiento que el operador nunca dio.
 
 ## Redes
 
@@ -68,7 +76,7 @@ Los secretos se cifran en reposo con una clave que se encuentra en el almacén d
 
 Las versiones de lanzamiento verifican las actualizaciones firmadas antes de instalarlas. La clave de firma nunca se almacena en el repositorio.
 
-## línea de comando
+## Línea de comando
 
 `deepsandctl` proporciona la superficie sin cabeza:
 
