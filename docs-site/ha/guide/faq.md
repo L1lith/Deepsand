@@ -1,45 +1,93 @@
 ---
 title: Tambayoyin da ake yawan yi
 description: Takaitattun amsoshi game da ayyuka, izini, bayanai da sabuntawa.
+outline: false
+aside: false
 ---
 
 # Tambayoyin da ake yawan yi
 
-## Shin DeepCode yana ganin kundin adireshi na gida?
+Zaɓi nau'in don buɗe shi. Ana iya sake rufe kowane sashe.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title"> Sirrin sirri, fayiloli, da bayanai</span>
+<span class="faq-topic-copy">Abin da akwatin yashi zai iya gani, inda tattaunawar ku ke rayuwa, da abin da tallafi ke canzawa.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Model, maɓalli, da sirrikan </span>
+<span class="faq-topic-copy">Zaban ƙira, biyan kuɗi kaɗan, ƙoƙarin tunani, da kiyaye takaddun shaida daga buƙatun ƙirar.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Running ayyukan da Docker</span>
+<span class="faq-topic-copy">Docker dawo da, amfani da layi, da dalilin da yasa akwatin yashi ko Docker Desktop ke yin barci.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+Bayanin <span class="faq-topic-title"> da izini</span>
+<span class="faq-topic-copy">Samfotin mataimaki, siffofin tambaya, da buƙatun da ke riƙe da akwatin yashi har yanzu.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Terminal kuma barin </span>
+<span class="faq-topic-copy">Sabuwar layi, kwafi da katsewa, haɗe-haɗe, da barin ba tare da ɓoyayyun tsari ba.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title"> Sabuntawa, kayan aiki, da tsaro</span>
+<span class="faq-topic-copy"> Ana sabunta ƙa'idar, ta amfani da layin umarni, da ba da rahoton matsalar tsaro cikin haƙiƙa.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title"> Sirrin sirri, fayiloli, da bayanai</h2></summary>
+<div class="faq-category-body">
+
+### Shin DeepCode yana ganin kundin adireshi na gida?
 
 A'a. Akwatin yashi yana ganin kundin tsarin aiki a `/workspace` da kundayen adireshi da kuka bayar a sarari. Sauran tsarin fayil ɗin rundunar ba a hawa ba.
 
-## Me zai faru idan na amince da buƙatun shugabanci?
+### Me zai faru idan na amince da buƙatun shugabanci?
 
 Deepsand yana ƙara kundin adireshi azaman kyauta, yana sake ƙirƙirar akwati tare da sabon dutsen da aka makala, kuma ya ci gaba da zama na DeepCode. Akwatin yashi mai gudana ba zai iya samun dutsen ɗaure ba tare da an sake ƙirƙira shi ba.
 
-## A ina ake ajiye hirara?
+### A ina ake ajiye hirara?
 
 Tarihin tattaunawa, zama, haɗe-haɗe da ƙwarewar da aka ƙirƙira suna rayuwa a cikin kowane aikin Docker girma. Babban fayil ɗin aikin akan faifai ya ƙunshi lambar ku da fayilolinku kawai.
 
 Cire aiki daga Deepsand baya share wannan ƙarar. Shafa bayanan DeepCode na aikin yana cire ƙarar amma yana barin babban fayil ɗin aikin ba a taɓa shi ba.
 
-## Ina ake adana maɓallai da sirrikan API?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Model, maɓallai, da abubuwan sirri</h2></summary>
+<div class="faq-category-body">
+
+### Ina ake adana maɓallai da sirrikan API?
 
 Ana rufaffen sirri yayin hutawa tare da maɓalli da ke riƙe da maɓalli na tsarin aiki, kuma ana allura a cikin akwatin yashi azaman masu canjin yanayi kawai idan ya fara. Keɓancewar yana nuna sunaye da tsayi, ba za a taɓa adana ƙimar ba.
 
 Hakanan za'a iya gadon takaddun shaida daga tsarin DeepCode mai masaukin ku. Ba a kwafi su cikin babban fayil ɗin aikin.
 
-## Ana aika asirin zuwa samfurin?
+### Ana aika asirin zuwa samfurin?
 
 Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin jikin buƙatar ƙirar kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba ne: canzawa ko gajeriyar ƙima, fayilolin binary ko matsa, da buƙatun da ba su wuce ta abokin ciniki na ƙira ba har yanzu suna iya shiga. Ana sabunta abun cikin fayil ɗin sarari lokacin da ya shigar da buƙatar samfur; Ba a canza fayil ɗin da ke kan faifai ba, don haka kayan aikin gida har yanzu suna iya amfani da shi.
 
-## Shin kowane aikin zai iya amfani da samfurin daban?
+### Shin kowane aikin zai iya amfani da samfurin daban?
 
 Ee. Aiki na iya gaji daidaitawar mai masaukin baki ko ƙetare samfurin, URL tushe da takaddun shaida a cikin saitunan sa. Hakanan mai zaɓin taken yana iya zaɓar samfuri don aikin; **Tsara zuwa Config** yana nufin aikin baya liƙa ɗaya.
 
-## Wane samfurin zan yi amfani da shi don rage farashi?
+### Wane samfurin zan yi amfani da shi don rage farashi?
 
 Yi amfani da samfurin walƙiya don yawancin ayyuka. Deepsand ya sabawa `deepseek-v4-flash`, wanda shine mafi arha zaɓi don yin rikodin yau da kullun, bayani da gyarawa. Ajiye `deepseek-v4-pro` don aiki inda walƙiya ke fafitikar fafitika ko kuna buƙatar ƙarin ƙarfinsa, saboda ƙirar ƙirar ƙira don aiki.
 
 Canja samfuri daga kan aikin ko tare da `/model` a cikin tashar DeepCode. Idan kuna ƙoƙarin Deepsand a karon farko, fara da walƙiya kuma kawai matsa zuwa pro lokacin da kuke da aikin da ke buƙatar sa.
 
-## Menene ma'aunin tunani yake yi?
+### Menene ma'aunin tunani yake yi?
 
 Madogarar tunani tana kusa da mai zaɓin ƙira a cikin taken aikin. Yana sarrafa yawan dalilan da ƙirar ke yi kafin ya ba da amsa.
 
@@ -53,13 +101,20 @@ Madogarar tunani tana kusa da mai zaɓin ƙira a cikin taken aikin. Yana sarrafa
 
 Ajiye faifai akan **Daidaitacce** don yawancin ayyuka. Yana da saitin tsakiya, kuma yana ba da sakamako mai kyau ba tare da biyan kuɗi mafi hankali ba, mafi tsada dalili akan kowace bukata. Matsar zuwa **Zurfafa** kawai don matsaloli masu wuyar gaske, kuma yi amfani da **Kashe** ko **Mai sauri** don ƙarami, gyare-gyaren tsinkaya.
 
-## Shin Deepsand yana aiki tare da DeepSeek kawai?
+### Shin Deepsand yana aiki tare da DeepSeek kawai?
 
 A'a. DeepSeek shine tsoho saboda shine samfurin da ƙarshen Deepsand jiragen ruwa tare da, amma Deepsand yana daidaita DeepCode CLI tare da sunan samfurin, URL tushe da maɓallin API. Kuna iya nuna shi zuwa wani mai badawa wanda ke fallasa API wanda CLI zai iya kira, yawanci madaidaicin buɗaɗɗen ƙarshen ƙarshen.
 
 Saita tushen URL na mai badawa da samfurin a cikin **Saituna**, ko a cikin takaddun shaidar aikin, kuma adana maɓallin API na mai badawa a wuri guda. Dole ne manufar hanyar sadarwa ta sandbox kuma ta ba da damar ƙarshen mai samarwa.
 
-## Idan Docker Desktop baya gudana ko ya daina amsawa fa?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Ring ayyukan da Docker</h2></summary>
+<div class="faq-category-body">
+
+### Idan Docker Desktop baya gudana ko ya daina amsawa fa?
 
 Deepsand ba zai iya fara akwatin yashi ba tare da injin Docker ba. Idan Docker Desktop baya aiki, kunna shi kuma jira injin ya gama farawa. Deepsand yana sake duba lokacin da taga ta dawo da hankali, kuma tsiri matsayi yana ba da sake gwadawa.
 
@@ -72,15 +127,22 @@ Wani lokaci Docker Desktop yana aiki amma injinsa ya daina amsawa. Sake kunna De
 
 Sake kunna Docker Desktop yana ƙare kowane akwati akan injin, gami da kwantena waɗanda basu da alaƙa da Deepsand. Deepsand yana ba da sake farawa amma baya yin ta ta atomatik. Duba [Takaddun matsala na Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) don takamaiman menu na dandamali.
 
-## Zan iya amfani da Deepsand ba tare da shiga intanet ba?
+### Zan iya amfani da Deepsand ba tare da shiga intanet ba?
 
 Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `none`, ƙarshen ƙarshen kawai ana iya kaiwa ta hanyar wakili na Deepsand. Shigar da fakitin da sauran damar hanyar sadarwa ba za su gaza ba sai dai idan kun ƙyale rundunonin da suke buƙata.
 
-## Ta yaya zan sabunta Deepsand?
+### Me yasa akwatin yashi ya tsaya ko Docker Desktop yayi barci?
 
-Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+Bayan mintuna biyar shiru Deepsand ya tsayar da akwatin yashi don ajiye CPU. Bayan mintuna talatin na shiru, lokacin da kowane akwatin yashi ya riga ya tsaya, yana dakatar da Docker Desktop don yantar da ƙwaƙwalwar VM. Yin hulɗa tare da bugu yana ƙidaya azaman aiki, don haka karantawa ko cika ɗaya baya haifar da mai ƙidayar lokaci. Jerin aikin yana nuna **zaman banza** ko **gudanar**, kuma matsayin Docker yana nuna **Docker barci** tare da maɓallin Fara; Gudu na gaba yana tada shi kai tsaye.
 
-## Menene samfotin HTML da nunin hoto?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Bincike da izini</h2></summary>
+<div class="faq-category-body">
+
+### Menene samfotin HTML da nunin hoto?
 
 Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. An kashe su ta tsohuwa kuma ana iya kunna su daban a cikin **Kayan aiki → Agent dubawa**. **Saituna → Sabbin gazawar aikin** yana sarrafa abin da sabbin ayyuka ke farawa da su.
 
@@ -88,40 +150,78 @@ Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kum
 
 Mataimakin na iya ƙara maɓalli da filayen rubutu, kuma kowane irin samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine kalmomin mataimaki. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
 
-## Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
+### Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
 
 Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da su, filayen rubutu ko fam ɗin tambaya a ƙasan samfoti; waɗancan ne masu sarrafa ke aika amsa.
 
-## Me zai faru da buɗaɗɗen samfoti ko buƙatar izini lokacin da Deepsand ya rufe?
+### Me zai faru da buɗaɗɗen samfoti ko buƙatar izini lokacin da Deepsand ya rufe?
 
 Deepsand yana adana shi. A Gudu na gaba yana dawo da magana ta ƙarshe kuma ta sake buɗe buɗaɗɗen tare da bayanin **An dawo daga zaman farko**. Amsa shi yana ciyar da shawarar komawa cikin waccan tattaunawar da aka dawo, don haka aikin ba ya ɓace tare da tsayawar tsari.
 
-## Me yasa akwatin yashi ya tsaya ko Docker Desktop yayi barci?
+</div>
+</details>
 
-Bayan mintuna biyar shiru Deepsand ya tsayar da akwatin yashi don ajiye CPU. Bayan mintuna talatin na shiru, lokacin da kowane akwatin yashi ya riga ya tsaya, yana dakatar da Docker Desktop don yantar da ƙwaƙwalwar VM. Yin hulɗa tare da bugu yana ƙidaya azaman aiki, don haka karantawa ko cika ɗaya baya haifar da mai ƙidayar lokaci. Jerin aikin yana nuna **zaman banza** ko **gudanar**, kuma matsayin Docker yana nuna **Docker barci** tare da maɓallin Fara; Gudu na gaba yana tada shi kai tsaye.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Terminal kuma barin </h2></summary>
+<div class="faq-category-body">
 
-## Ta yaya zan ƙara sabon layi zuwa faɗakarwa?
+### Ta yaya zan ƙara sabon layi zuwa faɗakarwa?
 
 Danna `Shift+Enter` ko `Ctrl+J` inda kake son hutu. `Enter` shi kadai ke aika sakon. Ana shigar da rubutun layukan da aka liƙa tare da tsinkewar layinsa ba tare da aika layi ɗaya lokaci ɗaya ba.
 
-## Me Ctrl+C ke yi yanzu?
+### Me Ctrl+C ke yi yanzu?
 
 Yana kwafin zaɓin tasha. Ba tare da zaɓe ba ya yin komai, kuma ba ya katsewa. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` kuma yana katse jujjuyawar ƙirar yanzu. `Ctrl+Shift+C` wata gajeriyar hanya ce ta kwafi.
 
 Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunne, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
 
-## Ta yaya zan haɗa hoton allo ko fayil?
+### Ta yaya zan haɗa hoton allo ko fayil?
 
 Jawo ɗaya ko fiye fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**.
 
-## Ta yaya zan bar Deepsand gaba daya?
+### Ta yaya zan bar Deepsand gaba daya?
 
 Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Maɓallin rufewa na al'ada yana bin **Saituna → Hali** maimakon.
 
-## Akwai layin umarni?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title"> Sabuntawa, kayan aiki, da tsaro</h2></summary>
+<div class="faq-category-body">
+
+### Ta yaya zan sabunta Deepsand?
+
+Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
+
+### Akwai layin umarni?
 
 Ee. `deepsandctl` yana ba da umarni marasa kai kamar `doctor`, `plan`, `run`, `watch`, `requests` da `network`. Aikace-aikacen tebur da CLI suna raba lambar manufofin iri ɗaya a cikin `deepsand-core`.
 
-## Ta yaya zan bayar da rahoton batun tsaro?
+### Ta yaya zan bayar da rahoton batun tsaro?
 
 Kar a bude batun jama'a don matsalar tsaro. Tuntuɓi masu kula a keɓance ta tashar bayar da rahoton tsaro na ma'ajiyar kuma haɗa da cikakkun bayanai don sake haifar da matsalar.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

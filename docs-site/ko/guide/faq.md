@@ -1,45 +1,93 @@
 ---
 title: 자주 묻는 질문
 description: 프로젝트, 권한, 데이터 및 업데이트에 대한 짧은 답변입니다.
+outline: false
+aside: false
 ---
 
 # 자주 묻는 질문
 
-## DeepCode는 내 홈 디렉토리를 볼 수 있나요?
+카테고리를 선택하여 엽니다. 모든 섹션을 다시 닫을 수 있습니다.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">개인정보 보호, 파일 및 데이터</span>
+<span class="faq-topic-copy">샌드박스에서 볼 수 있는 내용, 대화가 진행되는 위치, 부여 변경 내용.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">모델, 키 및 비밀</span>
+<span class="faq-topic-copy">모델을 선택하고, 더 적은 비용을 지불하고, 생각하는 노력을 기울이고, 모델 요청에서 자격 증명을 유지합니다.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">프로젝트 및 Docker</span> 실행
+<span class="faq-topic-copy">Docker 복구, 오프라인 사용 및 샌드박스 또는 Docker Desktop가 절전 모드로 전환되는 이유.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">미리보기 및 권한</span>
+<span class="faq-topic-copy">어시스턴트의 미리보기, 질문 양식 및 샌드박스를 계속 유지하는 요청입니다.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">터미널 및 종료</span>
+<span class="faq-topic-copy">줄바꿈, 복사 및 중단, 첨부, 숨겨진 프로세스 없이 떠나기.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">업데이트, 도구 및 보안</span>
+<span class="faq-topic-copy">앱을 업데이트하고, 명령줄을 사용하고, 보안 문제를 책임감 있게 보고합니다.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">개인정보 보호, 파일 및 데이터</h2></summary>
+<div class="faq-category-body">
+
+### DeepCode는 내 홈 디렉토리를 볼 수 있나요?
 
 아니요. 샌드박스는 `/workspace`의 프로젝트 디렉터리와 명시적으로 부여한 디렉터리를 확인합니다. 호스트 파일 시스템의 나머지 부분은 마운트되지 않습니다.
 
-## 디렉토리 요청을 승인하면 어떻게 되나요?
+### 디렉토리 요청을 승인하면 어떻게 되나요?
 
 Deepsand는 디렉터리를 권한 부여로 추가하고 새 마운트가 연결된 컨테이너를 다시 생성한 다음 DeepCode 세션을 재개합니다. 실행 중인 샌드박스는 다시 생성되지 않고는 바인드 마운트를 얻을 수 없습니다.
 
-## 내 대화는 어디에 저장되나요?
+### 내 대화는 어디에 저장되나요?
 
 대화 기록, 세션, 첨부 파일 및 생성된 기술은 프로젝트별 Docker 볼륨에 저장됩니다. 디스크의 프로젝트 폴더에는 코드와 파일만 포함됩니다.
 
 Deepsand에서 프로젝트를 제거해도 해당 볼륨은 삭제되지 않습니다. 프로젝트의 DeepCode 데이터를 지우면 볼륨은 제거되지만 프로젝트 폴더는 그대로 유지됩니다.
 
-## API 키와 비밀은 어디에 저장됩니까?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">모델, 키 및 비밀</h2></summary>
+<div class="faq-category-body">
+
+### API 키와 비밀은 어디에 저장됩니까?
 
 비밀은 운영 체제의 키 저장소에 보관된 키를 사용하여 저장 중에 암호화되며 시작될 때만 환경 변수로 샌드박스에 주입됩니다. 인터페이스에는 이름과 길이가 표시되며 저장된 값은 표시되지 않습니다.
 
 자격 증명은 호스트 DeepCode 구성에서 상속될 수도 있습니다. 프로젝트 폴더에는 복사되지 않습니다.
 
-## 비밀이 모델로 전송되나요?
+### 비밀이 모델로 전송되나요?
 
 알려진 프로젝트 비밀과 모델 API 키는 샌드박스를 떠나기 전에 모델 요청 본문에서 `[SECRET REDACTED]`로 대체됩니다. Deepsand가 복사하는 텍스트 파일은 동일한 방식으로 수정됩니다. 이는 에이전트가 토큰을 에코하거나 `.env` 파일을 첨부하는 일반적인 사고를 포착하지만 이는 보장되지 않습니다. 변환되거나 매우 짧은 값, 바이너리 또는 압축 파일, 모델 클라이언트를 통과하지 못하는 요청은 여전히 ​​통과할 수 있습니다. 모델 요청이 입력되면 작업공간 파일 콘텐츠가 수정됩니다. 디스크의 파일은 변경되지 않으므로 로컬 도구에서 계속 사용할 수 있습니다.
 
-## 각 프로젝트에서 다른 모델을 사용할 수 있나요?
+### 각 프로젝트에서 다른 모델을 사용할 수 있나요?
 
 예. 프로젝트는 호스트 구성을 상속하거나 자체 설정에서 모델, 기본 URL 및 자격 증명을 재정의할 수 있습니다. 헤더 선택기는 프로젝트의 모델을 선택할 수도 있습니다. **구성으로 연기**는 프로젝트가 하나를 고정하지 않았음을 의미합니다.
 
-## 비용을 낮추려면 어떤 모델을 사용해야 합니까?
+### 비용을 낮추려면 어떤 모델을 사용해야 합니까?
 
 대부분의 작업에 플래시 모델을 사용하십시오. Deepsand의 기본값은 `deepseek-v4-flash`로, 일상적인 코딩, 설명 및 편집에 가장 저렴한 선택입니다. 플래시가 확실히 어려움을 겪고 있거나 추가 기능이 필요한 작업을 위해 `deepseek-v4-pro`를 예약하세요. 프로 모델은 실행 비용이 더 많이 들기 때문입니다.
 
 프로젝트 헤더에서 또는 DeepCode 터미널의 `/model`를 사용하여 모델을 전환하세요. Deepsand를 처음 시도하는 경우 플래시로 시작하고 필요한 작업이 있을 때만 프로로 전환하세요.
 
-## 사고 슬라이더는 무엇을 합니까?
+### 사고 슬라이더는 무엇을 합니까?
 
 생각 슬라이더는 프로젝트 헤더의 모델 선택기 옆에 있습니다. 모델이 응답하기 전에 얼마나 많은 추론을 수행하는지 제어합니다.
 
@@ -53,13 +101,20 @@ Deepsand에서 프로젝트를 제거해도 해당 볼륨은 삭제되지 않습
 
 대부분의 작업에서는 슬라이더를 **균형 잡힌**에 유지하세요. 중간 설정이며 모든 요청에 ​​대해 가장 느리고 가장 비용이 많이 드는 추론 비용을 지불하지 않고도 좋은 결과를 제공합니다. 정말 어려운 문제인 경우에만 **깊은**로 이동하고, 작고 예측 가능한 편집인 경우에는 **끄다** 또는 **빠른**를 사용하세요.
 
-## Deepsand는 DeepSeek에서만 작동합니까?
+### Deepsand는 DeepSeek에서만 작동합니까?
 
 아니요. DeepSeek은 Deepsand와 함께 제공되는 모델 및 엔드포인트이기 때문에 기본값이지만 Deepsand는 모델 이름, 기본 URL 및 API 키를 사용하여 DeepCode CLI를 구성합니다. CLI가 호출할 수 있는 API(일반적으로 OpenAI 호환 엔드포인트)를 노출하는 다른 공급자를 가리킬 수 있습니다.
 
 **설정** 또는 프로젝트 자체 자격 증명에 공급자의 기본 URL과 모델을 설정하고 해당 공급자의 API 키를 동일한 위치에 저장합니다. 샌드박스의 네트워크 정책은 공급자의 엔드포인트도 허용해야 합니다.
 
-## Docker Desktop가 실행되지 않거나 응답을 중지하면 어떻게 되나요?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">프로젝트 및 Docker 실행</h2></summary>
+<div class="faq-category-body">
+
+### Docker Desktop가 실행되지 않거나 응답을 중지하면 어떻게 되나요?
 
 Deepsand는 Docker 엔진 없이 샌드박스를 시작할 수 없습니다. Docker Desktop가 실행되고 있지 않으면 시동을 걸고 엔진 시동이 완료될 때까지 기다리십시오. Deepsand는 창이 초점을 다시 얻었을 때 다시 확인하고 상태 표시줄은 재시도를 제공합니다.
 
@@ -72,15 +127,22 @@ Deepsand는 Docker 엔진 없이 샌드박스를 시작할 수 없습니다. Doc
 
 Docker Desktop를 다시 시작하면 Deepsand와 관련되지 않은 컨테이너를 포함하여 머신의 모든 컨테이너가 종료됩니다. Deepsand는 재시작을 제공하지만 자동으로 수행하지는 않습니다. 플랫폼별 메뉴는 [Docker의 문제 해결 문서](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/)를 참조하세요.
 
-## 인터넷 접속 없이 Deepsand를 사용할 수 있나요?
+### 인터넷 접속 없이 Deepsand를 사용할 수 있나요?
 
 모델에는 끝점이 필요합니다. `none` 네트워크 모드에서는 Deepsand 프록시를 통해 해당 엔드포인트에만 연결할 수 있습니다. 필요한 호스트를 허용하지 않으면 패키지 설치 및 기타 네트워크 액세스가 실패합니다.
 
-## Deepsand를 어떻게 업데이트하나요?
+### 샌드박스가 일시 중지되거나 Docker Desktop가 절전 모드로 전환된 이유는 무엇입니까?
 
-**설정**를 연 다음 **업데이트**를 열고 최신 버전을 확인하세요. 릴리스 빌드는 서명된 업데이트를 다운로드하고 설치 후 앱을 다시 시작합니다. 업데이트를 설치하면 샌드박스 실행이 중지됩니다.
+5분 후에 Deepsand는 CPU를 절약하기 위해 샌드박스를 일시 중지합니다. 30분 후에 모든 샌드박스가 이미 일시 중지되면 Docker Desktop를 중지하여 VM 메모리를 해제합니다. 팝업과의 상호 작용은 활동으로 간주되므로 팝업을 읽거나 채우는 것은 유휴 타이머를 트리거하지 않습니다. 프로젝트 목록에는 **게으른** 또는 **유지된**가 표시되고 Docker 상태에는 시작 버튼이 있는 **Docker 잠 들어**가 표시됩니다. 다음 실행에서는 자동으로 깨어납니다.
 
-## HTML 미리보기 및 이미지 표시란 무엇입니까?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">미리보기 및 권한</h2></summary>
+<div class="faq-category-body">
+
+### HTML 미리보기 및 이미지 표시란 무엇입니까?
 
 그들은 어시스턴트가 터미널에서만 설명하는 대신 Deepsand 창에 정적 페이지 모형, 스크린샷, 차트 또는 이미지 캐러셀 등의 내용을 표시하도록 합니다. 기본적으로 꺼져 있으며 **도구 → 에이전트 인터페이스**에서 별도로 활성화할 수 있습니다. **설정 → 새 프로젝트 기본값**는 새로운 프로젝트가 시작되는 것을 제어합니다.
 
@@ -88,40 +150,78 @@ HTML 미리보기는 호스트에서 삭제되고 JavaScript를 실행하지 않
 
 도우미는 버튼과 텍스트 필드를 추가할 수 있으며, 두 종류의 미리보기 모두 짧은 질문 형식(선택적 설명 하나 또는 함께 제출된 일련의 질문)을 전달할 수 있습니다. 이는 선택 사항이며 해당 레이블은 어시스턴트 고유의 표현입니다. 미리보기 답변은 권한이 아닙니다. 폴더, 네트워크 대상 또는 비밀을 부여하지 않습니다. **…** 메뉴를 사용하여 프로젝트의 표시 기능을 차단합니다. 도구에서 다시 켤 때까지 차단은 최종적입니다. 전체 흐름은 [데스크탑 기능](./desktop)를 참조하세요.
 
-## HTML 미리보기 내부의 버튼이 아무 작업도 수행하지 않는 이유는 무엇입니까?
+### HTML 미리보기 내부의 버튼이 아무 작업도 수행하지 않는 이유는 무엇입니까?
 
 라이브 컨트롤이 아닌 정적 페이지의 일부입니다. JavaScript는 의도적으로 비활성화되어 있으므로 에이전트는 Deepsand의 권한 있는 창에서 코드를 실행할 수 없습니다. 보조자가 선택을 원하는 경우 미리보기 아래에 호스트 렌더링 버튼, 텍스트 필드 또는 질문 양식을 추가해야 합니다. 이는 응답을 보내는 컨트롤입니다.
 
-## Deepsand가 닫히면 열려 있는 미리보기 또는 권한 요청은 어떻게 되나요?
+### Deepsand가 닫히면 열려 있는 미리보기 또는 권한 요청은 어떻게 되나요?
 
 Deepsand가 이를 캐시합니다. 다음 실행에서는 마지막 대화를 재개하고 **이전 세션에서 복원됨** 메모와 함께 팝업을 다시 엽니다. 이에 응답하면 재개된 대화에 다시 결정이 반영되므로 프로세스가 중단되어도 작업이 손실되지 않습니다.
 
-## 샌드박스가 일시 중지되거나 Docker Desktop가 절전 모드로 전환된 이유는 무엇입니까?
+</div>
+</details>
 
-5분 후에 Deepsand는 CPU를 절약하기 위해 샌드박스를 일시 중지합니다. 30분 후에 모든 샌드박스가 이미 일시 중지되면 Docker Desktop를 중지하여 VM 메모리를 해제합니다. 팝업과의 상호 작용은 활동으로 간주되므로 팝업을 읽거나 채우는 것은 유휴 타이머를 트리거하지 않습니다. 프로젝트 목록에는 **게으른** 또는 **유지된**가 표시되고 Docker 상태에는 시작 버튼이 있는 **Docker 잠 들어**가 표시됩니다. 다음 실행에서는 자동으로 깨어납니다.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">터미널 및 종료</h2></summary>
+<div class="faq-category-body">
 
-## 프롬프트에 줄바꿈을 어떻게 추가하나요?
+### 프롬프트에 줄바꿈을 어떻게 추가하나요?
 
 중단하려는 위치에서 `Shift+Enter` 또는 `Ctrl+J`를 누르세요. `Enter`만으로도 프롬프트가 전송됩니다. 붙여넣은 여러 줄 텍스트는 한 번에 한 줄씩 전송되지 않고 줄바꿈이 그대로 삽입됩니다.
 
-## 이제 Ctrl+C는 무엇을 합니까?
+### 이제 Ctrl+C는 무엇을 합니까?
 
 터미널 선택을 복사합니다. 선택하지 않으면 아무 작업도 수행되지 않으며 중단되지 않습니다. 실행 중인 회전이나 명령을 중단하려면 `Ctrl+T`를 사용하십시오. `Esc`는 또한 현재 모델 회전을 중단합니다. `Ctrl+Shift+C`는 또 다른 복사 단축키입니다.
 
 차례를 중단하면 차례가 기다리고 있던 권한 요청이나 미리보기도 철회되므로 팝업은 요청한 대화보다 오래 지속되지 않습니다.
 
-## 스크린샷이나 파일을 어떻게 첨부하나요?
+### 스크린샷이나 파일을 어떻게 첨부하나요?
 
 하나 이상의 파일을 터미널로 드래그하거나 `Ctrl+V`를 사용하여 스크린샷이나 파일을 붙여넣습니다. Deepsand는 샌드박스 경로를 프롬프트에 텍스트로 삽입합니다. 그것을 검토하고 `Enter`를 눌러 보내십시오. 프로젝트 내부의 파일 또는 부여된 폴더는 샌드박스가 이미 볼 수 있는 위치에서 참조됩니다. 확인 후 다른 곳의 파일은 임시 수신 폴더로 복사되며 **다시는 경고하지 않음** 선택은 **설정 → 동작**에 있습니다.
 
-## Deepsand를 완전히 종료하려면 어떻게 해야 합니까?
+### Deepsand를 완전히 종료하려면 어떻게 해야 합니까?
 
 왼쪽 사이드바 하단에 있는 전원 버튼을 사용하고 **데스크탑으로 종료**를 선택합니다. **트레이에 가깝다**가 켜져 있어도 트레이 아이콘을 제거하고 창을 닫고 샌드박스를 중지합니다. 동일한 메뉴에는 Docker Desktop를 시작하거나 다시 시작하는 **트레이로 최소화** 및 Docker 작업이 있습니다. 대신 일반 닫기 버튼은 **설정 → 동작**를 따릅니다.
 
-## 명령줄 인터페이스가 있나요?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">업데이트, 도구 및 보안</h2></summary>
+<div class="faq-category-body">
+
+### Deepsand를 어떻게 업데이트하나요?
+
+**설정**를 연 다음 **업데이트**를 열고 최신 버전을 확인하세요. 릴리스 빌드는 서명된 업데이트를 다운로드하고 설치 후 앱을 다시 시작합니다. 업데이트를 설치하면 샌드박스 실행이 중지됩니다.
+
+### 명령줄 인터페이스가 있나요?
 
 예. `deepsandctl`는 `doctor`, `plan`, `run`, `watch`, `requests` 및 `network`와 같은 헤드리스 명령을 제공합니다. 데스크톱 앱과 CLI는 `deepsand-core`에서 동일한 정책 코드를 공유합니다.
 
-## 보안 문제를 어떻게 신고하나요?
+### 보안 문제를 어떻게 신고하나요?
 
 보안 문제로 인해 공개 문제를 열지 마십시오. 저장소의 보안 보고 채널을 통해 관리자에게 개인적으로 연락하고 문제를 재현할 수 있는 충분한 세부 정보를 포함하십시오.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

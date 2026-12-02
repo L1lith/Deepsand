@@ -1,45 +1,93 @@
 ---
 title: Pertanyaan yang sering diajukan
 description: Jawaban singkat tentang proyek, izin, data, dan pembaruan.
+outline: false
+aside: false
 ---
 
 # Pertanyaan yang sering diajukan
 
-## Apakah DeepCode melihat direktori home saya?
+Pilih kategori untuk membukanya. Setiap bagian dapat ditutup kembali.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Privasi, file, dan data</span>
+<span class="faq-topic-copy">Apa yang dapat dilihat oleh kotak pasir, lokasi percakapan Anda, dan perubahan apa saja yang diberikan.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Model, kunci, dan rahasia</span>
+<span class="faq-topic-copy">Memilih model, membayar lebih sedikit, memikirkan upaya, dan menjaga kredensial dari permintaan model.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Menjalankan proyek dan Docker</span>
+Pemulihan <span class="faq-topic-copy">Docker, penggunaan offline, dan mengapa sandbox atau Docker Desktop tertidur.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Pratinjau dan izin</span>
+<span class="faq-topic-copy">Pratinjau asisten, formulir pertanyaan, dan permintaan yang menahan kotak pasir.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Terminal dan berhenti</span>
+<span class="faq-topic-copy">Baris baru, penyalinan dan interupsi, lampiran, dan keluar tanpa proses tersembunyi.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Pembaruan, alat, dan keamanan</span>
+<span class="faq-topic-copy">Memperbarui aplikasi, menggunakan baris perintah, dan melaporkan masalah keamanan secara bertanggung jawab.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Privasi, file, dan data</h2></summary>
+<div class="faq-category-body">
+
+### Apakah DeepCode melihat direktori home saya?
 
 Tidak. Sandbox melihat direktori proyek di `/workspace` dan direktori yang Anda berikan secara eksplisit. Sistem file host lainnya tidak dipasang.
 
-## Apa yang terjadi jika saya menyetujui permintaan direktori?
+### Apa yang terjadi jika saya menyetujui permintaan direktori?
 
 Deepsand menambahkan direktori sebagai hibah, membuat ulang kontainer dengan mount baru terpasang, dan melanjutkan sesi DeepCode. Sandbox yang sedang berjalan tidak dapat memperoleh pengikatan tanpa dibuat ulang.
 
-## Di mana percakapan saya disimpan?
+### Di mana percakapan saya disimpan?
 
 Riwayat percakapan, sesi, lampiran, dan keterampilan yang dihasilkan ada dalam volume Docker per proyek. Folder proyek pada disk hanya berisi kode dan file Anda.
 
 Menghapus proyek dari Deepsand tidak menghapus volume tersebut. Menghapus data DeepCode proyek akan menghilangkan volume namun membiarkan folder proyek tidak tersentuh.
 
-## Di mana kunci dan rahasia API disimpan?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Model, kunci, dan rahasia</h2></summary>
+<div class="faq-category-body">
+
+### Di mana kunci dan rahasia API disimpan?
 
 Rahasia dienkripsi saat disimpan dengan kunci yang dipegang oleh keystore sistem operasi, dan dimasukkan ke dalam kotak pasir sebagai variabel lingkungan hanya ketika rahasia dimulai. Antarmuka menunjukkan nama dan panjangnya, bukan nilai yang disimpan.
 
 Kredensial juga dapat diwarisi dari konfigurasi host DeepCode Anda. Mereka tidak disalin ke folder proyek.
 
-## Apakah rahasia dikirimkan ke model?
+### Apakah rahasia dikirimkan ke model?
 
 Rahasia proyek yang diketahui dan kunci model API diganti dengan `[SECRET REDACTED]` di badan permintaan model sebelum meninggalkan kotak pasir. File teks yang disalin Deepsand disunting dengan cara yang sama. Ini menangkap kecelakaan umum ketika agen menggemakan token atau melampirkan file `.env`, namun ini bukan jaminan: nilai yang diubah atau sangat pendek, file biner atau terkompresi, dan permintaan yang tidak melewati klien model masih dapat melewatinya. Konten file ruang kerja disunting saat memasukkan permintaan model; file pada disk tidak diubah, sehingga alat lokal masih dapat menggunakannya.
 
-## Bisakah setiap proyek menggunakan model yang berbeda?
+### Bisakah setiap proyek menggunakan model yang berbeda?
 
 Ya. Sebuah proyek dapat mewarisi konfigurasi host atau mengganti model, URL dasar, dan kredensial dalam pengaturannya sendiri. Pemilih header juga dapat memilih model untuk proyek tersebut; **Tunda Konfigurasi** berarti proyek tidak menyematkannya.
 
-## Model mana yang harus saya gunakan untuk menekan biaya?
+### Model mana yang harus saya gunakan untuk menekan biaya?
 
 Gunakan model flash untuk sebagian besar tugas. Deepsand defaultnya adalah `deepseek-v4-flash`, yang merupakan pilihan lebih murah untuk pengkodean, penjelasan, dan pengeditan sehari-hari. Cadangan `deepseek-v4-pro` untuk pekerjaan di mana flash jelas-jelas bermasalah atau Anda memerlukan kemampuan ekstra, karena model pro lebih mahal untuk dijalankan.
 
 Ganti model dari header proyek atau dengan `/model` di terminal DeepCode. Jika Anda mencoba Deepsand untuk pertama kalinya, mulailah dengan flash dan hanya beralih ke pro ketika Anda memiliki tugas yang memerlukannya.
 
-## Apa yang dilakukan penggeser berpikir?
+### Apa yang dilakukan penggeser berpikir?
 
 Penggeser berpikir berada di sebelah pemilih model di header proyek. Ini mengontrol seberapa banyak alasan yang dilakukan model sebelum memberikan jawaban.
 
@@ -53,13 +101,20 @@ Penggeser berpikir berada di sebelah pemilih model di header proyek. Ini mengont
 
 Pertahankan penggeser pada **Seimbang** untuk sebagian besar tugas. Ini adalah pengaturan tengah, dan memberikan hasil yang baik tanpa harus membayar alasan paling lambat dan paling mahal pada setiap permintaan. Pindah ke **Dalam** hanya untuk soal yang benar-benar sulit, dan gunakan **Mati** atau **Cepat** untuk pengeditan kecil dan dapat diprediksi.
 
-## Apakah Deepsand hanya berfungsi dengan DeepSeek?
+### Apakah Deepsand hanya berfungsi dengan DeepSeek?
 
 Tidak. DeepSeek adalah default karena merupakan model dan titik akhir yang disertakan dengan Deepsand, tetapi Deepsand mengonfigurasi DeepCode CLI dengan nama model, URL dasar, dan kunci API. Anda dapat mengarahkannya ke penyedia lain yang mengekspos API yang dapat dipanggil oleh CLI, biasanya merupakan titik akhir yang kompatibel dengan OpenAI.
 
 Tetapkan URL dan model dasar penyedia di **Pengaturan**, atau dalam kredensial proyek itu sendiri, dan simpan kunci API penyedia tersebut di tempat yang sama. Kebijakan jaringan sandbox juga harus mengizinkan titik akhir penyedia.
 
-## Bagaimana jika Docker Desktop tidak berjalan atau berhenti merespons?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Menjalankan proyek dan Docker</h2></summary>
+<div class="faq-category-body">
+
+### Bagaimana jika Docker Desktop tidak berjalan atau berhenti merespons?
 
 Deepsand tidak dapat memulai sandbox tanpa mesin Docker. Jika Docker Desktop tidak berjalan, hidupkan dan tunggu hingga mesin selesai dihidupkan. Deepsand memeriksa ulang kapan jendela kembali fokus, dan strip status menawarkan percobaan ulang.
 
@@ -72,15 +127,22 @@ Terkadang Docker Desktop masih berjalan tetapi mesinnya berhenti merespons. Memu
 
 Memulai ulang Docker Desktop mengakhiri setiap kontainer di mesin, termasuk kontainer yang tidak terkait dengan Deepsand. Deepsand menawarkan restart tetapi tidak melakukannya secara otomatis. Lihat [Dokumentasi pemecahan masalah Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) untuk menu khusus platform.
 
-## Bisakah saya menggunakan Deepsand tanpa akses internet?
+### Bisakah saya menggunakan Deepsand tanpa akses internet?
 
 Model ini membutuhkan titik akhirnya. Dengan mode jaringan `none`, hanya titik akhir tersebut yang dapat dijangkau melalui proksi Deepsand. Penginstalan paket dan akses jaringan lainnya akan gagal kecuali Anda mengizinkan host yang mereka perlukan.
 
-## Bagaimana cara memperbarui Deepsand?
+### Mengapa kotak pasir dijeda atau Docker Desktop tertidur?
 
-Buka **Pengaturan**, lalu **Pembaruan**, dan periksa versi yang lebih baru. Rilis build mengunduh pembaruan yang ditandatangani dan memulai ulang aplikasi setelah menginstalnya. Menginstal pembaruan akan menghentikan pengoperasian kotak pasir.
+Setelah lima menit tenang, Deepsand menjeda kotak pasir untuk menghemat CPU. Setelah tiga puluh menit tenang, ketika setiap sandbox sudah dijeda, Docker Desktop akan berhenti untuk mengosongkan memori VM. Berinteraksi dengan popup dihitung sebagai aktivitas, jadi membaca atau mengisi popup tidak memicu timer idle. Daftar proyek memperlihatkan **menganggur** atau **dipegang**, dan status Docker memperlihatkan **Docker tertidur** dengan tombol Mulai; Run berikutnya akan membangunkannya secara otomatis.
 
-## Apa itu pratinjau HTML dan tampilan gambar?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Pratinjau dan izin</h2></summary>
+<div class="faq-category-body">
+
+### Apa itu pratinjau HTML dan tampilan gambar?
 
 Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mendeskripsikannya hanya di terminal: mockup halaman statis, tangkapan layar, bagan, atau carousel gambar. Mereka dinonaktifkan secara default dan dapat diaktifkan secara terpisah di **Alat → Antarmuka agen**. **Pengaturan → Default proyek baru** mengontrol proyek baru yang dimulai.
 
@@ -88,40 +150,78 @@ Pratinjau HTML dibersihkan di host, tidak menjalankan JavaScript, dan tidak dapa
 
 Asisten dapat menambahkan tombol dan kolom teks, dan jenis pratinjau apa pun dapat memuat formulir pertanyaan singkat: satu komentar opsional atau serangkaian pertanyaan yang diajukan bersama. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
 
-## Mengapa tombol di dalam pratinjau HTML tidak melakukan apa pun?
+### Mengapa tombol di dalam pratinjau HTML tidak melakukan apa pun?
 
 Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript dinonaktifkan dengan sengaja, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol yang dirender oleh host, bidang teks, atau formulir pertanyaan di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
 
-## Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
+### Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
 
 Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan mengembalikan keputusan ke dalam percakapan yang dilanjutkan, sehingga pekerjaan tidak hilang dengan proses yang dihentikan.
 
-## Mengapa kotak pasir dijeda atau Docker Desktop tertidur?
+</div>
+</details>
 
-Setelah lima menit tenang, Deepsand menjeda kotak pasir untuk menghemat CPU. Setelah tiga puluh menit tenang, ketika setiap sandbox sudah dijeda, Docker Desktop akan berhenti untuk mengosongkan memori VM. Berinteraksi dengan popup dihitung sebagai aktivitas, jadi membaca atau mengisi popup tidak memicu timer idle. Daftar proyek memperlihatkan **menganggur** atau **dipegang**, dan status Docker memperlihatkan **Docker tertidur** dengan tombol Mulai; Run berikutnya akan membangunkannya secara otomatis.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Terminal dan berhenti</h2></summary>
+<div class="faq-category-body">
 
-## Bagaimana cara menambahkan baris baru ke prompt?
+### Bagaimana cara menambahkan baris baru ke prompt?
 
 Tekan `Shift+Enter` atau `Ctrl+J` di tempat yang Anda inginkan jeda. `Enter` sendiri yang mengirimkan prompt. Teks multi-baris yang ditempelkan disisipkan dengan jeda baris utuh, bukan dikirim satu baris dalam satu waktu.
 
-## Apa yang dilakukan Ctrl+C sekarang?
+### Apa yang dilakukan Ctrl+C sekarang?
 
 Ini menyalin pilihan terminal. Tanpa adanya pilihan, ia tidak melakukan apa pun, dan tidak pernah menyela. Gunakan `Ctrl+T` untuk menghentikan giliran atau perintah yang sedang berjalan; `Esc` juga mengganggu pergantian model saat ini. `Ctrl+Shift+C` adalah pintasan penyalinan lainnya.
 
 Mengganggu giliran juga membatalkan permintaan izin atau pratinjau apa pun yang menunggu giliran, sehingga popup tidak bertahan lebih lama dari percakapan yang memintanya.
 
-## Bagaimana cara melampirkan tangkapan layar atau file?
+### Bagaimana cara melampirkan tangkapan layar atau file?
 
 Seret satu atau lebih file ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**.
 
-## Bagaimana cara saya keluar sepenuhnya dari Deepsand?
+### Bagaimana cara saya keluar sepenuhnya dari Deepsand?
 
 Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki tindakan **Minimalkan ke Baki** dan Docker yang memulai atau memulai ulang Docker Desktop. Tombol tutup normal mengikuti **Pengaturan → Perilaku**.
 
-## Apakah ada antarmuka baris perintah?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Pembaruan, alat, dan keamanan</h2></summary>
+<div class="faq-category-body">
+
+### Bagaimana cara memperbarui Deepsand?
+
+Buka **Pengaturan**, lalu **Pembaruan**, dan periksa versi yang lebih baru. Rilis build mengunduh pembaruan yang ditandatangani dan memulai ulang aplikasi setelah menginstalnya. Menginstal pembaruan akan menghentikan pengoperasian kotak pasir.
+
+### Apakah ada antarmuka baris perintah?
 
 Ya. `deepsandctl` menyediakan perintah tanpa kepala seperti `doctor`, `plan`, `run`, `watch`, `requests` dan `network`. Aplikasi desktop dan CLI berbagi kode kebijakan yang sama di `deepsand-core`.
 
-## Bagaimana cara melaporkan masalah keamanan?
+### Bagaimana cara melaporkan masalah keamanan?
 
 Jangan membuka isu publik untuk masalah keamanan. Hubungi pengelola secara pribadi melalui saluran pelaporan keamanan repositori dan sertakan detail yang cukup untuk mereproduksi masalah.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

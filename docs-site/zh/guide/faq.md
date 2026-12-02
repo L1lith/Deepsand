@@ -1,45 +1,93 @@
 ---
 title: 常见问题
 description: 关于项目、权限、数据和更新的简短回答。
+outline: false
+aside: false
 ---
 
 # 常见问题
 
-## DeepCode 是否看到我的主目录？
+选择一个类别将其打开。每个部分都可以再次关闭。
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">隐私、文件和数据</span>
+<span class="faq-topic-copy">沙箱可以看到什么，你的对话在哪里，以及拨款会改变什么。</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">模型、密钥和秘密</span>
+<span class="faq-topic-copy">选择模型，支付更少，思考努力，并将凭证排除在模型请求之外。</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">运行项目和Docker</span>
+<span class="faq-topic-copy">Docker恢复、离线使用以及为什么沙箱或Docker Desktop进入睡眠状态。</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">评论和权限</span>
+<span class="faq-topic-copy">助手的预览、问题表单以及保持沙箱静止的请求。</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">终端并退出</span>
+<span class="faq-topic-copy">换行、复制和中断、附件以及不隐藏进程的离开。</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">更新、工具和安全</span>
+<span class="faq-topic-copy">更新应用程序、使用命令行并负责任地报告安全问题。</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">隐私、文件和数据</h2></summary>
+<div class="faq-category-body">
+
+### DeepCode 是否看到我的主目录？
 
 不会。沙箱会看到位于 `/workspace` 的项目目录以及您明确授予的目录。主机文件系统的其余部分未安装。
 
-## 当我批准目录请求时会发生什么？
+### 当我批准目录请求时会发生什么？
 
 Deepsand 将目录添加为授权，重新创建附加了新挂载的容器，并恢复 DeepCode 会话。正在运行的沙箱在不重新创建的情况下无法获得绑定安装。
 
-## 我的对话存储在哪里？
+### 我的对话存储在哪里？
 
 对话历史记录、会话、附件和生成的技能位于每个项目的 Docker 卷中。磁盘上的项目文件夹仅包含您的代码和文件。
 
 从 Deepsand 中删除项目不会删除该卷。擦除项目的 DeepCode 数据会删除该卷，但不会影响项目文件夹。
 
-## API 密钥和秘密存储在哪里？
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">模型、密钥和秘密</h2></summary>
+<div class="faq-category-body">
+
+### API 密钥和秘密存储在哪里？
 
 秘密使用操作系统密钥库保存的密钥进行静态加密，并且仅在沙箱启动时作为环境变量注入沙箱中。界面显示名称和长度，而不显示存储的值。
 
 凭证也可以从主机 DeepCode 配置继承。它们不会复制到项目文件夹中。
 
-## 秘密是否发送到模型？
+### 秘密是否发送到模型？
 
 在离开沙箱之前，已知的项目机密和模型 API 密钥将在模型请求正文中替换为 `[SECRET REDACTED]`。 Deepsand 复制的文本文件以相同的方式进行编辑。这捕获了代理回显令牌或附加 `.env` 文件的常见事故，但这并不能保证：转换后的值或非常短的值、二进制或压缩文件以及不通过模型客户端的请求仍然可以通过。输入模型请求时，工作区文件内容会被编辑；磁盘上的文件没有改变，因此本地工具仍然可以使用它。
 
-## 每个项目可以使用不同的模型吗？
+### 每个项目可以使用不同的模型吗？
 
 是的。项目可以继承主机配置或覆盖其自己的设置中的模型、基本 URL 和凭据。标头选择器还可以为项目选择一个模型； **遵循配置** 表示该项目没有 pin 1。
 
-## 我应该使用哪种模型来降低成本？
+### 我应该使用哪种模型来降低成本？
 
 对于大多数任务，请使用闪存模型。 Deepsand 默认为 `deepseek-v4-flash`，这是日常编码、解释和编辑的更便宜的选择。保留 `deepseek-v4-pro` 用于闪存明显遇到困难或需要其额外功能的工作，因为专业型号的运行成本更高。
 
 从项目标题或使用 DeepCode 终端中的 `/model` 切换模型。如果您是第一次尝试 Deepsand，请从 Flash 开始，只有当您有需要它的任务时才转到专业版。
 
-## 思维滑块有什么作用？
+### 思维滑块有什么作用？
 
 思考滑块位于项目标题中模型选择器的旁边。它控制模型在回答之前进行多少推理。
 
@@ -53,13 +101,20 @@ Deepsand 将目录添加为授权，重新创建附加了新挂载的容器，�
 
 对于大多数任务，将滑块保持在 **均衡** 上。这是中间设置，它可以提供良好的结果，而无需为每个请求进行最慢、最昂贵的推理。仅针对真正困难的问题才转向 **深的**，并使用 **离开** 或 **快的** 进行小型、可预测的编辑。
 
-## Deepsand 只能与 DeepSeek 配合使用吗？
+### Deepsand 只能与 DeepSeek 配合使用吗？
 
 否。DeepSeek 是默认值，因为它是 Deepsand 附带的模型和端点，但 Deepsand 使用模型名称、基本 URL 和 API 密钥配置 DeepCode CLI。您可以将其指向公开 CLI 可以调用的 API 的另一个提供程序，通常是 OpenAI 兼容端点。
 
 在 **设置** 或项目自己的凭据中设置提供程序的基本 URL 和模型，并将该提供程序的 API 密钥存储在同一位置。沙箱的网络策略还必须允许提供商的端点。
 
-## 如果 Docker Desktop 未运行或停止响应怎么办？
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">运行项目和Docker</h2></summary>
+<div class="faq-category-body">
+
+### 如果 Docker Desktop 未运行或停止响应怎么办？
 
 如果没有 Docker 引擎，Deepsand 无法启动沙箱。如果 Docker Desktop 未运行，请将其启动并等待发动机完成启动。 Deepsand 重新检查窗口何时重新获得焦点，并且状态条提供重试。
 
@@ -72,15 +127,22 @@ Deepsand 将目录添加为授权，重新创建附加了新挂载的容器，�
 
 重启Docker Desktop会结束机器上的所有容器，包括与Deepsand无关的容器。 Deepsand 提供重新启动，但不会自动执行。请参阅 [Docker的故障排除文档](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) 了解特定于平台的菜单。
 
-## 我可以在没有互联网连接的情况下使用Deepsand吗？
+### 我可以在没有互联网连接的情况下使用Deepsand吗？
 
 该模型需要它的端点。使用 `none` 网络模式，只有该端点可通过 Deepsand 代理访问。除非您允许它们所需的主机，否则软件包安装和其他网络访问将会失败。
 
-## 如何更新Deepsand？
+### 为什么沙箱暂停或Docker Desktop进入睡眠状态？
 
-打开 **设置**，然后打开 **更新**，然后检查是否有更新版本。发布版本会下载签名的更新并在安装更新后重新启动应用程序。安装更新会停止运行沙箱。
+安静五分钟后，Deepsand 暂停沙箱以节省 CPU。安静三十分钟后，当每个沙箱都已暂停时，它会停止 Docker Desktop 以释放 VM 的内存。与弹出窗口交互算作活动，因此读取或填写内容不会触发空闲计时器。项目列表显示**闲置的**或**握住**，Docker状态显示**Docker 睡着了**并带有开始按钮；下一次运行会自动唤醒它。
 
-## 什么是 HTML 预览和图像显示？
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">审阅和权限</h2></summary>
+<div class="faq-category-body">
+
+### 什么是 HTML 预览和图像显示？
 
 他们让助手在 Deepsand 窗口中显示某些内容，而不是仅在终端中进行描述：静态页面模型、屏幕截图、图表或图像轮播。它们默认关闭，可以在 **工具 → 代理界面** 中单独启用。 **设置 → 新项目默认值** 控制新项目开始的内容。
 
@@ -88,40 +150,78 @@ HTML 预览在主机上经过清理，不运行 JavaScript，并且无法从您�
 
 助理可以添加按钮和文本字段，并且任何一种预览都可以带有简短的问题形式：一个可选的评论或一起提交的一系列问题。它们是可选的，它们的标签是助手自己的措辞。预览答案不是权限：它从不授予文件夹、网络目标或机密。使用 **……** 菜单来阻止项目的显示功能；阻止是最终的，直到您在“工具”中将其重新打开为止。完整流程请参见 [桌面功能](./desktop)。
 
-## 为什么 HTML 预览中的按钮不执行任何操作？
+### 为什么 HTML 预览中的按钮不执行任何操作？
 
 它们是静态页面的一部分，而不是实时控件。 JavaScript 被故意禁用，因此代理无法在 Deepsand 的特权窗口中运行代码。如果助手想要选择，它必须在预览下方添加主机渲染的按钮、文本字段或问题表单；这些是发送答案的控件。
 
-## 当 Deepsand 关闭时，打开的预览或权限请求会发生什么？
+### 当 Deepsand 关闭时，打开的预览或权限请求会发生什么？
 
 Deepsand 对其进行缓存。在下一次运行时，它将恢复上次对话并重新打开带有 **从先前的会话恢复** 注释的弹出窗口。回答它会将决定反馈到恢复的对话中，因此工作不会因进程停止而丢失。
 
-## 为什么沙箱暂停或Docker Desktop进入睡眠状态？
+</div>
+</details>
 
-安静五分钟后，Deepsand 暂停沙箱以节省 CPU。安静三十分钟后，当每个沙箱都已暂停时，它会停止 Docker Desktop 以释放 VM 的内存。与弹出窗口交互算作活动，因此读取或填写内容不会触发空闲计时器。项目列表显示**闲置的**或**握住**，Docker状态显示**Docker 睡着了**并带有开始按钮；下一次运行会自动唤醒它。
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">终端与退出</h2></summary>
+<div class="faq-category-body">
 
-## 如何在提示中添加换行符？
+### 如何在提示中添加换行符？
 
 在您想要中断的位置按 `Shift+Enter` 或 `Ctrl+J`。 `Enter`单独发送提示。粘贴的多行文本在插入时其换行符保持不变，而不是一次发送一行。
 
-## Ctrl+C 现在做什么？
+### Ctrl+C 现在做什么？
 
 它复制终端选择。如果没有选择，它什么也不做，也不会中断。使用`Ctrl+T`中断正在运行的转弯或命令； `Esc` 也会中断当前模型的转动。 `Ctrl+Shift+C` 是另一个复制快捷方式。
 
 中断回合还会撤回该回合正在等待的任何权限请求或预览，因此弹出窗口不会比请求它的对话持续时间更长。
 
-## 如何附加屏幕截图或文件？
+### 如何附加屏幕截图或文件？
 
 将一个或多个文件拖到终端上，或使用 `Ctrl+V` 粘贴屏幕截图或文件。 Deepsand 将沙箱路径以文本形式插入到提示中；检查后按 `Enter` 发送。项目内的文件或授予的文件夹在沙箱已看到的地方被引用。确认后，来自其他任何地方的文件将被复制到临时传入文件夹中，并且 **不要再警告我** 选择位于 **设置 → 行为** 中。
 
-## 如何彻底退出Deepsand？
+### 如何彻底退出Deepsand？
 
 使用左侧边栏底部的电源按钮并选择 **退出到桌面**。即使 **靠近托盘** 打开，它也会删除托盘图标、关闭窗口并停止沙箱。同一菜单具有 **最小化到托盘** 和启动或重新启动 Docker Desktop 的 Docker 操作。 **设置 → 行为** 后面的是正常关闭按钮。
 
-## 有命令行界面吗？
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">更新、工具和安全</h2></summary>
+<div class="faq-category-body">
+
+### 如何更新Deepsand？
+
+打开 **设置**，然后打开 **更新**，然后检查是否有更新版本。发布版本会下载签名的更新并在安装更新后重新启动应用程序。安装更新会停止运行沙箱。
+
+### 有命令行界面吗？
 
 是的。 `deepsandctl` 提供无头命令，例如 `doctor`、`plan`、`run`、`watch`、`requests` 和 `network`。桌面应用程序和 CLI 在 `deepsand-core` 中共享相同的策略代码。
 
-## 如何报告安全问题？
+### 如何报告安全问题？
 
 不要针对安全问题公开发布问题。通过存储库的安全报告渠道私下联系维护人员，并提供足够的详细信息来重现问题。
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

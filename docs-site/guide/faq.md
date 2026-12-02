@@ -1,45 +1,93 @@
 ---
 title: Frequently asked questions
 description: Short answers about projects, permissions, data and updates.
+outline: false
+aside: false
 ---
 
 # Frequently asked questions
 
-## Does DeepCode see my home directory?
+Choose a category to open it. Every section can be closed again.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Privacy, files, and data</span>
+<span class="faq-topic-copy">What the sandbox can see, where your conversations live, and what a grant changes.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Models, keys, and secrets</span>
+<span class="faq-topic-copy">Choosing a model, paying less, thinking effort, and keeping credentials out of model requests.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Running projects and Docker</span>
+<span class="faq-topic-copy">Docker recovery, offline use, and why a sandbox or Docker Desktop goes to sleep.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Previews and permissions</span>
+<span class="faq-topic-copy">The assistant's previews, question forms, and the requests that hold the sandbox still.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Terminal and quitting</span>
+<span class="faq-topic-copy">Newlines, copying and interrupting, attachments, and leaving without a hidden process.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Updates, tools, and security</span>
+<span class="faq-topic-copy">Updating the app, using the command line, and reporting a security problem responsibly.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Privacy, files, and data</h2></summary>
+<div class="faq-category-body">
+
+### Does DeepCode see my home directory?
 
 No. The sandbox sees the project directory at `/workspace` and the directories you explicitly grant. The rest of the host filesystem is not mounted.
 
-## What happens when I approve a directory request?
+### What happens when I approve a directory request?
 
 Deepsand adds the directory as a grant, recreates the container with the new mount attached, and resumes the DeepCode session. A running sandbox cannot gain a bind mount without being recreated.
 
-## Where are my conversations stored?
+### Where are my conversations stored?
 
 Conversation history, sessions, attachments and generated skills live in a per-project Docker volume. The project folder on disk contains only your code and files.
 
 Removing a project from Deepsand does not delete that volume. Wiping a project's DeepCode data removes the volume but leaves the project folder untouched.
 
-## Where are API keys and secrets stored?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Models, keys, and secrets</h2></summary>
+<div class="faq-category-body">
+
+### Where are API keys and secrets stored?
 
 Secrets are encrypted at rest with a key held by the operating system's keystore, and are injected into the sandbox as environment variables only when it starts. The interface shows names and lengths, never the stored values.
 
 Credentials can also be inherited from your host DeepCode configuration. They are not copied into the project folder.
 
-## Are secrets sent to the model?
+### Are secrets sent to the model?
 
 Known project secrets and the model API key are replaced with `[SECRET REDACTED]` in the model request body before it leaves the sandbox. Text files that Deepsand copies in are redacted the same way. This catches the common accident where the agent echoes a token or attaches a `.env` file, but it is not a guarantee: transformed or very short values, binary or compressed files, and requests that do not pass through the model client can still get through. Workspace file content is redacted when it enters a model request; the file on disk is not changed, so local tools can still use it.
 
-## Can each project use a different model?
+### Can each project use a different model?
 
 Yes. A project can inherit the host configuration or override the model, base URL and credentials in its own settings. The header selector can also choose a model for the project; **Defer to Config** means the project does not pin one.
 
-## Which model should I use to keep costs down?
+### Which model should I use to keep costs down?
 
 Use a flash model for most tasks. Deepsand defaults to `deepseek-v4-flash`, which is the cheaper choice for everyday coding, explanations and edits. Reserve `deepseek-v4-pro` for work where flash is clearly struggling or you need its extra capability, because the pro model costs more to run.
 
 Switch models from the project header or with `/model` in the DeepCode terminal. If you are trying Deepsand for the first time, start with flash and only move to pro when you have a task that needs it.
 
-## What does the thinking slider do?
+### What does the thinking slider do?
 
 The thinking slider is next to the model selector in the project header. It controls how much reasoning the model does before it answers.
 
@@ -53,13 +101,20 @@ The thinking slider is next to the model selector in the project header. It cont
 
 Keep the slider on **Balanced** for most tasks. It is the middle setting, and it gives good results without paying for the slowest, most expensive reasoning on every request. Move to **Deep** only for genuinely difficult problems, and use **Off** or **Quick** for small, predictable edits.
 
-## Does Deepsand only work with DeepSeek?
+### Does Deepsand only work with DeepSeek?
 
 No. DeepSeek is the default because it is the model and endpoint Deepsand ships with, but Deepsand configures the DeepCode CLI with a model name, base URL and API key. You can point it at another provider that exposes an API the CLI can call, commonly an OpenAI-compatible endpoint.
 
 Set the provider's base URL and model in **Settings**, or in a project's own credentials, and store that provider's API key in the same place. The sandbox's network policy must also allow the provider's endpoint.
 
-## What if Docker Desktop is not running or has stopped responding?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Running projects and Docker</h2></summary>
+<div class="faq-category-body">
+
+### What if Docker Desktop is not running or has stopped responding?
 
 Deepsand cannot start a sandbox without the Docker engine. If Docker Desktop is not running, start it and wait for the engine to finish starting. Deepsand re-checks when the window regains focus, and the status strip offers a retry.
 
@@ -72,15 +127,22 @@ Sometimes Docker Desktop is still running but its engine has stopped responding.
 
 Restarting Docker Desktop ends every container on the machine, including containers unrelated to Deepsand. Deepsand offers the restart but does not do it automatically. See [Docker's troubleshooting documentation](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) for the platform-specific menu.
 
-## Can I use Deepsand without internet access?
+### Can I use Deepsand without internet access?
 
 The model needs its endpoint. With the `none` network mode, only that endpoint is reachable through the Deepsand proxy. Package installs and other network access will fail unless you allow the hosts they need.
 
-## How do I update Deepsand?
+### Why did the sandbox pause or Docker Desktop go to sleep?
 
-Open **Settings**, then **Updates**, and check for a newer version. Release builds download signed updates and restart the app after installing one. Installing an update stops running sandboxes.
+After five quiet minutes Deepsand pauses the sandbox to save CPU. After thirty quiet minutes, when every sandbox is already paused, it stops Docker Desktop to free the VM's memory. Interacting with a popup counts as activity, so reading or filling one in does not trigger the idle timer. The project list shows **idle** or **held**, and the Docker status shows **Docker asleep** with a Start button; the next Run wakes it automatically.
 
-## What are HTML previews and image display?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Previews and permissions</h2></summary>
+<div class="faq-category-body">
+
+### What are HTML previews and image display?
 
 They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. They are off by default and can be enabled separately in **Tools → Agent interface**. **Settings → New project defaults** controls what new projects start with.
 
@@ -88,40 +150,78 @@ An HTML preview is sanitised on the host, runs no JavaScript, and cannot load re
 
 The assistant may add buttons and text fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
 
-## Why do buttons inside an HTML preview do nothing?
+### Why do buttons inside an HTML preview do nothing?
 
 They are part of a static page, not live controls. JavaScript is disabled deliberately, so an agent cannot run code in Deepsand's privileged window. If the assistant wants a choice, it must add host-rendered buttons, text fields or a question form below the preview; those are the controls that send an answer.
 
-## What happens to an open preview or permission request when Deepsand closes?
+### What happens to an open preview or permission request when Deepsand closes?
 
 Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation, so the work is not lost with the stopped process.
 
-## Why did the sandbox pause or Docker Desktop go to sleep?
+</div>
+</details>
 
-After five quiet minutes Deepsand pauses the sandbox to save CPU. After thirty quiet minutes, when every sandbox is already paused, it stops Docker Desktop to free the VM's memory. Interacting with a popup counts as activity, so reading or filling one in does not trigger the idle timer. The project list shows **idle** or **held**, and the Docker status shows **Docker asleep** with a Start button; the next Run wakes it automatically.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Terminal and quitting</h2></summary>
+<div class="faq-category-body">
 
-## How do I add a newline to a prompt?
+### How do I add a newline to a prompt?
 
 Press `Shift+Enter` or `Ctrl+J` where you want the break. `Enter` alone sends the prompt. Pasted multi-line text is inserted with its line breaks intact rather than being sent one line at a time.
 
-## What does Ctrl+C do now?
+### What does Ctrl+C do now?
 
 It copies the terminal selection. With no selection it does nothing, and it never interrupts. Use `Ctrl+T` to interrupt the running turn or command; `Esc` also interrupts the current model turn. `Ctrl+Shift+C` is another copy shortcut.
 
 Interrupting a turn also withdraws any permission request or preview that turn was waiting on, so the popup does not outlive the conversation that asked for it.
 
-## How do I attach a screenshot or a file?
+### How do I attach a screenshot or a file?
 
 Drag one or more files onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**.
 
-## How do I quit Deepsand completely?
+### How do I quit Deepsand completely?
 
 Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. The normal close button follows **Settings → Behaviour** instead.
 
-## Is there a command-line interface?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Updates, tools, and security</h2></summary>
+<div class="faq-category-body">
+
+### How do I update Deepsand?
+
+Open **Settings**, then **Updates**, and check for a newer version. Release builds download signed updates and restart the app after installing one. Installing an update stops running sandboxes.
+
+### Is there a command-line interface?
 
 Yes. `deepsandctl` provides headless commands such as `doctor`, `plan`, `run`, `watch`, `requests` and `network`. The desktop app and the CLI share the same policy code in `deepsand-core`.
 
-## How do I report a security issue?
+### How do I report a security issue?
 
 Do not open a public issue for a security problem. Contact the maintainers privately through the repository's security reporting channel and include enough detail to reproduce the problem.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

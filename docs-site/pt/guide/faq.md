@@ -1,45 +1,93 @@
 ---
 title: Perguntas frequentes
 description: Respostas curtas sobre projetos, permissões, dados e atualizações.
+outline: false
+aside: false
 ---
 
 # Perguntas frequentes
 
-## DeepCode vê meu diretório inicial?
+Escolha uma categoria para abri-la. Cada seção pode ser fechada novamente.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Privacidade, arquivos e dados</span>
+<span class="faq-topic-copy">O que o sandbox pode ver, onde vivem suas conversas e o que uma concessão muda.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Modelos, chaves e segredos</span>
+<span class="faq-topic-copy">Escolher um modelo, pagar menos, pensar no esforço e manter as credenciais fora das solicitações de modelo.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Executando projetos e Docker</span>
+Recuperação <span class="faq-topic-copy">Docker, uso offline e por que um sandbox ou Docker Desktop entra em suspensão.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Pré-visualizações e permissões</span>
+<span class="faq-topic-copy">As visualizações do assistente, os formulários de perguntas e as solicitações que mantêm o sandbox imóvel.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Tterminal e encerramento</span>
+<span class="faq-topic-copy">Novas linhas, cópia e interrupção, anexos e saída sem processo oculto.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Atualizações, ferramentas e segurança</span>
+<span class="faq-topic-copy">Atualizar o aplicativo, usando a linha de comando e relatar um problema de segurança de forma responsável.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Privacidade, arquivos e dados</h2></summary>
+<div class="faq-category-body">
+
+### DeepCode vê meu diretório inicial?
 
 Não. O sandbox vê o diretório do projeto em `/workspace` e os diretórios que você concede explicitamente. O restante do sistema de arquivos host não está montado.
 
-## O que acontece quando eu aprovo uma solicitação de diretório?
+### O que acontece quando eu aprovo uma solicitação de diretório?
 
 Deepsand adiciona o diretório como uma concessão, recria o contêiner com a nova montagem anexada e retoma a sessão DeepCode. Uma sandbox em execução não pode obter uma montagem vinculada sem ser recriada.
 
-## Onde minhas conversas são armazenadas?
+### Onde minhas conversas são armazenadas?
 
 O histórico de conversas, sessões, anexos e habilidades geradas ficam em um volume Docker por projeto. A pasta do projeto no disco contém apenas seu código e arquivos.
 
 A remoção de um projeto de Deepsand não exclui esse volume. Limpar os dados DeepCode de um projeto remove o volume, mas deixa a pasta do projeto intacta.
 
-## Onde as chaves e segredos API são armazenados?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Modelos, chaves e segredos</h2></summary>
+<div class="faq-category-body">
+
+### Onde as chaves e segredos API são armazenados?
 
 Os segredos são criptografados em repouso com uma chave mantida pelo keystore do sistema operacional e são injetados na sandbox como variáveis ​​de ambiente somente quando ela é iniciada. A interface mostra nomes e comprimentos, nunca os valores armazenados.
 
 As credenciais também podem ser herdadas da configuração do host DeepCode. Eles não são copiados para a pasta do projeto.
 
-## Os segredos são enviados para o modelo?
+### Os segredos são enviados para o modelo?
 
 Os segredos do projeto conhecidos e a chave do modelo API são substituídos por `[SECRET REDACTED]` no corpo da solicitação do modelo antes de sair do sandbox. Os arquivos de texto copiados pelo Deepsand são editados da mesma maneira. Isso captura o acidente comum em que o agente ecoa um token ou anexa um arquivo `.env`, mas não é uma garantia: valores transformados ou muito curtos, arquivos binários ou compactados e solicitações que não passam pelo cliente modelo ainda podem passar. O conteúdo do arquivo do espaço de trabalho é editado quando ele insere uma solicitação de modelo; o arquivo no disco não é alterado, portanto as ferramentas locais ainda podem usá-lo.
 
-## Cada projeto pode usar um modelo diferente?
+### Cada projeto pode usar um modelo diferente?
 
 Sim. Um projeto pode herdar a configuração do host ou substituir o modelo, o URL base e as credenciais em suas próprias configurações. O seletor de cabeçalho também pode escolher um modelo para o projeto; **Adiar para configuração** significa que o projeto não fixa um.
 
-## Qual modelo devo usar para manter os custos baixos?
+### Qual modelo devo usar para manter os custos baixos?
 
 Use um modelo flash para a maioria das tarefas. O padrão Deepsand é `deepseek-v4-flash`, que é a escolha mais barata para codificação, explicações e edições diárias. Reserve o `deepseek-v4-pro` para trabalhos onde o flash está claramente com dificuldades ou você precisa de sua capacidade extra, porque o modelo profissional custa mais para funcionar.
 
 Alterne os modelos do cabeçalho do projeto ou com `/model` no terminal DeepCode. Se você estiver experimentando o Deepsand pela primeira vez, comece com o flash e só passe para o profissional quando tiver uma tarefa que precise dele.
 
-## O que o controle deslizante de pensamento faz?
+### O que o controle deslizante de pensamento faz?
 
 O controle deslizante de pensamento está próximo ao seletor de modelo no cabeçalho do projeto. Ele controla quanto raciocínio o modelo faz antes de responder.
 
@@ -53,13 +101,20 @@ O controle deslizante de pensamento está próximo ao seletor de modelo no cabe�
 
 Mantenha o controle deslizante **Equilibrado** para a maioria das tarefas. É a configuração intermediária e dá bons resultados sem pagar pelo raciocínio mais lento e caro em cada solicitação. Mude para **Profundo** apenas para problemas realmente difíceis e use **Desligado** ou **Rápido** para edições pequenas e previsíveis.
 
-## Deepsand funciona apenas com DeepSeek?
+### Deepsand funciona apenas com DeepSeek?
 
 DeepSeek é o padrão porque é o modelo e endpoint com o qual o Deepsand é enviado, mas o Deepsand configura o DeepCode CLI com um nome de modelo, URL base e chave API. Você pode apontá-lo para outro provedor que expõe um API que o CLI pode chamar, geralmente um endpoint compatível com OpenAI.
 
 Defina a URL base e o modelo do provedor em **Configurações** ou nas próprias credenciais de um projeto e armazene a chave API desse provedor no mesmo local. A política de rede do sandbox também deve permitir o endpoint do provedor.
 
-## E se Docker Desktop não estiver em execução ou parar de responder?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Executando projetos e Docker</h2></summary>
+<div class="faq-category-body">
+
+### E se Docker Desktop não estiver em execução ou parar de responder?
 
 Deepsand não pode iniciar um sandbox sem o mecanismo Docker. Se o Docker Desktop não estiver funcionando, dê partida e espere o motor terminar de dar partida. Deepsand verifica novamente quando a janela recupera o foco e a faixa de status oferece uma nova tentativa.
 
@@ -72,15 +127,22 @@ Deepsand não pode iniciar um sandbox sem o mecanismo Docker. Se o Docker Deskto
 
 Reiniciar Docker Desktop encerra todos os contêineres da máquina, incluindo contêineres não relacionados a Deepsand. Deepsand oferece a reinicialização, mas não o faz automaticamente. Consulte [Documentação de solução de problemas do Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para obter o menu específico da plataforma.
 
-## Posso usar Deepsand sem acesso à internet?
+### Posso usar Deepsand sem acesso à internet?
 
 O modelo precisa de seu ponto final. Com o modo de rede `none`, somente esse terminal pode ser acessado por meio do proxy Deepsand. As instalações de pacotes e outros acessos à rede falharão, a menos que você permita os hosts necessários.
 
-## Como faço para atualizar Deepsand?
+### Por que o sandbox pausou ou Docker Desktop entrou no modo de espera?
 
-Abra **Configurações**, depois **Atualizações** e verifique se há uma versão mais recente. As compilações de versão baixam atualizações assinadas e reiniciam o aplicativo após instalar uma. A instalação de uma atualização interrompe a execução de sandboxes.
+Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. Após trinta minutos de silêncio, quando cada sandbox já está pausado, ele para o Docker Desktop para liberar a memória da VM. Interagir com um pop-up conta como atividade, portanto, ler ou preencher um pop-up não aciona o cronômetro de inatividade. A lista de projetos mostra **parado** ou **mantido**, e o status Docker mostra **Docker dormindo** com um botão Iniciar; a próxima execução o ativa automaticamente.
 
-## O que são visualizações HTML e exibição de imagens?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Pré-visualizações e permissões</h2></summary>
+<div class="faq-category-body">
+
+### O que são visualizações HTML e exibição de imagens?
 
 Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrevê-lo apenas no terminal: uma maquete de página estática, uma captura de tela, um gráfico ou um carrossel de imagens. Eles estão desativados por padrão e podem ser ativados separadamente em **Ferramentas → Interface do agente**. **Configurações → Novos padrões de projeto** controla com que novos projetos começam.
 
@@ -88,40 +150,78 @@ Uma visualização HTML é higienizada no host, não executa JavaScript e não p
 
 O assistente pode adicionar botões e campos de texto, e qualquer tipo de visualização pode conter um pequeno formulário de pergunta: um comentário opcional ou uma série de perguntas enviadas juntas. Eles são opcionais e seus rótulos são do próprio assistente. Uma resposta de visualização não é uma permissão: ela nunca concede uma pasta, destino de rede ou segredo. Use o menu **…** para bloquear um recurso de exibição para o projeto; o bloqueio é definitivo até que você o ative novamente em Ferramentas. Consulte [Recursos da área de trabalho](./desktop) para ver o fluxo completo.
 
-## Por que os botões dentro de uma visualização HTML não fazem nada?
+### Por que os botões dentro de uma visualização HTML não fazem nada?
 
 Eles fazem parte de uma página estática, não de controles ativos. O JavaScript é desativado deliberadamente, portanto, um agente não pode executar código na janela privilegiada do Deepsand. Se o assistente quiser uma escolha, ele deverá adicionar botões renderizados pelo host, campos de texto ou um formulário de pergunta abaixo da visualização; esses são os controles que enviam uma resposta.
 
-## O que acontece com uma visualização aberta ou solicitação de permissão quando Deepsand fecha?
+### O que acontece com uma visualização aberta ou solicitação de permissão quando Deepsand fecha?
 
 Deepsand o armazena em cache. Na próxima execução ele retoma a última conversa e reabre o pop-up com uma nota **Restaurado de uma sessão anterior**. Respondê-la realimenta a decisão na conversa retomada, para que o trabalho não seja perdido com o processo interrompido.
 
-## Por que o sandbox pausou ou Docker Desktop entrou no modo de espera?
+</div>
+</details>
 
-Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. Após trinta minutos de silêncio, quando cada sandbox já está pausado, ele para o Docker Desktop para liberar a memória da VM. Interagir com um pop-up conta como atividade, portanto, ler ou preencher um pop-up não aciona o cronômetro de inatividade. A lista de projetos mostra **parado** ou **mantido**, e o status Docker mostra **Docker dormindo** com um botão Iniciar; a próxima execução o ativa automaticamente.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Tterminal e encerramento</h2></summary>
+<div class="faq-category-body">
 
-## Como adiciono uma nova linha a um prompt?
+### Como adiciono uma nova linha a um prompt?
 
 Pressione `Shift+Enter` ou `Ctrl+J` onde deseja a pausa. Somente `Enter` envia o prompt. O texto colado de várias linhas é inserido com as quebras de linha intactas, em vez de ser enviado uma linha por vez.
 
-## O que Ctrl+C faz agora?
+### O que Ctrl+C faz agora?
 
 Ele copia a seleção do terminal. Sem seleção, ele não faz nada e nunca interrompe. Use `Ctrl+T` para interromper o turno ou comando em execução; `Esc` também interrompe a rotação do modelo atual. `Ctrl+Shift+C` é outro atalho de cópia.
 
 Interromper um turno também retira qualquer solicitação de permissão ou visualização que o turno estava aguardando, de forma que o pop-up não sobreviva à conversa que o solicitou.
 
-## Como anexei uma captura de tela ou um arquivo?
+### Como anexei uma captura de tela ou um arquivo?
 
 Arraste um ou mais arquivos para o terminal ou cole uma captura de tela ou arquivo com `Ctrl+V`. Deepsand insere o caminho da sandbox no prompt como texto; revise-o e pressione `Enter` para enviar. Um arquivo dentro do projeto ou uma pasta concedida é referenciado onde o sandbox já o vê. Um arquivo de qualquer outro lugar é copiado para uma pasta de entrada efêmera após a confirmação, e a escolha **Não me avise novamente** está em **Configurações → Comportamento**.
 
-## Como faço para sair do Deepsand completamente?
+### Como faço para sair do Deepsand completamente?
 
 Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. O botão fechar normal segue **Configurações → Comportamento**.
 
-## Existe uma interface de linha de comando?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Atualizações, ferramentas e segurança</h2></summary>
+<div class="faq-category-body">
+
+### Como faço para atualizar Deepsand?
+
+Abra **Configurações**, depois **Atualizações** e verifique se há uma versão mais recente. As compilações de versão baixam atualizações assinadas e reiniciam o aplicativo após instalar uma. A instalação de uma atualização interrompe a execução de sandboxes.
+
+### Existe uma interface de linha de comando?
 
 Sim. `deepsandctl` fornece comandos sem cabeça, como `doctor`, `plan`, `run`, `watch`, `requests` e `network`. O aplicativo de desktop e o CLI compartilham o mesmo código de política em `deepsand-core`.
 
-## Como faço para relatar um problema de segurança?
+### Como faço para relatar um problema de segurança?
 
 Não abra um problema público por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

@@ -185,8 +185,8 @@ const OVERRIDES = {
     pages: {
       "guide/faq.md": {
         lines: {
-          "## What are HTML previews and image display?":
-            "## Kini awọn awotẹlẹ HTML ati ifihan aworan?",
+          "### What are HTML previews and image display?":
+            "### Kini awọn awotẹlẹ HTML ati ifihan aworan?",
         },
       },
     },
@@ -498,6 +498,13 @@ async function translatePage(source, language, relative) {
       appliedLineOverrides.add(line);
       continue;
     }
+    // A line that is only markup must stay byte-identical. Sending a protected tag
+    // token to the translator produced prefixes such as "Saukewa: <div ...>" in one
+    // locale, which turns a balanced HTML block into a parse error. Remove tags and
+    // inline code first; a summary that contains a title still has text left and is
+    // translated normally.
+    const untagged = line.replace(/<[^>]*>/g, "").replace(/`[^`]*`/g, "");
+    if (!/[A-Za-z]/.test(untagged)) continue;
     if (!/[A-Za-z]/.test(line)) continue;
 
     let prefix = "";

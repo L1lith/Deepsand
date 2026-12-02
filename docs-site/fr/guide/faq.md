@@ -1,45 +1,93 @@
 ---
 title: Questions fréquemment posées
 description: Réponses courtes sur les projets, les autorisations, les données et les mises à jour.
+outline: false
+aside: false
 ---
 
 # Questions fréquemment posées
 
-## DeepCode voit-il mon répertoire personnel ?
+Choisissez une catégorie pour l'ouvrir. Chaque section peut être fermée à nouveau.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Confidentialité, fichiers et données</span>
+<span class="faq-topic-copy">Ce que le bac à sable peut voir, où se déroulent vos conversations et ce qu'une subvention change.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Modèles, clés et secrets</span>
+<span class="faq-topic-copy">Choisir un modèle, payer moins, faire un effort de réflexion et conserver les informations d'identification hors des demandes de modèle.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Exécution de projets et Docker</span>
+Récupération <span class="faq-topic-copy">Docker, utilisation hors ligne et raison pour laquelle un bac à sable ou un Docker Desktop se met en veille.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Aperçus et autorisations</span>
+<span class="faq-topic-copy">Le aperçus de l'assistant, les formulaires de questions et les demandes qui maintiennent le bac à sable immobile.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Terminal et sortie</span>
+<span class="faq-topic-copy">Nouvelles lignes, copie et interruption, pièces jointes et sortie sans processus caché.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Mises à jour, outils et sécurité</span>
+<span class="faq-topic-copy">Mettre à jour l'application à l'aide de la ligne de commande et signaler un problème de sécurité de manière responsable.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Confidentialité, fichiers et données</h2></summary>
+<div class="faq-category-body">
+
+### DeepCode voit-il mon répertoire personnel ?
 
 Non. Le bac à sable voit le répertoire du projet dans `/workspace` et les répertoires que vous accordez explicitement. Le reste du système de fichiers hôte n'est pas monté.
 
-## Que se passe-t-il lorsque j'approuve une demande d'annuaire ?
+### Que se passe-t-il lorsque j'approuve une demande d'annuaire ?
 
 Deepsand ajoute le répertoire en tant que subvention, recrée le conteneur avec le nouveau montage attaché et reprend la session DeepCode. Un bac à sable en cours d'exécution ne peut pas obtenir de montage lié sans être recréé.
 
-## Où sont stockées mes conversations ?
+### Où sont stockées mes conversations ?
 
 L'historique des conversations, les sessions, les pièces jointes et les compétences générées vivent dans un volume Docker par projet. Le dossier du projet sur le disque contient uniquement votre code et vos fichiers.
 
 La suppression d'un projet de Deepsand ne supprime pas ce volume. L'effacement des données DeepCode d'un projet supprime le volume mais laisse le dossier du projet intact.
 
-## Où sont stockés les clés et secrets API ?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Modèles, clés et secrets</h2></summary>
+<div class="faq-category-body">
+
+### Où sont stockés les clés et secrets API ?
 
 Les secrets sont chiffrés au repos avec une clé détenue par le magasin de clés du système d'exploitation et sont injectés dans le bac à sable en tant que variables d'environnement uniquement au démarrage. L'interface affiche les noms et les longueurs, jamais les valeurs stockées.
 
 Les informations d'identification peuvent également être héritées de la configuration DeepCode de votre hôte. Ils ne sont pas copiés dans le dossier du projet.
 
-## Des secrets sont-ils envoyés au modèle ?
+### Des secrets sont-ils envoyés au modèle ?
 
 Les secrets de projet connus et la clé du modèle API sont remplacés par `[SECRET REDACTED]` dans le corps de la demande de modèle avant qu'elle ne quitte le bac à sable. Les fichiers texte copiés par Deepsand sont rédigés de la même manière. Cela détecte l'accident courant où l'agent fait écho à un jeton ou joint un fichier `.env`, mais ce n'est pas une garantie : les valeurs transformées ou très courtes, les fichiers binaires ou compressés et les requêtes qui ne transitent pas par le client modèle peuvent toujours passer. Le contenu du fichier Workspace est rédigé lorsqu'il entre dans une demande de modèle ; le fichier sur le disque n'est pas modifié, les outils locaux peuvent donc toujours l'utiliser.
 
-## Chaque projet peut-il utiliser un modèle différent ?
+### Chaque projet peut-il utiliser un modèle différent ?
 
 Oui. Un projet peut hériter de la configuration hôte ou remplacer le modèle, l'URL de base et les informations d'identification dans ses propres paramètres. Le sélecteur d'en-tête peut également choisir un modèle pour le projet ; **Reporter à la configuration** signifie que le projet n’en épingle aucun.
 
-## Quel modèle dois-je utiliser pour réduire les coûts ?
+### Quel modèle dois-je utiliser pour réduire les coûts ?
 
 Utilisez un modèle flash pour la plupart des tâches. Deepsand est par défaut `deepseek-v4-flash`, qui est le choix le moins cher pour le codage, les explications et les modifications quotidiennes. Réservez le `deepseek-v4-pro` pour les travaux où le Flash est clairement en difficulté ou où vous avez besoin de ses capacités supplémentaires, car le modèle professionnel coûte plus cher à exécuter.
 
 Changez de modèle depuis l'en-tête du projet ou avec `/model` dans le terminal DeepCode. Si vous essayez Deepsand pour la première fois, commencez par Flash et passez au mode Pro uniquement lorsque vous avez une tâche qui en a besoin.
 
-## À quoi sert le curseur de réflexion ?
+### À quoi sert le curseur de réflexion ?
 
 Le curseur de réflexion se trouve à côté du sélecteur de modèle dans l'en-tête du projet. Il contrôle le degré de raisonnement du modèle avant de répondre.
 
@@ -53,13 +101,20 @@ Le curseur de réflexion se trouve à côté du sélecteur de modèle dans l'en-
 
 Gardez le curseur sur **Équilibré** pour la plupart des tâches. Il s'agit du paramètre intermédiaire et il donne de bons résultats sans avoir à payer pour le raisonnement le plus lent et le plus coûteux à chaque requête. Passez à **Profond** uniquement pour les problèmes véritablement difficiles et utilisez **Désactivé** ou **Rapide** pour de petites modifications prévisibles.
 
-## Deepsand fonctionne-t-il uniquement avec DeepSeek ?
+### Deepsand fonctionne-t-il uniquement avec DeepSeek ?
 
 Non. DeepSeek est la valeur par défaut car il s'agit du modèle et du point de terminaison fournis avec Deepsand, mais Deepsand configure le DeepCode CLI avec un nom de modèle, une URL de base et une clé API. Vous pouvez le pointer vers un autre fournisseur qui expose un API que le CLI peut appeler, généralement un point de terminaison compatible OpenAI.
 
 Définissez l'URL et le modèle de base du fournisseur dans **Paramètres**, ou dans les informations d'identification d'un projet, et stockez la clé API de ce fournisseur au même endroit. La politique réseau du bac à sable doit également autoriser le point de terminaison du fournisseur.
 
-## Que faire si Docker Desktop ne fonctionne pas ou ne répond plus ?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Exécution de projets et Docker</h2></summary>
+<div class="faq-category-body">
+
+### Que faire si Docker Desktop ne fonctionne pas ou ne répond plus ?
 
 Deepsand ne peut pas démarrer un bac à sable sans le moteur Docker. Si Docker Desktop ne fonctionne pas, démarrez-le et attendez que le moteur ait fini de démarrer. Deepsand revérifie lorsque la fenêtre retrouve le focus et la bande d'état propose une nouvelle tentative.
 
@@ -72,15 +127,22 @@ Parfois, le Docker Desktop tourne toujours mais son moteur ne répond plus. Le r
 
 Le redémarrage de Docker Desktop met fin à tous les conteneurs de la machine, y compris les conteneurs sans rapport avec Deepsand. Deepsand propose le redémarrage mais ne le fait pas automatiquement. Voir [Documentation de dépannage de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) pour le menu spécifique à la plateforme.
 
-## Puis-je utiliser Deepsand sans accès à Internet ?
+### Puis-je utiliser Deepsand sans accès à Internet ?
 
 Le modèle a besoin de son point de terminaison. Avec le mode réseau `none`, seul ce point de terminaison est accessible via le proxy Deepsand. Les installations de packages et autres accès au réseau échoueront à moins que vous n'autorisiez les hôtes dont ils ont besoin.
 
-## Comment mettre à jour Deepsand ?
+### Pourquoi le bac à sable s'est-il arrêté ou pourquoi Docker Desktop s'est-il endormi ?
 
-Ouvrez **Paramètres**, puis **Mises à jour** et recherchez une version plus récente. Les versions de version téléchargent les mises à jour signées et redémarrent l'application après en avoir installé une. L'installation d'une mise à jour arrête l'exécution des sandbox.
+Après cinq minutes de silence, Deepsand met le bac à sable en pause pour économiser le processeur. Après trente minutes de silence, lorsque chaque sandbox est déjà en pause, il arrête Docker Desktop pour libérer la mémoire de la VM. Interagir avec une fenêtre contextuelle compte comme une activité, donc en lire ou en remplir une ne déclenche pas le minuteur d'inactivité. La liste des projets affiche **inactif** ou **détenu**, et l'état Docker affiche **Docker endormi** avec un bouton Démarrer ; la prochaine exécution le réveille automatiquement.
 
-## Que sont les aperçus HTML et l'affichage des images ?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Aperçus et autorisations</h2></summary>
+<div class="faq-category-body">
+
+### Que sont les aperçus HTML et l'affichage des images ?
 
 Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. Ils sont désactivés par défaut et peuvent être activés séparément dans **Outils → Interface agent**. **Paramètres → Nouveaux paramètres par défaut du projet** contrôle par quoi commencent les nouveaux projets.
 
@@ -88,40 +150,78 @@ Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut
 
 L'assistant peut ajouter des boutons et des champs de texte, et l'un ou l'autre type d'aperçu peut comporter un court formulaire de question : un commentaire facultatif ou une série de questions soumises ensemble. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour bloquer une capacité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
 
-## Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
+### Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
 
 Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
 
-## Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
+### Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
 
 Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette conversation reprise, de sorte que le travail n'est pas perdu avec le processus arrêté.
 
-## Pourquoi le bac à sable s'est-il arrêté ou pourquoi Docker Desktop s'est-il endormi ?
+</div>
+</details>
 
-Après cinq minutes de silence, Deepsand met le bac à sable en pause pour économiser le processeur. Après trente minutes de silence, lorsque chaque sandbox est déjà en pause, il arrête Docker Desktop pour libérer la mémoire de la VM. Interagir avec une fenêtre contextuelle compte comme une activité, donc en lire ou en remplir une ne déclenche pas le minuteur d'inactivité. La liste des projets affiche **inactif** ou **détenu**, et l'état Docker affiche **Docker endormi** avec un bouton Démarrer ; la prochaine exécution le réveille automatiquement.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Terminal et sortie</h2></summary>
+<div class="faq-category-body">
 
-## Comment ajouter une nouvelle ligne à une invite ?
+### Comment ajouter une nouvelle ligne à une invite ?
 
 Appuyez sur `Shift+Enter` ou `Ctrl+J` à l'endroit où vous souhaitez faire la pause. `Enter` envoie seul l'invite. Le texte multiligne collé est inséré avec ses sauts de ligne intacts plutôt que d'être envoyé ligne par ligne.
 
-## Que fait Ctrl+C maintenant ?
+### Que fait Ctrl+C maintenant ?
 
 Il copie la sélection du terminal. Sans sélection, il ne fait rien et n'interrompt jamais. Utilisez `Ctrl+T` pour interrompre le tour ou la commande en cours ; `Esc` interrompt également le tour du modèle en cours. `Ctrl+Shift+C` est un autre raccourci de copie.
 
 L'interruption d'un tour retire également toute demande d'autorisation ou aperçu que ce tour attendait, de sorte que la fenêtre contextuelle ne survit pas à la conversation qui l'a demandé.
 
-## Comment joindre une capture d'écran ou un fichier ?
+### Comment joindre une capture d'écran ou un fichier ?
 
 Faites glisser un ou plusieurs fichiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**.
 
-## Comment puis-je quitter complètement Deepsand ?
+### Comment puis-je quitter complètement Deepsand ?
 
 Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le plateau** et une action Docker qui démarre ou redémarre Docker Desktop. Le bouton de fermeture normal suit plutôt **Paramètres → Comportement**.
 
-## Existe-t-il une interface de ligne de commande ?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Mises à jour, outils et sécurité</h2></summary>
+<div class="faq-category-body">
+
+### Comment mettre à jour Deepsand ?
+
+Ouvrez **Paramètres**, puis **Mises à jour** et recherchez une version plus récente. Les versions de version téléchargent les mises à jour signées et redémarrent l'application après en avoir installé une. L'installation d'une mise à jour arrête l'exécution des sandbox.
+
+### Existe-t-il une interface de ligne de commande ?
 
 Oui. `deepsandctl` fournit des commandes sans tête telles que `doctor`, `plan`, `run`, `watch`, `requests` et `network`. L'application de bureau et le CLI partagent le même code de stratégie dans `deepsand-core`.
 
-## Comment signaler un problème de sécurité ?
+### Comment signaler un problème de sécurité ?
 
 N'ouvrez pas de problème public pour un problème de sécurité. Contactez les responsables en privé via le canal de rapport de sécurité du référentiel et incluez suffisamment de détails pour reproduire le problème.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

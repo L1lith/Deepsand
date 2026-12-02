@@ -1,45 +1,93 @@
 ---
 title: Maswali yanayoulizwa mara kwa mara
 description: Majibu mafupi kuhusu miradi, ruhusa, data na masasisho.
+outline: false
+aside: false
 ---
 
 # Maswali yanayoulizwa mara kwa mara
 
-## Je, DeepCode huona saraka yangu ya nyumbani?
+Chagua kategoria ili kuifungua. Kila sehemu inaweza kufungwa tena.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Faragha, faili na data</span>
+<span class="faq-topic-copy">Nini sanduku la mchanga linaweza kuona, mahali ambapo mazungumzo yako yanaishi, na ruzuku inabadilika nini.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Mifano, funguo, na siri</span>
+<span class="faq-topic-copy">Kuchagua kielelezo, kulipa kidogo, juhudi za kufikiri, na kuweka hati tambulishi nje ya maombi ya mfano.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Running miradi na Docker</span>
+<span class="faq-topic-copy">Docker ahueni, matumizi ya nje ya mtandao, na kwa nini sandbox au Docker Desktop inalala.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Muhtasari na ruhusa</span>
+<span class="faq-topic-copy">Muhtasari wa msaidizi, fomu za maswali, na maombi ambayo yanashikilia kisanduku cha mchanga.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Terminal na kuacha</span>
+<span class="faq-topic-copy">Mipya, kunakili na kukatiza, viambatisho, na kuondoka bila mchakato uliofichwa.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Usasisho, zana na usalama</span>
+<span class="faq-topic-copy">Kusasisha programu, kwa kutumia safu ya amri, na kuripoti tatizo la usalama kwa kuwajibika.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Faragha, faili na data</h2></summary>
+<div class="faq-category-body">
+
+### Je, DeepCode huona saraka yangu ya nyumbani?
 
 Hapana. Sanduku la mchanga huona saraka ya mradi katika `/workspace` na saraka unazotoa kwa uwazi. Mfumo mwingine wa faili wa mwenyeji haujawekwa.
 
-## Ni nini hufanyika ninapoidhinisha ombi la saraka?
+### Ni nini hufanyika ninapoidhinisha ombi la saraka?
 
 Deepsand huongeza saraka kama ruzuku, hutengeneza tena kontena na kipachiko kipya kilichoambatishwa, na kuanzisha tena kipindi cha DeepCode. Sanduku la mchanga linaloendesha haliwezi kupata sehemu ya kufunga bila kuundwa upya.
 
-## Mazungumzo yangu yamehifadhiwa wapi?
+### Mazungumzo yangu yamehifadhiwa wapi?
 
 Historia ya mazungumzo, vipindi, viambatisho na ujuzi unaozalishwa huishi katika kiwango cha kila mradi cha Docker. Folda ya mradi kwenye diski ina msimbo na faili zako pekee.
 
 Kuondoa mradi kutoka Deepsand hakufuti kiasi hicho. Kufuta data ya DeepCode ya mradi huondoa sauti lakini huacha folda ya mradi bila kuguswa.
 
-## Vifunguo na siri za API zimehifadhiwa wapi?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Mifano, funguo na siri</h2></summary>
+<div class="faq-category-body">
+
+### Vifunguo na siri za API zimehifadhiwa wapi?
 
 Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hifadhi ya funguo za mfumo wa uendeshaji, na hudungwa kwenye kisanduku cha mchanga kama vigeuzo vya mazingira tu inapoanza. Kiolesura kinaonyesha majina na urefu, kamwe si maadili yaliyohifadhiwa.
 
 Kitambulisho pia kinaweza kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
 
-## Siri hutumwa kwa mfano?
+### Siri hutumwa kwa mfano?
 
 Siri za mradi zinazojulikana na ufunguo wa API wa mfano hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini si hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, na maombi ambayo hayapitii kwa mteja wa mfano bado yanaweza kupitia. Maudhui ya faili ya nafasi ya kazi yanarekebishwa wakati inapoingia ombi la mfano; faili kwenye diski haijabadilishwa, kwa hivyo zana za ndani bado zinaweza kuitumia.
 
-## Je, kila mradi unaweza kutumia modeli tofauti?
+### Je, kila mradi unaweza kutumia modeli tofauti?
 
 Ndiyo. Mradi unaweza kurithi usanidi wa seva pangishi au kubatilisha muundo, URL msingi na vitambulisho katika mipangilio yake yenyewe. Kiteuzi cha kichwa kinaweza pia kuchagua mfano wa mradi; **Ahirisha kusanidi** inamaanisha kuwa mradi haubandiki moja.
 
-## Je, ni modeli gani nitumie ili kupunguza gharama?
+### Je, ni modeli gani nitumie ili kupunguza gharama?
 
 Tumia muundo wa flash kwa kazi nyingi. Deepsand chaguomsingi hadi `deepseek-v4-flash`, ambayo ni chaguo nafuu zaidi kwa usimbaji wa kila siku, maelezo na uhariri. Hifadhi `deepseek-v4-pro` kwa kazi ambapo flash inatatizika kwa uwazi au unahitaji uwezo wake wa ziada, kwa sababu mfano wa pro unagharimu zaidi kuendesha.
 
 Badilisha miundo kutoka kwa kichwa cha mradi au na `/model` kwenye terminal ya DeepCode. Ikiwa unajaribu Deepsand kwa mara ya kwanza, anza na flash na nenda kwa mtaalamu pekee wakati una kazi inayohitaji.
 
-## Kitelezi cha kufikiria hufanya nini?
+### Kitelezi cha kufikiria hufanya nini?
 
 Kitelezi cha kufikiria kiko karibu na kiteuzi cha mfano kwenye kichwa cha mradi. Inadhibiti ni hoja ngapi za mfano kabla ya kujibu.
 
@@ -53,13 +101,20 @@ Kitelezi cha kufikiria kiko karibu na kiteuzi cha mfano kwenye kichwa cha mradi.
 
 Weka kitelezi kwenye **Imesawazishwa** kwa kazi nyingi. Ni mpangilio wa kati, na unatoa matokeo mazuri bila kulipia hoja za polepole na za gharama kubwa kwa kila ombi. Hamisha hadi **Kina** kwa matatizo magumu tu, na utumie **Imezimwa** au **Haraka** kwa hariri ndogo zinazoweza kutabirika.
 
-## Je, Deepsand inafanya kazi na DeepSeek pekee?
+### Je, Deepsand inafanya kazi na DeepSeek pekee?
 
 No. DeepSeek ndiyo chaguo-msingi kwa sababu ndiyo kielelezo na sehemu ya mwisho ya meli za Deepsand zenye, lakini Deepsand husanidi DeepCode CLI kwa jina la mfano, URL msingi na ufunguo wa API. Unaweza kuielekeza kwa mtoa huduma mwingine anayefichua API ambayo CLI inaweza kupiga, kwa kawaida ni sehemu ya mwisho inayooana na OpenAI.
 
 Weka URL msingi na modeli ya mtoa huduma katika **Mipangilio**, au katika stakabadhi za mradi mwenyewe, na uhifadhi ufunguo wa API wa mtoa huduma huyo mahali pamoja. Sera ya mtandao ya sandbox lazima pia iruhusu mwisho wa mtoa huduma.
 
-## Je, ikiwa Docker Desktop haifanyi kazi au imeacha kujibu?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Kuendesha miradi na Docker</h2></summary>
+<div class="faq-category-body">
+
+### Je, ikiwa Docker Desktop haifanyi kazi au imeacha kujibu?
 
 Deepsand haiwezi kuanzisha sanduku la mchanga bila injini ya Docker. Ikiwa Docker Desktop haifanyi kazi, iwashe na usubiri injini imalize kuanza. Deepsand hukagua tena dirisha linapolenga tena, na ukanda wa hali unatoa jaribio la kujaribu tena.
 
@@ -72,15 +127,22 @@ Wakati mwingine Docker Desktop bado inafanya kazi lakini injini yake imekoma kuj
 
 Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine, ikijumuisha kontena zisizohusiana na Deepsand. Deepsand inatoa kuanzisha upya lakini haifanyi moja kwa moja. Tazama [Hati za utatuzi wa Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) kwa menyu mahususi ya jukwaa.
 
-## Je, ninaweza kutumia Deepsand bila ufikiaji wa mtandao?
+### Je, ninaweza kutumia Deepsand bila ufikiaji wa mtandao?
 
 Mfano unahitaji mwisho wake. Ukiwa na hali ya mtandao ya `none`, mwisho huo pekee ndio unaoweza kufikiwa kupitia proksi ya Deepsand. Usakinishaji wa vifurushi na ufikiaji mwingine wa mtandao hautafaulu isipokuwa utaruhusu wapangishaji wanaohitaji.
 
-## Jinsi ya kusasisha Deepsand?
+### Kwa nini sanduku la mchanga lilisitishwa au Docker Desktop ililala?
 
-Fungua **Mipangilio**, kisha **Sasisho**, na uangalie toleo jipya zaidi. Toleo hutengeneza sasisho zilizotiwa saini za upakuaji na kuanzisha upya programu baada ya kusakinisha. Kusakinisha sasisho huacha kuendesha sandbox.
+Baada ya dakika tano za utulivu Deepsand inasitisha kisanduku cha mchanga ili kuokoa CPU. Baada ya dakika thelathini za utulivu, wakati kila sanduku la mchanga tayari limesitishwa, husimamisha Docker Desktop ili kuachilia kumbukumbu ya VM. Kuingiliana na kidirisha ibukizi huhesabiwa kama shughuli, kwa hivyo kusoma au kujaza moja hakusababishi kipima muda cha kutofanya kitu. Orodha ya mradi inaonyesha **bila kazi** au **uliofanyika**, na hali ya Docker inaonyesha **Docker amelala** na kifungo cha Mwanzo; Run inayofuata inaiamsha kiotomatiki.
 
-## Muhtasari wa HTML na onyesho la picha ni nini?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Muhtasari na ruhusa</h2></summary>
+<div class="faq-category-body">
+
+### Muhtasari wa HTML na onyesho la picha ni nini?
 
 Huruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea kwenye terminal pekee: nakala ya ukurasa tuli, picha ya skrini, chati, au jukwa la picha. Zimezimwa kwa chaguo-msingi na zinaweza kuwashwa kando katika **Zana → Kiolesura cha wakala**. **Mipangilio → Mipangilio mipya ya mradi** hudhibiti miradi mipya inaanza nayo.
 
@@ -88,40 +150,78 @@ Onyesho la kuchungulia la HTML husafishwa kwenye seva pangishi, halitumii JavaSc
 
 Mratibu anaweza kuongeza vitufe na sehemu za maandishi, na aina yoyote ya onyesho la kukagua inaweza kuwa na fomu ya swali fupi: maoni moja ya hiari au mfululizo wa maswali yaliyowasilishwa pamoja. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Jibu la onyesho la kukagua sio ruhusa: halitoi folda, mahali pa kufika mtandao au siri. Tumia menyu ya **…** ili kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
 
-## Kwa nini vitufe ndani ya hakikisho la HTML havifanyi chochote?
+### Kwa nini vitufe ndani ya hakikisho la HTML havifanyi chochote?
 
 Wao ni sehemu ya ukurasa tuli, si vidhibiti vya moja kwa moja. JavaScript imezimwa kimakusudi, kwa hivyo wakala hawezi kutekeleza msimbo katika dirisha la upendeleo la Deepsand. Ikiwa msaidizi anataka chaguo, ni lazima aongeze vitufe vinavyoonyeshwa na seva pangishi, sehemu za maandishi au fomu ya swali chini ya onyesho la kukagua; hizo ni vidhibiti vinavyotuma jibu.
 
-## Je! ni nini hufanyika kwa ombi la kuchungulia wazi au ombi la ruhusa Deepsand inapofungwa?
+### Je! ni nini hufanyika kwa ombi la kuchungulia wazi au ombi la ruhusa Deepsand inapofungwa?
 
 Deepsand huihifadhi. Kwenye Run inayofuata inaanza tena mazungumzo ya mwisho na kufungua tena dirisha ibukizi kwa noti ya **Imerejeshwa kutoka kwa kikao cha awali**. Kuijibu hurejesha uamuzi katika mazungumzo hayo yaliyorejeshwa, ili kazi isipotee na mchakato uliosimamishwa.
 
-## Kwa nini sanduku la mchanga lilisitishwa au Docker Desktop ililala?
+</div>
+</details>
 
-Baada ya dakika tano za utulivu Deepsand inasitisha kisanduku cha mchanga ili kuokoa CPU. Baada ya dakika thelathini za utulivu, wakati kila sanduku la mchanga tayari limesitishwa, husimamisha Docker Desktop ili kuachilia kumbukumbu ya VM. Kuingiliana na kidirisha ibukizi huhesabiwa kama shughuli, kwa hivyo kusoma au kujaza moja hakusababishi kipima muda cha kutofanya kitu. Orodha ya mradi inaonyesha **bila kazi** au **uliofanyika**, na hali ya Docker inaonyesha **Docker amelala** na kifungo cha Mwanzo; Run inayofuata inaiamsha kiotomatiki.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Terminal na kuacha</h2></summary>
+<div class="faq-category-body">
 
-## Je, ninawezaje kuongeza laini mpya kwa kidokezo?
+### Je, ninawezaje kuongeza laini mpya kwa kidokezo?
 
 Bonyeza `Shift+Enter` au `Ctrl+J` unapotaka mapumziko. `Enter` pekee hutuma arifa. Maandishi ya mistari mingi yaliyobandikwa huingizwa na vipasua vyake vikiwa shwari badala ya kutumwa mstari mmoja kwa wakati mmoja.
 
-## Ctrl+C hufanya nini sasa?
+### Ctrl+C hufanya nini sasa?
 
 Inakili uteuzi wa terminal. Bila uteuzi haifanyi chochote, na haikatishi kamwe. Tumia `Ctrl+T` kukatiza zamu inayoendesha au amri; `Esc` pia hukatiza zamu ya mtindo wa sasa. `Ctrl+Shift+C` ni njia ya mkato ya nakala.
 
 Kukatiza zamu pia huondoa ombi lolote la ruhusa au ombi la kukagua zamu ambayo ilikuwa imewashwa, ili dirisha ibukizi lisionyeshe mazungumzo yaliyoiomba.
 
-## Je, ninaambatishaje picha ya skrini au faili?
+### Je, ninaambatishaje picha ya skrini au faili?
 
 Buruta faili moja au zaidi kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye haraka kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**.
 
-## Ninawezaje kuacha Deepsand kabisa?
+### Ninawezaje kuacha Deepsand kabisa?
 
 Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Tabia** badala yake.
 
-## Kuna kiolesura cha mstari wa amri?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Usasisho, zana na usalama</h2></summary>
+<div class="faq-category-body">
+
+### Jinsi ya kusasisha Deepsand?
+
+Fungua **Mipangilio**, kisha **Sasisho**, na uangalie toleo jipya zaidi. Toleo hutengeneza sasisho zilizotiwa saini za upakuaji na kuanzisha upya programu baada ya kusakinisha. Kusakinisha sasisho huacha kuendesha sandbox.
+
+### Kuna kiolesura cha mstari wa amri?
 
 Ndiyo. `deepsandctl` hutoa amri zisizo na kichwa kama vile `doctor`, `plan`, `run`, `watch`, `requests` na `network`. Programu ya eneo-kazi na CLI hushiriki msimbo sawa wa sera katika `deepsand-core`.
 
-## Je, ninawezaje kuripoti suala la usalama?
+### Je, ninawezaje kuripoti suala la usalama?
 
 Usifungue suala la umma kwa tatizo la usalama. Wasiliana na watunzaji kwa faragha kupitia kituo cha kuripoti usalama cha hazina na ujumuishe maelezo ya kutosha ili kuzaliana tatizo.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>

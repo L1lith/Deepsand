@@ -1,45 +1,93 @@
 ---
 title: Câu hỏi thường gặp
 description: Câu trả lời ngắn về dự án, quyền, dữ liệu và cập nhật.
+outline: false
+aside: false
 ---
 
 # Câu hỏi thường gặp
 
-## DeepCode có thấy thư mục chính của tôi không?
+Chọn một danh mục để mở nó. Mỗi phần có thể được đóng lại.
+
+<div class="faq-topics">
+<a class="faq-topic" href="#privacy-files-and-data">
+<span class="faq-topic-number">01</span>
+<span class="faq-topic-title">Quyền riêng tư, tệp và dữ liệu</span>
+<span class="faq-topic-copy">Hộp cát có thể thấy gì, nơi diễn ra các cuộc hội thoại của bạn và nội dung cấp phép thay đổi.</span>
+</a>
+<a class="faq-topic" href="#models-keys-and-secrets">
+<span class="faq-topic-number">02</span>
+<span class="faq-topic-title">Mô hình, khóa và bí mật</span>
+<span class="faq-topic-copy">Chọn một mô hình, trả ít tiền hơn, nỗ lực suy nghĩ và loại bỏ thông tin xác thực ra khỏi các yêu cầu về mô hình.</span>
+</a>
+<a class="faq-topic" href="#running-projects-and-docker">
+<span class="faq-topic-number">03</span>
+<span class="faq-topic-title">Đang chạy dự án và Docker</span>
+Khôi phục <span class="faq-topic-copy">Docker, sử dụng ngoại tuyến và lý do hộp cát hoặc Docker Desktop chuyển sang chế độ ngủ.</span>
+</a>
+<a class="faq-topic" href="#previews-and-permissions">
+<span class="faq-topic-number">04</span>
+<span class="faq-topic-title">Pđánh giá và quyền</span>
+<span class="faq-topic-copy">Bản xem trước của trợ lý, biểu mẫu câu hỏi và các yêu cầu giữ nguyên hộp cát.</span>
+</a>
+<a class="faq-topic" href="#terminal-and-quitting">
+<span class="faq-topic-number">05</span>
+<span class="faq-topic-title">Thiết bị đầu cuối và thoát</span>
+<span class="faq-topic-copy">Dòng mới, sao chép và làm gián đoạn, đính kèm và rời đi mà không có quy trình ẩn.</span>
+</a>
+<a class="faq-topic" href="#updates-tools-and-security">
+<span class="faq-topic-number">06</span>
+<span class="faq-topic-title">Cập nhật, công cụ và bảo mật</span>
+<span class="faq-topic-copy">Cập nhật ứng dụng, sử dụng dòng lệnh và báo cáo vấn đề bảo mật một cách có trách nhiệm.</span>
+</a>
+</div>
+
+<details id="privacy-files-and-data" class="faq-category">
+<summary><h2 class="faq-category-title">Quyền riêng tư, tệp và dữ liệu</h2></summary>
+<div class="faq-category-body">
+
+### DeepCode có thấy thư mục chính của tôi không?
 
 Không. Hộp cát nhìn thấy thư mục dự án tại `/workspace` và các thư mục mà bạn cấp rõ ràng. Phần còn lại của hệ thống tập tin máy chủ không được gắn kết.
 
-## Điều gì xảy ra khi tôi chấp thuận yêu cầu thư mục?
+### Điều gì xảy ra khi tôi chấp thuận yêu cầu thư mục?
 
 Deepsand thêm thư mục dưới dạng cấp phép, tạo lại vùng chứa có gắn kết mới được đính kèm và tiếp tục phiên DeepCode. Hộp cát đang chạy không thể có được liên kết gắn kết nếu không được tạo lại.
 
-## Cuộc trò chuyện của tôi được lưu trữ ở đâu?
+### Cuộc trò chuyện của tôi được lưu trữ ở đâu?
 
 Lịch sử hội thoại, phiên, tệp đính kèm và kỹ năng được tạo có trong tập Docker cho mỗi dự án. Thư mục dự án trên đĩa chỉ chứa mã và tệp của bạn.
 
 Việc xóa một dự án khỏi Deepsand sẽ không xóa ổ đĩa đó. Việc xóa dữ liệu DeepCode của dự án sẽ xóa ổ đĩa nhưng không ảnh hưởng đến thư mục dự án.
 
-## Các khóa và bí mật API được lưu trữ ở đâu?
+</div>
+</details>
+
+<details id="models-keys-and-secrets" class="faq-category">
+<summary><h2 class="faq-category-title">Mô hình, chìa khóa và bí mật</h2></summary>
+<div class="faq-category-body">
+
+### Các khóa và bí mật API được lưu trữ ở đâu?
 
 Các bí mật được mã hóa ở trạng thái lưu trữ bằng khóa do kho khóa của hệ điều hành nắm giữ và chỉ được đưa vào hộp cát dưới dạng các biến môi trường khi nó khởi động. Giao diện hiển thị tên và độ dài, không bao giờ hiển thị các giá trị được lưu trữ.
 
 Thông tin xác thực cũng có thể được kế thừa từ cấu hình DeepCode máy chủ của bạn. Chúng không được sao chép vào thư mục dự án.
 
-## Bí mật có được gửi đến mô hình không?
+### Bí mật có được gửi đến mô hình không?
 
 Các bí mật của dự án đã biết và khóa mô hình API được thay thế bằng `[SECRET REDACTED]` trong nội dung yêu cầu mô hình trước khi nó rời khỏi hộp cát. Các tệp văn bản mà Deepsand sao chép vào đều được sắp xếp lại theo cách tương tự. Điều này gây ra tai nạn phổ biến khi tác nhân lặp lại mã thông báo hoặc đính kèm tệp `.env`, nhưng nó không phải là sự đảm bảo: các giá trị được chuyển đổi hoặc rất ngắn, tệp nhị phân hoặc tệp nén và các yêu cầu không chuyển qua máy khách mô hình vẫn có thể được thực hiện. Nội dung tệp không gian làm việc được sắp xếp lại khi nhập yêu cầu mô hình; tệp trên đĩa không bị thay đổi nên các công cụ cục bộ vẫn có thể sử dụng tệp đó.
 
-## Mỗi dự án có thể sử dụng một mô hình khác nhau không?
+### Mỗi dự án có thể sử dụng một mô hình khác nhau không?
 
 Đúng. Dự án có thể kế thừa cấu hình máy chủ hoặc ghi đè mô hình, URL cơ sở và thông tin xác thực trong cài đặt của chính dự án đó. Bộ chọn tiêu đề cũng có thể chọn mô hình cho dự án; **Trì hoãn cấu hình** có nghĩa là dự án không ghim một.
 
-## Tôi nên sử dụng mô hình nào để giảm chi phí?
+### Tôi nên sử dụng mô hình nào để giảm chi phí?
 
 Sử dụng mô hình flash cho hầu hết các nhiệm vụ. Deepsand mặc định là `deepseek-v4-flash`, đây là lựa chọn rẻ hơn cho việc viết mã, giải thích và chỉnh sửa hàng ngày. Dự trữ `deepseek-v4-pro` cho công việc mà đèn flash rõ ràng đang gặp khó khăn hoặc bạn cần khả năng bổ sung của nó vì mẫu chuyên nghiệp tốn nhiều chi phí hơn để chạy.
 
 Chuyển mô hình từ tiêu đề dự án hoặc với `/model` trong thiết bị đầu cuối DeepCode. Nếu bạn đang thử Deepsand lần đầu tiên, hãy bắt đầu với flash và chỉ chuyển sang chuyên nghiệp khi bạn có nhiệm vụ cần đến nó.
 
-## Thanh trượt suy nghĩ làm gì?
+### Thanh trượt suy nghĩ làm gì?
 
 Thanh trượt tư duy nằm bên cạnh bộ chọn mô hình trong tiêu đề dự án. Nó kiểm soát mức độ suy luận của mô hình trước khi trả lời.
 
@@ -53,13 +101,20 @@ Thanh trượt tư duy nằm bên cạnh bộ chọn mô hình trong tiêu đề
 
 Giữ thanh trượt trên **Cân bằng** cho hầu hết các tác vụ. Đây là cài đặt ở mức trung bình và nó mang lại kết quả tốt mà không phải trả tiền cho lý do chậm nhất, tốn kém nhất cho mọi yêu cầu. Chỉ chuyển sang **Sâu** cho những vấn đề thực sự khó khăn và sử dụng **Tắt** hoặc **Nhanh** cho những chỉnh sửa nhỏ, có thể dự đoán được.
 
-## Deepsand chỉ hoạt động với DeepSeek phải không?
+### Deepsand chỉ hoạt động với DeepSeek phải không?
 
 Không. DeepSeek là mặc định vì đây là mô hình và điểm cuối mà Deepsand đi kèm, nhưng Deepsand định cấu hình DeepCode CLI bằng tên mô hình, URL cơ sở và khóa API. Bạn có thể trỏ nó đến một nhà cung cấp khác hiển thị API mà CLI có thể gọi, thường là điểm cuối tương thích với OpenAI.
 
 Đặt URL cơ sở và mô hình của nhà cung cấp trong **Cài đặt** hoặc trong thông tin xác thực của chính dự án và lưu trữ khóa API của nhà cung cấp đó ở cùng một nơi. Chính sách mạng của sandbox cũng phải cho phép điểm cuối của nhà cung cấp.
 
-## Điều gì xảy ra nếu Docker Desktop không chạy hoặc ngừng phản hồi?
+</div>
+</details>
+
+<details id="running-projects-and-docker" class="faq-category">
+<summary><h2 class="faq-category-title">Đang chạy dự án và Docker</h2></summary>
+<div class="faq-category-body">
+
+### Điều gì xảy ra nếu Docker Desktop không chạy hoặc ngừng phản hồi?
 
 Deepsand không thể khởi động hộp cát mà không có động cơ Docker. Nếu Docker Desktop không chạy, hãy khởi động nó và đợi động cơ khởi động xong. Deepsand kiểm tra lại khi cửa sổ lấy lại tiêu điểm và dải trạng thái yêu cầu thử lại.
 
@@ -72,15 +127,22 @@ Deepsand không thể khởi động hộp cát mà không có động cơ Docke
 
 Việc khởi động lại Docker Desktop sẽ kết thúc mọi vùng chứa trên máy, bao gồm cả các vùng chứa không liên quan đến Deepsand. Deepsand cung cấp tính năng khởi động lại nhưng không tự động thực hiện. Xem [Tài liệu khắc phục sự cố của Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) để biết menu dành riêng cho nền tảng.
 
-## Tôi có thể sử dụng Deepsand mà không cần truy cập internet không?
+### Tôi có thể sử dụng Deepsand mà không cần truy cập internet không?
 
 Mô hình cần điểm cuối của nó. Với chế độ mạng `none`, chỉ điểm cuối đó mới có thể truy cập được thông qua proxy Deepsand. Cài đặt gói và truy cập mạng khác sẽ không thành công trừ khi bạn cho phép các máy chủ mà chúng cần.
 
-## Làm cách nào để cập nhật Deepsand?
+### Tại sao hộp cát tạm dừng hoặc Docker Desktop chuyển sang chế độ ngủ?
 
-Mở **Cài đặt**, sau đó là **Cập nhật** và kiểm tra phiên bản mới hơn. Bản phát hành tải xuống các bản cập nhật đã ký và khởi động lại ứng dụng sau khi cài đặt bản cập nhật. Việc cài đặt bản cập nhật sẽ ngừng chạy hộp cát.
+Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm CPU. Sau ba mươi phút yên tĩnh, khi mọi hộp cát đã bị tạm dừng, nó sẽ dừng Docker Desktop để giải phóng bộ nhớ của VM. Tương tác với cửa sổ bật lên được tính là hoạt động, vì vậy việc đọc hoặc điền vào cửa sổ bật lên sẽ không kích hoạt bộ hẹn giờ nhàn rỗi. Danh sách dự án hiển thị **nhàn rỗi** hoặc **cầm** và trạng thái Docker hiển thị **Docker đang ngủ** bằng nút Bắt đầu; lần chạy tiếp theo sẽ tự động đánh thức nó.
 
-## Xem trước HTML và hiển thị hình ảnh là gì?
+</div>
+</details>
+
+<details id="previews-and-permissions" class="faq-category">
+<summary><h2 class="faq-category-title">Pđánh giá và quyền</h2></summary>
+<div class="faq-category-body">
+
+### Xem trước HTML và hiển thị hình ảnh là gì?
 
 Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Chúng bị tắt theo mặc định và có thể được bật riêng trong **Công cụ → Giao diện đại lý**. **Cài đặt → Mặc định dự án mới** kiểm soát những dự án mới bắt đầu.
 
@@ -88,40 +150,78 @@ Bản xem trước HTML được làm sạch trên máy chủ, không chạy Jav
 
 Trợ lý có thể thêm các nút và trường văn bản, đồng thời một trong hai loại bản xem trước có thể chứa một dạng câu hỏi ngắn: một nhận xét tùy chọn hoặc một loạt câu hỏi được gửi cùng nhau. Chúng là tùy chọn và nhãn của chúng là cách diễn đạt riêng của trợ lý. Câu trả lời xem trước không phải là quyền: nó không bao giờ cấp thư mục, đích mạng hoặc bí mật. Sử dụng menu **…** để chặn khả năng hiển thị cho dự án; việc chặn là cuối cùng cho đến khi bạn bật lại tính năng này trong Công cụ. Xem [Tính năng máy tính để bàn](./desktop) để biết toàn bộ luồng.
 
-## Tại sao các nút bên trong bản xem trước HTML không có tác dụng gì?
+### Tại sao các nút bên trong bản xem trước HTML không có tác dụng gì?
 
 Chúng là một phần của trang tĩnh, không phải trang điều khiển trực tiếp. JavaScript bị vô hiệu hóa có chủ ý, do đó tác nhân không thể chạy mã trong cửa sổ đặc quyền của Deepsand. Nếu trợ lý muốn lựa chọn, nó phải thêm các nút do máy chủ hiển thị, trường văn bản hoặc biểu mẫu câu hỏi bên dưới bản xem trước; đó là những điều khiển gửi câu trả lời.
 
-## Điều gì xảy ra với bản xem trước mở hoặc yêu cầu cấp phép khi Deepsand đóng?
+### Điều gì xảy ra với bản xem trước mở hoặc yêu cầu cấp phép khi Deepsand đóng?
 
 Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó, do đó công việc sẽ không bị mất khi quá trình đã dừng.
 
-## Tại sao hộp cát tạm dừng hoặc Docker Desktop chuyển sang chế độ ngủ?
+</div>
+</details>
 
-Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm CPU. Sau ba mươi phút yên tĩnh, khi mọi hộp cát đã bị tạm dừng, nó sẽ dừng Docker Desktop để giải phóng bộ nhớ của VM. Tương tác với cửa sổ bật lên được tính là hoạt động, vì vậy việc đọc hoặc điền vào cửa sổ bật lên sẽ không kích hoạt bộ hẹn giờ nhàn rỗi. Danh sách dự án hiển thị **nhàn rỗi** hoặc **cầm** và trạng thái Docker hiển thị **Docker đang ngủ** bằng nút Bắt đầu; lần chạy tiếp theo sẽ tự động đánh thức nó.
+<details id="terminal-and-quitting" class="faq-category">
+<summary><h2 class="faq-category-title">Thiết bị đầu cuối và thoát</h2></summary>
+<div class="faq-category-body">
 
-## Làm cách nào để thêm dòng mới vào lời nhắc?
+### Làm cách nào để thêm dòng mới vào lời nhắc?
 
 Nhấn `Shift+Enter` hoặc `Ctrl+J` ở nơi bạn muốn nghỉ. Riêng `Enter` sẽ gửi lời nhắc. Văn bản nhiều dòng đã dán được chèn với các ngắt dòng nguyên vẹn thay vì được gửi từng dòng một.
 
-## Ctrl + C làm gì bây giờ?
+### Ctrl + C làm gì bây giờ?
 
 Nó sao chép lựa chọn thiết bị đầu cuối. Không có lựa chọn, nó không làm gì cả và không bao giờ gián đoạn. Sử dụng `Ctrl+T` để làm gián đoạn lượt hoặc lệnh đang chạy; `Esc` cũng làm gián đoạn lượt mô hình hiện tại. `Ctrl+Shift+C` là một phím tắt sao chép khác.
 
 Việc làm gián đoạn một lượt cũng sẽ rút lại mọi yêu cầu cấp quyền hoặc bản xem trước mà lượt đó đang chờ, do đó, cửa sổ bật lên không tồn tại lâu hơn cuộc trò chuyện đã yêu cầu điều đó.
 
-## Làm cách nào để đính kèm ảnh chụp màn hình hoặc tệp?
+### Làm cách nào để đính kèm ảnh chụp màn hình hoặc tệp?
 
 Kéo một hoặc nhiều tệp vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình hoặc tệp bằng `Ctrl+V`. Deepsand chèn đường dẫn hộp cát vào dấu nhắc dưới dạng văn bản; xem lại và nhấn `Enter` để gửi. Một tệp bên trong dự án hoặc một thư mục được cấp sẽ được tham chiếu ở nơi hộp cát đã nhìn thấy nó. Một tệp từ bất kỳ nơi nào khác sẽ được sao chép vào một thư mục tạm thời đến sau khi bạn xác nhận và lựa chọn **Đừng cảnh báo tôi nữa** nằm trong **Cài đặt → Hành vi**.
 
-## Làm cách nào để thoát hoàn toàn Deepsand?
+### Làm cách nào để thoát hoàn toàn Deepsand?
 
 Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Hành vi**.
 
-## Có giao diện dòng lệnh không?
+</div>
+</details>
+
+<details id="updates-tools-and-security" class="faq-category">
+<summary><h2 class="faq-category-title">Cập nhật, công cụ và bảo mật</h2></summary>
+<div class="faq-category-body">
+
+### Làm cách nào để cập nhật Deepsand?
+
+Mở **Cài đặt**, sau đó là **Cập nhật** và kiểm tra phiên bản mới hơn. Bản phát hành tải xuống các bản cập nhật đã ký và khởi động lại ứng dụng sau khi cài đặt bản cập nhật. Việc cài đặt bản cập nhật sẽ ngừng chạy hộp cát.
+
+### Có giao diện dòng lệnh không?
 
 Đúng. `deepsandctl` cung cấp các lệnh không đầu như `doctor`, `plan`, `run`, `watch`, `requests` và `network`. Ứng dụng dành cho máy tính để bàn và CLI có chung mã chính sách trong `deepsand-core`.
 
-## Làm cách nào để báo cáo vấn đề bảo mật?
+### Làm cách nào để báo cáo vấn đề bảo mật?
 
 Không mở một vấn đề công khai vì vấn đề bảo mật. Liên hệ riêng với người bảo trì thông qua kênh báo cáo bảo mật của kho lưu trữ và đưa ra đủ chi tiết để tái tạo sự cố.
+
+</div>
+</details>
+
+<script setup>
+import { onBeforeUnmount, onMounted } from "vue";
+
+function openHashedCategory() {
+  const hash = window.location.hash;
+  if (!hash) return;
+  const target = document.querySelector(hash);
+  const category = target?.closest?.("details.faq-category");
+  if (category instanceof HTMLDetailsElement) category.open = true;
+}
+
+onMounted(() => {
+  openHashedCategory();
+  window.addEventListener("hashchange", openHashedCategory);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openHashedCategory);
+});
+</script>
