@@ -59,6 +59,14 @@ Um pedido de algo que o sandbox já possui é recusado com uma explicação. Nã
 
 DeepCode normalmente coloca um limite de 60 segundos em cada chamada de ferramenta MCP. Um prompt é uma conversa, portanto, o patch de tempo de execução `runtime/bin/patch-deepcode-mcp-timeout.mjs` isenta as ferramentas de permissão e visualização desse limite; todas as outras chamadas MCP a mantêm. A ponte aguarda o atendimento na mesma chamada, e um turno interrompido envia `notifications/cancelled`, que retira a solicitação para que o pop-up não sobreviva ao seu turno. `PENDING` e `deepsand_check_request` continuam sendo o substituto para uma resposta tardia e para pop-ups restaurados.
 
+## Redação secreta
+
+`deepsand_core::redaction` cria uma correspondência de valor exato a partir dos segredos do projeto, da chave de modelo de todo o aplicativo e da substituição de chave do próprio projeto. Ele corresponde ao valor bruto, seu formulário com escape JSON e seus formulários codificados em URL/formulário, o mais longo primeiro, e ignora valores menores que oito caracteres.
+
+O host aplica-o aos arquivos de texto que copia na sandbox. Os arquivos que já estão na área de trabalho nunca são reescritos. O `runtime/bin/patch-deepcode-redact-model.mjs` da imagem envolve o OpenAI `fetch` do DeepCode, lê `deepsandRedactionNames` do `settings.json` gerado e reescreve apenas o corpo da solicitação antes do TLS. O cabeçalho Authorization permanece intacto, porque é o que autentica a chamada do modelo.
+
+Isto é redução de acidentes, não um limite. Não cobre valores transformados, valores muito curtos, arquivos binários ou compactados, outro cliente HTTP ou um provedor que já tenha visto uma mudança anterior. `PENDING` e o tratamento de permissões permanecem controles separados.
+
 ## Rede
 
 A política de rede tem quatro modos:

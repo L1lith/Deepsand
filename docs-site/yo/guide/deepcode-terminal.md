@@ -82,6 +82,7 @@ Fa ọkan tabi diẹ sii awọn faili sori ebute naa ati awọn ọna wọn ti f
 - Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe naa, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
 - Faili kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
 - Ti faili kan ko ba le somọ, awọn miiran ti wa ni ṣi fi sii ati pe idi naa ni a royin; aburu buburu ko da awon ti o dara sile.
+- Nigbati Deepsand daakọ faili ọrọ sinu, o rọpo awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe pẹlu `[SECRET REDACTED]`. Faili ti o wa tẹlẹ ninu iṣẹ naa ko tun kọ; Awọn ibeere awoṣe jẹ atunṣe lọtọ bi ẹhin ẹhin.
 
 ## Awọn awotẹlẹ lati ọdọ oluranlọwọ
 

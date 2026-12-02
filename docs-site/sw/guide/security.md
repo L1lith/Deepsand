@@ -45,6 +45,12 @@ Vibonye, ​​sehemu za maandishi na fomu za maswali zinazojibu onyesho la kuka
 
 Dirisha ibukizi iliyorejeshwa ni faili sawa ya ombi na hupitia njia sawa ya uthibitishaji na majibu. Alama ya `deferred` imeandikwa na mwenyeji katika saraka ya hali, ambayo sanduku la mchanga linaona kusoma tu; faili ya ombi haiwezi kuidai. Kurejesha jibu huambia modeli iliyorejeshwa kuikusanya na `deepsand_check_request`; haitoi chochote peke yake.
 
+## Urekebishaji wa siri
+
+Kabla ya ombi la modeli kuondoka kwenye kisanduku cha mchanga, Deepsand hubadilisha thamani za siri za mradi zinazojulikana na ufunguo wa API wa kielelezo kwenye chombo cha ombi kwa `[SECRET REDACTED]`. Pia hurekebisha maadili hayo kutoka kwa faili za maandishi ambazo nakala za seva pangishi kwenye kisanduku cha mchanga, kwa hivyo `.env`, JSON iliyodondoshwa au logi haibebi kitambulisho kwenye mazungumzo kwa bahati mbaya. Faili ambazo tayari ziko kwenye mradi hazijaandikwa tena.
+
+Huu ni upunguzaji wa ajali, sio mpaka wa usiri. Inalingana na thamani kamili na usimbaji wao wa kawaida wa JSON au URL; inaweza kukosa thamani ambayo iligawanywa, kubadilishwa au kusimbwa kwa njia nyingine, thamani fupi kuliko vibambo nane, faili za mfumo wa binary au zilizobanwa, na trafiki ambayo wakala hutuma kupitia mteja tofauti. Haibadilishi kichwa cha Uidhinishaji kinachothibitisha simu ya mfano.
+
 ## Unachoamua
 
 Deepsand haitoi ufikiaji kiotomatiki. Ombi linakufikia kwa njia, seva pangishi, zana au nyenzo inayouliza, na sanduku la mchanga husalia kusitishwa hadi uamue.

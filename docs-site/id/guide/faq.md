@@ -25,6 +25,10 @@ Rahasia dienkripsi saat disimpan dengan kunci yang dipegang oleh keystore sistem
 
 Kredensial juga dapat diwarisi dari konfigurasi host DeepCode Anda. Mereka tidak disalin ke folder proyek.
 
+## Apakah rahasia dikirimkan ke model?
+
+Rahasia proyek yang diketahui dan kunci model API diganti dengan `[SECRET REDACTED]` di badan permintaan model sebelum meninggalkan kotak pasir. File teks yang disalin Deepsand disunting dengan cara yang sama. Hal ini menangkap kecelakaan umum ketika agen menggemakan token atau melampirkan file `.env`, namun ini bukan jaminan: nilai yang diubah atau sangat pendek, file biner atau terkompresi, file ruang kerja yang dibaca sendiri oleh agen, dan lalu lintas yang dikirim melalui klien lain masih dapat melewatinya. Perlakukan apa pun yang dapat dibaca oleh agen sebagai sesuatu yang berpotensi terlihat oleh penyedia model.
+
 ## Bisakah setiap proyek menggunakan model yang berbeda?
 
 Ya. Sebuah proyek dapat mewarisi konfigurasi host atau mengganti model, URL dasar, dan kredensial dalam pengaturannya sendiri. Pemilih header juga dapat memilih model untuk proyek tersebut; **Tunda Konfigurasi** berarti proyek tidak menyematkannya.

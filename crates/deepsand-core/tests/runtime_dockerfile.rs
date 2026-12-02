@@ -804,7 +804,7 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
     );
@@ -945,6 +945,39 @@ fn the_deepcode_layer_exempts_prompt_tools_from_the_mcp_budget() {
     assert!(
         text.contains("prompt-timeout-exempt"),
         "the image has to record that prompt tools are exempt"
+    );
+}
+
+/// Model requests are the one plaintext path to the provider. The redaction patch runs last,
+/// after every other CLI patch, and is recorded in the image label so an auditor can see the
+/// installed image claims it. Its own self-test is structural and runs before the apply.
+#[test]
+fn the_deepcode_layer_redacts_known_secrets_from_model_requests() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-redact-model.mjs --self-test")
+        .expect("the model redaction patch has to prove its rule before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-redact-model.mjs --apply")
+        .expect("the DeepCode layer has to redact model request bodies");
+    let check = text
+        .find("patch-deepcode-redact-model.mjs --check")
+        .expect("the DeepCode layer has to verify the redaction patch it applied");
+
+    assert!(
+        self_test < apply && apply < check,
+        "the model redaction patch runs self-test, apply, then check"
+    );
+    let timeout = text
+        .find("patch-deepcode-mcp-timeout.mjs --apply")
+        .expect("the prompt timeout patch runs before it");
+    assert!(
+        timeout < self_test,
+        "the model redaction patch runs after the prompt timeout patch"
+    );
+    assert!(
+        text.contains("model-request-redaction"),
+        "the image has to record that model requests are redacted"
     );
 }
 

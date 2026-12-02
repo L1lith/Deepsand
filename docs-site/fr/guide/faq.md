@@ -25,6 +25,10 @@ Les secrets sont chiffrés au repos avec une clé détenue par le magasin de cl�
 
 Les informations d'identification peuvent également être héritées de la configuration DeepCode de votre hôte. Ils ne sont pas copiés dans le dossier du projet.
 
+## Des secrets sont-ils envoyés au modèle ?
+
+Les secrets de projet connus et la clé du modèle API sont remplacés par `[SECRET REDACTED]` dans le corps de la demande de modèle avant qu'elle ne quitte le bac à sable. Les fichiers texte copiés par Deepsand sont rédigés de la même manière. Cela détecte l'accident courant où l'agent fait écho à un jeton ou attache un fichier `.env`, mais ce n'est pas une garantie : les valeurs transformées ou très courtes, les fichiers binaires ou compressés, les fichiers d'espace de travail que l'agent lit lui-même et le trafic envoyé via un autre client peuvent toujours passer. Traitez tout ce que l'agent peut lire comme potentiellement visible pour le fournisseur de modèles.
+
 ## Chaque projet peut-il utiliser un modèle différent ?
 
 Oui. Un projet peut hériter de la configuration hôte ou remplacer le modèle, l'URL de base et les informations d'identification dans ses propres paramètres. Le sélecteur d'en-tête peut également choisir un modèle pour le projet ; **Reporter à la configuration** signifie que le projet n’en épingle aucun.

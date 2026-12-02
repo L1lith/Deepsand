@@ -84,6 +84,7 @@ Faites glisser un ou plusieurs fichiers sur le terminal et leurs chemins sont in
 - Un fichier dans le dossier du projet, ou dans un répertoire que vous avez partagé avec le projet, est référencé là où le bac à sable le voit déjà (`/workspace/...` ou `/grants/...`). Rien n'est copié.
 - Un fichier provenant de n'importe où ailleurs est copié dans `/tmp/deepsand-incoming` à l'intérieur du bac à sable, et Deepsand le demande en premier. Ce dossier ne fait partie d'aucun référentiel, donc un fichier supprimé ne peut pas aboutir dans une validation et il disparaît lorsque le bac à sable est recréé. La boîte de dialogue comporte un commutateur **Ne me préviens plus**, qui correspond au même paramètre que **Paramètres → Comportement → Avertir avant de supprimer des fichiers depuis l'extérieur du projet**.
 - Si un fichier ne peut pas être joint, les autres sont quand même insérés et la raison est signalée ; une mauvaise goutte n’écarte pas les bonnes.
+- Lorsque Deepsand copie un fichier texte, il remplace les secrets de projet connus et la clé de modèle par `[SECRET REDACTED]`. Un fichier déjà présent dans le projet n'est jamais réécrit ; les demandes de modèles sont rédigées séparément à titre de filet de sécurité.
 
 ## Aperçus de l'assistant
 

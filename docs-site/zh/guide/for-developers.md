@@ -57,6 +57,14 @@ Deepsand 是一个 Tauri 桌面应用程序，具有三个主要层：
 
 DeepCode 通常对每个 MCP 工具调用设置 60 秒的限制。提示就是对话，因此运行时补丁 `runtime/bin/patch-deepcode-mcp-timeout.mjs` 使权限和预览工具免受该限制；每个其他 MCP 调用都会保留它。桥接器等待同一调用中的应答，并且中断的轮次会发送 `notifications/cancelled`，该轮次会撤回请求，因此弹出窗口不会超过其轮次的寿命。 `PENDING` 和 `deepsand_check_request` 仍然是迟到答案和恢复弹出窗口的后备。
 
+## 秘密编辑
+
+`deepsand_core::redaction` 根据项目的机密、应用程序范围的模型密钥和项目自己的密钥覆盖构建精确值匹配器。它匹配原始值、其 JSON 转义形式及其 URL/表单编码形式，最长的在前，并忽略短于八个字符的值。
+
+主机将其应用于复制到沙箱中的文本文件。工作区中已有的文件永远不会被重写。该镜像的`runtime/bin/patch-deepcode-redact-model.mjs`包装了DeepCode的OpenAI `fetch`，从生成的`settings.json`中读取`deepsandRedactionNames`，并仅重写TLS之前的请求正文。 Authorization 标头保持不变，因为它是对模型调用进行身份验证的。
+
+这是减少事故，而不是界限。它不包括转换后的值、非常短的值、二进制或压缩文件、另一个 HTTP 客户端或已经看到较早轮次的提供者。 `PENDING` 和权限处理仍然是单独的控制。
+
 ## 联网
 
 网络策略有四种模式：

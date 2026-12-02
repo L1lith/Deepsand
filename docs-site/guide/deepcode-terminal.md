@@ -82,6 +82,7 @@ Drag one or more files onto the terminal and their paths are inserted into the p
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
 - A file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
 - If one file cannot be attached, the others are still inserted and the reason is reported; a bad drop does not discard the good ones.
+- When Deepsand copies a text file in, it replaces known project secrets and the model key with `[SECRET REDACTED]`. A file already in the project is never rewritten; model requests are redacted separately as a backstop.
 
 ## Previews from the assistant
 

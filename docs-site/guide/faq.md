@@ -25,6 +25,10 @@ Secrets are encrypted at rest with a key held by the operating system's keystore
 
 Credentials can also be inherited from your host DeepCode configuration. They are not copied into the project folder.
 
+## Are secrets sent to the model?
+
+Known project secrets and the model API key are replaced with `[SECRET REDACTED]` in the model request body before it leaves the sandbox. Text files that Deepsand copies in are redacted the same way. This catches the common accident where the agent echoes a token or attaches a `.env` file, but it is not a guarantee: transformed or very short values, binary or compressed files, workspace files the agent reads itself, and traffic sent through another client can still get through. Treat anything the agent can read as potentially visible to the model provider.
+
 ## Can each project use a different model?
 
 Yes. A project can inherit the host configuration or override the model, base URL and credentials in its own settings. The header selector can also choose a model for the project; **Defer to Config** means the project does not pin one.

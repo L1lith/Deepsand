@@ -25,6 +25,10 @@ Ana rufaffen sirri yayin hutawa tare da maɓalli da ke riƙe da maɓalli na tsar
 
 Hakanan za'a iya gadon takaddun shaida daga tsarin DeepCode mai masaukin ku. Ba a kwafi su cikin babban fayil ɗin aikin.
 
+## Ana aika asirin zuwa samfurin?
+
+Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin jikin buƙatar ƙirar kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba ne: sauye-sauye ko gajeriyar dabi'u, fayilolin binary ko matsawa, fayilolin sararin aiki wakilin yana karanta kansa, kuma zirga-zirgar da aka aika ta wani abokin ciniki har yanzu na iya shiga. Bi da duk wani abu da wakili zai iya karantawa a matsayin mai yiwuwa ga mai bada samfurin.
+
 ## Shin kowane aikin zai iya amfani da samfurin daban?
 
 Ee. Aiki na iya gaji daidaitawar mai masaukin baki ko ƙetare samfurin, URL tushe da takaddun shaida a cikin saitunan sa. Hakanan mai zaɓin taken yana iya zaɓar samfuri don aikin; **Tsara zuwa Config** yana nufin aikin baya liƙa ɗaya.
@@ -74,7 +78,7 @@ Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `n
 
 ## Ta yaya zan sabunta Deepsand?
 
-
+Bude **Saituna**, sannan **Sabuntawa**, kuma duba sabon sigar. Sakin yana gina sabbin abubuwan da aka sanya hannu a zazzage kuma a sake kunna app bayan shigar da ɗaya. Shigar da sabuntawa yana dakatar da gudanar da akwatunan yashi.
 
 ## Menene samfotin HTML da nunin hoto?
 

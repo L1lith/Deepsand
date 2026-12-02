@@ -37,7 +37,7 @@ Deepsand gives the assistant a **real project, real tools and a real terminal** 
 | **Work in a real project** | Choose a folder, press Run, and talk to DeepCode in the built-in terminal. It can edit, run commands and test the result. |
 | **Share only what is needed** | Grant another directory, a hostname or one address and port. A hostname goes through the filtering proxy; an address can be reached directly for a database or other non-HTTP client. |
 | **Give it tools** | Pick from the capability catalogue or ask for a Debian package. The selection is baked into the project image and rebuilt when it changes. |
-| **Keep credentials out of the repository** | The app-wide API key lives in the operating system keystore, and project secrets are encrypted at rest. Keys never enter the project folder. |
+| **Keep credentials out of the repository** | The app-wide API key lives in the operating system keystore, and project secrets are encrypted at rest. Keys never enter the project folder. Known values are also redacted from copied text attachments and model request bodies before they leave the sandbox; this is accident reduction, not a guarantee against a transformed or short value. |
 | **See the result** | With previews enabled, the assistant can show a static page, a screenshot or an image carousel in the app window, with optional buttons, text fields or a short question form. |
 | **Leave cleanly** | Close to the tray when you want a background session, or use **Quit to Desktop** to remove the tray icon, close the window and stop every sandbox. |
 

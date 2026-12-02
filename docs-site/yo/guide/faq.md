@@ -25,6 +25,10 @@ Awọn aṣiri jẹ fifi ẹnọ kọ nkan ni isinmi pẹlu bọtini kan ti o wa
 
 Awọn iwe-ẹri tun le jogun lati inu atunto DeepCode agbalejo rẹ. Wọn ko daakọ sinu folda ise agbese.
 
+## Ti wa ni asiri ranṣẹ si awọn awoṣe?
+
+Awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe API ti rọpo pẹlu `[SECRET REDACTED]` ninu ara ibeere awoṣe ṣaaju ki o lọ kuro ni apoti iyanrin. Awọn faili ọrọ ti Deepsand daakọ sinu jẹ atunṣe ni ọna kanna. Eyi mu ijamba ti o wọpọ nibiti aṣoju n sọ ami-ami kan tabi so faili `.env` kan, ṣugbọn kii ṣe ẹri: yipada tabi awọn iye kukuru pupọ, alakomeji tabi awọn faili fisinuirindigbindigbin, awọn faili aaye iṣẹ aṣoju naa ka ararẹ, ati ijabọ ti a firanṣẹ nipasẹ alabara miiran le tun gba nipasẹ. Ṣe itọju ohunkohun ti oluranlowo le ka bi agbara ti o han si olupese awoṣe.
+
 ## Le kọọkan ise agbese lo kan yatọ si awoṣe?
 
 Bẹẹni. Ise agbese kan le jogun iṣeto agbalejo tabi kọju awoṣe, URL ipilẹ ati awọn iwe-ẹri ninu awọn eto tirẹ. Aṣayan akọsori tun le yan awoṣe fun iṣẹ akanṣe; **Dari si atunto** tumo si ise agbese ko pin ọkan.
@@ -47,7 +51,7 @@ Awọn ero esun ni tókàn si awọn awoṣe selector ni ise agbese akọsori. O
 | **Jin** | Ronu bi lile bi awoṣe ṣe le. O lọra ati gbowolori julọ. |
 | **Aiyipada** | Dari si alejo `settings.json`; ti ko ba sọ nkankan, ṣubu DeepCode pada si Iwontunws.funfun. |
 
-Jeki esun lori **Iwontunwonsi** fun ọpọlọpọ awọn iṣẹ-ṣiṣe. O jẹ eto aarin, ati pe o funni ni awọn abajade to dara laisi isanwo fun idi ti o lọra, gbowolori julọ lori gbogbo ibeere. Lọ si **** nikan fun awọn iṣoro ti o nira nitootọ, ati lo **** tabi **Iyara** fun kekere, awọn atunṣe asọtẹlẹ.
+Jeki esun lori **Iwontunwonsi** fun ọpọlọpọ awọn iṣẹ-ṣiṣe. O jẹ eto aarin, ati pe o funni ni awọn abajade to dara laisi isanwo fun idi ti o lọra, gbowolori julọ lori gbogbo ibeere. Lọ si **Jin** nikan fun awọn iṣoro ti o nira nitootọ, ati lo **Paa** tabi **Iyara** fun kekere, awọn atunṣe asọtẹlẹ.
 
 ## Ṣe Deepsand ṣiṣẹ pẹlu DeepSeek nikan?
 
@@ -108,11 +112,11 @@ Idilọwọ titan kan tun yọkuro ibeere igbanilaaye eyikeyi tabi awotẹlẹ t
 
 ## Bawo ni MO ṣe so sikirinifoto kan tabi faili kan?
 
-Fa ọkan tabi diẹ ẹ sii awọn faili sori ebute, tabi lẹẹmọ sikirinifoto tabi faili pẹlu `Ctrl+V`. Deepsand fi ipa-ọna apoti iyanrin sinu itọsẹ bi ọrọ; ṣe ayẹwo rẹ ki o tẹ `Enter` lati firanṣẹ. Faili inu iṣẹ akanṣe tabi folda ti o funni ni itọkasi nibiti apoti iyanrin ti rii tẹlẹ. Faili kan lati ibikibi miiran jẹ daakọ sinu folda ti nwọle ephemeral lẹhin ti o jẹrisi, ati yiyan **Maṣe kilo fun mi lẹẹkansi** wa ni ****.
+Fa ọkan tabi diẹ ẹ sii awọn faili sori ebute, tabi lẹẹmọ sikirinifoto tabi faili pẹlu `Ctrl+V`. Deepsand fi ipa-ọna apoti iyanrin sinu itọsẹ bi ọrọ; ṣe ayẹwo rẹ ki o tẹ `Enter` lati firanṣẹ. Faili inu iṣẹ akanṣe tabi folda ti o funni ni itọkasi nibiti apoti iyanrin ti rii tẹlẹ. Faili kan lati ibikibi miiran jẹ daakọ sinu folda ti nwọle ephemeral lẹhin ti o jẹrisi, ati yiyan **Maṣe kilo fun mi lẹẹkansi** wa ni **Eto → Iwa**.
 
 ## Bawo ni MO ṣe fi Deepsand silẹ patapata?
 
-Lo bọtini agbara ni isalẹ ti osi legbe ko si yan ****. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **** wa ni titan. Akojọ aṣayan kanna ni **** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Bọtini sunmọ deede tẹle **** dipo.
+Lo bọtini agbara ni isalẹ ti osi legbe ko si yan **Jade si Ojú-iṣẹ**. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin duro, paapaa nigba ti **sunmo si atẹ** wa ni titan. Akojọ aṣayan kanna ni **Gbe si Atẹ** ati iṣẹ Docker ti o bẹrẹ tabi tun bẹrẹ Docker Desktop. Bọtini sunmọ deede tẹle **Eto → Iwa** dipo.
 
 ## Ṣe wiwo laini aṣẹ kan wa bi?
 

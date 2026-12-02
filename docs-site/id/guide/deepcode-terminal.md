@@ -84,6 +84,7 @@ Seret satu atau lebih file ke terminal dan jalurnya dimasukkan ke dalam prompt s
 - File di dalam folder proyek, atau di dalam direktori yang Anda bagikan dengan proyek, dirujuk ke tempat kotak pasir sudah melihatnya (`/workspace/...` atau `/grants/...`). Tidak ada yang disalin.
 - File dari mana pun disalin ke `/tmp/deepsand-incoming` di dalam kotak pasir, dan Deepsand bertanya terlebih dahulu. Folder tersebut bukan bagian dari repositori mana pun, sehingga file yang dijatuhkan tidak dapat dimasukkan ke dalam commit, dan file tersebut akan hilang saat kotak pasir dibuat ulang. Dialog memiliki saklar **Jangan peringatkan aku lagi**, yang pengaturannya sama dengan **Pengaturan → Perilaku → Peringatkan sebelum menjatuhkan file dari luar proyek**.
 - Jika satu file tidak dapat dilampirkan, file lainnya tetap dimasukkan dan alasannya dilaporkan; setetes yang buruk tidak membuang yang baik.
+- Saat Deepsand menyalin file teks, rahasia proyek yang diketahui dan kunci model diganti dengan `[SECRET REDACTED]`. File yang sudah ada dalam proyek tidak pernah ditulis ulang; permintaan model disunting secara terpisah sebagai penghalang.
 
 ## Pratinjau dari asisten
 

@@ -84,6 +84,7 @@ Jawo ɗaya ko fiye fayiloli zuwa tashar tashar kuma ana shigar da hanyoyin su ci
 - Fayil ɗin da ke cikin babban fayil ɗin aikin, ko cikin kundin adireshi da kuka raba tare da aikin, ana nufin inda akwatin yashi ya riga ya gan shi (`/workspace/...` ko `/grants/...`). Babu wani abu da aka kwafi.
 - Ana kwafin fayil daga ko'ina zuwa `/tmp/deepsand-incoming` a cikin akwatin yashi, kuma Deepsand ya fara tambaya. Wannan babban fayil ɗin baya cikin kowane ma'ajiya, don haka fayil ɗin da aka sauke ba zai iya ƙarewa cikin alƙawarin ba, kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwatin yashi. Maganar tana da maɓallin **Kar ku sake gargadeni**, wanda shine saiti ɗaya da **Saituna → Halayyar → Gargaɗi kafin zubar da fayiloli daga wajen aikin**.
 - Idan fayil ɗaya ba zai iya haɗawa ba, sauran har yanzu ana saka su kuma an ba da rahoton dalilin; mugun digo ba ya watsar da masu kyau.
+- Lokacin da Deepsand ke kwafin fayil ɗin rubutu a ciki, yana maye gurbin sanannun sirrin aikin da maɓallin ƙirar tare da `[SECRET REDACTED]`. Ba a taɓa sake rubuta fayil ɗin da ke cikin aikin ba; Ana sake gyara buƙatun ƙira daban a matsayin tasha.
 
 ## Previews daga mataimaki
 

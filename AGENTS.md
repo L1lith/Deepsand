@@ -252,6 +252,17 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     `dev_show_presentation` exists only for debug screenshots and is inert in a
     release build.
 
+20. **Redaction is accident reduction, never a security boundary.**
+    `deepsand_core::redaction` matches exact stored values, longest first, with
+    JSON/URL variants and a minimum length; it does not guess at entropy. The host
+    applies it to text files it copies into the sandbox, and
+    `runtime/bin/patch-deepcode-redact-model.mjs` wraps DeepCode's OpenAI `fetch`
+    and rewrites only the request body before TLS. The Authorization header is not
+    touched. Use names from `deepsandRedactionNames` and the existing
+    `env.API_KEY`, not a new secret-bearing file. Never claim it stops a malicious
+    agent, a transformed or short value, a binary/compressed file, a workspace
+    file the agent reads itself, or another HTTP client.
+
 ## Conventions
 
 * **Tests are named as claims.** `a_plan_never_mounts_a_container_runtime_socket`,

@@ -59,6 +59,14 @@ An ƙi buƙatar wani abu da akwatin yashi ya riga ya kasance tare da bayani. Bab
 
 DeepCode yawanci yana sanya iyakacin daƙiƙa 60 akan kowane kiran kayan aikin MCP. Mai sauri shine tattaunawa, don haka facin lokacin aiki `runtime/bin/patch-deepcode-mcp-timeout.mjs` yana keɓance izini da kayan aikin samfoti daga wannan iyaka; kowane kiran MCP yana kiyaye shi. Gadar tana jiran amsa a cikin kiran guda ɗaya, kuma juyowar da aka katse ta aika `notifications/cancelled`, wanda ya janye buƙatar don haka fitowar ba zai iya wuce lokacinsa ba. `PENDING` da `deepsand_check_request` sun ci gaba da kasancewa a baya don jinkirin amsa da kuma abubuwan da aka dawo dasu.
 
+## Gyaran sirri
+
+`deepsand_core::redaction` yana gina madaidaicin ma'auni daga sirrin aikin, maɓalli mai faɗin ƙa'idar da mabuɗin aikin kansa. Ya dace da ɗanyen ƙimarsa, sigar sa ta tserewa JSON da sifofin URL/rubuɗe-haɗe, mafi tsayi da farko, kuma yayi watsi da ƙimar ƙasa da haruffa takwas.
+
+Mai watsa shiri yana amfani da shi zuwa fayilolin rubutu da ya kwafa cikin akwatin yashi. Fayilolin da ke cikin filin aiki ba su taɓa sake rubutawa ba. Hoton `runtime/bin/patch-deepcode-redact-model.mjs` yana nannade DeepCode's OpenAI `fetch`, yana karanta `deepsandRedactionNames` daga `settings.json` da aka samar, kuma yana sake rubutawa kawai jikin buƙatar kafin TLS. Ba a taɓa taken izini ba, saboda shine abin da ke tabbatar da kiran ƙirar.
+
+Wannan rage haɗari ne, ba iyaka ba. Baya rufe dabi'u da aka canza, gajerun dabi'u, fayilolin binary ko matsawa, wani abokin ciniki na HTTP, ko mai bayarwa wanda ya riga ya ga juyi a baya. `PENDING` da ikon sarrafa izini sun kasance daban-daban sarrafawa.
+
 ## Sadarwar sadarwa
 
 Manufar hanyar sadarwa tana da hanyoyi guda huɗu:

@@ -45,6 +45,12 @@ Los botones, campos de texto y formularios de preguntas que responden a una vist
 
 Una ventana emergente restaurada es el mismo archivo de solicitud y pasa por la misma ruta de validación y respuesta. El host escribe el marcador `deferred` en el directorio de estado, que el sandbox considera de solo lectura; un archivo de solicitud no puede reclamarlo. Al reproducir una respuesta, se le indica al modelo reanudado que la recopile con `deepsand_check_request`; no concede nada por sí solo.
 
+## Redacción secreta
+
+Antes de que una solicitud de modelo abandone el entorno de pruebas, Deepsand reemplaza los valores secretos del proyecto conocidos y la clave del modelo API en el cuerpo de la solicitud con `[SECRET REDACTED]`. También redacta esos valores de los archivos de texto que el host copia en la zona de pruebas, por lo que un `.env`, JSON o un registro eliminado no lleva una credencial a la conversación por accidente. Los archivos que ya están en el proyecto nunca se reescriben.
+
+Esto es una reducción de accidentes, no un límite de confidencialidad. Coincide con valores exactos y sus codificaciones JSON o URL comunes; puede pasar por alto un valor que fue dividido, transformado o codificado de otra manera, un valor de menos de ocho caracteres, archivos binarios o comprimidos y el tráfico que el agente envía a través de un cliente diferente. No cambia el encabezado de Autorización que autentica la llamada del modelo.
+
 ## lo que tu decidas
 
 Deepsand nunca otorga acceso automáticamente. Le llega una solicitud con la ruta, el host, la herramienta o el recurso que solicita y el entorno de pruebas permanece en pausa hasta que usted decida.

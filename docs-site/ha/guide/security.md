@@ -47,6 +47,12 @@ Maɓallai, filayen rubutu da siffofin tambaya waɗanda ke amsa samfoti su ne mas
 
 Fayil ɗin da aka dawo da shi shine fayil ɗin buƙata iri ɗaya kuma yana tafiya ta hanyar tabbatarwa da kuma hanyar amsawa iri ɗaya. Alamar `deferred` an rubuta ta mai watsa shiri a cikin kundin tsarin mulki, wanda akwatin yashi yana ganin karantawa kawai; fayil ɗin nema ba zai iya da'awar shi ba. Sake kunna amsa yana gaya wa samfurin da aka dawo don tattara shi tare da `deepsand_check_request`; ba ya ba da kome da kanta.
 
+## Gyaran sirri
+
+Kafin buƙatun ƙira ya bar akwatin yashi, Deepsand ya maye gurbin sanannun ƙimar sirrin aikin da maɓallin API a jikin buƙatun tare da `[SECRET REDACTED]`. Hakanan yana sake canza waɗancan dabi'u daga fayilolin rubutu mai watsa shirye-shiryen kwafin zuwa cikin akwatin yashi, don haka jefar da `.env`, JSON ko log baya ɗaukar takaddun shaida cikin zance ta bazata. Fayilolin da ke cikin aikin ba su taɓa sake rubutawa ba.
+
+Wannan rage haɗari ne, ba iyaka na sirri ba. Ya dace da madaidaicin ƙima da maƙasudin su na JSON ko URL; zai iya rasa ƙimar da aka raba, canzawa ko aka sanya ta ta wata hanya, ƙimar da ta fi guntu haruffa takwas, fayilolin binary ko matsa, da zirga-zirgar da wakili ke aikawa ta wani abokin ciniki na daban. Ba ya canza taken izini wanda ke tabbatar da kiran ƙirar.
+
 ## Abin da kuka yanke shawara
 
 Deepsand baya bada dama ta atomatik. Buƙatar ta isa gare ku da hanya, mai masaukin baki, kayan aiki ko albarkatun da ake nema, kuma akwatin yashi yana tsayawa har sai kun yanke shawara.

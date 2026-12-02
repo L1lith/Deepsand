@@ -363,6 +363,16 @@ paths are handed over, and the app types back the path inside the sandbox that t
 read. Size caps apply on both sides, and one file failing is reported without discarding the
 others.
 
+Text files that the host copies into the sandbox are passed through
+`deepsand_core::redaction` first: known project secrets, the app-wide model key and the project's
+own key override are replaced with `[SECRET REDACTED]`, including their JSON-escaped and
+URL/form-encoded forms. Files already in the workspace are not rewritten. The image also wraps
+DeepCode's model `fetch` and redacts the request body before TLS; the Authorization header is
+left alone. This is best-effort accident reduction, not a boundary: transformed or short values,
+binary and compressed files, workspace files the agent reads itself, and another HTTP client can
+still get through. A redacted attachment is still readable by the agent, so a value the agent
+needs for local use is not silently restored.
+
 Listings the app makes on your behalf -- asking the configured API which models it offers, and
 the update check -- are made by the app process with your credentials, never by the window,
 which receives ids and names and no key at all. The model list is cached in memory keyed by a

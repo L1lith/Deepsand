@@ -59,6 +59,14 @@ Une demande concernant quelque chose que le bac à sable possède déjà est ref
 
 DeepCode impose normalement une limite de 60 secondes à chaque appel d'outil MCP. Une invite étant une conversation, le correctif d'exécution `runtime/bin/patch-deepcode-mcp-timeout.mjs` exempte les outils d'autorisation et de prévisualisation de cette limite ; un appel MCP sur deux le conserve. Le pont attend la réponse dans le même appel et un tour interrompu envoie `notifications/cancelled`, qui retire la demande afin que la fenêtre contextuelle ne puisse pas survivre à son tour. `PENDING` et `deepsand_check_request` restent la solution de repli en cas de réponse tardive et de popups restaurés.
 
+## Rédaction secrète
+
+`deepsand_core::redaction` crée une correspondance de valeurs exactes à partir des secrets du projet, de la clé de modèle à l'échelle de l'application et de la substitution de clé propre à un projet. Il correspond à la valeur brute, à sa forme avec échappement JSON et à ses formes codées en URL/formulaire, la plus longue en premier, et ignore les valeurs inférieures à huit caractères.
+
+L'hôte l'applique aux fichiers texte qu'il copie dans le bac à sable. Les fichiers déjà présents dans l'espace de travail ne sont jamais réécrits. Le `runtime/bin/patch-deepcode-redact-model.mjs` de l'image enveloppe le OpenAI `fetch` de DeepCode, lit `deepsandRedactionNames` à partir du `settings.json` généré et réécrit uniquement le corps de la requête avant TLS. L’en-tête Authorization n’est pas modifié, car c’est ce qui authentifie l’appel du modèle.
+
+Il s’agit d’une réduction des accidents, pas d’une limite. Il ne couvre pas les valeurs transformées, les valeurs très courtes, les fichiers binaires ou compressés, un autre client HTTP ou un fournisseur ayant déjà connu un tournant antérieur. `PENDING` et la gestion des autorisations restent des contrôles distincts.
+
 ## Réseautage
 
 La politique de réseau comporte quatre modes :

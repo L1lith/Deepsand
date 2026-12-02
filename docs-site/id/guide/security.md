@@ -47,6 +47,12 @@ Tombol, kolom teks, dan formulir pertanyaan yang menjawab pratinjau adalah kontr
 
 Popup yang dipulihkan adalah file permintaan yang sama dan melewati jalur validasi dan jawaban yang sama. Penanda `deferred` ditulis oleh host di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca; file permintaan tidak dapat mengklaimnya. Memutar ulang jawaban akan memberitahu model yang dilanjutkan untuk mengumpulkannya dengan `deepsand_check_request`; ia tidak memberikan apa pun dengan sendirinya.
 
+## Redaksi rahasia
+
+Sebelum permintaan model meninggalkan kotak pasir, Deepsand mengganti nilai rahasia proyek yang diketahui dan kunci model API di isi permintaan dengan `[SECRET REDACTED]`. Ini juga menyunting nilai-nilai tersebut dari file teks yang disalin oleh host ke dalam kotak pasir, sehingga `.env`, JSON, atau log yang dihapus tidak membawa kredensial ke dalam percakapan secara tidak sengaja. File yang sudah ada di proyek tidak pernah ditulis ulang.
+
+Ini adalah pengurangan kecelakaan, bukan batas kerahasiaan. Ini cocok dengan nilai persisnya dan JSON atau penyandian URL umumnya; ia dapat melewatkan nilai yang dipecah, diubah, atau dikodekan dengan cara lain, nilai yang lebih pendek dari delapan karakter, file biner atau terkompresi, dan lalu lintas yang dikirimkan agen melalui klien berbeda. Itu tidak mengubah header Otorisasi yang mengautentikasi panggilan model.
+
 ## Apa yang Anda putuskan
 
 Deepsand tidak pernah memberikan akses secara otomatis. Permintaan sampai kepada Anda dengan jalur, host, alat, atau sumber daya yang diminta, dan kotak pasir tetap dijeda hingga Anda memutuskan.

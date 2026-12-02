@@ -57,6 +57,14 @@ A request for something the sandbox already has is refused with an explanation. 
 
 DeepCode normally puts a 60-second limit on every MCP tool call. A prompt is a conversation, so the runtime patch `runtime/bin/patch-deepcode-mcp-timeout.mjs` exempts the permission and preview tools from that limit; every other MCP call keeps it. The bridge waits for the answer in the same call, and an interrupted turn sends `notifications/cancelled`, which withdraws the request so the popup cannot outlive its turn. `PENDING` and `deepsand_check_request` remain the fallback for a late answer and for restored popups.
 
+## Secret redaction
+
+`deepsand_core::redaction` builds an exact-value matcher from the project's secrets, the app-wide model key and a project's own key override. It matches the raw value, its JSON-escaped form and its URL/form-encoded forms, longest first, and ignores values shorter than eight characters.
+
+The host applies it to text files it copies into the sandbox. Files already in the workspace are never rewritten. The image's `runtime/bin/patch-deepcode-redact-model.mjs` wraps DeepCode's OpenAI `fetch`, reads `deepsandRedactionNames` from the generated `settings.json`, and rewrites only the request body before TLS. The Authorization header is untouched, because it is what authenticates the model call.
+
+This is accident reduction, not a boundary. It does not cover transformed values, very short values, binary or compressed files, another HTTP client, or a provider that already saw an earlier turn. `PENDING` and permission handling remain separate controls.
+
 ## Networking
 
 Network policy has four modes:

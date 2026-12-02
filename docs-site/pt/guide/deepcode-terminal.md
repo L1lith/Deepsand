@@ -84,6 +84,7 @@ Arraste um ou mais arquivos para o terminal e seus caminhos serão inseridos no 
 - Um arquivo dentro da pasta do projeto, ou dentro de um diretório que você compartilhou com o projeto, é referenciado onde o sandbox já o vê (`/workspace/...` ou `/grants/...`). Nada é copiado.
 - Um arquivo de qualquer outro lugar é copiado para `/tmp/deepsand-incoming` dentro da sandbox e Deepsand pergunta primeiro. Essa pasta não faz parte de nenhum repositório, portanto, um arquivo descartado não pode acabar em um commit e desaparece quando o sandbox é recriado. A caixa de diálogo possui uma opção **Não me avise novamente**, que tem a mesma configuração de **Configurações → Comportamento → Avisar antes de descartar arquivos de fora do projeto**.
 - Se um arquivo não puder ser anexado, os demais ainda serão inseridos e o motivo será informado; uma queda ruim não descarta as boas.
+- Quando Deepsand copia um arquivo de texto, ele substitui os segredos do projeto conhecidos e a chave do modelo por `[SECRET REDACTED]`. Um arquivo que já esteja no projeto nunca é reescrito; as solicitações de modelo são editadas separadamente como uma barreira.
 
 ## Prévias do assistente
 

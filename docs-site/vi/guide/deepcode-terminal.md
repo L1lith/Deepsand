@@ -82,6 +82,7 @@ Kéo một hoặc nhiều tệp vào thiết bị đầu cuối và đường d�
 - Một tệp bên trong thư mục dự án hoặc bên trong thư mục bạn đã chia sẻ với dự án sẽ được tham chiếu đến nơi hộp cát đã nhìn thấy nó (`/workspace/...` hoặc `/grants/...`). Không có gì được sao chép.
 - Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị rơi không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
 - Nếu không đính kèm được một file thì các file còn lại vẫn được chèn vào và báo lý do; một giọt xấu không loại bỏ những cái tốt.
+- Khi Deepsand sao chép một tệp văn bản vào, nó sẽ thay thế các bí mật dự án đã biết và khóa mô hình bằng `[SECRET REDACTED]`. Một tập tin đã có trong dự án sẽ không bao giờ được viết lại; các yêu cầu mô hình được xử lý lại riêng biệt dưới dạng điểm dừng.
 
 ## Bản xem trước từ trợ lý
 

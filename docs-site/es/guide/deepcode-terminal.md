@@ -84,6 +84,7 @@ Arrastre uno o más archivos al terminal y sus rutas se insertarán en el mensaj
 - Un archivo dentro de la carpeta del proyecto, o dentro de un directorio que haya compartido con el proyecto, se refiere al lugar donde el sandbox ya lo ve (`/workspace/...` o `/grants/...`). No se copia nada.
 - Un archivo de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
 - Si no se puede adjuntar un archivo, los demás se insertan igualmente y se informa el motivo; una mala gota no descarta las buenas.
+- Cuando Deepsand copia un archivo de texto, reemplaza los secretos del proyecto conocidos y la clave del modelo con `[SECRET REDACTED]`. Un archivo que ya está en el proyecto nunca se reescribe; Las solicitudes de modelos se redactan por separado como respaldo.
 
 ## Vistas previas del asistente
 

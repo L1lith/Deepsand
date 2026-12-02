@@ -45,6 +45,12 @@ The buttons, text fields and question forms that answer a preview are native hos
 
 A restored popup is the same request file and goes through the same validation and answer path. The `deferred` marker is written by the host in the state directory, which the sandbox sees read-only; a request file cannot claim it. Replaying an answer tells the resumed model to collect it with `deepsand_check_request`; it grants nothing by itself.
 
+## Secret redaction
+
+Before a model request leaves the sandbox, Deepsand replaces known project secret values and the model API key in the request body with `[SECRET REDACTED]`. It also redacts those values from text files the host copies into the sandbox, so a dropped `.env`, JSON or log does not carry a credential into the conversation by accident. Files already in the project are never rewritten.
+
+This is accident reduction, not a confidentiality boundary. It matches exact values and their common JSON or URL encodings; it can miss a value that was split, transformed or encoded in another way, a value shorter than eight characters, binary or compressed files, and traffic the agent sends through a different client. It does not change the Authorization header that authenticates the model call.
+
 ## What you decide
 
 Deepsand never grants access automatically. A request reaches you with the path, host, tool or resource it is asking for, and the sandbox stays paused until you decide.

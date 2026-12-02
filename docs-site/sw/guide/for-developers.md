@@ -57,6 +57,14 @@ Ombi la kitu ambacho sanduku la mchanga tayari linayo limekataliwa kwa maelezo. 
 
 DeepCode kwa kawaida huweka kikomo cha sekunde 60 kwa kila simu ya zana ya MCP. Kidokezo ni mazungumzo, kwa hivyo kiraka cha wakati wa utekelezaji `runtime/bin/patch-deepcode-mcp-timeout.mjs` hakina ruhusa na zana za kukagua kutoka kwa kikomo hicho; kila simu nyingine ya MCP huiweka. Daraja hungoja jibu katika simu hiyo hiyo, na zamu iliyokatizwa hutuma `notifications/cancelled`, ambayo huondoa ombi ili dirisha ibukizi lisiishi zamu yake. `PENDING` na `deepsand_check_request` zinasalia kuwa njia mbadala kwa jibu la kuchelewa na kwa madirisha ibukizi yaliyorejeshwa.
 
+## Urekebishaji wa siri
+
+`deepsand_core::redaction` huunda kilinganishi cha thamani halisi kutoka kwa siri za mradi, ufunguo wa kielelezo cha programu nzima na ubatilishaji wa ufunguo wenyewe wa mradi. Inalingana na thamani ghafi, fomu yake ya JSON-iliyotoroshwa na fomu zake zilizosimbwa za URL/fomu, ndefu zaidi kwanza, na hupuuza thamani zilizo chini ya herufi nane.
+
+Mpangishi huitumia kwa faili za maandishi ambazo hunakili kwenye kisanduku cha mchanga. Faili ambazo tayari ziko kwenye nafasi ya kazi haziandikwi tena. `runtime/bin/patch-deepcode-redact-model.mjs` ya picha hufunika OpenAI `fetch` ya `runtime/bin/patch-deepcode-redact-model.mjs`, inasoma `deepsandRedactionNames` kutoka `settings.json` iliyotengenezwa, na kuandika upya mwili wa ombi pekee kabla ya TLS. Kichwa cha Uidhinishaji hakijaguswa, kwa sababu ndicho kinachothibitisha simu ya mfano.
+
+Hii ni kupunguza ajali, sio kikomo. Haijumuishi thamani zilizobadilishwa, thamani fupi sana, faili jozi au zilizobanwa, mteja mwingine wa HTTP, au mtoa huduma ambaye tayari aliona zamu ya awali. `PENDING` na utunzaji wa ruhusa unasalia kuwa vidhibiti tofauti.
+
 ## Mtandao
 
 Sera ya mtandao ina njia nne:

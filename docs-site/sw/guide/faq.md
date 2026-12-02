@@ -25,6 +25,10 @@ Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hif
 
 Kitambulisho pia kinaweza kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
 
+## Siri hutumwa kwa mfano?
+
+Siri za mradi zinazojulikana na ufunguo wa API wa mfano hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini sio hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, faili za nafasi ya kazi ambazo wakala hujisoma mwenyewe, na trafiki iliyotumwa kupitia mteja mwingine bado inaweza kupitia. Tibu chochote ambacho wakala anaweza kusoma kama kinachoweza kuonekana kwa mtoa huduma wa mfano.
+
 ## Je, kila mradi unaweza kutumia modeli tofauti?
 
 Ndiyo. Mradi unaweza kurithi usanidi wa seva pangishi au kubatilisha muundo, URL msingi na vitambulisho katika mipangilio yake yenyewe. Kiteuzi cha kichwa kinaweza pia kuchagua mfano wa mradi; **Ahirisha kusanidi** inamaanisha kuwa mradi haubandiki moja.

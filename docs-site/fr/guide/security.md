@@ -45,6 +45,12 @@ Les boutons, champs de texte et formulaires de questions qui répondent à un ap
 
 Une fenêtre contextuelle restaurée est le même fichier de requête et passe par le même chemin de validation et de réponse. Le marqueur `deferred` est écrit par l'hôte dans le répertoire d'état, que le bac à sable voit en lecture seule ; un dossier de demande ne peut pas le réclamer. La relecture d'une réponse indique au modèle repris de la collecter avec `deepsand_check_request` ; il n'accorde rien par lui-même.
 
+## Rédaction secrète
+
+Avant qu'une demande de modèle ne quitte le bac à sable, Deepsand remplace les valeurs secrètes du projet connues et la clé du modèle API dans le corps de la demande par `[SECRET REDACTED]`. Il supprime également ces valeurs des fichiers texte que l'hôte copie dans le bac à sable, de sorte qu'un `.env`, un JSON ou un journal supprimé ne transporte pas d'informations d'identification dans la conversation par accident. Les fichiers déjà présents dans le projet ne sont jamais réécrits.
+
+Il s’agit ici d’une réduction des accidents et non d’une limite de confidentialité. Il correspond aux valeurs exactes et à leurs encodages JSON ou URL communs ; il peut manquer une valeur qui a été divisée, transformée ou codée d'une autre manière, une valeur inférieure à huit caractères, des fichiers binaires ou compressés et le trafic que l'agent envoie via un autre client. Cela ne modifie pas l’en-tête Authorization qui authentifie l’appel du modèle.
+
 ## Ce que tu décides
 
 Deepsand n’accorde jamais l’accès automatiquement. Une requête vous parvient avec le chemin, l'hôte, l'outil ou la ressource qu'elle demande, et le bac à sable reste en pause jusqu'à ce que vous décidiez.

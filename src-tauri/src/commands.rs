@@ -1188,6 +1188,44 @@ fn app_api_key(state: &impl AsAppState) -> Option<String> {
     }
 }
 
+/// Every value worth redacting from a file or a message for this project.
+///
+/// The project's secret store is the source of truth, plus the two places a model key can
+/// live: the app-wide key and the project's own override. Values are only ever used in
+/// memory; they are not written into a redaction file or handed to the window.
+fn redaction_values(state: &impl AsAppState, project_id: &str) -> Vec<String> {
+    let mut values = open_secrets(state, project_id)
+        .map(|secrets| secrets.values())
+        .unwrap_or_default();
+    if let Some(key) = app_api_key(state) {
+        values.push(key);
+    }
+    let override_key = store(state)
+        .project(project_id)
+        .ok()
+        .and_then(|project| project.credentials.api_key.clone());
+    if let Some(key) = override_key {
+        values.push(key);
+    }
+    if let Some(key) = deepsand_core::credentials::read_host_config().api_key {
+        values.push(key);
+    }
+    values.sort();
+    values.dedup();
+    values
+}
+
+/// The names whose values the in-container redactor should read from its environment.
+///
+/// Names are not secrets, and the values are already present in the sandbox because the
+/// project's secret file was handed to `docker run`. This only tells the CLI which
+/// environment entries are credentials rather than unrelated settings.
+fn redaction_names(state: &impl AsAppState, project_id: &str) -> Vec<String> {
+    open_secrets(state, project_id)
+        .and_then(|secrets| secrets.names().ok())
+        .unwrap_or_default()
+}
+
 /// The model API's addresses, resolved on the host.
 ///
 /// A thin wrapper over the core helper, kept because the call site reads better with the
@@ -1445,8 +1483,15 @@ fn prepare_plan(
     let grants_snapshot = container_settings::build_grants_snapshot(&project, &grants);
     // Zero means the bridge waits for the operator; the image patch removes the prompt
     // tools' 60 s MCP cap, so a PENDING fallback at 45 s is no longer wanted.
-    let settings_json =
+    let mut settings_json =
         container_settings::build_deepcode_settings(&project, &grants, &resolved, 0);
+    // Names only. The values stay in the environment file, where the CLI already reads
+    // them, and in `env.API_KEY`; this tells the model-request patch which environment
+    // entries are credentials rather than ordinary settings.
+    let secret_names = redaction_names(state, project_id);
+    if !secret_names.is_empty() {
+        settings_json["deepsandRedactionNames"] = serde_json::json!(secret_names);
+    }
 
     let project_dir = broker.dirs().state.parent().map(PathBuf::from);
     let config_dir = project_dir
@@ -5371,6 +5416,10 @@ const ATTACHMENTS_DIR: &str = "/home/deepcode/.deepcode/attachments";
 /// they are held in memory more than once before they are anywhere.
 const MAX_ATTACHMENT_BYTES: u64 = 25 * 1024 * 1024;
 
+/// A dropped file larger than this is streamed unchanged rather than read into memory for
+/// redaction. The model-request redactor is the backstop if the agent reads it and sends it.
+const MAX_REDACT_ATTACHMENT_BYTES: u64 = 32 * 1024 * 1024;
+
 /// A ceiling for a dropped file, which is streamed off the disk into the container: never all
 /// in memory at once, and no requirement that Docker can see the drive. Generous on purpose,
 /// because a tarball or a log an operator wants looked at is exactly what gets dropped in.
@@ -5428,13 +5477,37 @@ fn attachment_container(state: &AppState, project_id: &str) -> CmdResult<String>
         })
 }
 
+/// Redact known secret values from a text attachment before it enters the sandbox.
+///
+/// This is deliberately for files the host is *copying*. A file already in the workspace is
+/// never rewritten -- editing the operator's project to hide a token would be a much worse
+/// bug than the leak being prevented. The model-request redactor is the backstop for those.
+///
+/// Binary content (including any file with a NUL byte) is left byte-for-byte alone.
+fn redact_attachment(
+    state: &impl AsAppState,
+    project_id: &str,
+    name: &str,
+    bytes: &[u8],
+) -> Option<Vec<u8>> {
+    let redactor = deepsand_core::redaction::Redactor::new(redaction_values(state, project_id));
+    let redacted = redactor.redact_bytes(bytes)?;
+    tracing::info!(
+        "redacted known secret values from attachment {name} before it entered the sandbox"
+    );
+    Some(redacted)
+}
+
 /// Put bytes inside the running sandbox and return the path to type into the terminal.
 fn put_attachment(
     state: &AppState,
+    project_id: &str,
     container: &str,
     suggested: &str,
     bytes: &[u8],
 ) -> CmdResult<String> {
+    let redacted = redact_attachment(state, project_id, suggested, bytes);
+    let bytes = redacted.as_deref().unwrap_or(bytes);
     if bytes.len() as u64 > MAX_ATTACHMENT_BYTES {
         return Err(format!(
             "{} is {} MB, and the limit for something pasted or dropped in is {} MB.",
@@ -5559,7 +5632,24 @@ pub fn attach_paths_impl(
         let dest = attachment_name(&name, deepsand_core::now_ms().max(0) as u64);
         let inside = format!("{ATTACHMENT_DROP_DIR}/{dest}");
         let docker = state.docker().map_err(fail)?;
-        match docker.write_file_into_container(&container, ATTACHMENT_DROP_DIR, &dest, &canonical) {
+        // A text file small enough to hold in memory is inspected before it is copied. Larger
+        // files keep the streaming path untouched; the model-request redactor still covers a
+        // secret the agent reads out of one and sends.
+        let redacted = if meta.len() <= MAX_REDACT_ATTACHMENT_BYTES {
+            std::fs::read(&canonical)
+                .ok()
+                .and_then(|bytes| redact_attachment(state, project_id, &name, &bytes))
+        } else {
+            None
+        };
+        let written = if let Some(bytes) = redacted {
+            docker
+                .make_dirs_in_container(&container, ATTACHMENT_DROP_DIR)
+                .and_then(|()| docker.write_into_container(&container, &inside, &bytes))
+        } else {
+            docker.write_file_into_container(&container, ATTACHMENT_DROP_DIR, &dest, &canonical)
+        };
+        match written {
             Ok(()) => match docker.container_has_file(&container, &inside) {
                 Ok(true) => view.paths.push(inside),
                 Ok(false) => view.problems.push(format!(
@@ -5603,7 +5693,7 @@ pub fn attach_bytes_impl(
         // A pasted image has no host path, so it is never "outside" anything.
         outside: Vec::new(),
     };
-    match put_attachment(state, &container, &name, &bytes) {
+    match put_attachment(state, project_id, &container, &name, &bytes) {
         Ok(path) => view.paths.push(path),
         Err(err) => view.problems.push(err),
     }

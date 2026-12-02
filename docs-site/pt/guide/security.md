@@ -45,6 +45,12 @@ Os botões, campos de texto e formulários de perguntas que respondem a uma visu
 
 Um pop-up restaurado é o mesmo arquivo de solicitação e passa pelo mesmo caminho de validação e resposta. O marcador `deferred` é gravado pelo host no diretório de estado, que o sandbox vê como somente leitura; um arquivo de solicitação não pode reivindicá-lo. A repetição de uma resposta informa ao modelo retomado para coletá-la com `deepsand_check_request`; não concede nada por si só.
 
+## Redação secreta
+
+Antes de uma solicitação de modelo sair do sandbox, Deepsand substitui os valores secretos do projeto conhecidos e a chave do modelo API no corpo da solicitação por `[SECRET REDACTED]`. Ele também edita esses valores dos arquivos de texto que o host copia para a sandbox, de modo que um `.env`, JSON ou log descartado não carregue uma credencial para a conversa por acidente. Os arquivos que já estão no projeto nunca são reescritos.
+
+Isto é uma redução de acidentes, não um limite de confidencialidade. Ele corresponde aos valores exatos e às suas codificações JSON ou URL comuns; pode perder um valor que foi dividido, transformado ou codificado de outra forma, um valor menor que oito caracteres, arquivos binários ou compactados e tráfego que o agente envia por meio de um cliente diferente. Isso não altera o cabeçalho Authorization que autentica a chamada do modelo.
+
 ## O que você decide
 
 Deepsand nunca concede acesso automaticamente. Uma solicitação chega até você com o caminho, host, ferramenta ou recurso solicitado, e o sandbox permanece pausado até você decidir.

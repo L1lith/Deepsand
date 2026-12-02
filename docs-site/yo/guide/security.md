@@ -41,15 +41,21 @@ Nigbati oluranlọwọ ba ṣafihan awotẹlẹ HTML tabi aworan kan, akoonu naa
 
 Aworan kan gbọdọ yanju inu `/workspace` tabi ẹbun kan, jẹ PNG, JPEG, GIF tabi faili WebP ti a mọ, ati pe o kọja si window bi data dipo ọna ogun. Carousel kan kan afọwọsi kanna si gbogbo ifaworanhan ati pe o ni opin iwọn lapapọ.
 
-Awọn bọtini, awọn aaye ọrọ ati awọn fọọmu ibeere ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ifunni igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa.
+Awọn bọtini, awọn aaye ọrọ ati awọn fọọmu ibeere ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ẹbun igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa.
 
 Agbejade ti o tun pada jẹ faili ibeere kanna ati lọ nipasẹ afọwọsi kanna ati ọna idahun. Aami `deferred` ti kọ nipasẹ agbalejo ni itọsọna ipinlẹ, eyiti apoti iyanrin n rii kika-nikan; faili ìbéèrè ko le beere rẹ. Sisisẹsẹhin idahun sọ fun awoṣe ti o tun pada lati gba pẹlu `deepsand_check_request`; ko funni ni nkankan funrararẹ.
+
+## Iyipada ikoko
+
+Ṣaaju ki ibeere awoṣe kan lọ kuro ni apoti iyanrin, Deepsand rọpo awọn iye aṣiri iṣẹ akanṣe ti a mọ ati bọtini API awoṣe ninu ara ibeere pẹlu `[SECRET REDACTED]`. O tun ṣe atunṣe awọn iye wọnyẹn lati awọn faili ọrọ ti awọn ẹda agbalejo sinu apoti iyanrin, nitorinaa `.env` ti o lọ silẹ, JSON tabi log ko gbe iwe-ẹri sinu ibaraẹnisọrọ nipasẹ ijamba. Awọn faili ti o wa tẹlẹ ninu iṣẹ naa ko ni tunkọ rara.
+
+Eyi jẹ idinku ijamba, kii ṣe aala aṣiri. O baamu awọn iye deede ati JSON ti o wọpọ tabi awọn koodu URL; o le padanu iye kan ti o pin, yipada tabi koodu ni ọna miiran, iye ti o kuru ju awọn kikọ mẹjọ lọ, alakomeji tabi awọn faili fisinuirindigbindigbin, ati ijabọ ti oluranlowo firanṣẹ nipasẹ alabara miiran. Ko yipada akọsori Aṣẹ ti o jẹri ipe awoṣe naa.
 
 ## Ohun ti o pinnu
 
 Deepsand ko funni ni iwọle laifọwọyi. Ibeere kan de ọdọ rẹ pẹlu ọna, agbalejo, irinṣẹ tabi orisun ti o n beere fun, ati pe apoti iyanrin duro ni idaduro titi iwọ o fi pinnu.
 
-Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
+Ibere ​​fun ohun kan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
 
 ## Ohun ti o ko ni aabo lodi si
 

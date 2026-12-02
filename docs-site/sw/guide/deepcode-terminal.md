@@ -82,6 +82,7 @@ Buruta faili moja au zaidi kwenye terminal na njia zake zimewekwa kwenye kidokez
 - Faili iliyo ndani ya folda ya mradi, au ndani ya saraka ambayo umeshiriki na mradi, inarejelewa ambapo sanduku la mchanga tayari linaiona (`/workspace/...` au `/grants/...`). Hakuna kitu kinachonakiliwa.
 - Faili kutoka popote pengine inakiliwa katika `/tmp/deepsand-incoming` ndani ya sandbox, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
 - Ikiwa faili moja haiwezi kuunganishwa, wengine bado wameingizwa na sababu inaripotiwa; tone baya haliwatupi wazuri.
+- Wakati Deepsand inanakili faili ya maandishi ndani, inachukua nafasi ya siri za mradi zinazojulikana na ufunguo wa mfano na `[SECRET REDACTED]`. Faili ambayo tayari iko kwenye mradi haiandikwi tena; maombi ya mfano yanafanywa upya kando kama sehemu ya nyuma.
 
 ## Muhtasari kutoka kwa msaidizi
 

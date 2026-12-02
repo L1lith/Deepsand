@@ -45,6 +45,12 @@ Các nút, trường văn bản và biểu mẫu câu hỏi trả lời bản xe
 
 Cửa sổ bật lên được khôi phục là cùng một tệp yêu cầu và đi qua cùng một đường dẫn xác thực và trả lời. Điểm đánh dấu `deferred` được máy chủ ghi trong thư mục trạng thái mà hộp cát xem ở chế độ chỉ đọc; một tập tin yêu cầu không thể yêu cầu nó. Việc phát lại một câu trả lời sẽ yêu cầu mô hình được tiếp tục thu thập nó bằng `deepsand_check_request`; bản thân nó không cấp gì cả.
 
+## Biên tập bí mật
+
+Trước khi yêu cầu mô hình rời khỏi hộp cát, Deepsand thay thế các giá trị bí mật của dự án đã biết và khóa API của mô hình trong nội dung yêu cầu bằng `[SECRET REDACTED]`. Nó cũng loại bỏ các giá trị đó khỏi các tệp văn bản mà máy chủ sao chép vào hộp cát, do đó, `.env`, JSON hoặc nhật ký bị rơi không vô tình mang thông tin xác thực vào cuộc trò chuyện. Các tập tin đã có trong dự án không bao giờ được viết lại.
+
+Đây là sự giảm thiểu tai nạn, không phải là ranh giới bảo mật. Nó khớp với các giá trị chính xác và mã hóa JSON hoặc URL phổ biến của chúng; nó có thể bỏ lỡ một giá trị đã được phân tách, chuyển đổi hoặc mã hóa theo cách khác, một giá trị ngắn hơn 8 ký tự, tệp nhị phân hoặc tệp nén và lưu lượng truy cập mà tác nhân gửi qua một máy khách khác. Nó không thay đổi tiêu đề Ủy quyền xác thực cuộc gọi mô hình.
+
 ## Những gì bạn quyết định
 
 Deepsand không bao giờ cấp quyền truy cập tự động. Một yêu cầu sẽ đến với bạn bằng đường dẫn, máy chủ, công cụ hoặc tài nguyên mà nó yêu cầu và hộp cát sẽ bị tạm dừng cho đến khi bạn quyết định.

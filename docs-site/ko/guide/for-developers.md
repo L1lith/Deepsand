@@ -57,6 +57,14 @@ MCP 브리지는 프로젝트에서 활성화할 때 두 가지 디스플레이 
 
 DeepCode는 일반적으로 모든 MCP 도구 호출에 60초 제한을 둡니다. 프롬프트는 대화이므로 런타임 패치 `runtime/bin/patch-deepcode-mcp-timeout.mjs`는 해당 제한에서 권한 및 미리 보기 도구를 면제합니다. 다른 모든 MCP 호출은 이를 유지합니다. 브리지는 동일한 호출에서 응답을 기다리고, 차례가 중단되면 `notifications/cancelled`가 전송되어 요청을 철회하므로 팝업이 차례보다 오래 지속될 수 없습니다. `PENDING` 및 `deepsand_check_request`는 늦은 답변 및 복원된 팝업에 대한 대체 수단으로 남아 있습니다.
 
+## 비밀 편집
+
+`deepsand_core::redaction`는 프로젝트 비밀, 앱 전체 모델 키 및 프로젝트 자체 키 재정의를 통해 정확한 값 일치자를 구축합니다. 원시 값, JSON 이스케이프된 형식 및 URL/양식으로 인코딩된 형식과 가장 긴 값이 먼저 일치하고 8자보다 짧은 값은 무시됩니다.
+
+호스트는 이를 샌드박스에 복사한 텍스트 파일에 적용합니다. 작업공간에 이미 있는 파일은 다시 작성되지 않습니다. 이미지의 `runtime/bin/patch-deepcode-redact-model.mjs`는 DeepCode의 OpenAI `fetch`를 래핑하고, 생성된 `settings.json`에서 `deepsandRedactionNames`를 읽고, TLS 이전에 요청 본문만 다시 작성합니다. Authorization 헤더는 모델 호출을 인증하는 것이므로 그대로 유지됩니다.
+
+이는 경계가 아닌 사고 감소입니다. 변환된 값, 매우 짧은 값, 바이너리 또는 압축 파일, 다른 HTTP 클라이언트 또는 이미 이전 단계를 본 공급자는 다루지 않습니다. `PENDING` 및 권한 처리는 별도의 제어로 유지됩니다.
+
 ## 네트워킹
 
 네트워크 정책에는 네 가지 모드가 있습니다.

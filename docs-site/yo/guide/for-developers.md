@@ -57,6 +57,14 @@ Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan.
 
 DeepCode deede fi opin si 60-aaya lori gbogbo ipe irinṣẹ MCP. Itọkasi jẹ ibaraẹnisọrọ kan, nitorinaa patch asiko asiko `runtime/bin/patch-deepcode-mcp-timeout.mjs` yọkuro igbanilaaye ati awọn irinṣẹ awotẹlẹ lati opin yẹn; gbogbo ipe MCP miiran ntọju o. Afara naa nduro fun idahun ni ipe kanna, ati iyipada ti o da duro firanṣẹ `notifications/cancelled`, eyiti o yọ ibeere naa kuro ki igarun ko le yọkuro akoko rẹ. `PENDING` ati `deepsand_check_request` wa idapada fun idahun pẹ ati fun awọn agbejade pada.
 
+## Iyipada ikoko
+
+`deepsand_core::redaction` ṣe agbero iye-ibaramu deede lati awọn aṣiri iṣẹ akanṣe, bọtini awoṣe jakejado app ati ifasilẹ bọtini tirẹ ti iṣẹ akanṣe. O baamu iye aise, fọọmu ti o salọ JSON rẹ ati URL/awọn fọọmu ti a fi sii fọọmu, ti o gunjulo ni akọkọ, o si kọju awọn iye kuru ju awọn kikọ mẹjọ lọ.
+
+Agbalejo naa lo si awọn faili ọrọ ti o daakọ sinu apoti iyanrin. Awọn faili ti o wa tẹlẹ ninu aaye iṣẹ ko ni tunkọ rara. Aworan naa `runtime/bin/patch-deepcode-redact-model.mjs` murasilẹ DeepCode's OpenAI `fetch`, ka `deepsandRedactionNames` lati inu `settings.json` ti ipilẹṣẹ, o si tun tunkọ ara ibeere nikan ṣaaju TLS. Akọsori Aṣẹ ko ni ọwọ, nitori pe o jẹ ohun ti o jẹri ipe awoṣe naa.
+
+Eyi jẹ idinku ijamba, kii ṣe aala. Ko bo awọn iye ti a yipada, awọn iye kukuru pupọ, alakomeji tabi awọn faili fisinuirindigbindigbin, alabara HTTP miiran, tabi olupese ti o ti rii iyipada iṣaaju tẹlẹ. `PENDING` ati mimu igbanilaaye wa awọn idari lọtọ.
+
 ## Nẹtiwọki
 
 Ilana nẹtiwọki ni awọn ọna mẹrin:

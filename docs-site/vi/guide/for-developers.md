@@ -57,6 +57,14 @@ Yêu cầu về thứ gì đó mà hộp cát đã có sẽ bị từ chối kè
 
 DeepCode thường đặt giới hạn 60 giây cho mỗi lệnh gọi công cụ MCP. Lời nhắc là một cuộc trò chuyện, do đó, bản vá thời gian chạy `runtime/bin/patch-deepcode-mcp-timeout.mjs` miễn trừ các công cụ cấp phép và xem trước khỏi giới hạn đó; mọi cuộc gọi MCP khác đều giữ nguyên. Cây cầu chờ câu trả lời trong cùng một cuộc gọi và một lượt bị gián đoạn sẽ gửi `notifications/cancelled`, yêu cầu này sẽ rút lại yêu cầu để cửa sổ bật lên không thể tồn tại lâu hơn lượt của nó. `PENDING` và `deepsand_check_request` vẫn là phương án dự phòng cho câu trả lời muộn và cho các cửa sổ bật lên được khôi phục.
 
+## Biên tập bí mật
+
+`deepsand_core::redaction` xây dựng trình so khớp giá trị chính xác từ các bí mật của dự án, khóa mô hình trên toàn ứng dụng và ghi đè khóa riêng của dự án. Nó khớp với giá trị thô, biểu mẫu thoát JSON và biểu mẫu được mã hóa URL/biểu mẫu, dài nhất đầu tiên và bỏ qua các giá trị ngắn hơn tám ký tự.
+
+Máy chủ áp dụng nó cho các tệp văn bản mà nó sao chép vào hộp cát. Các tập tin đã có trong không gian làm việc sẽ không bao giờ được ghi lại. `runtime/bin/patch-deepcode-redact-model.mjs` của hình ảnh bao bọc OpenAI `fetch` của DeepCode, đọc `deepsandRedactionNames` từ `settings.json` được tạo và chỉ viết lại phần thân yêu cầu trước TLS. Tiêu đề Ủy quyền không bị ảnh hưởng vì đó là tiêu đề xác thực lệnh gọi mô hình.
+
+Đây là sự giảm thiểu tai nạn, không phải là một ranh giới. Nó không bao gồm các giá trị được chuyển đổi, giá trị rất ngắn, tệp nhị phân hoặc tệp nén, ứng dụng khách HTTP khác hoặc nhà cung cấp đã thấy lượt trước đó. `PENDING` và xử lý quyền vẫn là các biện pháp kiểm soát riêng biệt.
+
 ## Mạng
 
 Chính sách mạng có bốn chế độ:

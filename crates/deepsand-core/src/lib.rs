@@ -38,6 +38,7 @@ pub mod presentation;
 pub mod remote;
 pub mod policy;
 pub mod proxy;
+pub mod redaction;
 pub mod runtime_files;
 pub mod seccomp;
 pub mod session;

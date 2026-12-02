@@ -57,6 +57,14 @@ Permintaan untuk sesuatu yang sudah dimiliki sandbox ditolak dengan penjelasan. 
 
 DeepCode biasanya memberikan batas 60 detik pada setiap panggilan alat MCP. Prompt adalah sebuah percakapan, sehingga patch runtime `runtime/bin/patch-deepcode-mcp-timeout.mjs` mengecualikan izin dan alat pratinjau dari batas tersebut; setiap panggilan MCP lainnya menyimpannya. Bridge menunggu jawaban dalam panggilan yang sama, dan giliran yang terputus mengirimkan `notifications/cancelled`, yang menarik permintaan sehingga popup tidak dapat bertahan lebih lama dari gilirannya. `PENDING` dan `deepsand_check_request` tetap menjadi pengganti untuk jawaban yang terlambat dan untuk popup yang dipulihkan.
 
+## Redaksi rahasia
+
+`deepsand_core::redaction` membuat pencocokan nilai tepat dari rahasia proyek, kunci model seluruh aplikasi, dan penggantian kunci proyek itu sendiri. Ini cocok dengan nilai mentah, formulir yang lolos JSON dan formulir yang disandikan URL/formulirnya, yang terpanjang terlebih dahulu, dan mengabaikan nilai yang lebih pendek dari delapan karakter.
+
+Tuan rumah menerapkannya ke file teks yang disalin ke kotak pasir. File yang sudah ada di ruang kerja tidak pernah ditulis ulang. `runtime/bin/patch-deepcode-redact-model.mjs` gambar membungkus OpenAI `fetch` DeepCode, membaca `deepsandRedactionNames` dari `settings.json` yang dihasilkan, dan hanya menulis ulang isi permintaan sebelum TLS. Header Otorisasi tidak disentuh, karena itulah yang mengautentikasi panggilan model.
+
+Ini adalah pengurangan kecelakaan, bukan batasan. Ini tidak mencakup nilai yang diubah, nilai yang sangat pendek, file biner atau terkompresi, klien HTTP lain, atau penyedia yang telah mengalami perubahan sebelumnya. `PENDING` dan penanganan izin tetap merupakan kontrol yang terpisah.
+
 ## Jaringan
 
 Kebijakan jaringan memiliki empat mode:

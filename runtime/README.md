@@ -18,6 +18,7 @@ runtime/
 │  ├─ patch-deepcode-footer.mjs   keeps a running command to one footer line, input visible
 │  ├─ patch-deepcode-activity.mjs reports when the prompt is waiting, for idle pausing
 │  ├─ patch-deepcode-mcp-timeout.mjs  lets prompt tools wait for the operator
+│  ├─ patch-deepcode-redact-model.mjs  removes known secrets from model requests
 │  └─ deepsand-mcp-bridge.mjs    the API DeepCode asks permission through
 ├─ skills/
 │  ├─ deepsand-permissions/
@@ -220,6 +221,28 @@ for it.
 `--self-test` checks the prompt-tool list, the no-timer form and the fail-closed refusals.
 `--apply` refuses a bundle whose `executeMcpTool` call or request timer has changed shape;
 `--check` proves the installed copy carries the exemption.
+
+## Redacting known secrets
+
+A secret the agent already has can be echoed into a message or a tool result. The host owns the
+values: `crates/deepsand-core/src/redaction.rs` builds a matcher of exact values, longest first,
+plus JSON-escaped and URL/form-encoded variants. Values shorter than eight characters are not
+matched; a four-character value would redact ordinary prose.
+
+The host uses that matcher for **copied text attachments** before they enter the sandbox. A file
+already in the workspace is never rewritten; editing the operator's project to hide a token
+would be a worse bug than the leak. Binary files and files with NUL bytes are left alone. Dropped
+files above 32 MB keep the streaming path and are not scanned.
+
+The model request is the other plaintext path out of the sandbox. `bin/patch-deepcode-redact-model.mjs`
+wraps DeepCode's OpenAI `fetch` and rewrites only `init.body`; the Authorization header is left
+alone. It reads `deepsandRedactionNames` from `/etc/deepsand/settings.json` (names only), then
+the corresponding values from the sandbox environment, and also includes `env.API_KEY`. No new
+secret-bearing file is created. A secret added mid-session is picked up on the next start.
+
+This is accident reduction, not a boundary. An agent can split, encode or transform a value, and
+a different HTTP client is outside the wrapper. `--apply` refuses an unknown OpenAI fetch shape;
+`--check` proves the installed copy carries the wrapper.
 
 ## The MCP bridge
 

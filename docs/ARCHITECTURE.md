@@ -183,6 +183,21 @@ prompt, the app sends `deepsand_check_request <id>` as a user turn. The old MCP 
 replayed, but the answer reaches the same conversation instead of vanishing. A request file
 writable by the sandbox cannot claim `deferred`; only the sidecar can.
 
+## Secret redaction
+
+`deepsand_core::redaction` builds an exact-value matcher from a project's secrets, the app-wide
+model key and the project's override key. It matches the raw value, the JSON-escaped form and
+URL/form encodings, longest first, and ignores values shorter than eight characters. The host
+uses it on text files it copies into the sandbox; workspace files are never rewritten, because
+that would modify the operator's project.
+
+The image's `patch-deepcode-redact-model.mjs` wraps DeepCode's OpenAI `fetch` and rewrites only
+the request body before TLS. It reads `deepsandRedactionNames` from the generated settings --
+names only -- and the corresponding values from the environment, plus `env.API_KEY`. The
+Authorization header is not touched. `PENDING`, permission decisions and the audit trail are
+separate controls. This is accident reduction: transformed values, short values, binary files
+and other HTTP clients remain outside it.
+
 ## Network policy
 
 | Mode | Container flags | Effect |

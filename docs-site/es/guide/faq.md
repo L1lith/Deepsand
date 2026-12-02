@@ -25,6 +25,10 @@ Los secretos se cifran en reposo con una clave que se encuentra en el almacén d
 
 Las credenciales también se pueden heredar de la configuración de su host DeepCode. No se copian en la carpeta del proyecto.
 
+## ¿Se envían secretos al modelo?
+
+Los secretos del proyecto conocidos y la clave del modelo API se reemplazan por `[SECRET REDACTED]` en el cuerpo de la solicitud del modelo antes de salir del entorno sandbox. Los archivos de texto que copia Deepsand se redactan de la misma manera. Esto detecta el accidente común en el que el agente repite un token o adjunta un archivo `.env`, pero no es una garantía: valores transformados o muy cortos, archivos binarios o comprimidos, archivos de espacio de trabajo que el propio agente lee y el tráfico enviado a través de otro cliente aún puede pasar. Trate todo lo que el agente pueda leer como potencialmente visible para el proveedor del modelo.
+
 ## ¿Cada proyecto puede utilizar un modelo diferente?
 
 Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la URL base y las credenciales en su propia configuración. El selector de encabezado también puede elegir un modelo para el proyecto; **Aplazar la configuración** significa que el proyecto no fija uno.
