@@ -21,7 +21,7 @@ Programu ya eneo-kazi na kiendeshi cha mstari wa amri `deepsandctl` hutumia msin
 
 Daraja la MCP hufichua zana mbili za kuonyesha wakati hali iliyotatuliwa ya mradi inawawezesha: `deepsand_present_html` kwa ukurasa tuli na `deepsand_show_image` kwa picha moja au jukwa. `deepsand_core::presentation` ni lango kati ya wakala na dirisha la upendeleo.
 
-Moduli husafisha HTML, huunda hati ya iframe na CSP yake, hutatua njia za picha ndani ya `/workspace` au ruzuku, hukagua umbizo la picha na ukubwa wa jumla, na kuthibitisha jibu la kitendo. Dirisha linatoa HTML katika iframe ya kisanduku tupu na kutoa vitendo nje yake. Zana zote mbili zinakubali vidhibiti sawa vya asili: `actions` kwa vitufe na sehemu za maandishi, na `questions` kama mkato wa maoni moja ya hiari au mfululizo wa maswali. Jibu la wasilisho hubeba thamani zozote zilizochapwa, faharasa ya picha iliyochaguliwa na hesabu ya jukwa, na ni data ya muundo badala ya uamuzi wa ruhusa.
+Moduli husafisha HTML, huunda hati ya iframe na CSP yake, hutatua njia za picha ndani ya `/workspace` au ruzuku, hukagua umbizo la picha na ukubwa wa jumla, na kuthibitisha jibu la kitendo. Dirisha linatoa HTML katika iframe ya kisanduku tupu na kutoa vitendo asili nje yake. Zana zote mbili zinakubali vidhibiti sawa vya asili: `actions` kwa vitufe na sehemu za maandishi, na `questions` kama mkato wa maoni moja ya hiari au mfululizo wa maswali. Jibu la wasilisho hubeba thamani zozote zilizochapwa, faharasa ya picha iliyochaguliwa na hesabu ya jukwa, na ni data ya muundo badala ya uamuzi wa ruhusa.
 
 Zana za kuonyesha ni uwezo wa kila mradi wa serikali tatu (Chaguo-msingi / Imewashwa / Imezimwa) na si sehemu ya foleni ya ombi la ruhusa. `Default` hutatua kupitia chaguo-msingi maalum za kimataifa kwanza na chaguo-msingi zilizojumuishwa za Deepsand pili; chaguomsingi iliyojumuishwa ya onyesho la picha imewashwa na uhakiki wa HTML' umezimwa. Jibu la mradi wazi linashinda zote mbili. Kuzuia moja huhifadhi uwezo uliozimwa kwa mradi na hujibu wasilisho lolote linalosubiri mara moja.
 
@@ -33,8 +33,8 @@ Kila mradi hupata kontena lake la Docker na ujazo wake wa hali. Saraka ya mradi 
 
 Chombo kimezuiwa kwa makusudi:
 
-- Mfumo wa faili wa mizizi ni wa kusomeka pekee, na vipachiko vya ukubwa wa tmpfs kwa `/tmp` na `/run`.
-- Spool ya majibu na saraka ya hali imewekwa kwa kusoma tu.
+- Mfumo wa faili wa mizizi ni wa kusoma tu, na vipandikizi vya ukubwa wa tmpfs kwa `/tmp` na `/run`.
+- Spool ya majibu na saraka ya hali imewekwa kusoma tu.
 - Soketi za wakati wa kutumia chombo zimekataliwa kwa jina.
 - Uwezo hupunguzwa kabla ya DeepCode kukimbia, na `no-new-privileges` imewekwa.
 - Soketi za wakati wa kutumia kontena na vipachiko vingine vilivyopigwa marufuku hushindwa kufungwa badala ya kutoa mpango dhaifu.
@@ -51,13 +51,13 @@ Tazama [Vipengele vya Desktop](./desktop) kwa tabia inayomkabili mwendeshaji.
 
 ## Ruhusa
 
-Sandbox inaweza kuomba ufikiaji zaidi, lakini haiwezi kuiruhusu. Ombi la ruhusa limeandikwa kwa spool; wakala mwenyeji huithibitisha na kusitisha kontena. Opereta anaona ombi na kuamua.
+Sanduku la mchanga linaweza kuomba ufikiaji zaidi, lakini haliwezi kuiruhusu. Ombi la ruhusa limeandikwa kwa spool; wakala mwenyeji huithibitisha na kusitisha kontena. Opereta anaona ombi na kuamua.
 
 Kuidhinisha ombi la saraka huunda tena kontena kwa kipachiko kipya na kurudisha kipindi. Kukataa ni mojawapo ya majibu mawili, na modeli inaambiwa ambayo: **Usiulize tena** ni ya mwisho, wakati **Si sasa** inakataa wakati huu na kusema kwamba mwanamitindo anaweza kuuliza tena baadaye. Kukataliwa kwa mwisho kunahifadhiwa kwenye mradi na kutekelezwa na mwenyeji: hakuna mlima unaowahi kuundwa kwa ajili ya njia au kitu chochote kilicho chini yake, na mwenyeji aliyekataliwa huwa sheria ya kukataa inayofunika vikoa vidogo vyake. Vitalu vimeorodheshwa katika Ruhusa na vinaweza kuinuliwa hapo, kwa sababu uamuzi usio na njia ya kurudi nyuma ni mtego badala ya chaguo.
 
 Ombi la kitu ambacho sanduku la mchanga tayari linayo limekataliwa kwa maelezo. Hakuna njia ya uidhinishaji wa kiotomatiki, kwa sababu kibali cha kimya kitakuwa kibali ambacho mwendeshaji hajawahi kutoa.
 
-DeepCode kwa kawaida huweka kikomo cha sekunde 60 kwa kila simu ya zana ya MCP. Kidokezo ni mazungumzo, kwa hivyo kiraka cha wakati wa utekelezaji `runtime/bin/patch-deepcode-mcp-timeout.mjs` hakina ruhusa na zana za kukagua kutoka kwa kikomo hicho; kila simu nyingine ya MCP huiweka. Daraja hungoja jibu katika simu hiyo hiyo, na zamu iliyokatizwa hutuma `notifications/cancelled`, ambayo huondoa ombi ili dirisha ibukizi lisiishi zamu yake. `PENDING` na `deepsand_check_request` zinasalia kuwa njia mbadala kwa jibu la kuchelewa na kwa madirisha ibukizi yaliyorejeshwa.
+DeepCode kwa kawaida huweka kikomo cha sekunde 60 kwa kila simu ya zana ya MCP. Kidokezo ni mazungumzo, kwa hivyo kiraka cha wakati wa utekelezaji `runtime/bin/patch-deepcode-mcp-timeout.mjs` hakina ruhusa na zana za kukagua kutoka kwa kikomo hicho; kila simu nyingine ya MCP huiweka. Daraja hungoja jibu katika simu hiyo hiyo, na zamu iliyokatizwa hutuma `notifications/cancelled`, ambayo huondoa ombi ili ibukizi isiweze kuishi zaidi ya zamu yake. `PENDING` na `deepsand_check_request` zinasalia kuwa njia mbadala kwa jibu la kuchelewa na kwa madirisha ibukizi yaliyorejeshwa.
 
 ## Urekebishaji wa siri
 
@@ -78,13 +78,13 @@ Sera ya mtandao ina njia nne:
 | `internet` | Ufikiaji wa mtandao, na safu za ndani na za kibinafsi zimezuiwa ndani ya kontena. |
 | `full` | Ufikiaji wa mtandao bila kizuizi cha mtandao wa ndani. |
 
-Ingizo la jina la mpangishaji linatatuliwa na seva mbadala, ambayo inakataa matokeo ya faragha, ya kurudi nyuma, ya kiungo-ya karibu na yaliyohifadhiwa. Ingizo la anwani hutekelezwa moja kwa moja na kontena, ambalo ndilo huruhusu mteja wa hifadhidata au programu nyingine isiyo ya HTTP kuunganishwa. Lango iliyotajwa huchapishwa kwenye mpangilio wa nyuma wa seva pangishi pekee.
+Ingizo la jina la mpangishaji linatatuliwa na seva mbadala, ambayo inakataa matokeo ya faragha, ya kurudi nyuma, ya kiungo-ya karibu na yaliyohifadhiwa. Ingizo la anwani linatekelezwa moja kwa moja na kontena, ambalo ndilo huruhusu mteja wa hifadhidata au programu nyingine isiyo ya HTTP kuunganishwa. Lango iliyotajwa huchapishwa kwenye mpangilio wa nyuma wa seva pangishi pekee.
 
 ## Siri na sasisho
 
 Siri husimbwa kwa njia fiche wakati wa kupumzika na ufunguo unaoshikiliwa na duka la vitufe vya mfumo wa uendeshaji. Zinapitishwa kwa kontena kupitia faili ya mazingira, kamwe kama dhamana ya safu ya amri, na hudungwa tu wakati sanduku la mchanga linapoanza.
 
-Toleo hutengeneza thibitisha masasisho yaliyotiwa saini kabla ya kuyasakinisha. Ufunguo wa kusaini hauhifadhiwi kwenye hazina.
+Toleo hutengeneza thibitisha masasisho yaliyotiwa saini kabla ya kuyasakinisha. Ufunguo wa kusaini hauhifadhiwi kamwe kwenye hazina.
 
 ## Mstari wa amri
 

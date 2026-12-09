@@ -13,7 +13,7 @@ Deepsand là ứng dụng máy tính để bàn Tauri với ba lớp chính:
 
 - **Cửa sổ** là giao diện SolidJS. Nó hiển thị trạng thái và gửi ý định; nó không quyết định chính sách.
 - **Lớp Tauri** hiển thị các lệnh trên máy tính để bàn và dịch cùng một bề mặt lệnh sang máy chủ HTTP loopback cho các máy khách từ xa.
-- **`deepsand-core`** sở hữu các quy tắc. Xác thực đường dẫn, gói `docker run`, nhà môi giới cấp phép, proxy đầu ra, kho lưu trữ bí mật được mã hóa và kho lưu trữ trạng thái đều nằm ở đó.
+- **`deepsand-core`** sở hữu các quy tắc. Xác thực đường dẫn, gói `docker run`, nhà môi giới cấp phép, proxy đầu ra, kho lưu trữ bí mật được mã hóa và kho lưu trữ trạng thái đều tồn tại ở đó.
 
 Ứng dụng dành cho máy tính để bàn và trình điều khiển dòng lệnh `deepsandctl` sử dụng cùng một lõi nên chúng không thể tách rời nhau trong một quyết định bảo mật.
 
@@ -23,7 +23,7 @@ Cầu MCP hiển thị hai công cụ hiển thị khi chế độ giải quyế
 
 Mô-đun này lọc HTML, xây dựng tài liệu iframe và CSP của nó, giải quyết các đường dẫn hình ảnh bên trong `/workspace` hoặc một khoản trợ cấp, kiểm tra định dạng hình ảnh và tổng kích thước cũng như xác thực câu trả lời hành động. Cửa sổ hiển thị HTML trong iframe hộp cát trống và hiển thị các hành động nguyên bản bên ngoài nó. Cả hai công cụ đều chấp nhận các điều khiển gốc giống nhau: `actions` cho các nút và trường văn bản và `questions` dưới dạng tốc ký cho một nhận xét tùy chọn hoặc một loạt câu hỏi. Câu trả lời của bản trình bày mang bất kỳ giá trị đã nhập nào, chỉ mục hình ảnh đã chọn và số lượng cho băng chuyền, đồng thời đó là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
 
-Các công cụ hiển thị là các khả năng ba trạng thái cho mỗi dự án (Mặc định / Đã bật / Tắt) và không nằm trong hàng đợi yêu cầu cấp phép. `Default` giải quyết thông qua các mặc định chung tùy chỉnh trước tiên và mặc định tích hợp của Deepsand thứ hai; mặc định tích hợp của màn hình hiển thị hình ảnh được bật và tính năng xem trước HTML bị tắt. Một câu trả lời dự án rõ ràng sẽ chiến thắng cả hai. Việc chặn một sẽ lưu trữ khả năng bị vô hiệu hóa của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
+Các công cụ hiển thị là các khả năng ba trạng thái cho mỗi dự án (Mặc định / Đã bật / Tắt) và không nằm trong hàng đợi yêu cầu cấp phép. `Default` giải quyết thông qua các mặc định chung tùy chỉnh trước tiên và các mặc định tích hợp của Deepsand thứ hai; mặc định tích hợp của màn hình hiển thị hình ảnh được bật và tính năng xem trước HTML bị tắt. Một câu trả lời dự án rõ ràng sẽ chiến thắng cả hai. Việc chặn một sẽ lưu trữ khả năng bị vô hiệu hóa của dự án và trả lời ngay lập tức mọi bản trình bày đang chờ.
 
 ## Một dự án, một container
 
@@ -41,11 +41,11 @@ Thùng chứa bị hạn chế có chủ ý:
 
 ## Yêu cầu nhàn rỗi, ngủ và khôi phục
 
-Sự nhàn rỗi là một quyết định về tài nguyên trong `deepsand_core::idle`, không phải là một quyết định về bảo mật. Năm phút yên tĩnh tạm dừng container; ba mươi phút yên tĩnh với mọi hộp cát đã bị tạm dừng, hãy dừng Docker Desktop. Giai đoạn đầu tiên cần đồng hồ yên tĩnh của người vận hành và báo cáo hoạt động do `runtime/bin/patch-deepcode-activity.mjs` viết. Cửa sổ bật lên đang chờ xử lý sử dụng RFC 3339 `created_at` của chính yêu cầu làm đồng hồ khi người vận hành im lặng và `note_popup_activity` đặt lại đồng hồ đó trên con trỏ hoặc các sự kiện quan trọng bên trong cửa sổ bật lên. Bằng chứng bị thiếu, cũ hoặc bận có nghĩa là hộp cát vẫn hoạt động.
+Sự nhàn rỗi là một quyết định về tài nguyên trong `deepsand_core::idle`, không phải là một quyết định về bảo mật. Năm phút yên tĩnh tạm dừng container; ba mươi phút yên tĩnh với mọi hộp cát đã tạm dừng, hãy dừng Docker Desktop. Giai đoạn đầu tiên cần đồng hồ yên tĩnh của người vận hành và báo cáo hoạt động do `runtime/bin/patch-deepcode-activity.mjs` viết. Cửa sổ bật lên đang chờ xử lý sử dụng RFC 3339 `created_at` của chính yêu cầu làm đồng hồ khi người vận hành im lặng và `note_popup_activity` đặt lại đồng hồ đó trên con trỏ hoặc các sự kiện quan trọng bên trong cửa sổ bật lên. Bằng chứng bị thiếu, cũ hoặc bận có nghĩa là hộp cát vẫn hoạt động.
 
 Các đường dẫn thoát rõ ràng sẽ sử dụng lại cùng một máy móc. Khi bật `AppSettings::stop_docker_on_quit` — mặc định — Thoát sang Màn hình nền, Thoát của khay và đóng cửa sổ thực, yêu cầu dừng Docker Desktop; `shutdown_cleanup` tuyên bố rằng yêu cầu đó một lần, sau mỗi phiên và mồ côi không còn nữa, đồng thời từ chối khi đầu dò không phải là Docker Desktop hoặc kho chứa vùng chứa không trống, vì `docker desktop stop` kết thúc mọi vùng chứa trên máy. Yêu cầu này là một lá cờ chứ không phải một cái hook thoát, vì vậy việc khởi động lại bản cập nhật sẽ không bao giờ đặt ra nó. Chờ mười lăm giây sẽ giới hạn điểm dừng và cùng một điểm đánh dấu `idle-docker-stopped` sẽ tạo báo cáo khởi chạy tiếp theo `idle_sleep` và bắt đầu Docker Desktop trong Lần chạy đầu tiên.
 
-Trước khi dừng phiên nhàn rỗi, `stop_broker` ghi các id yêu cầu chưa được trả lời của nó vào sidecar `deferred-requests.json` chỉ dành cho máy chủ. Các tập tin yêu cầu vẫn còn trong bộ đệm. Trong lần Chạy tiếp theo, cuộc trò chuyện cuối cùng được tiếp tục, nhà môi giới thông báo lại từng yêu cầu với `deferred: true` và `deepsand_check_request` vẫn là người thu thập. Việc trả lời một cửa sổ bật lên được khôi phục sẽ đưa ra lời nhắc phát lại; khi CLI ở dấu nhắc không bận, máy chủ sẽ gửi nó khi đến lượt người dùng mới. Bản thân cuộc gọi MCP bị tạm dừng không được phát lại. Tệp yêu cầu không thể yêu cầu `deferred` và sidecar nằm trong thư mục trạng thái mà hộp cát thấy ở chế độ chỉ đọc.
+Trước khi dừng phiên nhàn rỗi, `stop_broker` ghi các id yêu cầu chưa được trả lời của nó vào một sidecar `deferred-requests.json` chỉ dành cho máy chủ. Các tập tin yêu cầu vẫn còn trong bộ đệm. Trong lần Chạy tiếp theo, cuộc trò chuyện cuối cùng được tiếp tục, nhà môi giới thông báo lại từng yêu cầu với `deferred: true` và `deepsand_check_request` vẫn là người thu thập. Việc trả lời một cửa sổ bật lên được khôi phục sẽ đưa ra lời nhắc phát lại; khi CLI ở dấu nhắc không bận, máy chủ sẽ gửi nó khi đến lượt người dùng mới. Bản thân cuộc gọi MCP bị tạm dừng không được phát lại. Tệp yêu cầu không thể yêu cầu `deferred` và sidecar nằm trong thư mục trạng thái mà hộp cát thấy ở chế độ chỉ đọc.
 
 Xem [Tính năng máy tính để bàn](./desktop) để biết hành vi hướng tới người vận hành.
 
@@ -99,7 +99,7 @@ deepsandctl requests <project>
 deepsandctl network <project> <mode>
 ```
 
-`plan --offline` in argv `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
+`plan --offline` in đối số `docker run` chính xác mà không cần khởi động vùng chứa, điều này rất hữu ích để xem lại chính sách đã thay đổi.
 
 ## Đọc thêm
 

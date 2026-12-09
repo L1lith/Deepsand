@@ -45,7 +45,7 @@ Quando precisa de algo fora do espaço de trabalho, tem que pedir. Deepsand paus
 ## Para quem é
 
 - **Pessoas que são novas em codificação:** obtém ajuda com um projeto pequeno sem primeiro aprender uma ferramenta de contêiner.
-- **Desenvolvedores experientes:** fornece a um agente de IA um ambiente limitado, inspeciona o comando Docker exato e controla o acesso à rede e a ferramentas.
+- **Desenvolvedores experientes:** fornece a um agente de IA um ambiente limitado, inspeciona o comando Docker exato e controla o acesso à rede e às ferramentas.
 - **Quem quiser um segundo par de mãos:** mantém o assistente focado em um projeto em vez de expor uma máquina inteira.
 
 ## O que você mantém no controle

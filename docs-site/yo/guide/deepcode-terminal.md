@@ -7,7 +7,7 @@ description: Bii o ṣe le lo DeepCode CLI inu Deepsand, awọn pipaṣẹ idink
 
 Deepsand nṣiṣẹ [DeepCode CLI](https://github.com/lessweb/deepcode-cli) inu apoti iyanrin. Taabu **Ebute** jẹ igba DeepCode laaye: tẹ ibeere kan ni ede deede, tabi lo ọkan ninu awọn pipaṣẹ slash DeepCode lati ṣakoso igba naa.
 
-Iwọ ko fi DeepCode sori ẹrọ tirẹ. Deepsand bẹrẹ CLI ninu apo eiyan ise agbese, nibiti o ti le rii `/workspace` ati awọn ilana ti o ti pin.
+O ko fi DeepCode sori ẹrọ ti ara rẹ. Deepsand bẹrẹ CLI ninu apo eiyan ise agbese, nibiti o ti le rii `/workspace` ati awọn ilana ti o ti pin.
 
 Kọ ẹkọ diẹ sii lori [Oju-iwe ile ise agbese DeepCode](https://deepcode.vegamo.cn/) tabi ni [DeepCode ibi ipamọ](https://github.com/lessweb/deepcode-cli).
 
@@ -19,6 +19,15 @@ Kọ ẹkọ diẹ sii lori [Oju-iwe ile ise agbese DeepCode](https://deepcode.v
 4. DeepCode ebute yoo han nigbati CLI ti šetan.
 
 Idekun apoti iyanrin pari opin eiyan naa. Bibẹrẹ iṣẹ akanṣe lẹẹkansi tun bẹrẹ ibaraẹnisọrọ DeepCode ti tẹlẹ nigbati ọkan wa.
+
+## Aṣoju ati awọn ipo Shell
+
+Ibugbe naa ni awọn ipo meji, ti a yan loke ebute naa:
+
+- **Aṣoju** ni igba DeepCode ti a sapejuwe lori oju-iwe yii.
+- **Ikarahun** ṣii `bash -l` bi olumulo sandbox inu apo eiyan ti nṣiṣẹ kanna. O rii `/workspace` ati awọn ifunni iṣẹ akanṣe, ati pe o wulo fun ṣayẹwo awọn faili tabi ṣiṣe aṣẹ kan laisi ibeere awoṣe.
+
+Yipada laarin awọn ipo fi ilana aṣoju silẹ ati ibaraẹnisọrọ nikan. Deepsand ṣe atunṣe ebute naa lori iyipada dipo ki o lọ kuro ni pane ti o ṣofo. Ipo **Ikarahun** tun nṣiṣẹ ni inu gbongbo kika-nikan ti apoti iyanrin ati aala igbanilaaye; ko le fi awọn idii sori ẹrọ tabi de ohunkohun ti eiyan ko ni tẹlẹ.
 
 ## Beere DeepCode lati ṣe nkan kan
 
@@ -45,7 +54,7 @@ Awọn pipaṣẹ Slash bẹrẹ pẹlu `/`. Titẹ `/` lori tirẹ ṣii akoj�
 | `/init` | Ṣẹda faili `AGENTS.md` pẹlu awọn ilana iṣẹ akanṣe |
 | `/skills` | Ṣe atokọ awọn ọgbọn ti o wa si DeepCode |
 | `/mcp` | Ṣe afihan ipo olupin MCP ati awọn irinṣẹ to wa |
-| `/undo` | Pada koodu pada, ibaraẹnisọrọ tabi mejeeji si aaye iṣaaju |
+| `/undo` | Mu koodu pada, ibaraẹnisọrọ tabi awọn mejeeji si aaye iṣaaju |
 | `/exit` | Jade DeepCode |
 
 Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki o maṣe rọpo awọn ilana ti o wa tẹlẹ.
@@ -65,7 +74,7 @@ Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki
 
 `Enter` rán. `Shift+Enter` ati `Ctrl+J` fi opin si ila kan, ati awọn ọrọ ila-pupọ ti a fiweranṣẹ jẹ deede si awọn kikọ sii laini ki o tọju awọn ila rẹ dipo ki o fi silẹ ni ẹẹkan fun laini. Eleyi ọrọ nitori a ebute ko le fi Shift sinu baiti Tẹ fi; Deepsand tumọ ọna abuja si ọna ila tuntun kanna ti CLI ti loye tẹlẹ.
 
-`Ctrl+C` daakọ yiyan, ati pẹlu ko si yiyan o ṣe ohunkohun: ko si ohun to da gbigbi. Lo `Ctrl+T` lati da idaduro ṣiṣiṣẹ tabi pipaṣẹ; `Esc` tun ṣe idiwọ titan awoṣe lọwọlọwọ daradara. Lẹhin idilọwọ, o le tẹ ibeere miiran; apoti iyanrin ko tun bẹrẹ.
+`Ctrl+C` daakọ yiyan, ati pẹlu ko si aṣayan ko ṣe ohunkohun: ko si ohun to da gbigbi. Lo `Ctrl+T` lati da idaduro ṣiṣiṣẹ tabi pipaṣẹ; `Esc` tun ṣe idiwọ titan awoṣe lọwọlọwọ daradara. Lẹhin idilọwọ, o le tẹ ibeere miiran; apoti iyanrin ko tun bẹrẹ.
 
 ## Lilọ awọn faili ati awọn sikirinisoti
 
@@ -75,22 +84,24 @@ Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki
 - Aworan tabi faili lati agekuru agekuru naa jẹ daakọ sinu apoti iyanrin ati fi ọna rẹ sii sinu itọsi naa.
 - Ṣe ayẹwo ọrọ ti a fi sii tabi ọna ati tẹ `Enter` nigbati o ba ṣetan lati firanṣẹ.
 
-## Jiju awọn faili sinu ebute
+## Gbigbe awọn faili ati awọn folda sinu ebute naa
 
 Fa ọkan tabi diẹ sii awọn faili sori ebute naa ati awọn ọna wọn ti fi sii sinu itọsi bi ọrọ; ohunkohun ti wa ni rán titi ti o ba tẹ `Enter`.
 
 - Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe naa, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
 - Faili kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
+- Fọọmu ti o lọ silẹ ṣii ipinnu dipo: **Fun kika wiwọle**, **Fun kika / kọ wiwọle**, **Daakọ rẹ sinu**, tabi **Fagilee**. Ẹbun kan ṣafikun folda si awọn igbanilaaye iṣẹ akanṣe ati pe o le tun apoti iyanrin bẹrẹ ki o le gbe; a daakọ lọ si `/tmp/deepsand-incoming` lẹsẹkẹsẹ. Awọn aami ati awọn faili pataki ti wa ni fo, ati awọn folda nla ti wa ni didi.
+- **Fagilee** pada si ebute kanna tabi agbejade laisi so ohunkohun, o si fi eyikeyi ọrọ ti o ti tẹ tẹlẹ silẹ ni aye.
 - Ti faili kan ko ba le somọ, awọn miiran ti wa ni ṣi fi sii ati pe idi naa ni a royin; aburu buburu ko da awon ti o dara sile.
 - Nigbati Deepsand daakọ faili ọrọ sinu, o rọpo awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe pẹlu `[SECRET REDACTED]`. Faili ti o wa tẹlẹ ninu iṣẹ naa ko tun kọ; Awọn ibeere awoṣe jẹ atunṣe lọtọ bi ẹhin ẹhin.
 
 ## Awọn awotẹlẹ lati ọdọ oluranlọwọ
 
-Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti ipo wiwo oluranlọwọ iṣẹ akanṣe naa ba ṣiṣẹ - ifihan aworan wa ni titan nipasẹ aiyipada, lakoko ti awọn awotẹlẹ HTML ti yọkuro - oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto kan, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
+Ibudo naa kii ṣe aaye nikan ti DeepCode le ṣe ibaraẹnisọrọ. Ti ipo wiwo oluranlọwọ iṣẹ akanṣe naa ba ṣiṣẹ - ifihan aworan wa ni titan nipasẹ aiyipada, lakoko ti awọn awotẹlẹ HTML ti yọkuro - oluranlọwọ le ṣe afihan awotẹlẹ HTML aimi kan, sikirinifoto, tabi carousel ti awọn aworan ni agbekọja lori ebute naa. O le ṣafikun awọn bọtini, awọn aaye ọrọ, awọn aaye aworan, awọn aaye faili tabi fọọmu ibeere kukuru ni isalẹ awotẹlẹ, ati awọn aami wọn jẹ ọrọ tirẹ.
 
-Awotẹlẹ kii ṣe ajọṣọrọ igbanilaaye. Ko le ṣiṣe JavaScript, fifuye akoonu latọna jijin, ka awọn faili ogun tabi fifun ni iwọle. **×** pupa ti pa a, bọtini igun mẹrin jẹ ki o ni kikun iboju, ati **…** akojọ aṣayan le dènà agbara ifihan fun iṣẹ naa. Iboju ni kikun jẹ iranti lọtọ fun HTML ati awọn aworan.
+Awotẹlẹ kii ṣe ajọṣọrọ igbanilaaye. Ko le ṣiṣe JavaScript, fifuye akoonu latọna jijin, ka awọn faili ogun tabi fifun ni iwọle. **×** pupa ti pa a, bọtini igun mẹrin jẹ ki o ni kikun iboju, ati **…** akojọ aṣayan le fopin si ṣiṣe aṣoju lọwọlọwọ tabi dènà agbara ifihan fun iṣẹ naa. **Pari oluranlowo run** tilekun igarun ati firanṣẹ Esc si oluranlowo; ise agbese duro nṣiṣẹ. Pipade deede jẹ ki awoṣe tẹsiwaju pẹlu abajade. Iboju ni kikun jẹ iranti lọtọ fun HTML ati awọn aworan.
 
-Ti awotẹlẹ ti ko dahun tabi ibeere igbanilaaye ba wa ni sisi nigbati igba ba duro, ohun elo naa tilekun tabi Docker Desktop sun, Deepsand ṣaṣe rẹ ki o tun ṣii ni Ṣiṣe atẹle. Agbejade naa sọ pe o ti tun pada; didahun o jẹ ifunni ipinnu pada sinu ibaraẹnisọrọ ti o tun pada. Wo [Awọn ẹya ara ẹrọ tabili](./desktop) fun agbejade-pada-pada ati ihuwasi-akoko laišišẹ.
+Ti awotẹlẹ ti ko dahun tabi ibeere igbanilaaye ba wa ni sisi nigbati igba ba duro, ohun elo naa tilekun tabi Docker Desktop sun, Deepsand ṣaṣe rẹ ki o tun ṣii ni Ṣiṣe atẹle. Agbejade naa sọ pe o ti tun pada; didahun o jẹ ifunni ipinnu pada sinu ibaraẹnisọrọ ti o tun pada, ati Deepsand fi idahun ti o wa ni ila silẹ ni kete ti CLI ko ṣiṣẹ. Iṣagbewọle ti tẹ lakoko ifakalẹ nduro titi yoo fi pari. Wo [Awọn ẹya ara ẹrọ tabili](./desktop) fun agbejade-pada-pada ati ihuwasi-akoko laišišẹ.
 
 ## Duro titi di oni
 
@@ -101,7 +112,7 @@ DeepCode CLI ti fi sori ẹrọ inu aworan iyanrin, ati pe apoti iyanrin ko le �
 - `/new` bẹrẹ pẹlu ibaraẹnisọrọ mimọ. Awọn faili ise agbese ko ni paarẹ.
 - `/resume` ati `/continue` mu ibaraẹnisọrọ iṣaaju pada.
 - `/model` yipada awoṣe, ipo ero ati igbiyanju ero fun igba naa. Akọsori akanṣe naa tun ni yiyan awoṣe ati esun ironu; **Iwontunwonsi** jẹ iduro aarin ati eto iṣeduro fun iṣẹ pupọ julọ.
-- `/undo` mu koodu pada, ibaraẹnisọrọ tabi mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
+- `/undo` mu koodu pada, ibaraẹnisọrọ tabi awọn mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
 
 Itan ibaraẹnisọrọ n gbe ni iwọn ipo Deepsand ti iṣẹ akanṣe, kii ṣe si ibi ipamọ rẹ.
 

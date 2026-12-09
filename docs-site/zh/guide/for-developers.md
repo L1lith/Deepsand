@@ -41,7 +41,7 @@ Deepsand 是一个 Tauri 桌面应用程序，具有三个主要层：
 
 ## 空闲、睡眠和恢复的请求
 
-在 `deepsand_core::idle` 中，空闲是一种资源决策，而不是安全决策。容器暂停五分钟；安静三十分钟，每个沙箱都已暂停，停止 Docker Desktop。第一阶段需要操作员安静的时钟和`runtime/bin/patch-deepcode-activity.mjs`编写的活动报告。当操作员安静时，待处理的弹出窗口使用请求自己的 RFC 3339 `created_at` 作为其时钟，并且 `note_popup_activity` 在弹出窗口内的指针或按键事件上重置该时钟。丢失、陈旧或繁忙的证据意味着沙箱保持清醒状态。
+空闲是 `deepsand_core::idle` 中的一种资源决策，而不是安全决策。容器暂停五分钟；安静三十分钟，每个沙箱都已暂停，停止 Docker Desktop。第一阶段需要操作员安静的时钟和`runtime/bin/patch-deepcode-activity.mjs`编写的活动报告。当操作员安静时，待处理的弹出窗口使用请求自己的 RFC 3339 `created_at` 作为其时钟，并且 `note_popup_activity` 在弹出窗口内的指针或按键事件上重置该时钟。丢失、过时或繁忙的证据意味着沙箱保持清醒状态。
 
 显式退出路径重用相同的机制。当 `AppSettings::stop_docker_on_quit` 打开时（默认），退出到桌面，托盘退出，并且真正的窗口关闭请求 Docker Desktop 停止； `shutdown_cleanup` 声称在每个会话和孤儿消失后请求一次，并在探测器不是 Docker Desktop 或容器库存非空时拒绝，因为 `docker desktop stop` 会结束机器上的每个容器。该请求是一个标志而不是退出挂钩，因此更新重新启动永远不会设置它。十五秒的等待限制了停止，并且相同的 `idle-docker-stopped` 标记使下一次启动报告 `idle_sleep` 并在第一次运行时启动 Docker Desktop。
 
@@ -99,7 +99,7 @@ deepsandctl requests <project>
 deepsandctl network <project> <mode>
 ```
 
-`plan --offline` 在不启动容器的情况下打印确切的 `docker run` argv，这对于查看更改的策略非常有用。
+`plan --offline` 在不启动容器的情况下打印确切的 `docker run` argv，这对于查看更改的策略很有用。
 
 ## 阅读更多
 

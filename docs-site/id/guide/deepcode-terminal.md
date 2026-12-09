@@ -9,7 +9,7 @@ description: >-
 
 Deepsand menjalankan [DeepCode CLI](https://github.com/lessweb/deepcode-cli) di dalam kotak pasir. Tab **Terminal** adalah sesi DeepCode langsung: ketik permintaan dalam bahasa normal, atau gunakan salah satu perintah garis miring DeepCode untuk mengontrol sesi.
 
-Anda tidak menginstal DeepCode di mesin Anda sendiri. Deepsand memulai CLI dalam wadah proyek, di mana ia dapat melihat `/workspace` dan direktori yang telah Anda bagikan.
+Anda tidak menginstal DeepCode di mesin Anda sendiri. Deepsand memulai CLI di wadah proyek, di mana ia dapat melihat `/workspace` dan direktori yang telah Anda bagikan.
 
 Pelajari lebih lanjut di [Halaman beranda proyek DeepCode](https://deepcode.vegamo.cn/) atau di [Repositori DeepCode](https://github.com/lessweb/deepcode-cli).
 
@@ -21,6 +21,15 @@ Pelajari lebih lanjut di [Halaman beranda proyek DeepCode](https://deepcode.vega
 4. Terminal DeepCode muncul ketika CLI siap.
 
 Menghentikan kotak pasir akan mengakhiri wadah. Memulai proyek lagi akan melanjutkan percakapan DeepCode sebelumnya jika ada.
+
+## Mode Agen dan Shell
+
+Terminal memiliki dua mode, dipilih di atas terminal:
+
+- **Agen** adalah sesi DeepCode yang dijelaskan di halaman ini.
+- **Kerang** membuka `bash -l` sebagai pengguna sandbox di dalam container yang sedang berjalan. Ia melihat `/workspace` dan hibah proyek, dan berguna untuk memeriksa file atau menjalankan perintah tanpa menanyakan modelnya.
+
+Peralihan antar mode membuat proses dan percakapan agen berjalan sendirian. Deepsand mengecat ulang terminal pada saklar daripada meninggalkan panel kosong. Mode **Kerang** masih berjalan di dalam root read-only dan batas izin sandbox; ia tidak dapat menginstal paket atau menjangkau apa pun yang belum dimiliki oleh container.
 
 ## Minta DeepCode untuk melakukan sesuatu
 
@@ -77,22 +86,24 @@ Sebuah proyek mungkin sudah memiliki `AGENTS.md`; periksa sebelum menggunakan `/
 - Gambar atau file dari clipboard disalin ke kotak pasir dan jalurnya dimasukkan ke dalam prompt.
 - Tinjau teks atau jalur yang disisipkan dan tekan `Enter` saat Anda siap mengirimkannya.
 
-## Menjatuhkan file ke terminal
+## Menjatuhkan file dan folder ke terminal
 
 Seret satu atau lebih file ke terminal dan jalurnya dimasukkan ke dalam prompt sebagai teks; tidak ada yang dikirim sampai Anda menekan `Enter`.
 
 - File di dalam folder proyek, atau di dalam direktori yang Anda bagikan dengan proyek, dirujuk ke tempat kotak pasir sudah melihatnya (`/workspace/...` atau `/grants/...`). Tidak ada yang disalin.
-- File dari mana pun disalin ke `/tmp/deepsand-incoming` di dalam kotak pasir, dan Deepsand bertanya terlebih dahulu. Folder tersebut bukan bagian dari repositori mana pun, sehingga file yang dijatuhkan tidak dapat dimasukkan ke dalam commit, dan file tersebut akan hilang saat kotak pasir dibuat ulang. Dialog memiliki saklar **Jangan peringatkan aku lagi**, yang pengaturannya sama dengan **Pengaturan → Perilaku → Peringatkan sebelum menjatuhkan file dari luar proyek**.
+- File dari mana pun disalin ke `/tmp/deepsand-incoming` di dalam kotak pasir, dan Deepsand bertanya terlebih dahulu. Folder tersebut bukan bagian dari repositori mana pun, sehingga file yang dijatuhkan tidak dapat dimasukkan ke dalam commit, dan file tersebut akan hilang saat kotak pasir dibuat ulang. Dialog memiliki saklar **Jangan peringatkan aku lagi**, yang pengaturannya sama dengan **Pengaturan → Perilaku → Peringatkan sebelum membuang file dari luar proyek**.
+- Folder yang dijatuhkan akan membuka keputusan: **Berikan akses baca**, **Berikan akses baca/tulis**, **Salin itu**, atau **Membatalkan**. Hibah menambahkan folder tersebut ke izin proyek dan dapat memulai ulang kotak pasir sehingga dapat dipasang; salinannya segera dikirim ke `/tmp/deepsand-incoming`. Symlink dan file khusus dilewati, dan folder besar dibatasi.
+- **Membatalkan** kembali ke terminal atau popup yang sama tanpa melampirkan apa pun, dan membiarkan teks apa pun sudah diketik di tempatnya.
 - Jika satu file tidak dapat dilampirkan, file lainnya tetap dimasukkan dan alasannya dilaporkan; setetes yang buruk tidak membuang yang baik.
 - Saat Deepsand menyalin file teks, rahasia proyek yang diketahui dan kunci model diganti dengan `[SECRET REDACTED]`. File yang sudah ada dalam proyek tidak pernah ditulis ulang; permintaan model disunting secara terpisah sebagai penghalang.
 
 ## Pratinjau dari asisten
 
-Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika mode antarmuka agen proyek diaktifkan — tampilan gambar diaktifkan secara default, sementara pratinjau HTML diikutsertakan — asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol, bidang teks atau formulir pertanyaan singkat di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
+Terminal bukan satu-satunya tempat DeepCode dapat berkomunikasi. Jika mode antarmuka agen proyek diaktifkan — tampilan gambar diaktifkan secara default, sementara pratinjau HTML diikutsertakan — asisten dapat menampilkan pratinjau HTML statis, tangkapan layar, atau carousel gambar dalam overlay di terminal. Itu dapat menambahkan tombol, bidang teks, bidang gambar, bidang file atau formulir pertanyaan singkat di bawah pratinjau, dan labelnya adalah kata-katanya sendiri.
 
-Pratinjau bukanlah dialog izin. Itu tidak dapat menjalankan JavaScript, memuat konten jarak jauh, membaca file host atau memberikan akses. **×** merah menutupnya, tombol empat sudut menjadikannya layar penuh, dan menu **…** dapat memblokir kemampuan tampilan tersebut untuk proyek tersebut. Layar penuh diingat secara terpisah untuk HTML dan gambar.
+Pratinjau bukanlah dialog izin. Itu tidak dapat menjalankan JavaScript, memuat konten jarak jauh, membaca file host atau memberikan akses. **×** merah menutupnya, tombol empat sudut menjadikannya layar penuh, dan menu **…** dapat menghentikan proses agen saat ini atau memblokir kemampuan tampilan untuk proyek tersebut. **Hentikan proses agen** menutup popup dan mengirimkan Esc ke agen; proyek tetap berjalan. Menutup biasanya memungkinkan model melanjutkan hasilnya. Layar penuh diingat secara terpisah untuk HTML dan gambar.
 
-Jika pratinjau atau permintaan izin yang belum terjawab terbuka saat sesi berhenti, aplikasi ditutup, atau Docker Desktop tertidur, Deepsand menyimpannya dalam cache dan membukanya kembali pada Proses berikutnya. Munculan mengatakan itu telah dipulihkan; menjawabnya akan mengembalikan keputusan tersebut ke dalam percakapan yang dilanjutkan. Lihat [Fitur desktop](./desktop) untuk perilaku popup yang dipulihkan dan waktu idle.
+Jika pratinjau atau permintaan izin yang belum terjawab terbuka saat sesi berhenti, aplikasi ditutup, atau Docker Desktop tertidur, Deepsand menyimpannya dalam cache dan membukanya kembali pada Proses berikutnya. Munculan mengatakan itu telah dipulihkan; menjawabnya akan memasukkan keputusan itu kembali ke percakapan yang dilanjutkan, dan Deepsand mengirimkan jawaban antrean tersebut setelah CLI tidak digunakan. Input yang diketik pada saat penyerahan menunggu sampai selesai. Lihat [Fitur desktop](./desktop) untuk perilaku popup yang dipulihkan dan waktu idle.
 
 ## Tetap up to date
 
@@ -109,7 +120,7 @@ Riwayat percakapan berada di volume status Deepsand proyek, bukan di repositori 
 
 ## Izin dan kotak pasir
 
-Terminal ada di dalam container, sehingga ia melihat proyek di `/workspace` dan direktori yang Anda bagikan secara eksplisit, dan tidak ada yang lain di komputer Anda.
+Terminal berada di dalam wadah, sehingga ia melihat proyek di `/workspace` dan direktori yang Anda bagikan secara eksplisit, dan tidak ada yang lain di komputer Anda.
 
 Ketika DeepCode meminta direktori lain, tujuan jaringan, alat atau sumber daya lain, Deepsand membekukan kotak pasir dan menampilkan dialog izin.
 

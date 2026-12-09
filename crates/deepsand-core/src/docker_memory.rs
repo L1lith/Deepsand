@@ -18,7 +18,80 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::model::ResourceLimits;
 use crate::{Result, SandboxError};
+
+/// The engine's own working memory: the daemon, containerd, networking and Docker Desktop's
+/// host-side processes.
+///
+/// A container limit that consumes all of the VM's RAM cannot be enforced. The cgroup check
+/// happens in the guest, but the VM runs out of physical memory first, so the kernel swaps the
+/// whole machine instead of stopping the one container that asked for too much. That is a
+/// freeze, not an OOM kill -- measured on this machine as minutes of a Docker engine that
+/// answers nothing, with a 4 GB container allowed inside a 3 GB VM.
+pub const ENGINE_RESERVE_MB: u64 = 768;
+
+/// Below this a sandboxed CLI cannot finish even a trivial turn.
+///
+/// A very small engine therefore gets the whole of its memory rather than a limit that is
+/// certain to fail. It is not a safe configuration, and the warning names the engine's size.
+pub const MIN_CONTAINER_MEMORY_MB: u64 = 1024;
+
+/// A resource limit that has been checked against the engine that will enforce it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FittedLimits {
+    pub limits: ResourceLimits,
+    /// `Some` when something was reduced, naming both numbers and the reason.
+    pub warning: Option<String>,
+}
+
+/// Fit a project's requested limits inside the memory the engine actually has.
+///
+/// `engine_memory_mb` is `docker info`'s `MemTotal` in MiB: on Docker Desktop that is the VM's
+/// RAM, which is the real ceiling for `--memory`. `None` means the size could not be read, and an
+/// unknown engine is not a reason to cripple a sandbox, so the request is left alone.
+///
+/// `/tmp` is capped too, and not for tidiness. It is a tmpfs: every page written there is RAM
+/// charged to this container, taken from the same VM. A 2 GB tmpfs inside a 3 GB VM is a
+/// two-gigabyte file away from taking the engine down whatever `--memory` says.
+pub fn fit_limits(requested: &ResourceLimits, engine_memory_mb: Option<u64>) -> FittedLimits {
+    let Some(engine) = engine_memory_mb.filter(|mb| *mb > 0) else {
+        return FittedLimits {
+            limits: requested.clone(),
+            warning: None,
+        };
+    };
+
+    // A small engine keeps its minimum; a large one keeps the reserve. Never above the engine's
+    // own size either way, because a limit that cannot be reached is not a limit.
+    let usable = engine
+        .saturating_sub(ENGINE_RESERVE_MB)
+        .max(MIN_CONTAINER_MEMORY_MB.min(engine));
+    let memory_mb = requested.memory_mb.min(usable);
+    let tmpfs_mb = requested.tmpfs_mb.min((memory_mb / 2).max(1));
+
+    if memory_mb == requested.memory_mb && tmpfs_mb == requested.tmpfs_mb {
+        return FittedLimits {
+            limits: requested.clone(),
+            warning: None,
+        };
+    }
+
+    let mut limits = requested.clone();
+    limits.memory_mb = memory_mb;
+    limits.tmpfs_mb = tmpfs_mb;
+    FittedLimits {
+        limits,
+        warning: Some(format!(
+            "the Docker engine has {engine} MB of RAM, so this project's {} MB memory limit and \
+             {} MB /tmp were reduced to {memory_mb} MB and {tmpfs_mb} MB. A limit above the \
+             engine's own memory cannot be enforced: the VM runs out before the container does, \
+             and the whole engine stalls instead of the sandbox being stopped. Raise Docker \
+             Desktop's memory in Settings if this project needs more.",
+            requested.memory_mb, requested.tmpfs_mb
+        )),
+    }
+}
 
 /// Host memory, in mebibytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -417,5 +490,66 @@ mod tests {
         assert_eq!(report.available_mb, 3_924);
         assert_eq!(report.commit_available_mb(), 8_298);
         assert_eq!(report.headroom_mb(), 3_924);
+    }
+
+    fn requested() -> ResourceLimits {
+        ResourceLimits::default()
+    }
+
+    /// The defect this exists for: a 4 GB container limit inside a 3 GB Docker Desktop VM. The
+    /// cgroup is never reached, so the VM swaps and the whole engine stops answering.
+    #[test]
+    fn a_container_limit_is_never_larger_than_the_engines_own_memory() {
+        let fitted = fit_limits(&requested(), Some(2936));
+        assert_eq!(fitted.limits.memory_mb, 2168);
+        assert_eq!(fitted.limits.tmpfs_mb, 1084);
+        assert!(
+            fitted.limits.memory_mb < 2936,
+            "a limit at or above the VM's RAM cannot protect the engine"
+        );
+        let warning = fitted.warning.expect("a reduction has to be explained");
+        assert!(warning.contains("2936"), "{warning}");
+        assert!(warning.contains("4096"), "{warning}");
+        assert!(warning.contains("2168"), "{warning}");
+    }
+
+    /// A tmpfs is RAM: a 2 GB `/tmp` inside a 3 GB VM is the whole engine's headroom, whatever
+    /// the container's own `--memory` says.
+    #[test]
+    fn tmpfs_is_capped_to_leave_room_for_the_processes_that_write_to_it() {
+        let fitted = fit_limits(&requested(), Some(2936));
+        assert_eq!(fitted.limits.tmpfs_mb, fitted.limits.memory_mb / 2);
+        assert!(fitted.limits.tmpfs_mb < fitted.limits.memory_mb);
+    }
+
+    /// A request that already fits is left exactly as it is -- no warning, no silent resize.
+    #[test]
+    fn a_limit_that_already_fits_the_engine_is_left_alone() {
+        let fitted = fit_limits(&requested(), Some(8192));
+        assert_eq!(fitted.limits, requested());
+        assert_eq!(fitted.warning, None);
+    }
+
+    /// An engine this small cannot run a useful sandbox. It still gets a limit it could reach,
+    /// rather than a negative or a zero produced by subtracting the reserve.
+    #[test]
+    fn a_very_small_engine_keeps_a_working_minimum_it_can_actually_reach() {
+        let fitted = fit_limits(&requested(), Some(1024));
+        assert_eq!(fitted.limits.memory_mb, 1024);
+        assert_eq!(fitted.limits.tmpfs_mb, 512);
+        assert!(fitted.limits.memory_mb <= 1024);
+
+        let fitted = fit_limits(&requested(), Some(512));
+        assert_eq!(fitted.limits.memory_mb, 512);
+        assert_eq!(fitted.limits.tmpfs_mb, 256);
+    }
+
+    /// Not being able to ask is not evidence that the engine is small.
+    #[test]
+    fn an_unknown_engine_memory_does_not_change_the_request() {
+        let fitted = fit_limits(&requested(), None);
+        assert_eq!(fitted.limits, requested());
+        assert_eq!(fitted.warning, None);
+        assert_eq!(fit_limits(&requested(), Some(0)).limits, requested());
     }
 }

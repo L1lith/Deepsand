@@ -54,7 +54,7 @@ La clave normalmente se muestra sólo una vez. Trátelo como una contraseña: cu
 4. Pega la clave.
 5. Seleccione **Guardar clave**.
 
-Deepsand almacena la clave en el almacén de claves de su sistema operativo, no en su archivo de configuración. La ventana solo muestra los últimos cuatro caracteres después de guardar, por lo que puede confirmar que hay una clave sin exponerla nuevamente.
+Deepsand almacena la clave en el almacén de claves de su sistema operativo, no en su archivo de configuración. La ventana solo muestra los últimos cuatro caracteres después de guardar, por lo que puede confirmar que una clave está presente sin volver a exponerla.
 
 La clave para toda la aplicación se utiliza cuando ni la configuración del host DeepCode ni un proyecto proporcionan su propia clave. Una clave a nivel de proyecto todavía tiene prioridad.
 

@@ -762,10 +762,31 @@ impl Docker {
                 // log, and that reason decides what the operator should do. "Start it again" is
                 // the wrong advice when the start failed for want of three gigabytes, and it is
                 // what the operator already did once.
-                status.detail = if crate::docker_memory::engine_start_memory_failure().is_some() {
+                let desktop_running = desktop_process_running();
+                let memory_failure = crate::docker_memory::engine_start_memory_failure().is_some();
+                // A missing client is not a stopped Docker: there is no command to start or ask.
+                // `version --format '{{json .}}'` exits non-zero and produces no client version
+                // when the engine is down, so an empty field is not enough to conclude the
+                // command is absent. `docker --version` is client-only and answers without a
+                // daemon; only when that also fails is the CLI really missing.
+                let client_missing = status.client_version.trim().is_empty()
+                    && self
+                        .try_run_within(&self.fmt(&["--version"]), leash)
+                        .is_none();
+                status.desktop = desktop_running || memory_failure;
+                // No server answer with a working client is the neutral offline state, whether
+                // Docker Desktop's UI happens to be open or not. A Run tries to start the
+                // engine; if that start fails or the daemon stays silent, that is where the
+                // unexpected-failure error and restart control belong. A remembered wedge is
+                // handled separately by the app and is never treated as this neutral state.
+                status.stopped = !memory_failure && !client_missing;
+                status.detail = if memory_failure {
                     OUT_OF_MEMORY_DETAIL.to_string()
+                } else if client_missing {
+                    "the docker command could not be run; is Docker installed and on PATH?"
+                        .to_string()
                 } else {
-                    unreachable_detail(desktop_process_running()).to_string()
+                    STOPPED_DETAIL.to_string()
                 };
                 return status;
             }
@@ -775,6 +796,10 @@ impl Docker {
         status.operating_system = operating_system;
         status.desktop =
             status.operating_system.contains("Docker Desktop") || name.contains("docker-desktop");
+        // The size of the machine the container will actually live in. Read from the engine rather
+        // than from Docker Desktop's settings file, so it is right for the WSL backend, a native
+        // daemon and a Windows VM alike.
+        status.memory_mb = info_json.as_deref().and_then(parse_engine_memory_mb);
         status.image_present = tags
             .as_deref()
             .map(|listing| {
@@ -1099,8 +1124,24 @@ impl Docker {
     /// `docker cp` rather than a mount because the container is already running and its mounts
     /// were fixed when it started.
     pub fn copy_into_container(&self, container: &str, from: &Path, to: &str) -> Result<()> {
+        self.copy_into_container_within(container, from, to, Self::COMMAND_TIMEOUT)
+    }
+
+    /// The same copy with a caller-supplied leash. A directory can be much larger than one
+    /// file, and `docker cp` streams all of it, so the folder path gets a longer but still
+    /// bounded clock of its own.
+    pub fn copy_into_container_within(
+        &self,
+        container: &str,
+        from: &Path,
+        to: &str,
+        limit: std::time::Duration,
+    ) -> Result<()> {
         let source = format!("{}{}.", from.display(), std::path::MAIN_SEPARATOR);
-        self.run(&self.fmt(&["cp", &source, &format!("{container}:{to}")]))?;
+        self.run_within(
+            &self.fmt(&["cp", &source, &format!("{container}:{to}")]),
+            limit,
+        )?;
         Ok(())
     }
 
@@ -1236,6 +1277,20 @@ impl Docker {
         Ok(output.status.success())
     }
 
+    /// Whether a running container has a directory at `path`.
+    ///
+    /// A copied tree is checked the same way a copied file is: the host says it copied, and
+    /// the sandbox is asked whether it can see the result.
+    pub fn container_has_dir(&self, container: &str, path: &str) -> Result<bool> {
+        let mut cmd = self.command();
+        cmd.args(self.fmt(&["exec", "-u", SANDBOX_UID, container, "test", "-d", path]));
+        let output = cmd.output().map_err(|err| SandboxError::Docker {
+            command: "docker exec".into(),
+            stderr: err.to_string(),
+        })?;
+        Ok(output.status.success())
+    }
+
     /// Create a directory inside a running container, parents and all.
     ///
     /// `write_into_container` writes with `cat >`, which cannot create the directory it writes
@@ -1256,6 +1311,30 @@ impl Docker {
             return Err(SandboxError::Docker {
                 command: "docker exec".into(),
                 stderr: format!("could not create {path} in the running sandbox: {}", stderr.trim()),
+            });
+        }
+        Ok(())
+    }
+
+    /// Hand a copied tree to the sandbox user.
+    ///
+    /// `docker cp` creates entries as root. Root in this container has `CAP_CHOWN` but not
+    /// `CAP_DAC_OVERRIDE`, so it can hand ownership over; the agent then reads and (for a
+    /// writable use) edits the copy without needing the host path at all.
+    pub fn chown_in_container(&self, container: &str, path: &str) -> Result<()> {
+        let mut cmd = self.command();
+        cmd.args(
+            self.fmt(&["exec", "-u", "0:0", container, "chown", "-R", SANDBOX_UID, path]),
+        );
+        let output = cmd.output().map_err(|err| SandboxError::Docker {
+            command: "docker exec".into(),
+            stderr: err.to_string(),
+        })?;
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(SandboxError::Docker {
+                command: "docker exec".into(),
+                stderr: format!("could not hand {path} to the sandbox user: {}", stderr.trim()),
             });
         }
         Ok(())
@@ -2161,6 +2240,34 @@ fn parse_docker_timestamp(raw: &str) -> Option<i64> {
     Some((parsed.unix_timestamp_nanos() / 1_000_000) as i64)
 }
 
+/// The argv for a plain shell inside a running sandbox.
+///
+/// This is a `docker exec`, not a second `docker run`: the operator is asking to use the
+/// project's existing container, with its existing mounts, network and uid. It deliberately
+/// runs as `1000:1000` and in `/workspace`; the agent and the operator's shell see the same
+/// files and reach the same policy. Nothing here can become root, and no new mount is added.
+pub fn free_shell_args(name: &str) -> Vec<String> {
+    [
+        "exec",
+        "-i",
+        "-t",
+        "-u",
+        "1000:1000",
+        "-e",
+        "HOME=/home/deepcode",
+        "-e",
+        "TERM=xterm-256color",
+        "-w",
+        "/workspace",
+        name,
+        "bash",
+        "-l",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect()
+}
+
 /// The commands that end a Deepsand container, in the order they run.
 ///
 /// The thaw comes first because a frozen container refuses everything else: `docker exec` is
@@ -2208,6 +2315,13 @@ pub fn freeze_transition(has_pending: bool, currently_frozen: bool) -> Option<bo
 pub const IDLE_SLEEP_DETAIL: &str =
     "Docker Desktop is stopped to save resources. It starts again when a project runs or from \
      the application menu.";
+
+/// The neutral detail for a Docker Desktop that is not running. The window does not show this as
+/// an error; the next Run starts it. It exists because the status must still say *why* it is
+/// unavailable to callers that print it, and an empty answer is indistinguishable from a failed
+/// probe.
+pub const STOPPED_DETAIL: &str =
+    "Docker Desktop is stopped. It starts automatically when a project runs.";
 
 /// What to tell the operator when the daemon does not answer.
 ///
@@ -2365,6 +2479,19 @@ pub fn parse_info(json: &str) -> (String, String) {
             .to_string()
     };
     (text("OperatingSystem"), text("Name"))
+}
+
+/// The engine's total RAM, in MiB, out of `docker info --format '{{json .}}'`.
+///
+/// `MemTotal` is bytes. On Docker Desktop this is the VM's memory, which is the real ceiling for
+/// a container's `--memory`: a cgroup above it can never be reached before the VM itself runs
+/// out. A missing or zero value is reported as unknown rather than as "no memory", because an
+/// engine that did not say is not an engine that has none.
+pub fn parse_engine_memory_mb(json: &str) -> Option<u64> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    let bytes = value.get("MemTotal")?.as_u64()?;
+    let mb = bytes / (1024 * 1024);
+    (mb > 0).then_some(mb)
 }
 
 /// How long a build may produce no output at all before it is stopped.
@@ -2914,6 +3041,23 @@ mod probe_parsing_tests {
         let info = r#"{"OperatingSystem":"Docker Desktop","Name":"docker-desktop","NCPU":8}"#;
         assert_eq!(parse_info(info), ("Docker Desktop".to_string(), "docker-desktop".to_string()));
     }
+
+    /// The number Docker Desktop reported on this machine, in bytes. The app compares project
+    /// limits against this, so it has to be MiB and not bytes.
+    #[test]
+    fn the_engine_memory_is_read_from_docker_info_in_mib() {
+        let info = r#"{"OperatingSystem":"Docker Desktop","MemTotal":3079225344,"NCPU":6}"#;
+        assert_eq!(parse_engine_memory_mb(info), Some(2936));
+    }
+
+    /// An engine that did not report a size is unknown. It is not a zero-memory engine, and the
+    /// caller must not shrink a project's limits because the answer was absent.
+    #[test]
+    fn an_engine_that_does_not_report_its_memory_is_unknown() {
+        assert_eq!(parse_engine_memory_mb("{}"), None);
+        assert_eq!(parse_engine_memory_mb(r#"{"MemTotal":0}"#), None);
+        assert_eq!(parse_engine_memory_mb("not json"), None);
+    }
 }
 
 /// The build watchdog's rule. It is the one part of that machinery which is a decision rather
@@ -2935,6 +3079,26 @@ mod sandbox_freeze_tests {
             vec!["rm".to_string(), "-f".to_string(), "-v".to_string(), "deepsand-demo".to_string()]
         );
         assert_eq!(args.len(), 2, "a teardown is a thaw and a removal, nothing else");
+    }
+
+    /// The operator's shell is the sandbox's own shell, not root and not the host.
+    #[test]
+    fn the_free_shell_runs_as_the_sandbox_user_in_the_workspace() {
+        let args = free_shell_args("deepsand-demo");
+        assert_eq!(args[0], "exec");
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-u" && pair[1] == "1000:1000"));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-w" && pair[1] == "/workspace"));
+        assert_eq!(args[args.len() - 2], "bash");
+        assert_eq!(args[args.len() - 1], "-l");
+        assert!(!args.iter().any(|arg| arg == "0:0" || arg == "root"));
+        assert!(
+            args.iter().any(|arg| arg == "deepsand-demo"),
+            "the shell names exactly the project's container"
+        );
     }
 
     /// The pause and the thaw name one container and nothing else: no `--all`, no name that came
@@ -3134,6 +3298,10 @@ mod tests {
         let docker = Docker::with_program(if cfg!(windows) { "deepsand-no-docker.exe" } else { "deepsand-no-docker" });
         let status = docker.probe("deepsand/runtime:none");
         assert!(!status.available);
+        assert!(
+            !status.stopped,
+            "a missing docker command is not the neutral stopped state"
+        );
         assert!(!status.detail.is_empty());
     }
 }

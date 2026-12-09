@@ -40,7 +40,7 @@ features:
       sa hannun sabuntawa lokacin da kuka shirya.
   - title: Buɗewa kuma ana iya duba su
     details: >-
-      Lambar manufofin da tsarin tsaro na jama'a ne. Masu haɓakawa na iya bincika ainihin abin da
+      Lambar manufofin da tsarin tsaro na jama'a ne. Masu haɓakawa za su iya bincika ainihin abin da
       akwatin yashi zai iya kuma ba zai iya kaiwa ba.
   - title: Dubi abin da mataimakin ya yi
     details: >-
@@ -56,13 +56,13 @@ features:
 
 ## Me yayi kama
 
-Saukewa: <AppScreenshot>
+<AppScreenshot>
 Babban taga: ayyukanku a hagu, tashar DeepCode a dama, da matsayi na Docker, samfuri da Gudanar da Run tare da saman. Wannan ita ce app kanta, a cikin wannan harshe.
-Saukewa: </AppScreenshot>
+</AppScreenshot>
 
 ## Nemo wurin farawa daidai
 
-**Sabo zuwa coding ko sababbi ga kayan aikin AI?** Karanta [Menene Deepsand?](./guide/what-is-deepsand). Yana bayyana ra'ayin a cikin harshe na fili kuma yana nuna lokacin da yake da amfani.
+**Sabbin zuwa coding ko sababbi ga kayan aikin AI?** Karanta [Menene Deepsand?](./guide/what-is-deepsand). Yana bayyana ra'ayin a cikin harshe na fili kuma yana nuna lokacin da yake da amfani.
 
 **Shirya don gwada shi?** [Shigar Deepsand kuma ƙirƙirar aikin ku na farko](./guide/getting-started).
 

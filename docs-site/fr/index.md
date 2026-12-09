@@ -71,6 +71,6 @@ La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite 
 
 **À l'aise avec Docker, les terminaux et les modèles de menaces ?** Accédez directement à [Sous le capot](./guide/for-developers) pour connaître l'architecture et les limites de sécurité.
 
-**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
+**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
 
 **Besoin d'une réponse rapide ?** Vérifiez le [questions fréquemment posées](./guide/faq).

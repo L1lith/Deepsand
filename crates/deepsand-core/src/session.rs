@@ -120,20 +120,33 @@ pub fn resize_is_needed(current: Option<(u16, u16)>, rows: u16, cols: u16) -> bo
     current != Some(applied_size(rows, cols))
 }
 
-/// Create the terminal and spawn the docker client in it, returning the master and the child.
+/// Everything the caller needs from a freshly created terminal.
 ///
-/// Both `openpty` and `spawn_command` are blocking calls into ConPTY on Windows and cannot be
-/// interrupted, so `Session::spawn` runs this on a worker with a deadline. Keeping both here means
-/// the bound covers the whole creation, not just the second half of it: the first half was the one
-/// that could still hang a launch after the second was bounded.
-fn create_pty(
+/// Assembled on the worker that is under the deadline, because every one of these calls reaches
+/// ConPTY on Windows and any of them can block when the console subsystem is wedged -- not only
+/// `openpty` and `spawn_command`. A launch that gets past those two and then stops in
+/// `try_clone_reader` is the same frozen window with a different stack.
+struct Terminal {
+    master: Box<dyn MasterPty + Send>,
+    reader: Box<dyn Read + Send>,
+    writer: Box<dyn Write + Send>,
+    killer: Box<dyn ChildKiller + Send + Sync>,
+    child: Box<dyn Child + Send + Sync>,
+}
+
+/// Create the terminal, attach the docker client to it, and take both ends.
+///
+/// This whole function runs on the worker `Session::spawn` bounds. Do not move any part of it back
+/// to the calling thread: an unbounded ConPTY call there is a start that never returns, with no
+/// log line saying which call it was.
+fn create_terminal(
     program: &Path,
     args: &[String],
     cwd: &Path,
     env: &[(String, String)],
     rows: u16,
     cols: u16,
-) -> Result<(Box<dyn MasterPty + Send>, Box<dyn Child + Send + Sync>)> {
+) -> Result<Terminal> {
     let pty_system = native_pty_system();
     let pair = pty_system
         .openpty(PtySize {
@@ -160,7 +173,25 @@ fn create_pty(
     // worker, immediately after the child has been created -- which is when it is no longer needed.
     let master = pair.master;
     drop(pair.slave);
-    Ok((master, child))
+
+    // Both of these are ConPTY calls too, and both used to run after the deadline had already
+    // been met on the caller. A terminal that stops answering here is why the bound has to cover
+    // the whole assembly rather than just the spawn.
+    let reader = master
+        .try_clone_reader()
+        .map_err(|err| SandboxError::Broker(format!("could not read from the pseudo-terminal: {err}")))?;
+    let writer = master
+        .take_writer()
+        .map_err(|err| SandboxError::Broker(format!("could not write to the pseudo-terminal: {err}")))?;
+    let killer = child.clone_killer();
+
+    Ok(Terminal {
+        master,
+        reader,
+        writer,
+        killer,
+        child,
+    })
 }
 
 impl Session {
@@ -174,11 +205,13 @@ impl Session {
         on_exit: impl FnOnce(i32) + Send + 'static,
     ) -> Result<Self> {
         // Everything that touches the operating system's terminal lives on one worker, because on
-        // Windows ConPTY can block inside *either* call -- `openpty` or `spawn_command` -- when the
-        // console subsystem is wedged, and neither can be interrupted. The result is no log line,
-        // no container, and a launch button saying "Starting..." forever, which is what this looked
-        // like. The whole creation is bounded instead, and the timeout says what the problem is.
+        // Windows ConPTY can block inside *any* of its calls when the console subsystem is wedged,
+        // and none of them can be interrupted. The result is no log line, no container, and a
+        // launch button saying "Starting..." forever, which is what this looked like. The whole
+        // assembly is bounded, and the timeout says what the problem is.
+        let started = std::time::Instant::now();
         let (created_tx, created_rx) = std::sync::mpsc::channel();
+        let abandoned = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         {
             let program = options.program.clone();
             let args = options.args.clone();
@@ -186,30 +219,44 @@ impl Session {
             let env = options.env.clone();
             let rows = options.rows.max(1);
             let cols = options.cols.max(1);
+            let abandoned = std::sync::Arc::clone(&abandoned);
             std::thread::spawn(move || {
-                let _ = created_tx.send(create_pty(&program, &args, &cwd, &env, rows, cols));
+                let created = create_terminal(&program, &args, &cwd, &env, rows, cols);
+                // If the caller has already given up, this worker may still finish later. It owns
+                // the only handle to the child, so it is also the only place that can stop a
+                // `docker run` nobody is waiting for any more.
+                if abandoned.load(std::sync::atomic::Ordering::SeqCst) {
+                    if let Ok(terminal) = created {
+                        let Terminal { mut killer, .. } = terminal;
+                        let _ = killer.kill();
+                    }
+                    return;
+                }
+                let _ = created_tx.send(created);
             });
         }
-        let (master, mut child) = match created_rx.recv_timeout(std::time::Duration::from_secs(20)) {
-            Ok(Ok(pair)) => pair,
+        let Terminal {
+            master,
+            mut reader,
+            writer,
+            killer,
+            mut child,
+        } = match created_rx.recv_timeout(std::time::Duration::from_secs(20)) {
+            Ok(Ok(terminal)) => terminal,
             Ok(Err(err)) => return Err(err),
             Err(_) => {
+                abandoned.store(true, std::sync::atomic::Ordering::SeqCst);
                 return Err(SandboxError::DockerUnavailable(format!(
                     "the terminal for {} was not created within 20 seconds, so the container was never started. This is the operating system's terminal machinery rather than Docker: starting the project again is the first thing to try, and closing programs that hold the console is the second.",
                     options.program.display()
-                )))
+                )));
             }
         };
-
-        let mut reader = master
-            .try_clone_reader()
-            .map_err(|err| SandboxError::Broker(format!("could not read from the pseudo-terminal: {err}")))?;
-        let writer = std::sync::Arc::new(std::sync::Mutex::new(
-            master.take_writer().map_err(|err| {
-                SandboxError::Broker(format!("could not write to the pseudo-terminal: {err}"))
-            })?,
-        ));
-        let killer = child.clone_killer();
+        tracing::info!(
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "terminal created"
+        );
+        let writer = std::sync::Arc::new(std::sync::Mutex::new(writer));
 
         let description = options.command_line();
 

@@ -1,8 +1,9 @@
 ---
 title: Funciones de escritorio
 description: >-
-  Vistas previas de agentes, carruseles de imágenes, cierre completo, comportamiento de inicio y
-  bandeja, actualizaciones de herramientas, recursos compartidos Docker Desktop y acceso remoto.
+  Vistas previas del agente, campos de imágenes y archivos, finalización de una ejecución,
+  reanudación de proyectos, cierre completo, comportamiento de inicio y bandeja, actualizaciones de
+  herramientas, recursos compartidos Docker Desktop y acceso remoto.
 ---
 
 # Funciones de escritorio
@@ -20,7 +21,7 @@ El asistente puede mostrar una página o una imagen en la propia ventana de Deep
 
 **Por defecto** sigue su valor predeterminado global personalizado en **Configuración → Nuevos valores predeterminados del proyecto**, luego el valor predeterminado integrado de Deepsand (imagen activada, HTML desactivado). La elección propia del proyecto, **Activado** o **Desactivado**, gana. Los proyectos existentes antes de que se introdujera esta configuración conservan la respuesta que ya tenían hasta que la cambie.
 
-Las herramientas de catálogo utilizan la misma respuesta de tres vías. **Herramientas → Configurar valores predeterminados globales…** establece el valor predeterminado personalizado para cada herramienta; Los nuevos proyectos comienzan en el valor predeterminado y la opción Habilitado o Inhabilitado del proyecto sigue prevaleciendo.
+Las herramientas de catálogo utilizan la misma respuesta de tres vías. **Herramientas → Configurar valores predeterminados globales…** establece el valor predeterminado personalizado para cada herramienta; Los nuevos proyectos comienzan en el valor predeterminado y la opción Habilitado o Inhabilitado del proyecto aún prevalece.
 
 ### Lo que puede mostrar la vista previa
 
@@ -28,35 +29,41 @@ Se desinfecta una vista previa HTML en el host. JavaScript nunca se ejecuta y la
 
 Una vista previa de imagen acepta archivos PNG, JPEG, GIF y WebP de `/workspace` o una carpeta compartida. El host valida el archivo y envía los datos de la imagen de la ventana, nunca una ruta del host. Un carrusel puede llevar varias imágenes; utilice las flechas, los puntos o las teclas de flecha izquierda y derecha para explorarlos.
 
-### Botones, campos de texto, preguntas y respuestas.
+### Botones, campos de texto, campos de imagen y campos de archivo
 
-El asistente puede agregar botones, campos de texto o un formulario de pregunta breve debajo de una vista previa. Estos controles son opcionales y el asistente elige sus etiquetas. Un botón envía su identificación de acción; un campo de texto envía lo que escribes. Una respuesta en carrusel también le indica al asistente qué imagen estabas mirando.
+El asistente puede agregar botones, campos de texto, campos de imagen, campos de archivo o un formulario de pregunta breve debajo de una vista previa. Estos controles son opcionales y el asistente elige sus etiquetas. Un botón envía su identificación de acción; un campo de texto envía lo que escribes. Una respuesta en carrusel también le indica al asistente qué imagen estabas mirando.
+
+Un **campo de imagen** abre el selector de imágenes nativas o acepta un archivo PNG, JPEG, GIF o WebP eliminado. Un **campo de archivo** acepta cualquier archivo. Cualquiera de los dos también puede aceptar una carpeta descartada: Deepsand pregunta si desea otorgarle a la carpeta acceso de lectura, acceso de lectura/escritura o copiarla en la carpeta entrante temporal del sandbox. Un archivo o carpeta dentro de `/workspace` o una concesión se nombra donde el sandbox ya lo ve; cualquier cosa de otro lugar se copia a `/tmp/deepsand-incoming` después de que usted confirme. Solo se devuelven al modelo las rutas de la zona de pruebas, nunca una ruta del host.
 
 Tanto las vistas previas HTML como las imágenes también pueden llevar un **formulario de pregunta**: un comentario opcional o una breve serie de preguntas enviadas juntas. Cada pregunta recibe una etiqueta nativa y un marcador de posición opcional o un campo multilínea fuera de la vista previa. La respuesta llega con el resto de la respuesta de la presentación; Siguen siendo datos para el modelo, no una decisión de permiso.
 
 Las tres posibles respuestas son:
 
-- **Enviado**: eligió un botón o envió un campo de texto. El asistente recibe la elección y cualquier texto.
+- **Enviado**: eligió un botón o envió un campo. El asistente recibe la elección y cualquier texto o ruta de archivo adjunto.
 - **Cerrado**: descartaste la vista previa sin elegir. Se le dice al asistente que no vuelva a abrir el mismo.
 - **Obstruido**: también desactivó esta capacidad de visualización para el proyecto. Eso es definitivo para el proyecto; Vuelva a activarlo en **Herramientas** si cambia de opinión.
 
 Una vista previa es **no es un diálogo de permiso**. Responder uno nunca otorga una carpeta, un destino de red o un secreto. Cuando el asistente necesita acceso, todavía utiliza la solicitud de permiso normal.
 
-### Pantalla completa y bloqueo
+### Pantalla completa, terminación y bloqueo
 
-Utilice el botón de cuatro esquinas para expandir una vista previa a toda la ventana y el botón rojo **×** para cerrarla. El menú **…** contiene **Bloque para este proyecto**. Deepsand recuerda la pantalla completa por separado para las vistas previas HTML y las imágenes, por lo que la siguiente vista previa del mismo tipo se abre como la dejó por última vez.
+Utilice el botón de cuatro esquinas para expandir una vista previa a toda la ventana y el botón rojo **×** para cerrarla. El menú **…** contiene **Terminar la ejecución del agente** y **Bloque para este proyecto**.
+
+**Cerca** cierra la ventana emergente y permite que el modelo continúe con el resultado. En su lugar, **Terminar la ejecución del agente** detiene el turno actual: Deepsand cierra la solicitud, descongela la zona de pruebas si la ventana emergente la contenía y envía la misma interrupción Esc que la terminal. El proyecto y su contenedor siguen ejecutándose. El bloqueo desactiva la capacidad de visualización del proyecto, y eso es definitivo hasta que la vuelva a activar en **Herramientas**.
+
+Deepsand recuerda la pantalla completa por separado para las vistas previas HTML y las imágenes, por lo que la siguiente vista previa del mismo tipo se abre como la dejó por última vez.
 
 ### Ventanas emergentes restauradas
 
 Una solicitud de permiso o una vista previa sin respuesta no se descarta cuando la sesión se detiene, la aplicación se cierra o Docker Desktop entra en modo de suspensión. El host almacena en caché la solicitud; en la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con **"Restaurado desde una sesión anterior. Su respuesta reanudará la conversación".**.
 
-Responderlo registra la decisión normal y vuelve a poner la respuesta en cola en la conversación reanudada. La antigua llamada a la herramienta en el contenedor no se puede reproducir, pero la decisión se entrega al modelo en lugar de perderse con el proceso detenido.
+Responderlo registra la decisión normal y vuelve a poner la respuesta en cola en la conversación reanudada. La antigua llamada a la herramienta en el contenedor no se puede reproducir, pero la decisión se entrega al modelo en lugar de perderse con el proceso detenido. Cuando el CLI reanudado llega a un mensaje inactivo estable, Deepsand envía el mensaje en cola; la entrada escrita espera hasta que finalice el envío en lugar de unirse a él. Una respuesta emergente restaurada no va seguida de un `/continue` automático, porque la respuesta ya es la continuación.
 
 ## Tiempos de inactividad y estados
 
 Deepsand pausa una zona de pruebas después de cinco minutos de tranquilidad. Leer o completar una ventana emergente cuenta como actividad; una ventana emergente sin respuesta se trata como inactiva una vez que ha estado abierta durante el mismo período y su solicitud se almacena en caché para la siguiente ejecución.
 
-Después de treinta minutos de tranquilidad, cuando todos los entornos sandbox ya están inactivos, Deepsand detiene Docker Desktop para liberar su memoria. Un contenedor del que no puede dar cuenta (otra aplicación, otra instancia Deepsand o un huérfano) mantiene la máquina virtual en funcionamiento.
+Después de treinta minutos de tranquilidad, cuando todos los entornos sandbox ya están inactivos, Deepsand detiene Docker Desktop para liberar su memoria. Un contenedor del que no puede dar cuenta (otra aplicación, otra instancia Deepsand o un huérfano) mantiene la VM en funcionamiento.
 
 La ventana muestra el estado en tres lugares:
 
@@ -75,7 +82,15 @@ El botón de cierre normal sigue a **Ajustes → Cerrar**:
 - Con **cerca de la bandeja** desactivado, al cerrar la ventana se detiene el entorno de pruebas y se cierra, y la configuración Docker Desktop se aplica como lo hace para el menú de encendido.
 - Con él activado, la ventana se oculta y el icono de la bandeja vuelve a aparecer; Docker Desktop se queda solo.
 
-**Configuración → Iniciando** controla si Deepsand comienza, con una ventana o en segundo plano sin una. Un inicio en segundo plano mantiene el icono de la bandeja disponible para que se pueda abrir la ventana. Los entornos sandbox todavía se inician solo cuando los ejecutas.
+**Configuración → Iniciando** controla si Deepsand comienza, con una ventana o en segundo plano sin una. Un inicio en segundo plano mantiene el icono de la bandeja disponible para que se pueda abrir la ventana.
+
+## Reanudar proyectos en el lanzamiento
+
+**Configuración → Comportamiento → Reanudar proyectos al iniciar** es una configuración global, desactivada de forma predeterminada. Inicia todos los proyectos que se estaban ejecutando cuando Deepsand se cerró por última vez. El conmutador **En lanzamiento** por proyecto en **Permisos** permanece disponible para iniciar solo ese proyecto; la configuración global amplía la misma aceptación a todos los proyectos que se estaban ejecutando.
+
+Cuando un proyecto se reanuda con `--last`, Deepsand espera a que CLI alcance un mensaje inactivo estable y envía `/continue`, por lo que un turno interrumpido se reanuda sin que usted escriba nada. No envía `/continue` cuando no hay una conversación anterior, cuando una respuesta emergente restaurada ya está en cola o cuando aparece primero una ventana emergente de permiso o vista previa: la respuesta de la ventana emergente es lo que reanuda ese turno.
+
+La entrada escrita mientras se envía `/continue` se retiene y se entrega posteriormente. El currículum automático inicia entornos sandbox y puede gastar tokens de modelo sin un nuevo mensaje, por lo que es una opción explícita; apáguelo para volver a iniciar proyectos solo cuando presione **Correr**.
 
 ## Actualizaciones y herramientas en caché
 

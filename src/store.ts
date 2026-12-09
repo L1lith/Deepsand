@@ -302,6 +302,7 @@ export function dockerIsNotAnswering(error: unknown): boolean {
   return (
     text.includes("did not answer within") ||
     text.includes("gave no answer within") ||
+    text.includes("did not answer after it was started") ||
     text.includes("file sharing not responding") ||
     text.includes("container runtime is not answering")
   );
@@ -568,6 +569,13 @@ export async function wireEvents(): Promise<() => void> {
       for (const sink of listeners) sink(bytes);
     }),
 
+    api.onFreeTerminalOutput((payload) => {
+      const listeners = freeTerminalSinks.get(payload.projectId);
+      if (!listeners || listeners.size === 0) return;
+      const bytes = decodeBase64(payload.data);
+      for (const sink of listeners) sink(bytes);
+    }),
+
     api.onTerminalExit((payload) => {
       setStore("sessionErrors", payload.projectId, "");
       void refreshProjects();
@@ -807,6 +815,8 @@ type TerminalSink = (bytes: Uint8Array) => void;
  * on screen; the Rust side keeps the PTY alive either way.
  */
 const terminalSinks = new Map<string, Set<TerminalSink>>();
+/** The same fan-out for the operator's plain shell; kept apart from the agent's stream. */
+const freeTerminalSinks = new Map<string, Set<TerminalSink>>();
 
 export function attachTerminal(projectId: string, sink: TerminalSink): () => void {
   let set = terminalSinks.get(projectId);
@@ -820,5 +830,20 @@ export function attachTerminal(projectId: string, sink: TerminalSink): () => voi
     if (!current) return;
     current.delete(sink);
     if (current.size === 0) terminalSinks.delete(projectId);
+  };
+}
+
+export function attachFreeTerminal(projectId: string, sink: TerminalSink): () => void {
+  let set = freeTerminalSinks.get(projectId);
+  if (!set) {
+    set = new Set();
+    freeTerminalSinks.set(projectId, set);
+  }
+  set.add(sink);
+  return () => {
+    const current = freeTerminalSinks.get(projectId);
+    if (!current) return;
+    current.delete(sink);
+    if (current.size === 0) freeTerminalSinks.delete(projectId);
   };
 }

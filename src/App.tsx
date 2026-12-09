@@ -250,9 +250,10 @@ export default function App() {
    */
   const dockerActionRestarts = () => {
     const docker = store.info?.docker;
-    // A Desktop this app stopped for idleness is a start, not a restart. `desktop` is true in
-    // that status so the action is still offered; `idle_sleep` is what makes it a start.
-    if (docker?.idle_sleep === true) return false;
+    // A Desktop this app stopped for idleness, or one that is simply stopped/offline, needs a
+    // start rather than a restart. `desktop` may still be true because the UI process is open;
+    // `stopped` is the state that decides the verb.
+    if (docker?.idle_sleep === true || docker?.stopped === true) return false;
     return docker?.available === true || docker?.desktop === true;
   };
   /**
@@ -632,7 +633,7 @@ export default function App() {
                   when={docker().available}
                   fallback={
                     <Show
-                      when={docker().idle_sleep}
+                      when={docker().idle_sleep || docker().stopped}
                       fallback={
                         <>
                           <span class="badge badge-danger">
@@ -652,18 +653,23 @@ export default function App() {
                         </>
                       }
                     >
-                      {/* Asleep because nothing has run: a neutral state, not an error. */}
+                      {/* Stopped or asleep because nothing has run: neutral, not an error. The
+                          next Run starts Docker itself; the compact Start button remains for an
+                          operator who wants to warm it up first. */}
                       <span class="badge">
-                        <span class="dot" /> {t("app.dockerAsleep")}
+                        <span class="dot" />{" "}
+                        {docker().idle_sleep ? t("app.dockerAsleep") : t("app.dockerStopped")}
                       </span>
-                      <span class="faint">{dockerDetail(docker().detail)}</span>
-                      <button
-                        class="btn btn-sm"
-                        disabled={dockerBusy()}
-                        onClick={() => void restartDockerFromStatus(true)}
-                      >
-                        {t("app.startDockerDesktop")}
-                      </button>
+                      <Show when={docker().idle_sleep}>
+                        <span class="faint">{dockerDetail(docker().detail)}</span>
+                        <button
+                          class="btn btn-sm"
+                          disabled={dockerBusy()}
+                          onClick={() => void restartDockerFromStatus(true)}
+                        >
+                          {t("app.startDockerDesktop")}
+                        </button>
+                      </Show>
                     </Show>
                   }
                 >

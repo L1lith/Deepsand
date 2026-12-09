@@ -41,9 +41,15 @@ When the assistant shows an HTML preview or an image, the content is validated o
 
 An image must resolve inside `/workspace` or a grant, be a recognised PNG, JPEG, GIF or WebP file, and be passed to the window as data rather than a host path. A carousel applies the same validation to every slide and has a total size limit.
 
-The buttons, text fields and question forms that answer a preview are native host controls outside the iframe. The assistant cannot supply a callback or a URL. A preview answer is data for the model, never a permission grant: it cannot add a mount, allow a host or expose a secret. Closing and blocking are interface decisions; blocking turns the display capability off for the project.
+The buttons, text fields, image fields, file fields and question forms that answer a preview are native host controls outside the iframe. The assistant cannot supply a callback or a URL. A preview answer is data for the model, never a permission grant: it cannot add a mount, allow a host or expose a secret. Closing and blocking are interface decisions; blocking turns the display capability off for the project. **Terminate agent run** is a local operator action, not an answer or a grant: it closes the request and sends the same Esc interrupt as the terminal.
 
-A restored popup is the same request file and goes through the same validation and answer path. The `deferred` marker is written by the host in the state directory, which the sandbox sees read-only; a request file cannot claim it. Replaying an answer tells the resumed model to collect it with `deepsand_check_request`; it grants nothing by itself.
+A restored popup is the same request file and goes through the same validation and answer path. The `deferred` marker is written by the host in the state directory, which the sandbox sees read-only; a request file cannot claim it. Replaying an answer tells the resumed model to collect it with `deepsand_check_request`; it grants nothing by itself. The replay is submitted once the CLI is idle, and input typed meanwhile waits until it finishes.
+
+## Folders you attach
+
+Dropping a folder is an explicit operator decision, not something the model can trigger on its own. The dialog offers a read grant, a read/write grant, a copy into the sandbox's temporary incoming folder, or cancel.
+
+A grant goes through the same canonicalisation, blocked-path checks and mount policy as any other shared directory, and may restart the sandbox so the new mount can be added. A copy goes to `/tmp/deepsand-incoming`, which is outside every mount and disappears when the container is recreated. Symlinks and special files are skipped, the copy is bounded, and the model receives sandbox paths rather than host paths. Cancelling attaches nothing and leaves the prompt or popup as it was.
 
 ## Secret redaction
 

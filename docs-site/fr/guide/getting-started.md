@@ -15,7 +15,7 @@ Si vous voulez d’abord avoir une vue d’ensemble, lisez [Qu'est-ce que Deepsa
 - Un ordinateur Windows, macOS ou Linux. Le [page de téléchargements](../download) détecte le système et répertorie les installateurs correspondants.
 - Aucune installation de Node.js ou Rust n'est nécessaire, sauf si vous construisez Deepsand à partir des sources.
 
-Docker Desktop doit être en cours d'exécution avant que Deepsand puisse démarrer un bac à sable. Si le démon démarre toujours, la bande d'état l'indique et propose de vérifier à nouveau. Docker Desktop peut également être en cours d'exécution mais ne pas répondre ; si Deepsand indique que le démon ne répond pas, redémarrez Docker Desktop. Lorsque Deepsand détecte Docker Desktop, il affiche un contrôle **Redémarrez Docker Desktop…**. Voir [que faire si Docker Desktop ne fonctionne pas ou ne répond plus](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop doit être installé. S'il est arrêté, appuyer sur **Courir** le démarre et attend le moteur ; la bande d'état indique qu'il démarre plutôt que de vous demander de démarrer le démon vous-même. Si le démon démarre toujours, la bande d'état l'indique et propose de vérifier à nouveau. Docker Desktop peut également être en cours d'exécution mais ne pas répondre ; si Deepsand indique que le démon ne répond pas, redémarrez Docker Desktop. Lorsque Deepsand détecte Docker Desktop, il affiche un contrôle **Redémarrez Docker Desktop…**. Voir [que faire si Docker Desktop ne fonctionne pas ou ne répond plus](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Installer
 
@@ -75,13 +75,13 @@ Gardez le curseur sur **Équilibré** pour la plupart des tâches. Il donne de b
 3. Si l'image est manquante, Deepsand la crée d'abord et affiche le résultat de la génération dans l'onglet Activité.
 4. Le DeepCode CLI démarre à l'intérieur du conteneur et apparaît dans le terminal.
 
-L'arrêt du bac à sable met fin au conteneur. Le redémarrer reprend la session DeepCode précédente lorsqu'elle existe.
+L'arrêt du bac à sable met fin au conteneur. Le redémarrer reprend la session DeepCode précédente lorsqu'elle existe. **Paramètres → Comportement → Reprendre les projets au lancement** peut démarrer des projets qui étaient en cours d'exécution lors de la fermeture de Deepsand et envoyer `/continue` pour un tour interrompu.
 
 ## Utilisation du terminal DeepCode
 
-L'onglet **Terminal** est la session DeepCode CLI en direct. Tapez une demande et appuyez sur **Entrer**, ou utilisez une commande slash pour contrôler la session. `/new` démarre une nouvelle conversation, `/resume` poursuit une conversation antérieure, `/model` modifie le modèle et `/` ouvre le menu de commande.
+L'onglet **Terminal** est la session DeepCode CLI en direct. Tapez une demande et appuyez sur **Entrer**, ou utilisez une commande slash pour contrôler la session. `/new` démarre une nouvelle conversation, `/resume` poursuit une conversation antérieure, `/model` modifie le modèle et `/` ouvre le menu de commande. Le commutateur **Agent / Coquille** au-dessus du terminal peut ouvrir un `bash` normal dans le même bac à sable sans interrompre l'agent.
 
-`Shift+Enter` ou `Ctrl+J` ajoute un saut de ligne. `Ctrl+C` copie la sélection, tandis que `Ctrl+T` interrompt le tour en cours. Faites glisser les fichiers sur le terminal ou collez une capture d'écran et Deepsand insère le chemin du bac à sable pour vous.
+`Shift+Enter` ou `Ctrl+J` ajoute un saut de ligne. `Ctrl+C` copie la sélection, tandis que `Ctrl+T` interrompt le tour en cours. Faites glisser des fichiers ou des dossiers sur le terminal ou collez une capture d'écran et Deepsand insère le chemin du bac à sable pour vous ; un dossier supprimé peut être accordé ou copié à la place.
 
 Lisez [Utilisation du terminal DeepCode](./deepcode-terminal) pour les commandes principales, les raccourcis clavier et les étapes de récupération.
 
@@ -96,7 +96,7 @@ Lorsque DeepCode a besoin d'un répertoire, d'une destination réseau, d'un outi
 
 Les aperçus de l'assistant utilisent la même idée : ce sont des questions pour vous, pas des autorisations, et le bac à sable reste en pause lorsqu'il est ouvert. Après cinq minutes calmes, la liste des projets affiche **inactif** ; la saisie dans le terminal le reprend. Après trente minutes de silence avec chaque bac à sable inactif, Docker Desktop peut afficher **Docker endormi** ; Exécutez ou **Démarrer Docker Desktop** le réveille.
 
-Si une demande ou un aperçu sans réponse est ouvert lorsque la session s'arrête ou que l'application se ferme, Deepsand la restaure lors de la prochaine exécution et réinjecte votre réponse dans la conversation reprise.
+Si une demande ou un aperçu sans réponse est ouvert lorsque la session s'arrête ou que l'application se ferme, Deepsand la restaure lors de la prochaine exécution et réinjecte votre réponse dans la conversation reprise. La réponse en file d'attente est soumise une fois que le CLI est inactif et les entrées saisies attendent entre-temps jusqu'à ce qu'elles se terminent.
 
 Lisez [Comment fonctionne le bac à sable](./security) avant d’accorder l’accès à un répertoire contenant des fichiers sensibles.
 

@@ -1036,6 +1036,17 @@ pre.output {
   z-index: 50;
 }
 
+/* A folder question temporarily outranks every other popup, including a fullscreen
+   presentation (130) and a permission dialog (50), without unmounting either. */
+.folder-drop-layer {
+  position: relative;
+  z-index: 200;
+}
+
+.folder-drop-layer .scrim {
+  z-index: 200;
+}
+
 .modal {
   background: var(--bg-raised);
   border: 1px solid var(--border-strong);
@@ -1216,6 +1227,31 @@ pre.output {
 
 .queue-note .btn {
   flex: none;
+}
+
+/* Agent / Shell, beside the Run/Stop controls. The wrapper keeps the two choices one
+   unshrinkable control without giving the bar a second row. */
+.terminal-mode {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.terminal-mode .btn {
+  border: 0;
+  border-radius: 0;
+}
+
+.terminal-mode .btn + .btn {
+  border-left: 1px solid var(--border);
+}
+
+.terminal-mode .terminal-mode-on {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 /* The sandbox is paused because it has been idle, not because of a failure. A quiet amber
@@ -2346,6 +2382,74 @@ div:has(> .mode-segment) {
   display: grid;
   gap: 0.6rem;
   margin-top: 0.75rem;
+}
+
+/* A field is also an attachment target. The highlight is only drawn while a Tauri drag is
+   over it, so the native text field and the image drop zone look the same at rest. */
+.presentation-drop-target {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.presentation-attaching {
+  opacity: 0.75;
+}
+
+.presentation-image-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.presentation-image-picker {
+  justify-self: start;
+}
+
+.presentation-file-input {
+  display: none;
+}
+
+.presentation-image-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presentation-image-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.78rem;
+}
+
+.presentation-image-list .mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presentation-image-remove {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.presentation-image-remove:hover:not(:disabled) {
+  color: var(--danger);
 }
 
 .presentation-actions {

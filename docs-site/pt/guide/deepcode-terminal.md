@@ -22,6 +22,15 @@ Saiba mais no [Página inicial do projeto DeepCode](https://deepcode.vegamo.cn/)
 
 Parar a sandbox encerra o contêiner. Iniciar o projeto novamente retoma a conversa DeepCode anterior, quando existir.
 
+## Modos Agente e Shell
+
+O terminal possui dois modos, selecionados acima do terminal:
+
+- **Agente** é a sessão DeepCode descrita nesta página.
+- **Concha** abre `bash -l` como o usuário sandbox dentro do mesmo contêiner em execução. Ele vê `/workspace` e as concessões do projeto e é útil para inspecionar arquivos ou executar um comando sem perguntar ao modelo.
+
+Alternar entre os modos deixa o processo e a conversa do agente em paz. Deepsand redesenha o terminal em um switch em vez de deixar um painel vazio. O modo **Concha** ainda é executado dentro da raiz somente leitura e do limite de permissão do sandbox; ele não pode instalar pacotes ou acessar qualquer coisa que o contêiner ainda não possua.
+
 ## Peça a DeepCode para fazer algo
 
 Digite uma solicitação normal e pressione **Digitar**. Por exemplo:
@@ -77,26 +86,28 @@ Um projeto já pode ter um `AGENTS.md`; verifique antes de usar `/init` para nã
 - Uma imagem ou arquivo da área de transferência é copiado para a sandbox e seu caminho é inserido no prompt.
 - Revise o texto ou caminho inserido e pressione `Enter` quando estiver pronto para enviá-lo.
 
-## Soltando arquivos no terminal
+## Soltando arquivos e pastas no terminal
 
 Arraste um ou mais arquivos para o terminal e seus caminhos serão inseridos no prompt como texto; nada é enviado até que você pressione `Enter`.
 
 - Um arquivo dentro da pasta do projeto, ou dentro de um diretório que você compartilhou com o projeto, é referenciado onde o sandbox já o vê (`/workspace/...` ou `/grants/...`). Nada é copiado.
 - Um arquivo de qualquer outro lugar é copiado para `/tmp/deepsand-incoming` dentro da sandbox e Deepsand pergunta primeiro. Essa pasta não faz parte de nenhum repositório, portanto, um arquivo descartado não pode acabar em um commit e desaparece quando o sandbox é recriado. A caixa de diálogo possui uma opção **Não me avise novamente**, que tem a mesma configuração de **Configurações → Comportamento → Avisar antes de descartar arquivos de fora do projeto**.
+- Em vez disso, uma pasta descartada abre uma decisão: **Conceda acesso de leitura**, **Conceda acesso de leitura/gravação**, **Copie-o em** ou **Cancelar**. Uma concessão adiciona a pasta às permissões do projeto e pode reiniciar o sandbox para que possa ser montado; uma cópia vai para `/tmp/deepsand-incoming` imediatamente. Links simbólicos e arquivos especiais são ignorados e pastas grandes são limitadas.
+- **Cancelar** retorna ao mesmo terminal ou pop-up sem anexar nada e deixa qualquer texto já digitado no lugar.
 - Se um arquivo não puder ser anexado, os demais ainda serão inseridos e o motivo será informado; uma queda ruim não descarta as boas.
 - Quando Deepsand copia um arquivo de texto, ele substitui os segredos do projeto conhecidos e a chave do modelo por `[SECRET REDACTED]`. Um arquivo que já esteja no projeto nunca é reescrito; as solicitações de modelo são editadas separadamente como uma barreira.
 
 ## Prévias do assistente
 
-O terminal não é o único lugar onde DeepCode pode se comunicar. Se o modo de interface do agente do projeto estiver ativado - a exibição de imagens está ativada por padrão, enquanto as visualizações HTML são opcionais - o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões, campos de texto ou um pequeno formulário de pergunta abaixo da visualização, e seus rótulos têm seu próprio texto.
+O terminal não é o único lugar onde DeepCode pode se comunicar. Se o modo de interface do agente do projeto estiver ativado - a exibição de imagens está ativada por padrão, enquanto as visualizações HTML são opcionais - o assistente pode mostrar uma visualização HTML estática, uma captura de tela ou um carrossel de imagens em uma sobreposição no terminal. Ele pode adicionar botões, campos de texto, campos de imagem, campos de arquivo ou um pequeno formulário de pergunta abaixo da visualização, e seus rótulos têm seu próprio texto.
 
-Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode bloquear essa capacidade de exibição para o projeto. A tela inteira é lembrada separadamente para HTML e imagens.
+Uma visualização não é uma caixa de diálogo de permissão. Ele não pode executar JavaScript, carregar conteúdo remoto, ler arquivos host ou conceder acesso. O **×** vermelho o fecha, o botão de quatro cantos o torna em tela cheia e o menu **…** pode encerrar a execução do agente atual ou bloquear esse recurso de exibição para o projeto. **Encerrar execução do agente** fecha o popup e envia Esc para o agente; o projeto continua em execução. Fechar normalmente permite que o modelo continue com o resultado. A tela cheia é lembrada separadamente para HTML e imagens.
 
-Se uma visualização ou solicitação de permissão não respondida for aberta quando a sessão for interrompida, o aplicativo fechar ou Docker Desktop entrar em suspensão, Deepsand o armazenará em cache e o reabrirá na próxima execução. O pop-up diz que foi restaurado; respondê-la realimenta a decisão na conversa retomada. Consulte [Recursos da área de trabalho](./desktop) para obter o comportamento do pop-up restaurado e do tempo ocioso.
+Se uma visualização ou solicitação de permissão não respondida for aberta quando a sessão for interrompida, o aplicativo fechar ou Docker Desktop entrar em suspensão, Deepsand o armazenará em cache e o reabrirá na próxima execução. O pop-up diz que foi restaurado; respondê-la realimenta a decisão na conversa retomada e Deepsand envia a resposta na fila quando o CLI estiver ocioso. A entrada digitada durante o envio aguarda até terminar. Consulte [Recursos da área de trabalho](./desktop) para obter o comportamento do pop-up restaurado e do tempo ocioso.
 
 ## Manter-se atualizado
 
-O DeepCode CLI está instalado dentro da imagem do sandbox e o sandbox não pode ser atualizado sozinho. Antes de cada inicialização, Deepsand pergunta a npm qual é a versão mais recente e, se a imagem tiver uma versão mais antiga, reconstrói primeiro essa parte da imagem - para que o terminal nunca abra em uma versão que já esteja solicitando a atualização. A resposta é lembrada por um quarto de hora, portanto, esta é uma solicitação em vez de uma por execução e, se npm não puder ser alcançado, o sandbox será iniciado na versão que já possui.
+O DeepCode CLI está instalado dentro da imagem do sandbox e o sandbox não pode ser atualizado sozinho. Antes de cada inicialização, Deepsand pergunta a npm qual é a versão mais recente e, se a imagem for mais antiga, reconstrói primeiro essa parte da imagem - para que o terminal nunca abra em uma versão que já esteja solicitando a atualização. A resposta é lembrada por um quarto de hora, portanto, esta é uma solicitação em vez de uma por execução e, se npm não puder ser alcançado, o sandbox será iniciado na versão que já possui.
 
 ## Sessões, modelos e desfazer
 

@@ -129,6 +129,10 @@ fn status_with_verdict(status: DockerStatus, wedged: bool) -> DockerStatus {
     if wedged {
         DockerStatus {
             available: false,
+            // A remembered wedge is an unexpected daemon failure and must show the restart
+            // control, even if the probe now finds no server answer.
+            stopped: false,
+            desktop: true,
             detail: WEDGED_DETAIL.to_string(),
             ..status
         }
@@ -743,6 +747,106 @@ pub fn answer_presentation_impl(
         serde_json::json!({ "reason": "presentation-answered" }),
     );
     Ok(true)
+}
+
+/// Close a presentation and interrupt the agent turn that produced it.
+///
+/// The operator is looking at a popup while the agent's tool call is blocked on it. Closing the
+/// request lets the model receive a normal `closed` result; the ESC then interrupts the turn
+/// itself, which is the same action as pressing Esc in the terminal. The sandbox must be thawed
+/// first: a decision freeze would otherwise swallow the ESC and leave the popup gone but the
+/// agent still running. No replay prompt is queued here -- this is an explicit stop, not an
+/// answer to carry forward.
+#[tauri::command]
+pub async fn terminate_agent_flow(
+    app: AppHandle,
+    project_id: String,
+    request_id: String,
+) -> CmdResult<()> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        terminate_agent_flow_impl(&handle, &state, &project_id, &request_id)
+    })
+    .await
+    .map_err(|err| format!("the agent run could not be stopped: {err}"))?
+}
+
+pub fn terminate_agent_flow_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: &str,
+    request_id: &str,
+) -> CmdResult<()> {
+    let request = state
+        .pending_requests()
+        .into_iter()
+        .find(|request| request.id == request_id && request.project == project_id)
+        .ok_or_else(|| format!("presentation {request_id} is no longer waiting"))?;
+    if !request.kind.is_presentation() {
+        return Err("that request is not a presentation.".to_string());
+    }
+
+    state.note_user_input(project_id);
+    let broker = state.broker(project_id);
+    let answer = PresentationAnswer {
+        status: "closed".to_string(),
+        action_id: None,
+        values: Default::default(),
+        image_index: None,
+        image_count: None,
+    };
+    broker
+        .answer(&PermissionResponse::presentation(
+            request_id,
+            "The operator terminated the current agent run.",
+            answer,
+        ))
+        .map_err(fail)?;
+    broker.clear_request(request_id);
+    // A restored popup must not queue its answer replay after an explicit termination.
+    let _ = broker.clear_deferred(request_id);
+    state.resolve_request(request_id);
+
+    if let Ok(guard) = state.store.lock() {
+        guard.append_audit(
+            project_id,
+            &format!("TERMINATE agent run for presentation {request_id}"),
+        );
+    }
+
+    let _ = app.emit(
+        events::PRESENTATION_RESOLVED,
+        serde_json::json!({
+            "requestId": request_id,
+            "projectId": project_id,
+            "status": "terminated",
+        }),
+    );
+    let _ = app.emit(
+        events::STATE_CHANGED,
+        serde_json::json!({ "reason": "agent-flow-terminated" }),
+    );
+
+    let container = {
+        let guard = store(state);
+        guard.project(project_id).map_err(fail)?.container_name()
+    };
+    if state.is_frozen(project_id) {
+        if let Ok(docker) = state.docker() {
+            if !docker.unpause_container_within(&container, WAKE_LEASH) {
+                tracing::warn!(project = %project_id, "could not thaw the sandbox to deliver the interrupt");
+            }
+        }
+        state.clear_frozen(project_id);
+    }
+
+    // Esc is DeepCode's interrupt for the current model turn. It goes through the internal
+    // write so a replay-input hold cannot absorb it.
+    write_to_session_internal(state, project_id.to_string(), "\x1b".to_string()).map_err(|err| {
+        format!("the agent run was closed but its interrupt could not be delivered: {err}")
+    })?;
+    Ok(())
 }
 
 /// Development-only: put a presentation on screen without starting a sandbox.
@@ -1982,14 +2086,41 @@ async fn start_session_impl_inner(
     // operator asking for it back, so wake it before anything else tries to talk to the
     // engine. The start lock is already held, so the window shows one "Starting..." state for
     // the whole wake-and-launch rather than a button with nothing behind it.
-    if state.idle_docker_stopped() {
-        tracing::info!("the idle stage stopped Docker Desktop; starting it for this run");
+    // A stopped or unavailable Docker Desktop is not a failure: a Run is the operator asking
+    // for it back, so try to start it before anything else talks to the engine. A remembered
+    // wedge is the exception -- that is a daemon that was already found unwell, and the restart
+    // control is the right answer there rather than another silent start attempt. The start lock
+    // is already held, so the window shows one "Starting..." state for the whole launch.
+    let idle_stopped = state.idle_docker_stopped();
+    let (needs_start, start_reason) = if idle_stopped {
+        (true, "docker-idle-wake")
+    } else {
+        let status = docker_status_impl(state)?;
+        let wedged = state
+            .runtime_wedged
+            .load(std::sync::atomic::Ordering::SeqCst);
+        let unavailable = !status.available && !wedged;
+        (
+            status.stopped || unavailable,
+            if status.stopped {
+                "docker-stopped-for-run"
+            } else {
+                "docker-unavailable-for-run"
+            },
+        )
+    };
+    if needs_start {
+        tracing::info!(
+            idle_marker = idle_stopped,
+            reason = start_reason,
+            "Docker Desktop is unavailable; starting it for this run"
+        );
         start_docker_runtime_impl(state).map_err(|err| {
             format!("Docker Desktop could not be started for this run: {err}")
         })?;
         let _ = app.emit(
             events::STATE_CHANGED,
-            serde_json::json!({ "reason": "docker-idle-wake" }),
+            serde_json::json!({ "reason": start_reason }),
         );
     }
 
@@ -2035,22 +2166,20 @@ if without_tools {
     // Owned, because both are needed again after the awaits below.
     let data_dir = data_dir_of(state);
 
-    // What npm calls `latest`, resolved once for this start and given to whatever build it
-    // causes: the first build of a missing image, or a refresh of an existing one.
+    // The version this release pins, given to whatever build this start causes: the first build
+    // of a missing image, or a refresh of an existing one. No registry round-trip is on this
+    // path; a release that followed npm could break on the day upstream changed a bundle the
+    // patches target.
     //
-    // This has to happen before the sandbox starts, because the CLI lives in the image and the
-    // sandbox cannot install its own update -- it offers one from inside the terminal, which is
-    // a question with no answer there. The answer is cached (`cli::CHECK_INTERVAL`), and a
-    // registry that cannot be reached yields `None`, which means "start on the image we have"
-    // rather than making a Run depend on npm.
-    let cli_version = if without_tools {
-        // The minimal image is only a runway for the real build behind it, and that build
-        // resolves its own version. Waiting for npm here would defeat "start now without
-        // tools", whose whole point is not waiting.
-        None
-    } else {
-        crate::cli_refresh::latest_version(&data_dir).await
-    };
+    // It is checked even for the minimal "start now without tools" image: that image is a runway
+    // for the real build, and a checkout with no pin would fail there anyway. Failing here says
+    // so before a container exists.
+    let pinned = crate::cli_refresh::pinned_version().ok_or_else(|| {
+        "no DeepCode CLI version is pinned: runtime/deepcode-version.txt is missing, empty or \
+         names a channel. Run `npm run pin:deepcode` and rebuild."
+            .to_string()
+    })?;
+    let cli_version = if without_tools { None } else { Some(pinned) };
 
     // The first Run for a tool selection has no image yet. Build it here rather than
     // refusing: "run this project" plainly means "make it runnable", and the operator
@@ -2234,11 +2363,9 @@ if !docker.image_present_within(&launch.image, Docker::START_LEASH) {
                 serde_json::json!({ "line": format!("Building {image_for_log} while the sandbox runs.") }),
             );
             let state = tauri::Manager::state::<AppState>(&handle);
-            // Resolved here rather than on the start path: this thread is already behind the
-            // running sandbox, so a registry round-trip costs nothing anyone is waiting for.
-            let data_dir = { store(&state).data_dir().to_path_buf() };
-            let cli_version =
-                tauri::async_runtime::block_on(crate::cli_refresh::latest_version(&data_dir));
+            // The same pin every other build uses. This thread is behind the running sandbox,
+            // so there is nothing to wait for.
+            let cli_version = crate::cli_refresh::pinned_version();
             let _ = build_runtime_image_impl(
                 &handle,
                 &state,
@@ -2365,6 +2492,13 @@ let mut restricted_proxy: Option<(deepsand_core::policy::ProxyEndpoint, String)>
         // asked to start without tools.
         Some(launch.image.as_str()),
     )?;
+    // Warnings used to exist only in the Activity tab's plan preview and in the returned
+    // `SessionStatus`, which the terminal does not show. A limit that was reduced to fit the
+    // engine is exactly the kind of thing that must be in the log when somebody later asks why
+    // the sandbox has less memory than the project asked for.
+    for warning in &warnings {
+        tracing::warn!(project = %project_id, "start: {warning}");
+    }
 
         tracing::info!("start: plan ready; probing the mounts");
 // Preflight: can the container actually read the host directories it is
@@ -2479,6 +2613,15 @@ if resolved.api_key.is_none() {
                 started_at,
             },
         );
+    // The last line before the terminal is handed over. Without it a start that gets as far as
+    // `Session::spawn` has no log entry saying it came back, so a window that stays on
+    // "Starting..." cannot be told apart from a container that is merely slow to paint.
+    tracing::info!(
+        project = %project_id,
+        container = %launch.container_name,
+        elapsed_ms = started_at.elapsed().as_millis() as u64,
+        "start: session registered"
+    );
 
     // The container may have asked the terminal a question while it was starting -- `docker
     // run -t` waits on a cursor-position reply before it settles -- and the answer was held
@@ -2540,6 +2683,9 @@ if resolved.api_key.is_none() {
     // An answer to a restored popup may have been queued while no session existed (or while
     // a grant was rebuilding one). Deliver it now that the resumed CLI is on screen.
     if state.broker(&project_id).has_replays() {
+        // The replay may have been queued by the previous process; re-establish the input hold
+        // from the moment the resumed session is running, before the operator can type.
+        state.begin_replay_input(&project_id);
         spawn_replay_flush(app.clone(), project_id.clone());
     }
 
@@ -2829,6 +2975,18 @@ impl AppState {
     /// The caller has already removed the session -- or is the waiter that removed its own --
     /// so this cannot reach a successor a later start may have registered.
     fn cleanup_session(&self, project_id: &str) {
+        // The operator's plain shell is a child of this container and cannot outlive it.
+        // Mark it expected and kill its client before the container removal below, so its
+        // waiter emits a clean exit rather than reporting a crashed agent.
+        let free = self
+            .free_shells
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id);
+        if let Some(mut free) = free {
+            free.life.expected.store(true, Ordering::SeqCst);
+            free.session.kill();
+        }
         // Input held for a session that never registered must not be typed into the next one.
         self.clear_early_input(project_id);
         // Nothing is frozen once its container is gone. A stale memory would make the window
@@ -2924,6 +3082,26 @@ pub async fn write_to_session(app: AppHandle, project_id: String, data: String) 
 }
 
 pub fn write_to_session_impl(state: &AppState, project_id: String, data: String) -> CmdResult<()> {
+    // A restored popup's replay is submitted as one unit. Anything typed meanwhile waits here,
+    // so the keystrokes cannot land in the middle of the replay message or before its Enter.
+    // During a start, the internal path keeps its established early-input behaviour: the PTY
+    // handshake and the first keystrokes are held there rather than behind a replay that may
+    // belong to the old process.
+    if !state.is_starting(&project_id) && state.buffer_replay_input(&project_id, &data) {
+        return Ok(());
+    }
+    write_to_session_internal(state, project_id, data)
+}
+
+/// Write bytes to the agent PTY without the replay-input hold.
+///
+/// The replay flusher is the only caller that must bypass its own hold; it writes the prompt text,
+/// then the Enter separately, and finally drains the held operator input.
+pub fn write_to_session_internal(
+    state: &AppState,
+    project_id: String,
+    data: String,
+) -> CmdResult<()> {
     // One gate per project makes "wake the paused sandbox" and "write the byte that woke it"
     // one step. Without it, two keystrokes arriving as two commands can both decide to wake,
     // and the second can be reported as a failure after the first already succeeded.
@@ -2960,6 +3138,21 @@ pub fn write_to_session_impl(state: &AppState, project_id: String, data: String)
     let mut writer = writer.lock().unwrap_or_else(|p| p.into_inner());
     writer.write_all(data.as_bytes()).map_err(fail)?;
     writer.flush().map_err(fail)
+}
+
+/// Write held operator input back to the prompt, preserving xterm's chunk boundaries.
+fn write_replay_held(
+    state: &AppState,
+    project_id: &str,
+    chunks: Vec<String>,
+) -> CmdResult<()> {
+    for chunk in chunks {
+        if chunk.is_empty() {
+            continue;
+        }
+        write_to_session_internal(state, project_id.to_string(), chunk)?;
+    }
+    Ok(())
 }
 
 /// Thaw a sandbox that was paused for idleness, before writing the input that woke it.
@@ -3070,6 +3263,296 @@ pub fn resize_session_impl(state: &AppState, project_id: String, rows: u16, cols
     match handle {
         Some(handle) => handle.resize(rows, cols).map_err(fail),
         // Not an error: the frontend lays out before the container starts.
+        None => Ok(()),
+    }
+}
+
+/* ------------------------------------------------------------------------- */
+/* The operator's plain shell                                                 */
+/* ------------------------------------------------------------------------- */
+
+#[tauri::command]
+pub async fn free_shell_status(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CmdResult<FreeShellStatus> {
+    free_shell_status_impl(&state, project_id)
+}
+
+pub fn free_shell_status_impl(
+    state: &AppState,
+    project_id: String,
+) -> CmdResult<FreeShellStatus> {
+    let project = store(state).project(&project_id).cloned().map_err(fail)?;
+    let running = state
+        .free_shells
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .contains_key(&project_id);
+    Ok(FreeShellStatus {
+        project_id,
+        running,
+        container_name: project.container_name(),
+    })
+}
+
+/// Open a plain shell in the project's existing sandbox.
+///
+/// This is a `docker exec` into the container the agent is already using; it adds no mount and
+/// no privilege. The command is refused when the agent is not running, when a permission or
+/// presentation is holding the sandbox, or when the container itself has gone.
+#[tauri::command]
+pub async fn start_free_shell(
+    app: AppHandle,
+    project_id: String,
+) -> CmdResult<FreeShellStatus> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        start_free_shell_impl(&handle, &state, project_id)
+    })
+    .await
+    .map_err(|err| format!("the project shell could not be opened: {err}"))?
+}
+
+pub fn start_free_shell_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+) -> CmdResult<FreeShellStatus> {
+    let project = store(state).project(&project_id).cloned().map_err(fail)?;
+    let container_name = project.container_name();
+    if state
+        .free_shells
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .contains_key(&project_id)
+    {
+        return Ok(FreeShellStatus {
+            project_id,
+            running: true,
+            container_name,
+        });
+    }
+
+    if !state
+        .sessions
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .contains_key(&project_id)
+    {
+        return Err("start the project before opening a shell in its sandbox".to_string());
+    }
+
+    // The shell is a child of the same container, so a paused sandbox would leave it blocked
+    // before its first prompt. Wake the idle reason; a permission or presentation freeze is
+    // not ours to take back, and is reported rather than waited on.
+    wake_idle_sandbox(state, &project_id)?;
+    if state.is_frozen(&project_id) {
+        return Err(
+            "the sandbox is held while a question is open; answer or close it before opening a shell"
+                .to_string(),
+        );
+    }
+
+    let docker = state.docker().map_err(fail)?;
+    if !docker.container_running(&container_name) {
+        return Err(format!("the sandbox container {container_name} is not running"));
+    }
+    let (rows, cols) = state
+        .terminal_size(&project_id)
+        .or_else(|| state.fallback_terminal_size())
+        .unwrap_or((40, 120));
+
+    let life = Arc::new(SessionLife::default());
+    let exit_life = Arc::clone(&life);
+    let output_project = project_id.clone();
+    let output_app = app.clone();
+    let exit_app = app.clone();
+    let exit_project = project_id.clone();
+    let session = Session::spawn(
+        SessionOptions {
+            program: docker.program().to_path_buf(),
+            args: deepsand_core::docker::free_shell_args(&container_name),
+            cwd: project.root_dir.clone().into(),
+            env: vec![],
+            rows,
+            cols,
+        },
+        move |chunk| {
+            let data = base64::engine::general_purpose::STANDARD.encode(chunk);
+            let _ = output_app.emit(
+                events::FREE_TERMINAL_OUTPUT,
+                serde_json::json!({ "projectId": output_project, "data": data }),
+            );
+        },
+        move |code| {
+            exit_life.exited.store(true, Ordering::SeqCst);
+            let state = tauri::Manager::state::<AppState>(&exit_app);
+            let removed = {
+                let mut shells = state
+                    .free_shells
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner());
+                let current = shells
+                    .get(&exit_project)
+                    .map(|free| Arc::ptr_eq(&free.life, &exit_life))
+                    .unwrap_or(false);
+                if current {
+                    shells.remove(&exit_project)
+                } else {
+                    None
+                }
+            };
+            let expected = removed
+                .as_ref()
+                .map(|free| free.life.expected.load(Ordering::SeqCst))
+                .unwrap_or(true);
+            drop(removed);
+            let _ = exit_app.emit(
+                events::FREE_TERMINAL_EXIT,
+                serde_json::json!({
+                    "projectId": exit_project,
+                    "code": code,
+                    "expected": expected,
+                }),
+            );
+        },
+    )
+    .map_err(fail)?;
+
+    let running = !life.exited.load(Ordering::SeqCst);
+    if running {
+        state
+            .free_shells
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(
+                project_id.clone(),
+                FreeShell {
+                    session,
+                    container_name: container_name.clone(),
+                    life: Arc::clone(&life),
+                },
+            );
+    }
+    Ok(FreeShellStatus {
+        project_id,
+        running: !life.exited.load(Ordering::SeqCst),
+        container_name,
+    })
+}
+
+#[tauri::command]
+pub async fn stop_free_shell(
+    app: AppHandle,
+    project_id: String,
+) -> CmdResult<()> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        stop_free_shell_impl(&state, project_id)
+    })
+    .await
+    .map_err(|err| format!("the project shell could not be stopped: {err}"))?
+}
+
+pub fn stop_free_shell_impl(state: &AppState, project_id: String) -> CmdResult<()> {
+    let free = state
+        .free_shells
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .remove(&project_id);
+    if let Some(mut free) = free {
+        free.life.expected.store(true, Ordering::SeqCst);
+        free.session.kill();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn write_to_free_shell(
+    app: AppHandle,
+    project_id: String,
+    data: String,
+) -> CmdResult<()> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        write_to_free_shell_impl(&state, project_id, data)
+    })
+    .await
+    .map_err(|err| format!("the shell keystroke could not be delivered: {err}"))?
+}
+
+pub fn write_to_free_shell_impl(
+    state: &AppState,
+    project_id: String,
+    data: String,
+) -> CmdResult<()> {
+    let gate = state.input_gate(&project_id);
+    let _gate = gate.lock().unwrap_or_else(|p| p.into_inner());
+    state.note_user_input(&project_id);
+    wake_idle_sandbox(state, &project_id)?;
+
+    let writer = {
+        let shells = state
+            .free_shells
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        shells
+            .get(&project_id)
+            .map(|free| free.session.writer())
+    };
+    let Some(writer) = writer else {
+        return Err(format!("no plain shell is open for {project_id}"));
+    };
+    use std::io::Write as _;
+    let mut writer = writer.lock().unwrap_or_else(|p| p.into_inner());
+    writer.write_all(data.as_bytes()).map_err(fail)?;
+    writer.flush().map_err(fail)
+}
+
+#[tauri::command]
+pub async fn resize_free_shell(
+    app: AppHandle,
+    project_id: String,
+    rows: u16,
+    cols: u16,
+) -> CmdResult<()> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        resize_free_shell_impl(&state, project_id, rows, cols)
+    })
+    .await
+    .map_err(|err| format!("the shell could not be resized: {err}"))?
+}
+
+pub fn resize_free_shell_impl(
+    state: &AppState,
+    project_id: String,
+    rows: u16,
+    cols: u16,
+) -> CmdResult<()> {
+    if rows == 0 || cols == 0 {
+        return Ok(());
+    }
+    let rows = rows.min(MAX_TERMINAL_ROWS);
+    let cols = cols.min(MAX_TERMINAL_COLS);
+    state.note_user_input(&project_id);
+    state.remember_terminal_size(&project_id, rows, cols);
+    let handle = {
+        let shells = state
+            .free_shells
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        shells
+            .get(&project_id)
+            .map(|free| free.session.resize_handle())
+    };
+    match handle {
+        Some(handle) => handle.resize(rows, cols).map_err(fail),
         None => Ok(()),
     }
 }
@@ -3567,11 +4050,45 @@ fn queue_deferred_replay(
          this sandbox stopped. Call deepsand_check_request with request_id \"{request_id}\" to \
          read the decision or presentation, then continue from where you left off."
     );
+    state.begin_replay_input(project_id);
     if let Err(err) = broker.queue_replay(&prompt) {
         tracing::warn!(project = %project_id, request = %request_id, error = %err, "could not queue a replay prompt");
+        let held = state.finish_replay_input(project_id);
+        let _ = write_replay_held(state, project_id, held);
         return;
     }
     spawn_replay_flush(app.clone(), project_id.to_string());
+}
+
+/// Queue `/continue` for a project that was resumed on application launch.
+///
+/// It uses the same replay flusher as a restored popup answer, so it waits for a stable idle
+/// prompt, submits text and Enter separately, and holds operator input until it has gone. A
+/// project with a restored answer already queued does not get this: that answer's replay is
+/// the turn continuation, and adding `/continue` behind it would type into a busy turn.
+pub fn queue_auto_continue(app: &AppHandle, state: &AppState, project_id: &str) -> bool {
+    let broker = state.broker(project_id);
+    if broker.has_replays() {
+        return false;
+    }
+    // A restored popup is already the conversation's next step. `/continue` would either be
+    // typed into a frozen sandbox or start the turn ahead of the operator's answer.
+    if state
+        .pending_requests()
+        .iter()
+        .any(|request| request.project == project_id && request.kind.holds_sandbox())
+    {
+        return false;
+    }
+    state.begin_replay_input(project_id);
+    if let Err(err) = broker.queue_replay("/continue") {
+        tracing::warn!(project = %project_id, %err, "could not queue /continue for a resumed project");
+        let held = state.finish_replay_input(project_id);
+        let _ = write_replay_held(state, project_id, held);
+        return false;
+    }
+    spawn_replay_flush(app.clone(), project_id.to_string());
+    true
 }
 
 /// Deliver queued replay prompts once the resumed CLI is actually at its prompt.
@@ -3588,18 +4105,32 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
             // Give a grant-triggered restart its 2.5 s hand-off before looking at the session.
             std::thread::sleep(Duration::from_secs(3));
             let started = Instant::now();
+            let mut idle_since: Option<Instant> = None;
             loop {
                 if state.is_shutting_down() {
                     return;
                 }
                 if state.is_running(&project_id) {
                     let broker = state.broker(&project_id);
-                    if broker
-                        .read_activity()
-                        .is_some_and(|activity| !activity.busy)
-                    {
-                        break;
+                    // One idle sample is not enough: the resumed CLI can write an initial
+                    // idle frame while it is still mounting, and submitting then is the case
+                    // where the prompt text appeared but the CLI ignored the Enter. Require a
+                    // fresh report that has stayed idle for a full settle period.
+                    // The activity patch heartbeats every 15s; accept two beats as fresh.
+                    let idle = broker.read_activity().is_some_and(|activity| {
+                        !activity.busy
+                            && now_ms().saturating_sub(activity.at_ms) <= 30_000
+                    });
+                    if idle {
+                        let since = *idle_since.get_or_insert_with(Instant::now);
+                        if since.elapsed() >= Duration::from_millis(500) {
+                            break;
+                        }
+                    } else {
+                        idle_since = None;
                     }
+                } else {
+                    idle_since = None;
                 }
                 if started.elapsed() >= Duration::from_secs(90) {
                     if !state.is_running(&project_id) {
@@ -3623,24 +4154,114 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
             }
 
             let broker = state.broker(&project_id);
-            // Hold the queue lock only for the read-and-remove. The write below takes the
-            // store and input locks, and holding this one across them would invert the
-            // answer path's ordering (store -> replay_flush).
-            let prompts = {
-                let _flush = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
-                broker.take_replays()
-            };
+            // Hold the queue lock across the short delivery. Queueing another replay waits for
+            // it, and a second flusher cannot take the same prompts; the lock is never held
+            // while waiting for the CLI to become idle above.
+            let flush_guard = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
+            let prompts = broker.take_replays();
+            if prompts.is_empty() {
+                let held = state.finish_replay_input(&project_id);
+                let _ = write_replay_held(&state, &project_id, held);
+                return;
+            }
+            state.begin_replay_input(&project_id);
+
+            let mut failed: Option<(String, String)> = None;
             for prompt in prompts {
-                if let Err(err) = write_to_session_impl(
-                    &state,
-                    project_id.clone(),
-                    format!("{prompt}\r"),
-                ) {
-                    tracing::warn!(project = %project_id, error = %err, "a replay prompt could not be delivered");
-                    let _ = broker.queue_replay(&prompt);
+                // A popup that appeared between queueing `/continue` and reaching the prompt
+                // owns the conversation now. Drop this automatic prompt rather than typing into
+                // a frozen sandbox; the operator's answer will resume the turn instead.
+                if prompt == "/continue"
+                    && state.pending_requests().iter().any(|request| {
+                        request.project == project_id && request.kind.holds_sandbox()
+                    })
+                {
+                    tracing::info!(
+                        project = %project_id,
+                        "a popup is waiting; skipping automatic /continue"
+                    );
+                    continue;
+                }
+                // Text and Enter deliberately go in separate writes. The CLI's input parser
+                // treats one chunk containing both as a return key with text attached and
+                // submits the existing buffer without inserting the chunk; waiting lets the
+                // text land in the buffer first, then the Enter submits it.
+                if let Err(err) =
+                    write_to_session_internal(&state, project_id.clone(), prompt.clone())
+                {
+                    failed = Some((prompt, err));
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(80));
+                for attempt in 0..2 {
+                    match write_to_session_internal(
+                        &state,
+                        project_id.clone(),
+                        "\r".to_string(),
+                    ) {
+                        Ok(()) => break,
+                        Err(err) if attempt == 0 => {
+                            tracing::warn!(project = %project_id, error = %err, "replay Enter failed; retrying once");
+                            std::thread::sleep(Duration::from_millis(120));
+                        }
+                        Err(err) => {
+                            // The text is already in the prompt. Do not requeue the whole
+                            // prompt, which would paste it a second time; release the held
+                            // input so the operator can submit it by hand.
+                            tracing::warn!(project = %project_id, error = %err, "a replay prompt was pasted but its Enter could not be delivered");
+                            break;
+                        }
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(180));
+                // A prompt that submitted starts a turn, so the next fresh activity report is
+                // busy. If it is still idle, the Enter did not take (or was ignored while the
+                // prompt was still mounting); one more Enter on the now-empty buffer is
+                // harmless when the first did work and submits the text when it did not.
+                if broker
+                    .read_activity()
+                    .is_some_and(|activity| !activity.busy)
+                {
+                    std::thread::sleep(Duration::from_millis(120));
+                    let _ = write_to_session_internal(
+                        &state,
+                        project_id.clone(),
+                        "\r".to_string(),
+                    );
+                    std::thread::sleep(Duration::from_millis(120));
+                }
+            }
+
+            if let Some((prompt, err)) = failed {
+                tracing::warn!(project = %project_id, error = %err, "a replay prompt could not be delivered");
+                let _ = broker.queue_replay(&prompt);
+                drop(flush_guard);
+                if state.is_running(&project_id) {
+                    // The session was there but the write was refused. A later attempt is
+                    // better than releasing the held input into the middle of the message.
+                    spawn_replay_flush(app.clone(), project_id);
+                } else {
+                    let held = state.finish_replay_input(&project_id);
+                    let _ = write_replay_held(&state, &project_id, held);
+                }
+                return;
+            }
+
+            // Nothing typed during the replay is lost, and nothing joins the replay message:
+            // drain the hold into the prompt only after every replay Enter has been sent.
+            loop {
+                let held = state.take_replay_input(&project_id);
+                if held.is_empty() {
+                    break;
+                }
+                if let Err(err) = write_replay_held(&state, &project_id, held) {
+                    tracing::warn!(project = %project_id, error = %err, "held operator input could not be delivered after a replay");
                     break;
                 }
             }
+            let tail = state.finish_replay_input(&project_id);
+            let _ = write_replay_held(&state, &project_id, tail);
+            drop(flush_guard);
         });
 }
 
@@ -5503,6 +6124,14 @@ const MAX_REDACT_ATTACHMENT_BYTES: u64 = 32 * 1024 * 1024;
 /// because a tarball or a log an operator wants looked at is exactly what gets dropped in.
 const MAX_DROPPED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
+/// A folder is copied as one tree, so its ceiling is about the whole tree rather than one
+/// file. The scan stops before a staging copy can fill the disk, and the number of entries
+/// keeps a directory with millions of tiny files from becoming a multi-minute silence.
+const MAX_FOLDER_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_FOLDER_ENTRIES: usize = 20_000;
+const MAX_FOLDER_DEPTH: usize = 64;
+const FOLDER_COPY_TIMEOUT: Duration = Duration::from_secs(600);
+
 /// Where a file dropped from **outside** the project's permitted directories is put.
 ///
 /// Deliberately not the workspace and deliberately not the state volume:
@@ -5617,10 +6246,12 @@ fn put_attachment(
 
 /// Attach paths from a drop.
 ///
-/// A file the sandbox can already see -- inside the workspace *or inside a grant* -- is named
-/// where the sandbox sees it, and nothing is copied. Anything else is outside the project's
-/// permitted directories: it is copied into a disposable directory, and only after the
-/// operator has said yes (unless they have turned the warning off).
+/// A path the sandbox can already see -- inside the workspace *or inside a grant* -- is named
+/// where the sandbox sees it, and nothing is copied. A file from outside is outside the
+/// project's permitted directories: it is copied into a disposable directory, and only after
+/// the operator has said yes (unless they have turned the warning off). A **directory** from
+/// outside is not copied or granted here at all: it is returned in `AttachmentView::folders`,
+/// and the window asks whether to grant access or copy the tree in.
 pub fn attach_paths_impl(
     state: &AppState,
     project_id: &str,
@@ -5641,6 +6272,7 @@ pub fn attach_paths_impl(
         paths: Vec::new(),
         problems: Vec::new(),
         outside: Vec::new(),
+        folders: Vec::new(),
     };
 
     for raw in paths {
@@ -5676,12 +6308,10 @@ pub fn attach_paths_impl(
             .unwrap_or_else(|| "file".to_string());
 
         if meta.is_dir() {
-            // Copying a tree is a different feature with different questions (how big, how
-            // deep, what to do about links), so this says so rather than half-doing it.
-            view.problems.push(format!(
-                "{name} is a directory. Drop a file, or put the directory in the project folder, \
-                 where the sandbox can already see it."
-            ));
+            // A folder has two possible answers -- a mount, or a copy -- and they mean
+            // different things. Return it untouched; the window asks which one the operator
+            // wants before anything is written or granted.
+            view.folders.push(canonical.to_string_lossy().to_string());
             continue;
         }
         // Streamed from its path, rather than read into memory and sent with `docker cp` as it
@@ -5770,6 +6400,7 @@ pub fn attach_bytes_impl(
         problems: Vec::new(),
         // A pasted image has no host path, so it is never "outside" anything.
         outside: Vec::new(),
+        folders: Vec::new(),
     };
     match put_attachment(state, project_id, &container, &name, &bytes) {
         Ok(path) => view.paths.push(path),
@@ -5786,6 +6417,216 @@ pub fn attach_bytes(
     base64_data: String,
 ) -> CmdResult<AttachmentView> {
     attach_bytes_impl(&state, &project_id, name, base64_data)
+}
+
+/// What a folder staging pass counted, and what it had to leave behind.
+#[derive(Default)]
+struct FolderStage {
+    entries: usize,
+    bytes: u64,
+    skipped: usize,
+}
+
+/// Copy one directory tree into a staging directory, redacting small text files on the way.
+///
+/// The staging copy exists so the tree can be sent with one `docker cp` while still giving the
+/// redactor a chance at each text file. Symlinks and special files are skipped: a link copied
+/// into the sandbox can point at something the original did not mean inside the container, and
+/// a FIFO has no meaningful bytes to copy. The count is reported rather than pretending the
+/// copy was complete.
+fn stage_folder(
+    state: &AppState,
+    project_id: &str,
+    from: &Path,
+    to: &Path,
+    depth: usize,
+    stage: &mut FolderStage,
+) -> CmdResult<()> {
+    if depth > MAX_FOLDER_DEPTH {
+        return Err(format!(
+            "the folder is deeper than {MAX_FOLDER_DEPTH} levels; copy it into the project or grant it instead."
+        ));
+    }
+    let entries = std::fs::read_dir(from)
+        .map_err(|err| format!("{} could not be read: {err}", from.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|err| format!("{} could not be read: {err}", from.display()))?;
+        stage.entries += 1;
+        if stage.entries > MAX_FOLDER_ENTRIES {
+            return Err(format!(
+                "the folder has more than {MAX_FOLDER_ENTRIES} entries; copy it into the project or grant it instead."
+            ));
+        }
+        let source = entry.path();
+        let target = to.join(entry.file_name());
+        let meta = std::fs::symlink_metadata(&source)
+            .map_err(|err| format!("{} could not be read: {err}", source.display()))?;
+        if meta.file_type().is_symlink() {
+            stage.skipped += 1;
+            continue;
+        }
+        if meta.is_dir() {
+            std::fs::create_dir_all(&target)
+                .map_err(|err| format!("{} could not be copied: {err}", target.display()))?;
+            stage_folder(state, project_id, &source, &target, depth + 1, stage)?;
+            continue;
+        }
+        if !meta.is_file() {
+            stage.skipped += 1;
+            continue;
+        }
+        stage.bytes = stage.bytes.saturating_add(meta.len());
+        if stage.bytes > MAX_FOLDER_BYTES {
+            return Err(format!(
+                "the folder is larger than {} MB; copy it into the project or grant it instead.",
+                MAX_FOLDER_BYTES / (1024 * 1024)
+            ));
+        }
+        let name = source
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| "file".to_string());
+        let redacted = if meta.len() <= MAX_REDACT_ATTACHMENT_BYTES {
+            std::fs::read(&source)
+                .ok()
+                .and_then(|bytes| redact_attachment(state, project_id, &name, &bytes))
+        } else {
+            None
+        };
+        if let Some(bytes) = redacted {
+            std::fs::write(&target, bytes)
+                .map_err(|err| format!("{} could not be copied: {err}", target.display()))?;
+        } else {
+            std::fs::copy(&source, &target)
+                .map_err(|err| format!("{} could not be copied: {err}", source.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Copy a dropped folder into the same disposable directory files use.
+///
+/// A folder is staged locally so text files can be redacted before they enter the sandbox; the
+/// tree then goes through one `docker cp`. The result is a sandbox path, never a host path.
+pub fn copy_folder_impl(
+    state: &AppState,
+    project_id: &str,
+    raw: &str,
+) -> CmdResult<AttachmentView> {
+    let container = attachment_container(state, project_id)?;
+    let canonical = std::fs::canonicalize(raw)
+        .map_err(|err| format!("{raw} could not be read: {err}"))?;
+    let meta = std::fs::metadata(&canonical)
+        .map_err(|err| format!("{raw} could not be read: {err}"))?;
+    if !meta.is_dir() {
+        return Err(format!("{raw} is not a folder."));
+    }
+    let name = canonical
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "folder".to_string());
+    let stamp = deepsand_core::now_ms().max(0) as u64;
+    let dest = attachment_name(&name, stamp);
+    let inside = format!("{ATTACHMENT_DROP_DIR}/{dest}");
+    let staging = std::env::temp_dir().join(format!(
+        "deepsand-folder-{}-{}",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    ));
+
+    let mut view = AttachmentView {
+        paths: Vec::new(),
+        problems: Vec::new(),
+        outside: Vec::new(),
+        folders: Vec::new(),
+    };
+    let outcome: CmdResult<usize> = (|| {
+        std::fs::create_dir_all(&staging).map_err(|err| {
+            format!(
+                "a temporary folder for {name} could not be created: {err}"
+            )
+        })?;
+        let mut stage = FolderStage::default();
+        stage_folder(state, project_id, &canonical, &staging, 0, &mut stage)?;
+        let docker = state.docker().map_err(fail)?;
+        // A presentation keeps the sandbox paused, and `docker exec` is refused by a paused
+        // container. The operator explicitly chose to copy; the agent's tool call is still
+        // blocked on the unanswered presentation, so a short thaw for the host copy is not a
+        // decision and the container is put back immediately afterwards.
+        let thawed = if state.is_frozen(project_id) {
+            if !docker.unpause_container_within(&container, Docker::START_LEASH) {
+                return Err(format!(
+                    "{name} could not be copied because the sandbox is held by an open popup and did not resume."
+                ));
+            }
+            true
+        } else {
+            false
+        };
+        let operation: CmdResult<usize> = (|| {
+            docker
+                .make_dirs_in_container(&container, &inside)
+                .map_err(|err| format!("could not prepare {inside}: {err}"))?;
+            docker
+                .copy_into_container_within(&container, &staging, &inside, FOLDER_COPY_TIMEOUT)
+                .map_err(|err| format!("{name} could not be copied into the sandbox: {err}"))?;
+            // `docker cp` writes as root. Root can hand the tree to the sandbox user because
+            // this container keeps CAP_CHOWN; without the hand-off the agent cannot read its
+            // own copy.
+            docker
+                .chown_in_container(&container, &inside)
+                .map_err(|err| {
+                    format!("{name} was copied but could not be handed to the sandbox user: {err}")
+                })?;
+            if !docker
+                .container_has_dir(&container, &inside)
+                .map_err(fail)?
+            {
+                return Err(format!(
+                    "{name} was copied but the sandbox cannot see {inside}, so it was not attached."
+                ));
+            }
+            Ok(stage.skipped)
+        })();
+        if thawed && !docker.pause_container(&container) {
+            // Let the watcher try again on its next tick; it reads this set rather than asking
+            // Docker on every tick.
+            state.clear_frozen(project_id);
+            tracing::warn!("a folder copy finished but the sandbox could not be paused again");
+        }
+        operation
+    })();
+    let _ = std::fs::remove_dir_all(&staging);
+
+    match outcome {
+        Ok(skipped) => {
+            view.paths.push(inside);
+            if skipped > 0 {
+                view.problems.push(format!(
+                    "{name}: {skipped} symbolic link(s) or special file(s) were skipped."
+                ));
+            }
+        }
+        Err(err) => view.problems.push(err),
+    }
+    Ok(view)
+}
+
+/// Copy a folder into the sandbox. Async because `docker cp` can stream a large tree, and a
+/// synchronous command would hold the UI thread while it does.
+#[tauri::command]
+pub async fn copy_folder(
+    app: AppHandle,
+    project_id: String,
+    path: String,
+) -> CmdResult<AttachmentView> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        copy_folder_impl(&state, &project_id, &path)
+    })
+    .await
+    .map_err(|err| format!("the folder copy could not be completed: {err}"))?
 }
 
 /* ------------------------------------------------------------------------- */
@@ -6539,11 +7380,9 @@ pub async fn build_runtime_image(
     // Async: a build takes minutes, and a sync command runs on the main thread -- one Build click
     // used to freeze the entire window for the whole build.
     //
-    // The CLI version is resolved here, before the build is started on its thread: it is the
-    // version the image will record in its label, so it has to be the one npm offers now. A
-    // registry that cannot be reached leaves this `None` and the build proceeds with `latest`.
-    let data_dir = data_dir_of(&tauri::Manager::state::<AppState>(&app));
-    let cli_version = crate::cli_refresh::latest_version(&data_dir).await;
+    // The release pin, resolved before the build starts on its thread: it is the version the
+    // image records in its label, and the one the next start compares against.
+    let cli_version = crate::cli_refresh::pinned_version();
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = tauri::Manager::state::<AppState>(&handle);
@@ -6569,11 +7408,10 @@ pub fn build_runtime_image_impl(
     // meaningful selection rather than a missing one, and it hashes to its own tag, so this is a
     // different image from the one the project will end up with.
     no_tools: bool,
-    // The DeepCode CLI version this build should install, already resolved from npm by the
-    // caller. `None` means the caller could not resolve one (no network), and the Dockerfile's
-    // `latest` is used -- the image then records `latest` as its version, which the next start
-    // treats as "unknown" and refreshes. Resolving here instead would put a network call in
-    // front of a build the operator may have asked for by pressing a button.
+    // The DeepCode CLI version this build should install. Normally `Some` from the release pin.
+    // `None` means "use the pin"; there is no `latest` fallback, because a build that silently
+    // followed the registry is the incompatibility the pin exists to prevent. A missing pin is
+    // an error, not a thinner image.
     cli_version: Option<String>,
 ) -> CmdResult<()> {
 
@@ -6617,15 +7455,18 @@ pub fn build_runtime_image_impl(
         values.join(",")
     }
 
-    // A resolved version is a cache key all by itself, so the DeepCode layer can be reused when
-    // the build is for another reason (a tool change) and the CLI has not moved. An unresolved
-    // one is installed as `latest`, which the layer cache cannot see: that is the case that
-    // still needs the timestamp forcing it, or "latest" would mean "latest when the layer was
-    // first built".
-    let (cli_arg, cli_refresh) = match cli_version {
-        Some(version) => (version, "pinned".to_string()),
-        None => ("latest".to_string(), deepsand_core::now_ms().to_string()),
-    };
+    // The pin is the cache key: the DeepCode layer is keyed by the version itself, so it is
+    // reused when the build is for another reason (a tool change) and the CLI has not moved.
+    // There is no timestamp fallback and no `latest`; a build without a version is a broken
+    // checkout, and saying so here is cheaper than discovering it in a sandbox.
+    let cli_arg = cli_version
+        .or_else(deepsand_core::cli::pinned_version)
+        .ok_or_else(|| {
+            "no DeepCode CLI version is pinned: runtime/deepcode-version.txt is missing, empty \
+             or names a channel. Run `npm run pin:deepcode` and commit the result."
+                .to_string()
+        })?;
+    let cli_refresh = "pinned".to_string();
 
     let build_args: Vec<(&str, String)> = vec![
         ("INSTALL_TOOLS", deepsand_core::tools::build_argument(selection.as_deref())),
@@ -7347,7 +8188,7 @@ pub fn start_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
     // Same rule as a restart: starting is activity, not a reason to stop again.
     state.note_user_activity();
 
-    tracing::warn!("starting Docker Desktop at the operator's request");
+    tracing::warn!("starting Docker Desktop");
     // One bounded step. What decides is not the command's exit status -- `docker desktop
     // start` can be a no-op that reports an already-running Desktop -- but whether a container
     // starts afterwards, so the wait below is the real verification.
@@ -7973,6 +8814,10 @@ mod wedge_status_tests {
         let verdict = status_with_verdict(healthy.clone(), true);
         assert!(!verdict.available, "this is the condition the callout keys on");
         assert!(verdict.desktop, "the button restarts Docker Desktop, and only it");
+        assert!(
+            !verdict.stopped,
+            "a wedge is an unexpected failure, not the neutral stopped state"
+        );
         assert_eq!(verdict.detail, WEDGED_DETAIL);
         assert!(
             verdict.detail.contains("Restart Docker Desktop"),
@@ -7983,6 +8828,20 @@ mod wedge_status_tests {
             verdict.server_version, "29.8.2",
             "the daemon's version is still true, and the status strip shows it"
         );
+
+        // A wedge is an explicit daemon-unwell verdict: it outranks a probe that merely finds
+        // no server answer, so the operator gets the restart control rather than the neutral
+        // state. With no wedge, the same probe stays neutral and a Run may try to start it.
+        let stopped = DockerStatus {
+            available: false,
+            stopped: true,
+            ..DockerStatus::default()
+        };
+        let stopped_verdict = status_with_verdict(stopped.clone(), true);
+        assert!(!stopped_verdict.stopped);
+        assert!(stopped_verdict.desktop);
+        assert_eq!(stopped_verdict.detail, WEDGED_DETAIL);
+        assert!(status_with_verdict(stopped, false).stopped);
 
         // With no wedge remembered, the daemon's own answer stands: a status function that always
         // said "not answering" would leave the button up for ever.
@@ -8541,6 +9400,48 @@ mod early_input_tests {
             state.take_early_input("p").len(),
             64 * 1024,
             "the hold is for a handshake and the first keystrokes, not a transcript"
+        );
+    }
+
+    /// The replay prompt is submitted as text and Enter separately; anything typed while that
+    /// is happening belongs after it, not inside it.
+    #[test]
+    fn input_typed_during_a_replay_waits_until_it_finishes() {
+        let state = state("deepsand-replay-input-test");
+        state.begin_replay_input("p");
+
+        write_to_session_impl(&state, "p".to_string(), "hello".to_string())
+            .expect("held input is not an error");
+        write_to_session_impl(&state, "p".to_string(), " world\n".to_string())
+            .expect("held input is not an error");
+
+        assert_eq!(
+            state.take_replay_input("p"),
+            vec!["hello".to_string(), " world\n".to_string()],
+            "chunk order survives the hold, including the separate Enter"
+        );
+        assert!(
+            state.take_replay_input("p").is_empty(),
+            "draining the hold does not end it"
+        );
+        assert!(state.finish_replay_input("p").is_empty());
+        assert!(
+            write_to_session_impl(&state, "p".to_string(), "x".to_string()).is_err(),
+            "once the replay ends, input goes back to the normal path"
+        );
+    }
+
+    #[test]
+    fn replay_input_is_bounded() {
+        let state = state("deepsand-replay-input-cap-test");
+        state.begin_replay_input("p");
+        write_to_session_impl(&state, "p".to_string(), "x".repeat(100 * 1024))
+            .expect("held input is not an error");
+        let held = state.finish_replay_input("p");
+        assert_eq!(
+            held.iter().map(String::len).sum::<usize>(),
+            64 * 1024,
+            "the replay hold is for a moment's typing, not an unbounded transcript"
         );
     }
 }

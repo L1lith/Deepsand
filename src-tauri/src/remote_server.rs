@@ -694,9 +694,9 @@ async fn dispatch(
             to_value(commands::set_egress_allowlist_impl(state, arg(args, "hosts")?).await?)
         }
         "build_runtime_image" => {
-            // The version is resolved here too, so a build asked for over HTTP produces the
-            // same image a local build would: labelled with the CLI it actually installed.
-            let cli_version = crate::cli_refresh::latest_version(&commands::data_dir_of(state)).await;
+            // The same release pin a local build uses, so a build asked for over HTTP produces
+            // the same image: labelled with the CLI it actually installed.
+            let cli_version = crate::cli_refresh::pinned_version();
             to_value(commands::build_runtime_image_impl(
                 app,
                 state,

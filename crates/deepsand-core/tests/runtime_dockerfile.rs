@@ -804,9 +804,22 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
+    );
+    let session_test = text
+        .find("patch-deepcode-session-images.mjs --self-test")
+        .expect("the session-image patch has a self-test");
+    let session_apply = text
+        .find("patch-deepcode-session-images.mjs --apply")
+        .expect("the session-image patch is applied");
+    let session_check = text
+        .find("patch-deepcode-session-images.mjs --check")
+        .expect("the session-image patch is checked");
+    assert!(
+        session_test < session_apply && session_apply < session_check,
+        "the session-image patch runs self-test, apply, then check"
     );
 }
 
@@ -1414,5 +1427,60 @@ fn the_agent_has_a_writable_bin_directory_first_on_path() {
         entry.contains("as_target mkdir -p \"$BIN_DIR\""),
         "it is created as the sandbox user: root here cannot write into a 0700 directory it does \
          not own, and creating it as the user is also the check that they can write there"
+    );
+}
+
+/// The contained CLI is pinned at release time, and the image must not quietly follow a channel
+/// again. The default was `latest`, which is exactly the behaviour the pin replaced: an image
+/// built without a version installed whatever npm served and labelled it as if it were known.
+#[test]
+fn the_image_cannot_default_to_an_unpinned_deepcode_cli() {
+    let text = dockerfile();
+    assert!(
+        !text.contains("ARG DEEPCODE_CLI_VERSION=latest"),
+        "the default is a channel again: a build without a version would install whatever npm \
+         served and label it as a known version"
+    );
+    assert!(
+        text.contains("ARG DEEPCODE_CLI_VERSION="),
+        "the build argument still has to exist for the app and the image"
+    );
+    assert!(
+        text.contains("no DeepCode CLI version pinned"),
+        "an empty value has to fail the build with a sentence that names the problem"
+    );
+    assert!(
+        !text.contains("keeping the copy already here"),
+        "a failed pinned install must not fall back to an older copy: the label would claim the \
+         pin while the image carries something else"
+    );
+}
+
+/// The pin is one value, and every build path has to read it: the app embeds it and the terminal
+/// build passes it. A path that forgot it would produce an image built from a different CLI than
+/// the app compares against.
+#[test]
+fn the_terminal_build_passes_the_pinned_cli_version() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../runtime/scripts/build-image.mjs");
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("could not read {}: {err}", path.display()));
+
+    assert!(
+        text.contains("DEEPCODE_CLI_VERSION=${cliVersion}"),
+        "the terminal build has to pass the pin, or it installs the Dockerfile default"
+    );
+    assert!(
+        text.contains("DEEPCODE_REFRESH=pinned"),
+        "the pin is the cache key, so the refresh argument has to say so"
+    );
+
+    let pin = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../runtime/deepcode-version.txt");
+    let version = std::fs::read_to_string(&pin)
+        .unwrap_or_else(|err| panic!("could not read {}: {err}", pin.display()));
+    assert!(
+        !version.trim().is_empty() && version.trim() != "latest",
+        "the pin has to name a concrete version"
     );
 }

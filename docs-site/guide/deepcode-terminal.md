@@ -20,6 +20,15 @@ Learn more on the [DeepCode project home page](https://deepcode.vegamo.cn/) or i
 
 Stopping the sandbox ends the container. Starting the project again resumes the previous DeepCode conversation when one exists.
 
+## Agent and Shell modes
+
+The terminal has two modes, selected above the terminal:
+
+- **Agent** is the DeepCode session described on this page.
+- **Shell** opens `bash -l` as the sandbox user inside the same running container. It sees `/workspace` and the project's grants, and it is useful for inspecting files or running a command without asking the model.
+
+Switching between the modes leaves the agent's process and conversation alone. Deepsand repaints the terminal on a switch rather than leaving an empty pane. **Shell** mode still runs inside the sandbox's read-only root and permission boundary; it cannot install packages or reach anything the container does not already have.
+
 ## Ask DeepCode to do something
 
 Type a normal request and press **Enter**. For example:
@@ -75,22 +84,24 @@ A project may already have an `AGENTS.md`; check before using `/init` so you do 
 - An image or file from the clipboard is copied into the sandbox and its path is inserted into the prompt.
 - Review the inserted text or path and press `Enter` when you are ready to send it.
 
-## Dropping files into the terminal
+## Dropping files and folders into the terminal
 
 Drag one or more files onto the terminal and their paths are inserted into the prompt as text; nothing is sent until you press `Enter`.
 
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
 - A file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
+- A dropped folder opens a decision instead: **Give read access**, **Give read/write access**, **Copy it in**, or **Cancel**. A grant adds the folder to the project's permissions and may restart the sandbox so it can be mounted; a copy goes to `/tmp/deepsand-incoming` immediately. Symlinks and special files are skipped, and large folders are bounded.
+- **Cancel** returns to the same terminal or popup without attaching anything, and leaves any text already typed in place.
 - If one file cannot be attached, the others are still inserted and the reason is reported; a bad drop does not discard the good ones.
 - When Deepsand copies a text file in, it replaces known project secrets and the model key with `[SECRET REDACTED]`. A file already in the project is never rewritten; model requests are redacted separately as a backstop.
 
 ## Previews from the assistant
 
-The terminal is not the only place DeepCode can communicate. If the project's agent-interface mode is enabled — image display is on by default, while HTML previews are opt-in — the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields or a short question form below the preview, and their labels are its own wording.
+The terminal is not the only place DeepCode can communicate. If the project's agent-interface mode is enabled — image display is on by default, while HTML previews are opt-in — the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields, image fields, file fields or a short question form below the preview, and their labels are its own wording.
 
-A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can block that display capability for the project. Fullscreen is remembered separately for HTML and images.
+A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can terminate the current agent run or block that display capability for the project. **Terminate agent run** closes the popup and sends Esc to the agent; the project stays running. Closing normally lets the model continue with the result. Fullscreen is remembered separately for HTML and images.
 
-If an unanswered preview or permission request is open when the session stops, the app closes or Docker Desktop sleeps, Deepsand caches it and reopens it on the next Run. The popup says it was restored; answering it feeds the decision back into the resumed conversation. See [Desktop features](./desktop) for the restored-popup and idle-time behaviour.
+If an unanswered preview or permission request is open when the session stops, the app closes or Docker Desktop sleeps, Deepsand caches it and reopens it on the next Run. The popup says it was restored; answering it feeds the decision back into the resumed conversation, and Deepsand submits that queued answer once the CLI is idle. Input typed during the submission waits until it finishes. See [Desktop features](./desktop) for the restored-popup and idle-time behaviour.
 
 ## Staying up to date
 

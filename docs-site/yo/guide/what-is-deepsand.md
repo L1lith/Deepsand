@@ -9,7 +9,7 @@ description: >-
 
 Deepsand jẹ ohun elo tabili tabili ti o jẹ ki oluranlọwọ ifaminsi AI ṣe iranlọwọ pẹlu iṣẹ akanṣe inu aaye iṣẹ tirẹ lọtọ.
 
-Ronu nipa rẹ bi ibi iṣẹ ni yara miiran. O mu ise agbese ti o fẹ iranlọwọ pẹlu. Oluranlọwọ le lo ibujoko iṣẹ yẹn ati awọn ohun elo ti o fi fun u, ṣugbọn ko le rin kiri nipasẹ iyoku ile rẹ.
+Ronu nipa rẹ bi ibi iṣẹ ni yara miiran. O mu ni ise agbese ti o fẹ iranlọwọ pẹlu. Oluranlọwọ le lo ibi-iṣẹ iṣẹ yẹn ati awọn ohun elo ti o fi fun u, ṣugbọn ko le rin kiri nipasẹ iyoku ile rẹ.
 
 ## Ohun ti o wulo fun
 
@@ -30,7 +30,7 @@ Deepsand fun oluranlọwọ ni iṣẹ akanṣe gidi ati awọn irinṣẹ gidi.
 
 ## Ri ohun ti oluranlọwọ ṣe
 
-Nigbati awọn awotẹlẹ ba ṣiṣẹ, oluranlọwọ le ṣe afihan ẹgan oju-iwe kan, sikirinifoto, tabi carousel ti awọn aworan ni ferese Deepsand. O tun le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru, nitorinaa o le yan aṣayan kan tabi ṣapejuwe iyipada dipo titẹ sii ni ebute naa.
+Nigbati awọn awotẹlẹ ba ṣiṣẹ, oluranlọwọ le ṣe afihan ẹgan oju-iwe kan, sikirinifoto kan, tabi carousel ti awọn aworan ni ferese Deepsand. O tun le ṣafikun awọn bọtini, awọn aaye ọrọ tabi fọọmu ibeere kukuru, nitorinaa o le yan aṣayan kan tabi ṣapejuwe iyipada dipo titẹ sii ni ebute naa.
 
 Eyi jẹ ọna lati wo abajade, kii ṣe ẹrọ aṣawakiri laaye. Awọn oju-iwe awotẹlẹ ko le ṣiṣe JavaScript, gbe akoonu latọna jijin tabi de ọdọ awọn faili rẹ, ati dahun ọkan ko funni ni iwọle si ohunkohun. Ti o ko ba fẹ agbara naa mọ, ṣii akojọ aṣayan **…** lori awotẹlẹ ki o dina fun iṣẹ naa.
 
@@ -38,9 +38,9 @@ Ti o ba fi awotẹlẹ tabi ibeere igbanilaaye silẹ ko dahun nigbati igba naa 
 
 ## Kini "aaye iṣẹ ọtọtọ" tumọ si
 
-Oluranlọwọ n wo folda ise agbese ti o yan ati awọn folda ti o pin mọọmọ. Ko rii awọn iwe aṣẹ rẹ laifọwọyi, awọn fọto, awọn igbasilẹ, awọn iṣẹ akanṣe miiran, awọn ọrọ igbaniwọle, tabi iyoku disk rẹ.
+Oluranlọwọ n wo folda ise agbese ti o yan ati awọn folda ti o pin mọọmọ. Ko ri awọn iwe aṣẹ rẹ laifọwọyi, awọn fọto, awọn igbasilẹ, awọn iṣẹ akanṣe miiran, awọn ọrọ igbaniwọle, tabi iyoku disk rẹ.
 
-Nigbati o ba nilo nkankan ni ita aaye iṣẹ, o ni lati beere. Deepsand da oluranlọwọ duro ati fi ibeere naa han ọ. Ko si ohun ti o pin titi ti o fi fọwọsi.
+Nigbati o ba nilo nkan ni ita aaye iṣẹ, o ni lati beere. Deepsand da oluranlọwọ duro ati fi ibeere naa han ọ. Ko si ohun ti o pin titi ti o fi fọwọsi.
 
 ## Tani o jẹ fun
 

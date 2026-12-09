@@ -15,7 +15,7 @@ Ikiwa unataka picha kubwa zaidi, soma [Deepsand ni nini?](./what-is-deepsand).
 - Kompyuta ya Windows, macOS au Linux. [ukurasa wa kupakua](../download) hutambua mfumo na kuorodhesha visakinishi vinavyolingana.
 - Hakuna usakinishaji wa Node.js au Rust unaohitajika isipokuwa kama unaunda Deepsand kutoka kwa chanzo.
 
-Docker Desktop lazima iwe inaendeshwa kabla ya Deepsand kuwasha sandbox. Ikiwa daemoni bado inaanza, ukanda wa hali unasema hivyo na unajitolea kuangalia tena. Docker Desktop pia inaweza kuwa inaendesha lakini bila kuitikia; ikiwa Deepsand inasema daemoni haijibu, anzisha tena Docker Desktop. Wakati Deepsand inagundua Docker Desktop inaonyesha udhibiti wa **Anzisha tena Docker Desktop...**. Tazama [nini cha kufanya ikiwa Docker Desktop haifanyi kazi au imeacha kujibu](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop lazima iwe imewekwa. Ikiwa imesimamishwa, kubonyeza **Kimbia** kunaanza na kusubiri injini; ukanda wa hali unasema inaanza badala ya kukuuliza uanzishe daemoni mwenyewe. Ikiwa daemoni bado inaanza, ukanda wa hali unasema hivyo na unajitolea kuangalia tena. Docker Desktop pia inaweza kuwa inaendesha lakini bila kuitikia; ikiwa Deepsand inasema daemoni haijibu, anzisha tena Docker Desktop. Wakati Deepsand inagundua Docker Desktop inaonyesha udhibiti wa **Anzisha tena Docker Desktop...**. Tazama [nini cha kufanya ikiwa Docker Desktop haifanyi kazi au imeacha kujibu](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Sakinisha
 
@@ -75,13 +75,13 @@ Weka kitelezi kwenye **Imesawazishwa** kwa kazi nyingi. Inatoa matokeo mazuri bi
 3. Ikiwa picha haipo, Deepsand huiunda kwanza na kuonyesha matokeo ya ujenzi kwenye kichupo cha Shughuli.
 4. DeepCode CLI huanza ndani ya kontena na inaonekana kwenye terminal.
 
-Kusimamisha sanduku la mchanga kunamaliza chombo. Kuianzisha tena huanza tena kipindi cha DeepCode kilichopita wakati moja ipo.
+Kusimamisha sanduku la mchanga kunamaliza chombo. Kuianzisha tena huanza tena kipindi cha DeepCode kilichopita wakati moja ipo. **Mipangilio → Tabia → Rejesha miradi inapozinduliwa** inaweza kuanzisha miradi iliyokuwa ikiendeshwa Deepsand ilipofungwa na kutuma `/continue` kwa zamu iliyokatizwa.
 
 ## Kwa kutumia terminal ya DeepCode
 
-Kichupo cha **Kituo** ni kipindi cha DeepCode CLI cha moja kwa moja. Andika ombi na ubonyeze **Ingiza**, au utumie amri ya kufyeka ili kudhibiti kipindi. `/new` inaanzisha mazungumzo mapya, `/resume` inaendelea na ya awali, `/model` inabadilisha modeli, na `/` inafungua menyu ya amri.
+Kichupo cha **Kituo** ni kipindi cha DeepCode CLI cha moja kwa moja. Andika ombi na ubonyeze **Ingiza**, au utumie amri ya kufyeka ili kudhibiti kipindi. `/new` inaanzisha mazungumzo mapya, `/resume` inaendelea na ya awali, `/model` inabadilisha modeli, na `/` inafungua menyu ya amri. Swichi ya **Wakala / Shell** juu ya terminal inaweza kufungua `bash` ya kawaida kwenye kisanduku cha mchanga sawa bila kukatiza wakala.
 
-`Shift+Enter` au `Ctrl+J` huongeza mapumziko ya mstari. `Ctrl+C` inakili uteuzi, wakati `Ctrl+T` inakatiza zamu ya kukimbia. Buruta faili kwenye terminal au ubandike picha ya skrini na Deepsand ikuwekee njia ya kisanduku cha mchanga.
+`Shift+Enter` au `Ctrl+J` huongeza mapumziko ya mstari. `Ctrl+C` inakili uteuzi, wakati `Ctrl+T` inakatiza zamu ya kukimbia. Buruta faili au folda kwenye terminal au ubandike picha ya skrini na Deepsand inakuwekea njia ya kisanduku cha mchanga; folda iliyodondoshwa inaweza kutolewa au kunakiliwa badala yake.
 
 Soma [Kwa kutumia terminal ya DeepCode](./deepcode-terminal) kwa amri kuu, mikato ya kibodi na hatua za kurejesha.
 
@@ -92,11 +92,11 @@ Wakati DeepCode inahitaji saraka, lengwa la mtandao, zana au nyenzo nyingine, De
 - **Ruhusu ufikiaji** inaruhusu ombi na kuanza tena kikao.
 - **Si sasa** inakataa wakati huu; mfano anaweza kuuliza tena baadaye.
 - **Usiulize tena** inaikataa, na Deepsand kisha inakataa njia hiyo (na kila kitu chini yake) au mwenyeji huyo (na vikoa vyake) yenyewe, sio kwa maneno tu. Kila kizuizi kimeorodheshwa katika Ruhusa, ambapo unaweza kukiinua tena.
-- Ruzuku ya saraka huunda tena kontena na kipachiko kipya kilichoambatishwa.
+- Ruzuku ya saraka huunda tena kontena kwa kupachika mpya.
 
 Muhtasari wa Mratibu hutumia wazo lile lile: ni maswali kwako, si ruzuku za ruhusa, na kisanduku cha mchanga hukaa kikiwa kimesitishwa huku kikiwa kimefunguliwa. Baada ya dakika tano za utulivu orodha ya mradi inaonyesha **bila kazi**; kuandika kwenye terminal kunaanza tena. Baada ya dakika thelathini za utulivu na kila sanduku la mchanga halifanyi kazi, Docker Desktop inaweza kuonyesha **Docker amelala**; Endesha au **Anzisha Docker Desktop** inaamsha.
 
-Ikiwa ombi lisilojibiwa au onyesho la kukagua litafunguliwa kipindi kinaposimama au programu inapofungwa, Deepsand huirejesha kwenye Run inayofuata na kurudisha jibu lako kwenye mazungumzo yanayoendelea.
+Ikiwa ombi lisilojibiwa au onyesho la kukagua litafunguliwa kipindi kinaposimama au programu inapofungwa, Deepsand huirejesha kwenye Run inayofuata na kurudisha jibu lako kwenye mazungumzo yanayoendelea. Jibu lililowekwa kwenye foleni huwasilishwa mara tu CLI inapoisha, na ingizo lililochapwa wakati huo huo husubiri hadi imalizike.
 
 Soma [Jinsi sandbox inavyofanya kazi](./security) kabla ya kutoa ufikiaji wa saraka ambayo ina faili nyeti.
 

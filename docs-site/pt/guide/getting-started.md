@@ -15,7 +15,7 @@ Se você quiser uma visão geral primeiro, leia [O que é Deepsand?](./what-is-d
 - Um computador Windows, macOS ou Linux. O [página de downloads](../download) detecta o sistema e lista os instaladores correspondentes.
 - Nenhuma instalação do Node.js ou Rust é necessária, a menos que você esteja compilando o Deepsand a partir do código-fonte.
 
-Docker Desktop deve estar em execução antes que Deepsand possa iniciar um sandbox. Se o daemon ainda estiver iniciando, a faixa de status informa isso e se oferece para verificar novamente. Docker Desktop também pode estar em execução, mas não responde; se Deepsand disser que o daemon não está respondendo, reinicie Docker Desktop. Quando Deepsand detecta Docker Desktop, ele mostra um controle **Reinicie Docker Desktop…**. Consulte [o que fazer se Docker Desktop não estiver em execução ou parar de responder](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop deve ser instalado. Se estiver parado, pressionar **Correr** dá partida e aguarda o motor; a faixa de status diz que está iniciando, em vez de solicitar que você mesmo inicie o daemon. Se o daemon ainda estiver iniciando, a faixa de status informa isso e se oferece para verificar novamente. Docker Desktop também pode estar em execução, mas não responde; se Deepsand disser que o daemon não está respondendo, reinicie Docker Desktop. Quando Deepsand detecta Docker Desktop, ele mostra um controle **Reinicie Docker Desktop…**. Consulte [o que fazer se Docker Desktop não estiver em execução ou parar de responder](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Instalar
 
@@ -75,13 +75,13 @@ Mantenha o controle deslizante **Equilibrado** para a maioria das tarefas. Ofere
 3. Se a imagem estiver faltando, Deepsand a criará primeiro e mostrará a saída da compilação na guia Atividade.
 4. O DeepCode CLI começa dentro do contêiner e aparece no terminal.
 
-Parar a sandbox encerra o contêiner. Iniciá-lo novamente retoma a sessão DeepCode anterior, quando existir uma.
+Parar a sandbox encerra o contêiner. Iniciá-lo novamente retoma a sessão DeepCode anterior, quando existir uma. **Configurações → Comportamento → Retomar projetos no lançamento** pode iniciar projetos que estavam em execução quando Deepsand foi fechado e enviar `/continue` para um turno interrompido.
 
 ## Usando o terminal DeepCode
 
-A guia **terminal** é a sessão DeepCode CLI ao vivo. Digite uma solicitação e pressione **Digitar** ou use um comando de barra para controlar a sessão. `/new` inicia uma nova conversa, `/resume` continua uma anterior, `/model` altera o modelo e `/` abre o menu de comando.
+A guia **terminal** é a sessão DeepCode CLI ao vivo. Digite uma solicitação e pressione **Digitar** ou use um comando de barra para controlar a sessão. `/new` inicia uma nova conversa, `/resume` continua uma anterior, `/model` altera o modelo e `/` abre o menu de comando. O switch **Agente / Concha** acima do terminal pode abrir um `bash` normal na mesma sandbox sem interromper o agente.
 
-`Shift+Enter` ou `Ctrl+J` adiciona uma quebra de linha. `Ctrl+C` copia a seleção, enquanto `Ctrl+T` interrompe o turno em execução. Arraste os arquivos para o terminal ou cole uma captura de tela e Deepsand insere o caminho da sandbox para você.
+`Shift+Enter` ou `Ctrl+J` adiciona uma quebra de linha. `Ctrl+C` copia a seleção, enquanto `Ctrl+T` interrompe o turno em execução. Arraste arquivos ou pastas para o terminal ou cole uma captura de tela e Deepsand insere o caminho da sandbox para você; uma pasta descartada pode ser concedida ou copiada.
 
 Leia [Usando o terminal DeepCode](./deepcode-terminal) para os comandos principais, atalhos de teclado e etapas de recuperação.
 
@@ -94,9 +94,9 @@ Quando DeepCode precisa de um diretório, um destino de rede, uma ferramenta ou 
 - **Não pergunte novamente** recusa, e Deepsand então recusa esse caminho (e tudo abaixo dele) ou o próprio host (e seus subdomínios), não apenas em palavras. Cada bloco está listado em Permissões, onde você pode retirá-lo.
 - Uma concessão de diretório recria o contêiner com a nova montagem anexada.
 
-As visualizações do assistente usam a mesma ideia: são perguntas para você, não concessões de permissão, e o sandbox permanece pausado enquanto um está aberto. Após cinco minutos de silêncio, a lista de projetos mostra **parado**; digitar no terminal o retoma. Após trinta minutos tranquilos com cada sandbox ocioso, Docker Desktop pode mostrar **Docker dormindo**; Execute ou **Iniciar Docker Desktop** o ativa.
+As visualizações do assistente usam a mesma ideia: são perguntas para você, não concessões de permissão, e o sandbox permanece pausado enquanto um está aberto. Após cinco minutos de silêncio, a lista de projetos mostra **parado**; digitar no terminal o retoma. Após trinta minutos de silêncio com cada sandbox ocioso, Docker Desktop pode mostrar **Docker dormindo**; Execute ou **Iniciar Docker Desktop** o ativa.
 
-Se uma solicitação ou visualização não respondida estiver aberta quando a sessão for interrompida ou o aplicativo for fechado, Deepsand a restaura na próxima execução e realimenta sua resposta na conversa retomada.
+Se uma solicitação ou visualização não respondida estiver aberta quando a sessão for interrompida ou o aplicativo for fechado, Deepsand a restaura na próxima execução e realimenta sua resposta na conversa retomada. A resposta na fila é enviada quando o CLI está ocioso e a entrada digitada aguarda até terminar.
 
 Leia [Como funciona a caixa de areia](./security) antes de conceder acesso a um diretório que contém arquivos confidenciais.
 

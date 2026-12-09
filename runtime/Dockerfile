@@ -17,7 +17,10 @@ LABEL org.opencontainers.image.source="https://github.com/L1lith/DeepCode-Sandbo
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL deepsand.runtime.contract="1"
 
-ARG DEEPCODE_CLI_VERSION=latest
+# The app and runtime/scripts/build-image.mjs pass the release pin from
+# runtime/deepcode-version.txt. An empty value is rejected below: a build must never install
+# whatever `latest` means, because the CLI patches are written against one bundle shape.
+ARG DEEPCODE_CLI_VERSION=
 ARG INSTALL_BUILD_TOOLS=0
 # The tool selection and the DeepCode refresh are declared further down, next to the
 # steps that use them. An ARG invalidates every instruction *after* it, so declaring
@@ -945,23 +948,26 @@ ENV PATH="/home/deepcode/.deepcode/bin:/home/deepcode/.cargo/bin:/home/deepcode/
 # the project secret names in the generated settings and the model key in `env.API_KEY`; only
 # the body is rewritten, so the Authorization header still authenticates. This is accident
 # reduction, not a boundary. See bin/patch-deepcode-redact-model.mjs.
+#
+# The seventh patch keeps compacted screenshots out of the session JSONL, migrates existing
+# sessions one line at a time at startup, externalizes ReadImage payloads to
+# images/<sessionId>/, and redacts base64 data URLs from error.log. The compaction path is
+# where 242 MB of a measured 264 MB of image data lived after the messages were already
+# excluded from requests. A bundle whose shape this does not recognise fails the build.
+# See bin/patch-deepcode-session-images.mjs.
 # ---------------------------------------------------------------------------
 ARG DEEPCODE_REFRESH=0
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     set -eux; \
-    echo "deepsand: installing DeepCode (refresh $DEEPCODE_REFRESH)"; \
-    # A refresh that cannot reach the registry must not fail a build that already has a
-    # working copy -- from the tools cache or from this image's own layer. It is still a
-    # failure with no copy at all: an image without the CLI starts and does nothing.
-    # npm's own fetch limits bound the attempt.
-    if ! npm install -g --no-fund --no-audit --fetch-retries=2 --fetch-timeout=60000 --fetch-retry-maxtimeout=30000 "@vegamo/deepcode-cli@${DEEPCODE_CLI_VERSION}"; then \
-      if [ -d /usr/local/lib/node_modules/@vegamo ]; then \
-        echo "deepsand: could not refresh DeepCode; keeping the copy already here"; \
-      else \
-        echo "deepsand: could not install DeepCode and there is no copy to fall back on"; \
-        exit 1; \
-      fi; \
+    if [ -z "$DEEPCODE_CLI_VERSION" ]; then \
+      echo "deepsand: no DeepCode CLI version pinned; pass --build-arg DEEPCODE_CLI_VERSION=<version>"; \
+      exit 1; \
     fi; \
+    echo "deepsand: installing DeepCode $DEEPCODE_CLI_VERSION (refresh $DEEPCODE_REFRESH)"; \
+    # A pinned build has to install the pin. Falling back to a copy already here would write
+    # `deepsand.deepcode.version=$DEEPCODE_CLI_VERSION` over a different CLI -- a label that
+    # lies about the sandbox -- so a failed install fails the build.
+    npm install -g --no-fund --no-audit --fetch-retries=2 --fetch-timeout=60000 --fetch-retry-maxtimeout=30000 "@vegamo/deepcode-cli@${DEEPCODE_CLI_VERSION}"; \
     deepcode --version; \
     node /usr/local/lib/deepsand/patch-deepcode-ink.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-ink.mjs --apply; \
@@ -980,7 +986,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --check; \
     node /usr/local/lib/deepsand/patch-deepcode-redact-model.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-redact-model.mjs --apply; \
-    node /usr/local/lib/deepsand/patch-deepcode-redact-model.mjs --check
+    node /usr/local/lib/deepsand/patch-deepcode-redact-model.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --check
 
 LABEL deepsand.tools="$INSTALL_TOOLS"
 # The packages the operator granted, which are already in APT_PACKAGES but not distinguishable
@@ -988,7 +997,7 @@ LABEL deepsand.tools="$INSTALL_TOOLS"
 # "approved, it will be installed" can check whether this image is the one with it in.
 LABEL deepsand.packages="$PROJECT_PACKAGES"
 LABEL deepsand.deepcode.refresh="$DEEPCODE_REFRESH"
-LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction"
+LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction"
 # What was actually asked for, so the host can tell whether this image's CLI is still current
 # without starting a container to ask it. The host passes the version it resolved from npm and
 # compares it with this label on every start; when they differ it rebuilds this layer first.

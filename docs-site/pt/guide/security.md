@@ -41,9 +41,15 @@ Quando o assistente mostra uma visualização HTML ou uma imagem, o conteúdo é
 
 Uma imagem deve ser resolvida dentro de `/workspace` ou uma concessão, ser um arquivo PNG, JPEG, GIF ou WebP reconhecido e ser passada para a janela como dados em vez de um caminho de host. Um carrossel aplica a mesma validação a cada slide e tem um limite de tamanho total.
 
-Os botões, campos de texto e formulários de perguntas que respondem a uma visualização são controles de host nativos fora do iframe. O assistente não pode fornecer um retorno de chamada ou URL. Uma resposta de visualização são dados para o modelo, nunca uma concessão de permissão: ela não pode adicionar uma montagem, permitir um host ou expor um segredo. Fechar e bloquear são decisões de interface; o bloqueio desativa a capacidade de exibição do projeto.
+Os botões, campos de texto, campos de imagem, campos de arquivo e formulários de perguntas que respondem a uma visualização são controles de host nativos fora do iframe. O assistente não pode fornecer um retorno de chamada ou URL. Uma resposta de visualização são dados para o modelo, nunca uma concessão de permissão: ela não pode adicionar uma montagem, permitir um host ou expor um segredo. Fechar e bloquear são decisões de interface; o bloqueio desativa a capacidade de exibição do projeto. **Encerrar execução do agente** é uma ação do operador local, não uma resposta ou concessão: ele fecha a solicitação e envia a mesma interrupção Esc do terminal.
 
-Um pop-up restaurado é o mesmo arquivo de solicitação e passa pelo mesmo caminho de validação e resposta. O marcador `deferred` é gravado pelo host no diretório de estado, que o sandbox vê como somente leitura; um arquivo de solicitação não pode reivindicá-lo. A repetição de uma resposta informa ao modelo retomado para coletá-la com `deepsand_check_request`; não concede nada por si só.
+Um pop-up restaurado é o mesmo arquivo de solicitação e passa pelo mesmo caminho de validação e resposta. O marcador `deferred` é gravado pelo host no diretório de estado, que o sandbox vê como somente leitura; um arquivo de solicitação não pode reivindicá-lo. A repetição de uma resposta informa ao modelo retomado para coletá-la com `deepsand_check_request`; não concede nada por si só. A repetição é enviada quando o CLI está ocioso e a entrada digitada aguarda até terminar.
+
+## Pastas que você anexa
+
+Descartar uma pasta é uma decisão explícita do operador, não algo que o modelo possa acionar por conta própria. A caixa de diálogo oferece uma concessão de leitura, uma concessão de leitura/gravação, uma cópia na pasta de entrada temporária do sandbox ou cancelamento.
+
+Uma concessão passa pela mesma canonização, verificações de caminho bloqueado e política de montagem que qualquer outro diretório compartilhado e pode reiniciar a sandbox para que a nova montagem possa ser adicionada. Uma cópia vai para `/tmp/deepsand-incoming`, que fica fora de cada montagem e desaparece quando o contêiner é recriado. Links simbólicos e arquivos especiais são ignorados, a cópia é limitada e o modelo recebe caminhos de sandbox em vez de caminhos de host. O cancelamento não anexa nada e deixa o prompt ou pop-up como estava.
 
 ## Redação secreta
 

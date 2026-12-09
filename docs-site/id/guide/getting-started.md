@@ -15,7 +15,7 @@ Jika ingin gambaran yang lebih besar terlebih dahulu, baca [Apa itu Deepsand?](.
 - Komputer Windows, macOS atau Linux. [halaman unduhan](../download) mendeteksi sistem dan mencantumkan penginstal yang cocok.
 - Tidak diperlukan instalasi Node.js atau Rust kecuali Anda membuat Deepsand dari sumber.
 
-Docker Desktop harus dijalankan sebelum Deepsand dapat memulai sandbox. Jika daemon masih berjalan, strip status menyatakan demikian dan menawarkan untuk memeriksa lagi. Docker Desktop juga dapat berjalan tetapi tidak responsif; jika Deepsand mengatakan daemon tidak menjawab, restart Docker Desktop. Ketika Deepsand mendeteksi Docker Desktop, ini menunjukkan kontrol **Mulai ulang Docker Desktop…**. Lihat [apa yang harus dilakukan jika Docker Desktop tidak berjalan atau berhenti merespons](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop harus diinstal. Jika dihentikan, menekan **Berlari** akan menyalakannya dan menunggu mesin; strip status mengatakan itu sedang dimulai daripada meminta Anda untuk memulai daemon sendiri. Jika daemon masih berjalan, strip status menyatakan demikian dan menawarkan untuk memeriksa lagi. Docker Desktop juga dapat berjalan tetapi tidak responsif; jika Deepsand mengatakan daemon tidak menjawab, restart Docker Desktop. Ketika Deepsand mendeteksi Docker Desktop, ini menunjukkan kontrol **Mulai ulang Docker Desktop…**. Lihat [apa yang harus dilakukan jika Docker Desktop tidak berjalan atau berhenti merespons](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Memasang
 
@@ -75,13 +75,13 @@ Pertahankan penggeser pada **Seimbang** untuk sebagian besar tugas. Ini memberik
 3. Jika gambar tidak ada, Deepsand akan membuatnya terlebih dahulu dan menampilkan output build di tab Aktivitas.
 4. DeepCode CLI dimulai di dalam wadah dan muncul di terminal.
 
-Menghentikan kotak pasir akan mengakhiri wadah. Memulainya kembali akan melanjutkan sesi DeepCode sebelumnya jika ada.
+Menghentikan kotak pasir akan mengakhiri wadah. Memulainya kembali akan melanjutkan sesi DeepCode sebelumnya jika ada. **Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan** dapat memulai proyek yang sedang berjalan ketika Deepsand ditutup dan mengirimkan `/continue` untuk giliran terputus.
 
 ## Menggunakan terminal DeepCode
 
-Tab **Terminal** adalah sesi DeepCode CLI langsung. Ketik permintaan dan tekan **Memasuki**, atau gunakan perintah garis miring untuk mengontrol sesi. `/new` memulai percakapan baru, `/resume` melanjutkan percakapan sebelumnya, `/model` mengubah model, dan `/` membuka menu perintah.
+Tab **Terminal** adalah sesi DeepCode CLI langsung. Ketik permintaan dan tekan **Memasuki**, atau gunakan perintah garis miring untuk mengontrol sesi. `/new` memulai percakapan baru, `/resume` melanjutkan percakapan sebelumnya, `/model` mengubah model, dan `/` membuka menu perintah. Sakelar **Agen / Cangkang** di atas terminal dapat membuka `bash` normal di kotak pasir yang sama tanpa mengganggu agen.
 
-`Shift+Enter` atau `Ctrl+J` menambahkan jeda baris. `Ctrl+C` menyalin pilihan, sementara `Ctrl+T` menyela putaran lari. Seret file ke terminal atau tempel tangkapan layar dan Deepsand akan menyisipkan jalur kotak pasir untuk Anda.
+`Shift+Enter` atau `Ctrl+J` menambahkan jeda baris. `Ctrl+C` menyalin pilihan, sementara `Ctrl+T` menyela putaran lari. Seret file atau folder ke terminal atau tempel tangkapan layar dan Deepsand menyisipkan jalur kotak pasir untuk Anda; folder yang dijatuhkan dapat diberikan atau disalin.
 
 Baca [Menggunakan terminal DeepCode](./deepcode-terminal) untuk perintah utama, pintasan keyboard, dan langkah pemulihan.
 
@@ -96,7 +96,7 @@ Ketika DeepCode memerlukan direktori, tujuan jaringan, alat, atau sumber daya la
 
 Pratinjau Asisten menggunakan ide yang sama: ini adalah pertanyaan untuk Anda, bukan pemberian izin, dan kotak pasir tetap dijeda saat ada yang terbuka. Setelah lima menit tenang, daftar proyek menampilkan **menganggur**; mengetik di terminal akan melanjutkannya. Setelah tiga puluh menit tenang dengan setiap sandbox menganggur, Docker Desktop mungkin menampilkan **Docker tertidur**; Jalankan atau **Mulai Docker Desktop** membangunkannya.
 
-Jika permintaan atau pratinjau yang belum terjawab terbuka saat sesi berhenti atau aplikasi ditutup, Deepsand memulihkannya pada Proses berikutnya dan memasukkan jawaban Anda kembali ke percakapan yang dilanjutkan.
+Jika permintaan atau pratinjau yang belum terjawab terbuka saat sesi berhenti atau aplikasi ditutup, Deepsand memulihkannya pada Proses berikutnya dan memasukkan jawaban Anda kembali ke percakapan yang dilanjutkan. Jawaban yang diantri dikirimkan setelah CLI menganggur, dan input diketik sementara itu menunggu hingga selesai.
 
 Baca [Cara kerja kotak pasir](./security) sebelum memberikan akses ke direktori yang berisi file sensitif.
 

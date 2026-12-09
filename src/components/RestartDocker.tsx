@@ -1,67 +1,43 @@
 /**
- * The two-step control that recovers a wedged Docker runtime.
+ * One-click recovery for a wedged Docker runtime.
  *
  * One implementation for the two places that show the same failure — the project pane's
- * callout and the sidebar's status strip — because a restart ends every container on the
- * machine and both have to say so the same way before the operator confirms.
+ * callout and the sidebar's status strip. Restarting ends every container on the machine, so
+ * the non-compact form shows that sentence beside the button; the compact status strip keeps it
+ * in the button's title. There is deliberately no second "are you sure" click: the operator
+ * asking for the restart is the decision, and the warning is information, not a gate.
  *
- * Nothing here restarts Docker on its own: the first click says what the second will do, and
- * `onConfirm` is only called by the second. `busy` is the caller's, so a surface that already
+ * Nothing here restarts Docker on its own. `busy` is the caller's, so a surface that already
  * has in-flight state (the project pane's Run button) does not grow a second signal that can
  * disagree with it.
  */
 
-import { createEffect, createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { t } from "../i18n";
 
 export function RestartDockerControl(props: {
-  /** Runs when the operator confirms — never before. */
+  /** Runs when the operator clicks the restart button. */
   onConfirm: () => void;
   /** While true, the control says a restart is running and refuses another. */
   busy: boolean;
-  /** The project pane retries the launch, so its confirm button says so. */
+  /** The project pane retries the launch, so its button says so. */
   confirmLabel?: string;
   /** Shorter copy, for the narrow sidebar. */
   compact?: boolean;
 }) {
-  const [confirming, setConfirming] = createSignal(false);
-
-  // A restart begun any other way, or one that has finished, must take the confirmation down:
-  // a stale "are you sure" left standing after the thing it asked about is done is how a
-  // second, unintended restart gets clicked.
-  createEffect(() => {
-    if (props.busy) setConfirming(false);
-  });
-
   return (
-    <Show
-      when={confirming()}
-      fallback={
-        <button
-          class="btn btn-sm"
-          disabled={props.busy}
-          title={t("docker.restartTitle")}
-          onClick={() => setConfirming(true)}
-        >
-          {t("docker.restartButton")}
-        </button>
-      }
-    >
-      <p class="faint">
-        {props.compact ? t("docker.restartCompact") : t("docker.restartDetail")}
-      </p>
-      <div class="row-inline">
-        <button
-          class="btn btn-sm btn-danger"
-          disabled={props.busy}
-          onClick={() => props.onConfirm()}
-        >
-          {props.busy ? t("docker.restarting") : (props.confirmLabel ?? t("docker.restartConfirm"))}
-        </button>
-        <button class="btn btn-sm" disabled={props.busy} onClick={() => setConfirming(false)}>
-          {t("common.cancel")}
-        </button>
-      </div>
-    </Show>
+    <>
+      <Show when={!props.compact}>
+        <p class="faint">{t("docker.restartDetail")}</p>
+      </Show>
+      <button
+        class="btn btn-sm btn-danger"
+        disabled={props.busy}
+        title={t("docker.restartTitle")}
+        onClick={() => props.onConfirm()}
+      >
+        {props.busy ? t("docker.restarting") : (props.confirmLabel ?? t("docker.restartConfirm"))}
+      </button>
+    </>
   );
 }

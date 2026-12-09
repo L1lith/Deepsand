@@ -1,17 +1,16 @@
-//! Bringing the contained DeepCode CLI up to date before a sandbox starts.
+//! The DeepCode CLI this release runs.
 //!
 //! The CLI lives in the image, and the sandbox cannot update it: the rootfs is read-only and the
 //! update it offers from inside the terminal is an npm install it is not allowed to perform. So
-//! the only moment a new CLI can be installed is while the image is being (re)built, and the only
-//! moment this app can decide to do that is *before* it starts the sandbox.
+//! the only moment a CLI can be installed is while the image is being (re)built.
 //!
-//! Three rules shape this file:
+//! Since the release pin, the version is fixed: `runtime/deepcode-version.txt` is embedded in the
+//! app and is the only version a build or a start will use. Three rules follow:
 //!
-//! * **One resolution per start, shared by every build it causes.** The version is resolved once,
-//!   then given to whichever build runs -- the first build of a missing image, or the refresh of
-//!   an existing one -- so the image that comes out matches the version that was compared.
-//! * **A registry that cannot be reached changes nothing.** No version, no rebuild, no error. The
-//!   sandbox starts on the image it has. A stale CLI is a nuisance; refusing to start is not.
+//! * **A Run never asks the registry.** [`pinned_version`] answers from the embedded file. An
+//!   image built with a different pin is rebuilt once, before the sandbox starts.
+//! * **A missing pin is an error.** There is no fallback to `latest`; that is the behaviour the
+//!   pin replaced, and silently resuming it would restore the incompatibility.
 //! * **The comparison is against the image's own label**, not against the settings that asked for
 //!   the build. Those can have changed since, and a label is what the image actually carries.
 
@@ -27,17 +26,9 @@ use crate::state::AppState;
 /// How long a rebuild is waited for before the start goes ahead on the old image.
 ///
 /// One layer, with npm's cache mount behind it: seconds normally, a couple of minutes on a slow
-/// line. The ceiling exists so a registry that stopped answering cannot hold a Run hostage --
-/// past it the sandbox starts on the image it has, which is the same answer as an unreachable
-/// registry.
+/// line. The ceiling exists so a build that stopped answering cannot hold a Run hostage -- past
+/// it the sandbox starts on the image it has.
 const REFRESH_DEADLINE: Duration = Duration::from_secs(10 * 60);
-
-/// How long npm gets to say what `latest` means.
-///
-/// Short on purpose: this runs in front of a Run the operator is watching, and the answer is
-/// cached for `cli::CHECK_INTERVAL` once it arrives. A registry that cannot answer in five
-/// seconds is a registry that will be asked again on the next start.
-const RESOLVE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// What a refresh attempt came to.
 pub enum Refresh {
@@ -49,33 +40,12 @@ pub enum Refresh {
     Superseded,
 }
 
-/// The version to build for, resolved from npm and cached like the tool check.
+/// The DeepCode CLI version this release was built against.
 ///
-/// `None` means "nothing was learned": the registry could not be reached. Callers then build
-/// with the Dockerfile's default and skip the refresh entirely.
-pub async fn latest_version(data_dir: &Path) -> Option<String> {
-    let cache = cli::cache_dir(data_dir);
-    let now = deepsand_core::now_ms();
-    if !cli::check_is_due(&cache, now) {
-        return cli::read_latest(&cache);
-    }
-    let fetched = fetch_latest().await;
-    match fetched {
-        Some(version) => {
-            // Recorded only now, when the registry actually answered. A check that reached
-            // nothing is not a check, so the next start asks again instead of waiting out the
-            // interval.
-            cli::write_latest(&cache, &version);
-            cli::mark_checked(&cache, now);
-            Some(version)
-        }
-        None => {
-            tracing::debug!(
-                "the npm registry could not be reached; the CLI in the image will not be refreshed"
-            );
-            None
-        }
-    }
+/// Embedded from `runtime/deepcode-version.txt` at compile time. `None` means the checkout's pin
+/// is missing or names a channel; the build path refuses that rather than asking npm.
+pub fn pinned_version() -> Option<String> {
+    cli::pinned_version()
 }
 
 /// Whether `image` needs rebuilding for `version`, and what it says it has.
@@ -202,22 +172,4 @@ pub async fn refresh(
             })
         }
     }
-}
-
-/// Ask npm what `latest` means for the CLI package.
-///
-/// Directly awaited rather than pushed onto the blocking pool: the start path is already
-/// asynchronous, and the background build that also calls this runs on a plain thread where
-/// `block_on` works. Nesting the two is how `block_on` inside `spawn_blocking` becomes a panic.
-async fn fetch_latest() -> Option<String> {
-    let client = reqwest::Client::builder()
-        .timeout(RESOLVE_TIMEOUT)
-        .build()
-        .ok()?;
-    let response = client.get(cli::metadata_url()).send().await.ok()?;
-    if !response.status().is_success() {
-        return None;
-    }
-    let body = response.text().await.ok()?;
-    cli::parse_latest(&body)
 }

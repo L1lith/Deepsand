@@ -210,7 +210,7 @@
     "downloadDebianArm": "Paquete Debian / Ubuntu · ARM64",
     "downloadRpm": "Paquete Fedora / RPM",
     "downloadRpmArm": "Paquete Fedora / RPM · ARM64",
-    "outlineTitle": "En esta página",
+    "outlineTitle": "En esta pagina",
     "lastUpdated": "Última actualización",
     "prev": "Pagina anterior",
     "next": "Página siguiente",
@@ -661,7 +661,7 @@
     "outlineTitle": "Di halaman ini",
     "lastUpdated": "Terakhir diperbarui",
     "prev": "Halaman sebelumnya",
-    "next": "Halaman berikutnya",
+    "next": "Halaman selanjutnya",
     "darkModeSwitchLabel": "Penampilan",
     "sidebarMenuLabel": "Menu",
     "returnToTopLabel": "Kembali ke atas",
@@ -896,7 +896,7 @@
     "footerMessage": "Deepsand iwe."
   },
   "am": {
-    "siteDescription": "Deepsand ምን እንደሚሰራ፣ ፋይሎችዎን እንዴት ሚስጥራዊ እንደሚያደርጋቸው እና እንዴት መጀመር እንደሚችሉ ይወቁ።",
+    "siteDescription": "Deepsand ምን እንደሚሰራ፣ ፋይሎችዎን እንዴት ሚስጥራዊ እንደሚያደርጋቸው እና እንዴት እንደሚጀመር ይወቁ።",
     "navDownload": "አውርድ",
     "navWhatIs": "Deepsand ምንድን ነው?",
     "navApiKey": "የAPI ቁልፍ ያግኙ",

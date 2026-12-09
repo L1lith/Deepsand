@@ -41,9 +41,15 @@ Cuando el asistente muestra una vista previa HTML o una imagen, el contenido se 
 
 Una imagen debe resolverse dentro de `/workspace` o una concesión, ser un archivo PNG, JPEG, GIF o WebP reconocido y pasarse a la ventana como datos en lugar de una ruta de host. Un carrusel aplica la misma validación a cada diapositiva y tiene un límite de tamaño total.
 
-Los botones, campos de texto y formularios de preguntas que responden a una vista previa son controles nativos del host fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto.
+Los botones, campos de texto, campos de imagen, campos de archivo y formularios de preguntas que responden a una vista previa son controles nativos del host fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto. **Terminar la ejecución del agente** es una acción del operador local, no una respuesta o una concesión: cierra la solicitud y envía la misma interrupción Esc que el terminal.
 
-Una ventana emergente restaurada es el mismo archivo de solicitud y pasa por la misma ruta de validación y respuesta. El host escribe el marcador `deferred` en el directorio de estado, que el sandbox considera de solo lectura; un archivo de solicitud no puede reclamarlo. Al reproducir una respuesta, se le indica al modelo reanudado que la recopile con `deepsand_check_request`; no concede nada por sí solo.
+Una ventana emergente restaurada es el mismo archivo de solicitud y pasa por la misma ruta de validación y respuesta. El host escribe el marcador `deferred` en el directorio de estado, que el sandbox considera de solo lectura; un archivo de solicitud no puede reclamarlo. Al reproducir una respuesta, se le indica al modelo reanudado que la recopile con `deepsand_check_request`; no concede nada por sí solo. La repetición se envía una vez que el CLI está inactivo y la entrada escrita espera hasta que finaliza.
+
+## Carpetas que adjuntas
+
+Dejar caer una carpeta es una decisión explícita del operador, no algo que el modelo pueda activar por sí solo. El cuadro de diálogo ofrece una concesión de lectura, una concesión de lectura/escritura, una copia a la carpeta entrante temporal del entorno de pruebas o cancelar.
+
+Una concesión pasa por la misma canonicalización, verificaciones de rutas bloqueadas y política de montaje que cualquier otro directorio compartido, y puede reiniciar el entorno limitado para que se pueda agregar el nuevo montaje. Una copia va a `/tmp/deepsand-incoming`, que está fuera de cada montaje y desaparece cuando se vuelve a crear el contenedor. Los enlaces simbólicos y los archivos especiales se omiten, la copia está delimitada y el modelo recibe rutas de espacio aislado en lugar de rutas de host. La cancelación no adjunta nada y deja el mensaje o la ventana emergente como estaba.
 
 ## Redacción secreta
 

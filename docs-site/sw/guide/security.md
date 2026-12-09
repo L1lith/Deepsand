@@ -11,14 +11,14 @@ Ahadi ya Deepsand ni finyu na inayoweza kujaribiwa: sanduku la mchanga linaweza 
 
 ## Mpaka
 
-Chombo hakina mwonekano wa mfumo wa faili wa mwenyeji zaidi ya vipandikizi vya Deepsand vilivyochaguliwa. Njia zingine za seva pangishi hazipo ndani ya nafasi ya majina ya kontena, kwa hivyo hakuna faili ya seva pangishi ya kutorokea.
+Chombo hakina mwonekano wa mfumo wa faili mwenyeji zaidi ya vipandikizi vya Deepsand vilivyochaguliwa. Njia zingine za seva pangishi hazipo ndani ya nafasi ya majina ya kontena, kwa hivyo hakuna faili ya seva pangishi ya kutorokea.
 
 Kila kitu kingine kilichoelezewa hapa ni ulinzi wa kina juu ya mpaka huo.
 
 ## Nini kinatekelezwa
 
 - Nafasi ya kazi na ruzuku zilizo wazi pekee ndizo huwekwa kutoka kwa seva pangishi.
-- Spool ya majibu na saraka ya hali imewekwa kwa kusoma tu.
+- Spool ya majibu na saraka ya hali imewekwa kusoma tu.
 - Soketi za wakati wa kutumia chombo zimekataliwa kwa jina.
 - Mfumo wa faili wa mzizi wa chombo ni wa kusomeka pekee, na mifumo ya faili ya muda ya ukubwa wa `/tmp` na `/run`.
 - Viungo vya ishara hutatuliwa kabla ya njia kuangaliwa, kwa hivyo kiungo hakiwezi kuficha lengo lililokatazwa.
@@ -41,9 +41,15 @@ Mratibu anapoonyesha onyesho la kukagua HTML au picha, maudhui yanathibitishwa k
 
 Picha lazima iamuliwe ndani ya `/workspace` au ruzuku, iwe faili inayotambulika ya PNG, JPEG, GIF au WebP, na ipitishwe kwenye dirisha kama data badala ya njia ya seva pangishi. Jukwaa linatumia uthibitishaji sawa kwa kila slaidi na ina kikomo cha ukubwa wa jumla.
 
-Vibonye, ​​sehemu za maandishi na fomu za maswali zinazojibu onyesho la kukagua ni vidhibiti asili vilivyo nje ya iframe. Mratibu hawezi kusambaza simu au URL. Jibu la onyesho la kukagua ni data ya modeli, kamwe sio ruzuku: haiwezi kuongeza paa, kuruhusu seva pangishi au kufichua siri. Kufunga na kuzuia ni maamuzi ya kiolesura; kuzuia huzima uwezo wa kuonyesha kwa mradi.
+Vifungo, sehemu za maandishi, sehemu za picha, sehemu za faili na fomu za maswali zinazojibu onyesho la kukagua ni vidhibiti asili vya seva pangishi nje ya iframe. Mratibu hawezi kusambaza simu au URL. Jibu la onyesho la kukagua ni data ya modeli, kamwe sio ruzuku: haiwezi kuongeza paa, kuruhusu seva pangishi au kufichua siri. Kufunga na kuzuia ni maamuzi ya kiolesura; kuzuia huzima uwezo wa kuonyesha kwa mradi. **Sitisha uendeshaji wa wakala** ni kitendo cha waendeshaji wa ndani, si jibu au ruzuku: hufunga ombi na kutuma usumbufu wa Esc sawa na wa terminal.
 
-Dirisha ibukizi iliyorejeshwa ni faili sawa ya ombi na hupitia njia sawa ya uthibitishaji na majibu. Alama ya `deferred` imeandikwa na mwenyeji katika saraka ya hali, ambayo sanduku la mchanga linaona kusoma tu; faili ya ombi haiwezi kuidai. Kurejesha jibu huambia modeli iliyorejeshwa kuikusanya na `deepsand_check_request`; haitoi chochote peke yake.
+Dirisha ibukizi iliyorejeshwa ni faili sawa ya ombi na hupitia njia sawa ya uthibitishaji na majibu. Alama ya `deferred` imeandikwa na mwenyeji katika saraka ya hali, ambayo sanduku la mchanga linaona kusoma tu; faili ya ombi haiwezi kuidai. Kurejesha jibu huambia modeli iliyorejeshwa kuikusanya na `deepsand_check_request`; haitoi chochote peke yake. Mchezo wa marudio unawasilishwa mara tu CLI inapoisha, na ingizo lililochapwa wakati huo huo husubiri hadi ikamilike.
+
+## Folda unazoambatisha
+
+Kuangusha folda ni uamuzi wa wazi wa mwendeshaji, sio kitu ambacho mtindo unaweza kuanzisha peke yake. Kidirisha kinatoa ruzuku ya kusoma, ruzuku ya kusoma/kuandika, nakala kwenye folda inayoingia ya muda ya sanduku la mchanga, au ghairi.
+
+Ruzuku hupitia uhalalishaji sawa, ukaguzi wa njia zilizozuiwa na sera ya kupachika kama saraka nyingine yoyote iliyoshirikiwa, na inaweza kuwasha upya kisanduku cha mchanga ili kipachiko kipya kiongezwe. Nakala huenda kwa `/tmp/deepsand-incoming`, ambayo iko nje ya kila sehemu ya kupachika na kutoweka wakati kontena inapoundwa upya. Symlinks na faili maalum kurukwa, nakala imefungwa, na mfano hupokea njia za sandbox badala ya njia za mwenyeji. Kughairi hakuambatanishi chochote na kuacha kidokezo au ibukizi jinsi ilivyokuwa.
 
 ## Urekebishaji wa siri
 

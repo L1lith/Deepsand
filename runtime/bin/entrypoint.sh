@@ -182,6 +182,53 @@ if [ -f "/etc/deepsand/skills/$OPERATOR_SKILL_NAME/SKILL.md" ]; then
   fi
 fi
 
+# DeepCode's error log is not state, and on a visual project it outgrows the conversation.
+#
+# Every aborted model request writes the whole request -- including every base64 image in the
+# conversation -- into $DEEPCODE_DIR/logs/error.log. A session with hundreds of screenshots
+# therefore copies itself onto the disk again each time the app is closed mid-turn, and the
+# volume it leaves behind is what makes the next resume too large to fit in the engine's memory.
+# Keep the tail, which is what a diagnosis needs. Nothing reads this file except a human.
+trim_error_log() {
+  local file="$DEEPCODE_DIR/logs/error.log"
+  local dir="$DEEPCODE_DIR/logs"
+  local limit=16777216 keep=1048576 staged="$file.deepsand-trim"
+  [ -f "$file" ] || return 0
+  local size
+  size=$(stat -c %s "$file" 2>/dev/null || echo 0)
+  [ "$size" -gt "$limit" ] 2>/dev/null || return 0
+
+  # Root here lacks CAP_DAC_OVERRIDE and the log directory belongs to the sandbox user, so it
+  # cannot create the staging file inside it. Take the directory for the moment it takes to
+  # rename one file, then give it straight back. Doing this before the hand-over below is what
+  # makes the directory ours to take.
+  if [ "$AS_ROOT" = "1" ]; then
+    chown 0:0 "$dir" 2>/dev/null || true
+  fi
+  rm -f "$staged" 2>/dev/null || true
+  if ! tail -c "$keep" "$file" > "$staged" 2>/dev/null; then
+    rm -f "$staged" 2>/dev/null || true
+    if [ "$AS_ROOT" = "1" ]; then
+      chown "$TARGET_USER:$TARGET_GROUP" "$dir" 2>/dev/null || true
+    fi
+    return 0
+  fi
+  if [ "$AS_ROOT" = "1" ]; then
+    chown "$TARGET_USER:$TARGET_GROUP" "$staged" 2>/dev/null || true
+  fi
+  # A rename in the directory, never a write into the file: the old file belongs to the sandbox
+  # user and root cannot truncate it.
+  if mv -f "$staged" "$file" 2>/dev/null; then
+    log "trimmed DeepCode's error log from $size bytes to the last $keep"
+  else
+    rm -f "$staged" 2>/dev/null || true
+  fi
+  if [ "$AS_ROOT" = "1" ]; then
+    chown "$TARGET_USER:$TARGET_GROUP" "$dir" 2>/dev/null || true
+  fi
+}
+trim_error_log
+
 # Hand the directory over to the sandbox user now that the writes are done.
 if [ "$AS_ROOT" = "1" ]; then
   chown "$TARGET_USER:$TARGET_GROUP" "$DEEPCODE_DIR" 2>/dev/null || true
@@ -261,6 +308,25 @@ fi
 ROOTFS=$([ -w / ] && echo writable || echo read-only)
 log "sandbox up: uid=$TARGET_USER net=$NET_MODE workspace=$(pwd) rootfs=$ROOTFS"
 log "grants: $(find /grants -mindepth 1 -maxdepth 1 2>/dev/null | wc -l) mounted path(s) under /grants"
+
+# A conversation is memory too. DeepCode stores every image the model reads in the session as a
+# base64 data URL, so a visual project accumulates hundreds of megabytes of history; resuming it
+# makes the CLI load all of it before the first frame. The engine is told to keep the container
+# below the VM's own RAM (see `docker_memory::fit_limits`), which turns an over-large history into
+# an OOM kill rather than a frozen engine -- but the operator still deserves to know why the
+# sandbox died, and what makes it run again.
+HISTORY_BYTES=""
+if [ "$AS_ROOT" = "1" ]; then
+  # $DEEPCODE_DIR was handed to the sandbox user as 0700 above, and root here has no
+  # CAP_DAC_OVERRIDE -- so this has to be measured as the user who owns it.
+  HISTORY_BYTES=$(as_target du -sb "$DEEPCODE_DIR/projects" 2>/dev/null | cut -f1)
+else
+  HISTORY_BYTES=$(du -sb "$DEEPCODE_DIR/projects" 2>/dev/null | cut -f1)
+fi
+HISTORY_WARN_BYTES=268435456
+if [ -n "$HISTORY_BYTES" ] && [ "$HISTORY_BYTES" -gt "$HISTORY_WARN_BYTES" ]; then
+  warn "this project's DeepCode history is $((HISTORY_BYTES / 1024 / 1024)) MB. Resuming it needs a large part of the sandbox's memory, because every image the model read is stored in the conversation. If the sandbox is killed while starting, wipe this project's DeepCode data in Settings and start again."
+fi
 
 # ---------------------------------------------------------------------------
 # 4b. The virtual display, when this image has one

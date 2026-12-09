@@ -19,6 +19,7 @@
 
 use crate::docker::{LABEL_MANAGED, LABEL_OWNER, LABEL_PROJECT_PREFIX};
 use crate::error::{Result, SandboxError};
+use crate::docker_memory;
 use crate::model::*;
 use crate::paths::{self, PathGuards};
 pub use crate::proxy::ProxyEndpoint;
@@ -499,7 +500,14 @@ pub fn plan_run(input: &PlanInput<'_>) -> Result<RunPlan> {
     }
 
     /* --- assemble ------------------------------------------------------- */
-    let limits = &project.limits;
+    // A `--memory` above the engine's own RAM is not a limit: the VM runs out first and the whole
+    // engine swaps, which is a freeze rather than the sandbox being stopped. Fit the project's
+    // request to the machine that will enforce it, and say so when it was reduced.
+    let fitted = docker_memory::fit_limits(&project.limits, input.docker_status.memory_mb);
+    let limits = &fitted.limits;
+    if let Some(warning) = fitted.warning {
+        warnings.push(warning);
+    }
     let image = input.app.image.clone();
 
     let mut args: Vec<String> = vec!["run".into()];
@@ -901,6 +909,48 @@ mod tests {
         assert!(plan.args.iter().any(|a| a == "--memory=4096m"));
         assert!(plan.args.iter().any(|a| a == "--memory-swap=4096m"));
         assert!(plan.args.iter().any(|a| a == "--cpus=2"));
+    }
+
+    /// The whole reason `DockerStatus` carries the engine's memory: a plan must not ask for more
+    /// RAM than the machine it runs in, or the VM -- not the container -- is what runs out.
+    #[test]
+    fn a_plan_never_asks_for_more_memory_than_the_engine_has() {
+        let fixture = Fixture::new("engine-memory");
+        let app = fixture.app();
+        let status = DockerStatus {
+            memory_mb: Some(2936),
+            ..docker_status()
+        };
+        let plan = plan_run(&fixture.input(&app, &status)).unwrap();
+
+        assert!(plan.args.iter().any(|a| a == "--memory=2168m"), "{:?}", plan.args);
+        assert!(plan.args.iter().any(|a| a == "--memory-swap=2168m"));
+        let tmpfs = arg_value(&plan, "--tmpfs").expect("a tmpfs argument");
+        assert!(tmpfs.contains("size=1084m"), "{tmpfs}");
+        assert!(
+            plan.warnings.iter().any(|w| w.contains("2936") && w.contains("2168")),
+            "the reduction has to be explained: {:?}",
+            plan.warnings
+        );
+    }
+
+    /// A machine with room leaves the project's request exactly alone.
+    #[test]
+    fn a_plan_keeps_the_requested_limits_when_the_engine_has_room() {
+        let fixture = Fixture::new("engine-room");
+        let app = fixture.app();
+        let status = DockerStatus {
+            memory_mb: Some(8192),
+            ..docker_status()
+        };
+        let plan = plan_run(&fixture.input(&app, &status)).unwrap();
+
+        assert!(plan.args.iter().any(|a| a == "--memory=4096m"));
+        assert!(
+            !plan.warnings.iter().any(|w| w.contains("Docker engine has")),
+            "{:?}",
+            plan.warnings
+        );
     }
 
     #[test]

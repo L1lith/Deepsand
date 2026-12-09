@@ -105,6 +105,6 @@ deepsandctl network <project> <mode>
 
 ## En savoir plus
 
-- [Le modèle de sécurité complète](https://github.com/L1lith/Deepsand/blob/master/docs/SECURITY.md)
+- [Le modèle de sécurité totale](https://github.com/L1lith/Deepsand/blob/master/docs/SECURITY.md)
 - [Notes d'architecture](https://github.com/L1lith/Deepsand/blob/master/docs/ARCHITECTURE.md)
 - [Comment fonctionne le bac à sable](./security)

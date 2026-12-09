@@ -15,7 +15,7 @@ Deepsand adalah aplikasi desktop Tauri dengan tiga lapisan utama:
 - **Lapisan Tauri** memaparkan perintah desktop dan menerjemahkan permukaan perintah yang sama ke server HTTP loopback untuk klien jarak jauh.
 - **`deepsand-core`** memiliki aturan. Validasi jalur, paket `docker run`, broker izin, proksi jalan keluar, penyimpanan rahasia terenkripsi, dan penyimpanan negara semuanya ada di sana.
 
-Aplikasi desktop dan driver baris perintah `deepsandctl` menggunakan inti yang sama, sehingga keduanya tidak dapat terpisah dalam keputusan keamanan.
+Aplikasi desktop dan driver baris perintah `deepsandctl` menggunakan inti yang sama, sehingga keduanya tidak dapat terpisah dalam pengambilan keputusan keamanan.
 
 ## Pratinjau agen
 
@@ -43,7 +43,7 @@ Wadahnya sengaja dibatasi:
 
 Kemalasan adalah keputusan sumber daya di `deepsand_core::idle`, bukan keputusan keamanan. Lima menit tenang jeda wadah; tiga puluh menit tenang dengan setiap kotak pasir sudah dijeda, hentikan Docker Desktop. Tahap pertama memerlukan jam tenang operator dan laporan aktivitas yang ditulis oleh `runtime/bin/patch-deepcode-activity.mjs`. Popup yang tertunda menggunakan RFC 3339 `created_at` milik permintaan sebagai jamnya ketika operator diam, dan `note_popup_activity` menyetel ulang jam tersebut pada penunjuk atau peristiwa penting di dalam popup. Bukti yang hilang, basi, atau sibuk berarti kotak pasir tetap aktif.
 
-Jalur keluar yang eksplisit menggunakan kembali mesin yang sama. Dengan `AppSettings::stop_docker_on_quit` aktif — default — Keluar ke Desktop, Keluar dari baki, dan penutupan jendela sebenarnya meminta penghentian Docker Desktop; `shutdown_cleanup` mengklaim permintaan itu satu kali, setelah setiap sesi dan anak yatim piatu hilang, dan menolak ketika penyelidikan bukan Docker Desktop atau inventaris kontainer tidak kosong, karena `docker desktop stop` mengakhiri setiap kontainer di mesin. Permintaannya adalah sebuah tanda dan bukan sebuah kaitan keluar, sehingga pembaruan yang dimulai ulang tidak akan pernah menyetelnya. Penantian selama lima belas detik membatasi perhentian, dan penanda `idle-docker-stopped` yang sama membuat laporan peluncuran berikutnya menjadi `idle_sleep` dan memulai Docker Desktop pada Proses pertama.
+Jalur keluar yang eksplisit menggunakan kembali mesin yang sama. Dengan `AppSettings::stop_docker_on_quit` aktif — default — Keluar ke Desktop, Keluar dari baki, dan penutupan jendela sebenarnya meminta penghentian Docker Desktop; `shutdown_cleanup` mengklaim permintaan itu sekali, setelah setiap sesi dan anak yatim piatu hilang, dan menolak ketika penyelidikan bukan Docker Desktop atau inventaris kontainer tidak kosong, karena `docker desktop stop` mengakhiri setiap kontainer di mesin. Permintaannya adalah sebuah tanda dan bukan sebuah kaitan keluar, sehingga pembaruan yang dimulai ulang tidak akan pernah menyetelnya. Penantian selama lima belas detik membatasi perhentian, dan penanda `idle-docker-stopped` yang sama membuat laporan peluncuran berikutnya menjadi `idle_sleep` dan memulai Docker Desktop pada Proses pertama.
 
 Sebelum sesi idle dihentikan, `stop_broker` menulis id permintaannya yang belum terjawab ke sidecar `deferred-requests.json` khusus host. File permintaan tetap berada di spool. Pada Jalankan berikutnya, percakapan terakhir dilanjutkan, broker mengumumkan kembali setiap permintaan dengan `deferred: true`, dan `deepsand_check_request` tetap menjadi kolektor. Menjawab antrian popup yang dipulihkan akan meminta pemutaran ulang; setelah CLI berada pada prompt tidak sibuk, host mengirimkannya sebagai giliran pengguna baru. Panggilan MCP yang ditangguhkan itu sendiri tidak diputar ulang. File permintaan tidak dapat mengklaim `deferred`, dan sespan berada di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca.
 
@@ -51,13 +51,13 @@ Lihat [Fitur desktop](./desktop) untuk perilaku yang dihadapi operator.
 
 ## Izin
 
-Sandbox dapat meminta akses lebih banyak, namun tidak dapat memberikannya. Permintaan izin ditulis ke spul; broker tuan rumah memvalidasinya dan menjeda container. Operator melihat permintaan tersebut dan memutuskan.
+Sandbox dapat meminta akses lebih banyak, namun tidak dapat memberikannya. Permintaan izin ditulis ke spool; broker tuan rumah memvalidasinya dan menjeda container. Operator melihat permintaan tersebut dan memutuskan.
 
 Menyetujui permintaan direktori akan membuat ulang kontainer dengan pengikatan pengikatan baru dan melanjutkan sesi. Penolakan adalah salah satu dari dua jawaban, dan model diberi tahu yang mana: **Jangan bertanya lagi** sudah final, sedangkan **Tidak sekarang** menolak kali ini dan mengatakan bahwa model mungkin akan bertanya lagi nanti. Penolakan terakhir disimpan di proyek dan diterapkan oleh host: tidak ada mount yang dibuat untuk jalur atau apa pun di bawahnya, dan host yang ditolak menjadi aturan penolakan yang mencakup subdomainnya. Pemblokiran tercantum dalam Izin dan dapat dicabut di sana, karena keputusan tanpa jalan kembali adalah jebakan, bukan pilihan.
 
 Permintaan untuk sesuatu yang sudah dimiliki sandbox ditolak dengan penjelasan. Tidak ada jalur persetujuan otomatis, karena persetujuan diam-diam merupakan persetujuan yang tidak pernah diberikan oleh operator.
 
-DeepCode biasanya memberikan batas 60 detik pada setiap panggilan alat MCP. Prompt adalah sebuah percakapan, sehingga patch runtime `runtime/bin/patch-deepcode-mcp-timeout.mjs` mengecualikan izin dan alat pratinjau dari batas tersebut; setiap panggilan MCP lainnya menyimpannya. Bridge menunggu jawaban dalam panggilan yang sama, dan giliran yang terputus mengirimkan `notifications/cancelled`, yang menarik permintaan sehingga popup tidak dapat bertahan lebih lama dari gilirannya. `PENDING` dan `deepsand_check_request` tetap menjadi pengganti untuk jawaban yang terlambat dan untuk popup yang dipulihkan.
+DeepCode biasanya memberikan batas 60 detik pada setiap panggilan alat MCP. Prompt adalah sebuah percakapan, sehingga patch runtime `runtime/bin/patch-deepcode-mcp-timeout.mjs` mengecualikan izin dan alat pratinjau dari batas tersebut; setiap panggilan MCP lainnya menyimpannya. Bridge menunggu jawaban dalam panggilan yang sama, dan giliran yang terputus mengirimkan `notifications/cancelled`, yang menarik permintaan sehingga popup tidak dapat bertahan lebih lama dari gilirannya. `PENDING` dan `deepsand_check_request` tetap menjadi cadangan untuk jawaban yang terlambat dan untuk popup yang dipulihkan.
 
 ## Redaksi rahasia
 
@@ -65,7 +65,7 @@ DeepCode biasanya memberikan batas 60 detik pada setiap panggilan alat MCP. Prom
 
 Tuan rumah menerapkannya ke file teks yang disalin ke kotak pasir. File yang sudah ada di ruang kerja tidak pernah ditulis ulang. `runtime/bin/patch-deepcode-redact-model.mjs` gambar membungkus OpenAI `fetch` DeepCode, membaca `deepsandRedactionNames` dari `settings.json` yang dihasilkan, dan hanya menulis ulang isi permintaan sebelum TLS. Header Otorisasi tidak disentuh, karena itulah yang mengautentikasi panggilan model.
 
-Ini adalah pengurangan kecelakaan, bukan batasan. Ini tidak mencakup nilai yang diubah, nilai yang sangat pendek, file biner atau terkompresi, klien HTTP lain, atau penyedia yang telah mengalami perubahan sebelumnya. `PENDING` dan penanganan izin tetap merupakan kontrol yang terpisah.
+Ini adalah pengurangan kecelakaan, bukan batasan. Ini tidak mencakup nilai yang diubah, nilai yang sangat pendek, file biner atau terkompresi, klien HTTP lain, atau penyedia yang telah mengalami perubahan sebelumnya. `PENDING` dan penanganan izin tetap merupakan kontrol terpisah.
 
 ## Jaringan
 

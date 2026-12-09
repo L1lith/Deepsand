@@ -243,6 +243,30 @@ fn cmd_doctor(data_dir: &Path) -> Result<()> {
     println!("docker platform: {}", or_unknown(&docker_status.operating_system));
     println!("docker desktop : {}", docker_status.desktop);
     println!("daemon ready   : {}", docker_status.available);
+    // The engine's own RAM is the ceiling a container's `--memory` has to stay below. A project
+    // asking for more than this cannot be stopped by its cgroup: the VM runs out first and the
+    // whole engine stalls. The plan applies the same fit; this line is the one that says so
+    // without starting anything.
+    match docker_status.memory_mb {
+        Some(mb) => {
+            let fitted = docker_memory::fit_limits(&ResourceLimits::default(), Some(mb));
+            println!(
+                "engine memory  : {mb} MB total; a default project request ({} MB, {} MB /tmp) is \
+                 planned at {} MB, {} MB /tmp",
+                ResourceLimits::default().memory_mb,
+                ResourceLimits::default().tmpfs_mb,
+                fitted.limits.memory_mb,
+                fitted.limits.tmpfs_mb
+            );
+            if fitted.warning.is_some() {
+                println!(
+                    "                 raise Docker Desktop's memory if a project needs more than \
+                     the engine can give it"
+                );
+            }
+        }
+        None => println!("engine memory  : the engine did not report its total RAM"),
+    }
     // The settings tag is the stem every project's tag is derived from, and it is not the
     // image any project runs. Printing it alone read as "the runtime image is present" while
     // a project's own tag could be missing entirely, so both are shown.
@@ -661,7 +685,9 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
                 operating_system: if cfg!(windows) { "Docker Desktop (assumed)" } else { "Linux (assumed)" }.into(),
                 desktop: cfg!(windows) || cfg!(target_os = "macos"),
                 idle_sleep: false,
+                stopped: false,
                 image_present: false,
+                memory_mb: None,
                 detail: "reviewed with --offline; nothing was started".into(),
             },
             None,

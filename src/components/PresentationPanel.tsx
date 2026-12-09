@@ -14,8 +14,17 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import * as api from "../lib/api";
 import type { PresentationActionView, PresentationView } from "../lib/types";
-import { describeError, presentationFor, selectedProject, toast } from "../store";
+import {
+  describeError,
+  presentationFor,
+  refreshSettings,
+  selectedProject,
+  store,
+  toast,
+} from "../store";
 import { t } from "../i18n";
+import { Modal } from "./Dialogs";
+import { FolderDropDialog } from "./FolderDropDialog";
 
 /** The operator's last fullscreen choice, kept separately for HTML and images. */
 const FULLSCREEN_KEY = "deepsand.presentation.fullscreen.";
@@ -55,6 +64,23 @@ function PresentationCard(props: { presentation: PresentationView }) {
   );
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [slide, setSlide] = createSignal(0);
+  /** The field currently receiving an attachment, so its drop zone can say so. */
+  const [attachingField, setAttachingField] = createSignal<string | null>(null);
+  /** The field under an OS drag, for the highlight. */
+  const [dropField, setDropField] = createSignal<string | null>(null);
+  /** Files from outside the sandbox waiting for the operator's confirmation. */
+  const [outsideDrop, setOutsideDrop] = createSignal<{
+    fieldId: string;
+    paths: string[];
+    remember: boolean;
+  } | null>(null);
+  /** A dropped folder waiting for the grant-versus-copy decision. */
+  const [folderDrop, setFolderDrop] = createSignal<{
+    fieldId: string;
+    paths: string[];
+  } | null>(null);
+  const ATTACH_LIMIT_BYTES = 25 * 1024 * 1024;
+  const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp"]);
   let menuRef: HTMLDivElement | undefined;
 
   // A second presentation can replace the first without the component being recreated.
@@ -68,6 +94,10 @@ function PresentationCard(props: { presentation: PresentationView }) {
     setValues({});
     setBusy(false);
     setMenuOpen(false);
+    setAttachingField(null);
+    setDropField(null);
+    setOutsideDrop(null);
+    setFolderDrop(null);
     setSlide(0);
     setFullscreen(storedFullscreen(props.presentation.kind));
   });
@@ -100,6 +130,34 @@ function PresentationCard(props: { presentation: PresentationView }) {
     });
   });
 
+  // OS file drops arrive through Tauri, not the DOM. The presentation owns only its own
+  // fields, so it checks the point against a field rather than swallowing the drop for the
+  // whole window; the terminal pane, if it is also mounted, makes the same check.
+  onMount(() => {
+    let unlisten: (() => void) | undefined;
+    void api
+      .onDragDrop((payload) => {
+        if (payload.kind === "leave") {
+          setDropField(null);
+          return;
+        }
+        const fieldId = fieldAt(payload.x, payload.y);
+        if (payload.kind === "over") {
+          setDropField(fieldId);
+          return;
+        }
+        setDropField(null);
+        if (fieldId) void attachPathsToField(fieldId, payload.paths);
+      })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {
+        /* A platform without drag-and-drop still has the image picker. */
+      });
+    onCleanup(() => unlisten?.());
+  });
+
   // A click anywhere else closes the menu. The header's controls stay compact; the menu is
   // the only place the destructive action lives.
   createEffect(() => {
@@ -118,12 +176,210 @@ function PresentationCard(props: { presentation: PresentationView }) {
   const textActions = createMemo(() =>
     props.presentation.actions.filter((action) => action.kind === "text"),
   );
+  const attachmentActions = createMemo(() =>
+    props.presentation.actions.filter(
+      (action) => action.kind === "image" || action.kind === "file",
+    ),
+  );
   const buttonActions = createMemo(() =>
     props.presentation.actions.filter((action) => action.kind === "button"),
+  );
+  const fieldActions = createMemo(() =>
+    props.presentation.actions.filter((action) => action.kind !== "button"),
   );
 
   function setValue(action: PresentationActionView, value: string) {
     setValues((current) => ({ ...current, [action.id]: value }));
+  }
+
+  function actionFor(fieldId: string): PresentationActionView | undefined {
+    return props.presentation.actions.find((action) => action.id === fieldId);
+  }
+
+  /** The paths already attached to an image field, one per line. */
+  function imagePaths(fieldId: string): string[] {
+    return (values()[fieldId] ?? "")
+      .split("\n")
+      .map((path) => path.trim())
+      .filter(Boolean);
+  }
+
+  function fileBaseName(path: string): string {
+    return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+  }
+
+  function isImagePath(path: string): boolean {
+    const name = path.split(/[\\/]/).pop() ?? path;
+    const extension = name.split(".").pop()?.toLowerCase() ?? "";
+    return IMAGE_EXTENSIONS.has(extension);
+  }
+
+  function isImageFile(file: File): boolean {
+    return file.type.startsWith("image/") || isImagePath(file.name);
+  }
+
+  /**
+   * A file's bytes as base64, in chunks.
+   *
+   * `String.fromCharCode(...bytes)` on a whole screenshot is a stack overflow; the terminal
+   * uses the same chunking for the same reason.
+   */
+  async function fileToBase64(file: File): Promise<string> {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    const CHUNK = 0x8000;
+    for (let at = 0; at < bytes.length; at += CHUNK) {
+      binary += String.fromCharCode(...bytes.subarray(at, at + CHUNK));
+    }
+    return btoa(binary);
+  }
+
+  function reportAttachmentProblems(problems: string[]) {
+    if (problems.length === 0) return;
+    toast("warn", t("terminal.someAttachFailed"), problems.join("\n"));
+  }
+
+  /** Insert the sandbox paths where the field expects them, rather than submitting anything. */
+  function appendPaths(fieldId: string, paths: string[]) {
+    if (paths.length === 0) return;
+    const action = actionFor(fieldId);
+    if (!action || action.kind === "button") return;
+    setValues((current) => {
+      const existing = current[fieldId] ?? "";
+      if (action.kind === "image" || action.kind === "file") {
+        const list = existing
+          .split("\n")
+          .map((path) => path.trim())
+          .filter(Boolean);
+        for (const path of paths) {
+          if (!list.includes(path)) list.push(path);
+        }
+        return { ...current, [fieldId]: list.slice(0, 12).join("\n") };
+      }
+      const separator = existing && !/\s$/.test(existing) ? (action.multiline ? "\n" : " ") : "";
+      return { ...current, [fieldId]: `${existing}${separator}${paths.join(" ")}` };
+    });
+  }
+
+  function removeImagePath(fieldId: string, path: string) {
+    setValues((current) => {
+      const remaining = (current[fieldId] ?? "")
+        .split("\n")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry && entry !== path);
+      return { ...current, [fieldId]: remaining.join("\n") };
+    });
+  }
+
+  /** Which field is under a Tauri drag event, in CSS pixels. */
+  function fieldAt(x: number, y: number): string | null {
+    const scale = window.devicePixelRatio || 1;
+    const element = document.elementFromPoint(x / scale, y / scale);
+    const field = element?.closest<HTMLElement>("[data-presentation-field]");
+    return field?.dataset.presentationField ?? null;
+  }
+
+  async function attachPathsToField(fieldId: string, paths: string[]) {
+    const action = actionFor(fieldId);
+    if (!action || paths.length === 0 || attachingField()) return;
+    setAttachingField(fieldId);
+    setDropField(null);
+    try {
+      const view = await api.attachPaths(props.presentation.projectId, paths, false);
+      let inserted = view.paths;
+      let outside = view.outside;
+      if (action.kind === "image") {
+        // The picker's `accept` attribute cannot filter an OS path drop, so the file filter is
+        // applied to the host's answer. Folders go through the grant/copy dialog below even for
+        // an image field: the operator explicitly dropped one.
+        const images = inserted.filter(isImagePath);
+        const outsideImages = outside.filter(isImagePath);
+        if (images.length !== inserted.length || outsideImages.length !== outside.length) {
+          toast("warn", t("presentation.imageOnly"));
+        }
+        inserted = images;
+        outside = outsideImages;
+      }
+      appendPaths(fieldId, inserted);
+      reportAttachmentProblems(view.problems);
+      if (outside.length > 0) {
+        setOutsideDrop({ fieldId, paths: outside, remember: false });
+      }
+      if (view.folders.length > 0) {
+        setFolderDrop({ fieldId, paths: view.folders });
+      }
+    } catch (error) {
+      toast("error", t("terminal.couldNotAttach"), describeError(error));
+    } finally {
+      setAttachingField(null);
+    }
+  }
+
+  async function attachFilesToField(fieldId: string, files: File[]) {
+    const action = actionFor(fieldId);
+    if (!action || files.length === 0 || attachingField()) return;
+    setAttachingField(fieldId);
+    const paths: string[] = [];
+    const problems: string[] = [];
+    try {
+      for (const file of files) {
+        if (action.kind === "image" && !isImageFile(file)) {
+          problems.push(t("presentation.imageOnly"));
+          continue;
+        }
+        if (file.size > ATTACH_LIMIT_BYTES) {
+          problems.push(
+            t("terminal.attachTooLarge", {
+              name: file.name || "image",
+              size: Math.round(file.size / (1024 * 1024)),
+              limit: ATTACH_LIMIT_BYTES / (1024 * 1024),
+            }),
+          );
+          continue;
+        }
+        try {
+          const view = await api.attachBytes(
+            props.presentation.projectId,
+            file.name || "image",
+            await fileToBase64(file),
+          );
+          paths.push(...view.paths);
+          problems.push(...view.problems);
+        } catch (error) {
+          problems.push(describeError(error));
+        }
+      }
+      appendPaths(fieldId, paths);
+      reportAttachmentProblems(problems);
+    } finally {
+      setAttachingField(null);
+    }
+  }
+
+  /** The operator said yes to copying a dropped file from outside the permitted directories. */
+  async function confirmOutsideDrop() {
+    const pending = outsideDrop();
+    if (!pending) return;
+    setAttachingField(pending.fieldId);
+    try {
+      const settings = store.settings;
+      if (pending.remember && settings?.warn_on_outside_drops) {
+        await api.setSettings({ ...settings, warn_on_outside_drops: false });
+        await refreshSettings();
+      }
+      const view = await api.attachPaths(
+        props.presentation.projectId,
+        pending.paths,
+        true,
+      );
+      appendPaths(pending.fieldId, view.paths);
+      reportAttachmentProblems(view.problems);
+      setOutsideDrop(null);
+    } catch (error) {
+      toast("error", t("terminal.couldNotAttach"), describeError(error));
+    } finally {
+      setAttachingField(null);
+    }
   }
 
   function moveSlide(delta: number) {
@@ -163,6 +419,36 @@ function PresentationCard(props: { presentation: PresentationView }) {
     document.addEventListener("keydown", onKey);
     onCleanup(() => document.removeEventListener("keydown", onKey));
   });
+
+  /**
+   * Stop the turn that is waiting on this popup.
+   *
+   * This is deliberately not `answer("closed")`: a closed answer lets the model continue with
+   * the result. The backend closes the request and sends Esc to the agent, so the turn itself
+   * is interrupted.
+   */
+  async function terminateAgent() {
+    const presentation = props.presentation;
+    if (!presentation || busy()) return;
+    setMenuOpen(false);
+    setBusy(true);
+    try {
+      await api.terminateAgentFlow(presentation.projectId, presentation.id);
+      toast(
+        "ok",
+        t("presentation.terminatedTitle"),
+        t("presentation.terminatedBody"),
+      );
+    } catch (error) {
+      toast(
+        "error",
+        t("presentation.couldNotTerminate"),
+        describeError(error),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function answer(status: "submitted" | "closed" | "blocked", actionId?: string) {
     // The successful answer removes this presentation from the store, and that can happen
@@ -242,6 +528,19 @@ function PresentationCard(props: { presentation: PresentationView }) {
               </button>
               <Show when={menuOpen()}>
                 <div class="presentation-menu" role="menu">
+                  <button
+                    class="presentation-menu-item"
+                    type="button"
+                    role="menuitem"
+                    disabled={busy()}
+                    title={t("presentation.terminateTitle")}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void terminateAgent();
+                    }}
+                  >
+                    {t("presentation.terminate")}
+                  </button>
                   <button
                     class="presentation-menu-item"
                     type="button"
@@ -372,11 +671,25 @@ function PresentationCard(props: { presentation: PresentationView }) {
             </Show>
           </div>
 
-          <Show when={textActions().length > 0}>
+          <Show when={fieldActions().length > 0}>
             <div class="presentation-fields">
               <For each={textActions()}>
                 {(action) => (
-                  <label class="field">
+                  <label
+                    class="field presentation-drop-field"
+                    classList={{
+                      "presentation-drop-target": dropField() === action.id,
+                      "presentation-attaching": attachingField() === action.id,
+                    }}
+                    data-presentation-field={action.id}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const files = Array.from(event.dataTransfer?.files ?? []);
+                      if (files.length > 0) void attachFilesToField(action.id, files);
+                    }}
+                  >
                     <span>{action.label}</span>
                     <Show
                       when={action.multiline}
@@ -396,14 +709,115 @@ function PresentationCard(props: { presentation: PresentationView }) {
                         onInput={(event) => setValue(action, event.currentTarget.value)}
                       />
                     </Show>
+                    <Show when={attachingField() === action.id}>
+                      <span class="hint">{t("terminal.attaching")}</span>
+                    </Show>
                   </label>
                 )}
               </For>
-              <p class="hint">{t("presentation.inputWarning")}</p>
+
+              <For each={attachmentActions()}>
+                {(action) => {
+                  let picker: HTMLInputElement | undefined;
+                  return (
+                    <div
+                      class="field presentation-image-field"
+                      classList={{
+                        "presentation-drop-target": dropField() === action.id,
+                        "presentation-attaching": attachingField() === action.id,
+                      }}
+                      data-presentation-field={action.id}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const files = Array.from(event.dataTransfer?.files ?? []);
+                        if (files.length > 0) void attachFilesToField(action.id, files);
+                      }}
+                    >
+                      <span>{action.label}</span>
+                      <input
+                        ref={(element) => {
+                          picker = element;
+                        }}
+                        class="presentation-file-input"
+                        type="file"
+                        accept={
+                          action.kind === "image"
+                            ? "image/png,image/jpeg,image/gif,image/webp"
+                            : undefined
+                        }
+                        multiple
+                        disabled={busy() || attachingField() === action.id}
+                        onChange={(event) => {
+                          const files = Array.from(event.currentTarget.files ?? []);
+                          event.currentTarget.value = "";
+                          if (files.length > 0) void attachFilesToField(action.id, files);
+                        }}
+                      />
+                      <button
+                        class="btn btn-sm presentation-image-picker"
+                        type="button"
+                        disabled={busy() || attachingField() === action.id}
+                        onClick={() => picker?.click()}
+                      >
+                        {attachingField() === action.id
+                          ? t("terminal.attaching")
+                          : (action.placeholder ||
+                            t(
+                              action.kind === "image"
+                                ? "presentation.imageChoose"
+                                : "presentation.fileChoose",
+                            ))}
+                      </button>
+                      <Show when={imagePaths(action.id).length > 0}>
+                        <ul class="presentation-image-list">
+                          <For each={imagePaths(action.id)}>
+                            {(path) => (
+                              <li>
+                                <span class="mono" title={path}>
+                                  {fileBaseName(path)}
+                                </span>
+                                <button
+                                  class="presentation-image-remove"
+                                  type="button"
+                                  aria-label={t("presentation.removeImage", {
+                                    name: fileBaseName(path),
+                                  })}
+                                  title={t("presentation.removeImage", {
+                                    name: fileBaseName(path),
+                                  })}
+                                  disabled={busy()}
+                                  onClick={() => removeImagePath(action.id, path)}
+                                >
+                                  ×
+                                </button>
+                              </li>
+                            )}
+                          </For>
+                        </ul>
+                      </Show>
+                      <span class="hint">
+                        {action.kind === "image"
+                          ? t("presentation.imageDrop")
+                          : t("presentation.fileDrop")}{" "}
+                        {action.kind === "image"
+                          ? t("presentation.imageFieldHint")
+                          : t("presentation.fileFieldHint")}
+                      </span>
+                    </div>
+                  );
+                }}
+              </For>
+
+              <p class="hint">{t("presentation.dragHint")}</p>
+              <Show when={textActions().length > 0}>
+                <p class="hint">{t("presentation.inputWarning")}</p>
+              </Show>
             </div>
           </Show>
 
-          <Show when={buttonActions().length > 0 || textActions().length > 0}>
+          <Show when={buttonActions().length > 0 || fieldActions().length > 0}>
             <div class="presentation-actions">
               <For each={buttonActions()}>
                 {(action) => (
@@ -416,7 +830,7 @@ function PresentationCard(props: { presentation: PresentationView }) {
                   </button>
                 )}
               </For>
-              <Show when={buttonActions().length === 0 && textActions().length > 0}>
+              <Show when={buttonActions().length === 0 && fieldActions().length > 0}>
                 <button
                   class="btn btn-primary"
                   disabled={busy()}
@@ -429,6 +843,72 @@ function PresentationCard(props: { presentation: PresentationView }) {
           </Show>
         </div>
       </section>
+
+      {/* The same warning the terminal uses for a file outside every permitted directory.
+          Nothing has been copied when this opens; declining costs nothing. */}
+      <Show when={outsideDrop()}>
+        {(pending) => (
+          <Modal
+            title={t("drop.title")}
+            subtitle={props.presentation.projectName}
+            onClose={() => setOutsideDrop(null)}
+            footer={
+              <>
+                <button
+                  class="btn btn-ghost"
+                  disabled={attachingField() === pending().fieldId}
+                  onClick={() => setOutsideDrop(null)}
+                >
+                  {t("common.cancel")}
+                </button>
+                <button
+                  class="btn btn-primary"
+                  disabled={attachingField() === pending().fieldId}
+                  onClick={() => void confirmOutsideDrop()}
+                >
+                  {attachingField() === pending().fieldId
+                    ? t("common.applying")
+                    : t("drop.confirm")}
+                </button>
+              </>
+            }
+          >
+            <div class="stack">
+              <div class="callout callout-warn">{t("drop.risk")}</div>
+              <div class="field">
+                <label>{t("drop.files")}</label>
+                <For each={pending().paths}>
+                  {(path) => <div class="request-path mono">{path}</div>}
+                </For>
+              </div>
+              <label class="row-inline small">
+                <input
+                  type="checkbox"
+                  checked={pending().remember}
+                  onChange={(event) =>
+                    setOutsideDrop({ ...pending(), remember: event.currentTarget.checked })
+                  }
+                />
+                {t("drop.remember")}
+              </label>
+              <span class="hint">
+                {t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}
+              </span>
+            </div>
+          </Modal>
+        )}
+      </Show>
+
+      <Show when={folderDrop()}>
+        {(pending) => (
+          <FolderDropDialog
+            projectId={props.presentation.projectId}
+            paths={pending().paths}
+            onInsert={(paths) => appendPaths(pending().fieldId, paths)}
+            onClose={() => setFolderDrop(null)}
+          />
+        )}
+      </Show>
     </div>
   );
 }

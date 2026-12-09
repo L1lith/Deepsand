@@ -464,6 +464,42 @@ async function main() {
     assert.ok(image.inputSchema.properties.questions, "images can ask questions");
     assert.ok(html.inputSchema.properties.actions, "HTML previews can add buttons and fields");
     assert.ok(image.inputSchema.properties.actions, "images can add buttons and fields");
+    assert.ok(
+      html.inputSchema.properties.actions.items.properties.kind.enum.includes("image"),
+      "HTML previews can request images",
+    );
+    assert.ok(
+      image.inputSchema.properties.actions.items.properties.kind.enum.includes("image"),
+      "image presentations can request images",
+    );
+    assert.ok(
+      html.inputSchema.properties.questions.items.properties.kind.enum.includes("image"),
+      "the question shorthand can request images",
+    );
+    assert.ok(
+      image.inputSchema.properties.questions.items.properties.kind.enum.includes("image"),
+      "image question shorthand can request images",
+    );
+    assert.ok(
+      html.inputSchema.properties.actions.items.properties.kind.enum.includes("file"),
+      "HTML previews can request files",
+    );
+    assert.ok(
+      image.inputSchema.properties.actions.items.properties.kind.enum.includes("file"),
+      "image presentations can request files",
+    );
+    assert.ok(
+      html.inputSchema.properties.questions.items.properties.kind.enum.includes("file"),
+      "the question shorthand can request files",
+    );
+    assert.ok(
+      image.inputSchema.properties.questions.items.properties.kind.enum.includes("file"),
+      "image question shorthand can request files",
+    );
+    assert.match(html.description, /file field/i);
+    assert.match(image.description, /file field/i);
+    assert.match(html.description, /image or file field/i);
+    assert.match(image.description, /image or file field/i);
     assert.match(html.description, /series of questions/);
     assert.match(image.description, /series of questions/);
     // A model that tries a form inside the HTML must be told where the real controls are.

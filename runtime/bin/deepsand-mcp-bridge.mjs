@@ -129,18 +129,20 @@ const TOOLS = [
   {
     name: "deepsand_present_html",
     description:
-      "Show a static HTML preview in the operator's Deepsand window, with optional buttons, text fields or a series " +
-      "of questions for the operator to answer. JavaScript is not allowed and never runs: the host sanitises the " +
-      "markup, strips scripts, links, forms and remote URLs, and renders it in an isolated frame outside your " +
-      "process. Use this for a website mockup, a layout choice, a visual comparison, or a feedback form. Actions and " +
-      "questions are optional: with neither the preview is read-only. Add `questions` when you want the operator to " +
-      "type feedback (one entry per question, each becomes a text field); a text-only form gets a Send button. A " +
-      "button submits its id; a text field submits its value; labels are your own text. A SUBMITTED result is the " +
-      "operator's answer, CLOSED means they dismissed it without choosing, and BLOCKED means they also turned this " +
-      "capability off for the project (do not retry). The sandbox is held while the panel is open, exactly as during " +
-      "a permission dialog, so the agent cannot act before the operator answers. The operator can also use the " +
-      "fullscreen control; that does not change your request. This tool is only offered when the operator has " +
-      "enabled HTML previews for the project.",
+      "Show a static HTML preview in the operator's Deepsand window, with optional buttons, text fields, image or " +
+      "file fields, or a series of questions for the operator to answer. JavaScript is not allowed and never runs: " +
+      "the host sanitises the markup, strips scripts, links, forms and remote URLs, and renders it in an isolated " +
+      "frame outside your process. Use this for a website mockup, a layout choice, a visual comparison, or a feedback " +
+      "form. Actions and questions are optional: with neither the preview is read-only. Add `questions` when you " +
+      "want the operator to type feedback or send images or files (one entry per question; `kind: 'image'` makes an " +
+      "image-only drop/choose field, `kind: 'file'` accepts any file); a field-only form gets a Send button. A button " +
+      "submits its id; a text field submits its value; an image or file field submits one or more sandbox paths, " +
+      "separated by newlines, for files the operator dragged in or chose. Labels are your own text. A SUBMITTED " +
+      "result is the operator's answer, CLOSED means they dismissed it without choosing, and BLOCKED means they " +
+      "also turned this capability off for the project (do not retry). " +
+      "The sandbox is held while the panel is open, exactly as during a permission dialog, so the agent cannot act " +
+      "before the operator answers. The operator can also use the fullscreen control; that does not change your " +
+      "request. This tool is only offered when the operator has enabled HTML previews for the project.",
     inputSchema: {
       type: "object",
       properties: {
@@ -160,7 +162,8 @@ const TOOLS = [
           type: "array",
           description:
             "Optional controls rendered outside the preview. Add a button for each choice; a text action collects a " +
-            "string from the operator. Ask for everything you need in one presentation.",
+            "string; an image action lets the operator drag/drop or choose PNG, JPEG, GIF or WebP files and returns " +
+            "their sandbox paths, one per line. Ask for everything you need in one presentation.",
           items: {
             type: "object",
             properties: {
@@ -170,11 +173,11 @@ const TOOLS = [
               },
               kind: {
                 type: "string",
-                enum: ["button", "text"],
-                description: "'button' (default) submits the current values; 'text' is a field.",
+                enum: ["button", "text", "image", "file"],
+                description: "'button' (default) submits the current values; 'text' is a text field; 'image' is a drop/choose image field; 'file' is a drop/choose field for any file.",
               },
               label: { type: "string", description: "The button or field label." },
-              placeholder: { type: "string", description: "Optional placeholder for a text field." },
+              placeholder: { type: "string", description: "Optional placeholder for a text, image or file field." },
               multiline: { type: "boolean", description: "Render a text field as a textarea." },
             },
             required: ["id", "label"],
@@ -184,15 +187,20 @@ const TOOLS = [
         questions: {
           type: "array",
           description:
-            "Optional shorthand for a feedback form: each entry becomes a text field the operator can answer, " +
-            "all submitted together. Use this for one optional comment or for a series of questions. Ids share " +
-            "one namespace with `actions`, and the two lists share the total limit.",
+            "Optional shorthand for a feedback form: each entry becomes a field the operator can answer, all " +
+            "submitted together. Use this for one optional comment, a series of questions, or images/files to " +
+            "upload. Ids share one namespace with `actions`, and the two lists share the total limit.",
           items: {
             type: "object",
             properties: {
               id: {
                 type: "string",
                 description: "Lowercase letters, digits, '-' or '_'; returned as a key in `values`.",
+              },
+              kind: {
+                type: "string",
+                enum: ["text", "image", "file"],
+                description: "'text' (default) is a text field; 'image' is a drop/choose image field; 'file' accepts any file.",
               },
               label: { type: "string", description: "The question shown above the field." },
               placeholder: { type: "string", description: "Optional placeholder, for example 'Optional'." },
@@ -215,17 +223,19 @@ const TOOLS = [
     name: "deepsand_show_image",
     description:
       "Show one image or a carousel of images from inside this sandbox in the operator's Deepsand window, with " +
-      "optional captions, buttons, text fields or a series of questions. This is the simple path for screenshots, " +
-      "charts or generated pictures: you do not need to build an HTML scene. Use `path` for one image or `images` " +
-      "for a carousel of up to 12; each path must be inside /workspace or a shared /grants directory, and remote " +
-      "URLs are refused. The host validates every file as PNG, JPEG, GIF or WebP, re-encodes it as a data URL and " +
-      "never gives the window a filesystem path. Actions and questions are optional and entirely your choice: no " +
-      "buttons or fields are added for you, and the labels are your text. Add `questions` when you want optional " +
-      "feedback (one entry per question, each becomes a text field); a text-only form gets a Send button. A " +
-      "SUBMITTED result carries the action id, any typed values, and (for a carousel) the image index and count the " +
-      "operator was looking at; CLOSED means they dismissed it; BLOCKED means they also turned image display off " +
-      "for the project (do not retry). The sandbox is held while the panel is open, exactly as during a permission " +
-      "dialog, so the agent cannot act before the operator answers. The operator can browse the carousel with the " +
+      "optional captions, buttons, text fields, image or file fields, or a series of questions. This is the simple " +
+      "path for screenshots, charts or generated pictures: you do not need to build an HTML scene. Use `path` for " +
+      "one image or `images` for a carousel of up to 12; each path must be inside /workspace or a shared /grants " +
+      "directory, and remote URLs are refused. The host validates every image as PNG, JPEG, GIF or WebP, re-encodes " +
+      "it as a data URL and never gives the window a filesystem path. Actions and questions are optional and " +
+      "entirely your choice: no buttons or fields are added for you, and the labels are your text. Add `questions` " +
+      "when you want optional feedback or screenshots (one entry per question; `kind: 'image'` is an image-only " +
+      "drop/choose field, `kind: 'file'` accepts any file); a field-only form gets a Send button. A SUBMITTED result " +
+      "carries the action id, any typed values, attachment paths for image/file fields (one per line), and (for a " +
+      "carousel) the image index and count the operator was looking at; CLOSED means they dismissed it; BLOCKED " +
+      "means they also turned image display off for the project (do not retry). The sandbox is held while the " +
+      "panel is open, exactly as during a permission dialog, so the agent cannot act before the operator answers. " +
+      "The operator can browse the carousel with the " +
       "arrows or dots, and can use the fullscreen control without changing your request.",
     inputSchema: {
       type: "object",
@@ -259,13 +269,15 @@ const TOOLS = [
         actions: {
           type: "array",
           description:
-            "Optional buttons and text fields, the same shape as deepsand_present_html. Labels are your own text. " +
-            "A button submits its id; a text field contributes a string.",
+            "Optional buttons, text fields, and image or file fields, the same shape as deepsand_present_html. " +
+            "Labels are your own text. A button submits its id; a text field contributes a string; an image field " +
+            "lets the operator drag/drop or choose PNG, JPEG, GIF or WebP files, and a file field accepts any file; " +
+            "both contribute their sandbox paths, one per line.",
           items: {
             type: "object",
             properties: {
               id: { type: "string" },
-              kind: { type: "string", enum: ["button", "text"] },
+              kind: { type: "string", enum: ["button", "text", "image", "file"] },
               label: { type: "string" },
               placeholder: { type: "string" },
               multiline: { type: "boolean" },
@@ -277,13 +289,15 @@ const TOOLS = [
         questions: {
           type: "array",
           description:
-            "Optional shorthand for a feedback form: each entry becomes a text field under the image, and all " +
-            "answers are submitted together. Use one entry for an optional comment or several for a series of " +
-            "questions. Ids share one namespace with `actions`.",
+            "Optional shorthand for a feedback form: each entry becomes a field under the image, and all answers " +
+            "are submitted together. Use one entry for an optional comment, several for a series of questions, " +
+            "`kind: 'image'` to ask for screenshots, or `kind: 'file'` to ask for any file. Ids share one namespace " +
+            "with `actions`.",
           items: {
             type: "object",
             properties: {
               id: { type: "string", description: "Returned as a key in `values`." },
+              kind: { type: "string", enum: ["text", "image", "file"], description: "'text' (default), 'image', or 'file'." },
               label: { type: "string", description: "The question shown above the field." },
               placeholder: { type: "string", description: "Optional placeholder, for example 'Optional'." },
               multiline: { type: "boolean", description: "Render the answer as a textarea." },

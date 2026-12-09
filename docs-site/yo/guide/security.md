@@ -5,7 +5,7 @@ description: Ohun ti Deepsand fi agbara mu, kini o pinnu, ati kini apoti iyanrin
 
 # Bawo ni apoti iyanrin ṣe n ṣiṣẹ
 
-Ni awọn ofin itele: oluranlọwọ le ṣiṣẹ ninu iṣẹ akanṣe ti o yan ati ninu awọn folda ti o fọwọsi, ati pe ko si ibi miiran lori kọnputa rẹ.
+Ni awọn ofin itele: oluranlọwọ le ṣiṣẹ ninu iṣẹ akanṣe ti o yan ati ninu awọn folda ti o fọwọsi, ati pe ko si ibomiiran lori kọnputa rẹ.
 
 Ileri Deepsand dín ati idanwo: apoti iyanrin le de ọdọ itọsọna iṣẹ akanṣe ati awọn ilana ti o funni ni gbangba, kii ṣe nkan miiran.
 
@@ -18,7 +18,7 @@ Ohun gbogbo miiran ti a ṣalaye nibi ni aabo ni ijinle lori oke ti aala naa.
 ## Ohun ti a fi agbara mu
 
 - Nikan aaye iṣẹ ati awọn ifunni ti o fojuhan ni a gbe soke lati ọdọ agbalejo naa.
-- Idahun spool ati iwe ilana ipinle ti wa ni gbigbe kika-nikan.
+- Idahun spool ati iwe ilana ipinle ti wa ni agesin kika-nikan.
 - Awọn ibọsẹ igba-akoko apoti jẹ kọ nipasẹ orukọ.
 - Eto faili gbongbo eiyan jẹ kika-nikan, pẹlu awọn eto faili igba diẹ ti iwọn fun `/tmp` ati `/run`.
 - Awọn ọna asopọ aami jẹ ipinnu ṣaaju ki o to ṣayẹwo ọna kan, nitorinaa ọna asopọ ko le ṣe iyipada ibi-afẹde eewọ.
@@ -31,7 +31,7 @@ Ohun gbogbo miiran ti a ṣalaye nibi ni aabo ni ijinle lori oke ti aala naa.
 | Ko si | Nikan opin awoṣe awoṣe nipasẹ aṣoju Deepsand. |
 | Akosile | Ojuami ipari awoṣe, aṣoju, ati awọn agbalejo tabi awọn adirẹsi lori atokọ iyọọda. |
 | Ayelujara | Wiwọle Intanẹẹti, pẹlu agbegbe ati awọn sakani ikọkọ ti dina mọ inu eiyan naa. |
-| Ni kikun | Wiwọle Ayelujara laisi bulọki-nẹtiwọọki agbegbe. Lo nikan nigbati apoti iyanrin nilo nitootọ nẹtiwọki agbegbe rẹ. |
+| Ni kikun | Wiwọle Ayelujara laisi bulọọki-nẹtiwọọki agbegbe. Lo nikan nigbati apoti iyanrin nilo nitootọ nẹtiwọki agbegbe rẹ. |
 
 Orukọ ogun ti a gba laaye lọ nipasẹ aṣoju, eyiti o pinnu orukọ funrararẹ ati kọ abajade ni aaye adirẹsi ikọkọ. Adirẹsi ti a gba laaye ni a gba laaye taara nipasẹ awọn ofin eiyan, nitori alabara data tabi eto miiran ti kii ṣe HTTP ko le lo aṣoju naa. A ibudo ti a npè ni ni ohun titẹsi ti wa ni tun atejade lori awọn ogun ká loopback, ko lori gbogbo ni wiwo.
 
@@ -41,9 +41,15 @@ Nigbati oluranlọwọ ba ṣafihan awotẹlẹ HTML tabi aworan kan, akoonu naa
 
 Aworan kan gbọdọ yanju inu `/workspace` tabi ẹbun kan, jẹ PNG, JPEG, GIF tabi faili WebP ti a mọ, ati pe o kọja si window bi data dipo ọna ogun. Carousel kan kan afọwọsi kanna si gbogbo ifaworanhan ati pe o ni opin iwọn lapapọ.
 
-Awọn bọtini, awọn aaye ọrọ ati awọn fọọmu ibeere ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ẹbun igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa.
+Awọn bọtini, awọn aaye ọrọ, awọn aaye aworan, awọn aaye faili ati awọn fọọmu ibeere ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ifunni igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa. **Pari oluranlowo run** jẹ iṣe oniṣẹ agbegbe, kii ṣe idahun tabi ẹbun: o tilekun ibeere naa o firanṣẹ Esc kanna ni idalọwọduro bi ebute naa.
 
-Agbejade ti o tun pada jẹ faili ibeere kanna ati lọ nipasẹ afọwọsi kanna ati ọna idahun. Aami `deferred` ti kọ nipasẹ agbalejo ni itọsọna ipinlẹ, eyiti apoti iyanrin n rii kika-nikan; faili ìbéèrè ko le beere rẹ. Sisisẹsẹhin idahun sọ fun awoṣe ti o tun pada lati gba pẹlu `deepsand_check_request`; ko funni ni nkankan funrararẹ.
+Agbejade ti o tun pada jẹ faili ibeere kanna ati lọ nipasẹ afọwọsi kanna ati ọna idahun. Aami `deferred` ti kọ nipasẹ agbalejo ni itọsọna ipinlẹ, eyiti apoti iyanrin n rii kika-nikan; faili ìbéèrè ko le beere rẹ. Sisisẹsẹhin idahun sọ fun awoṣe ti o tun pada lati gba pẹlu `deepsand_check_request`; ko funni ni nkankan funrararẹ. Sisisẹsẹhin naa ti wa silẹ ni kete ti CLI ko ṣiṣẹ, ati titẹ titẹ sii duro titi yoo fi pari.
+
+## Awọn folda ti o so
+
+Sisọ folda kan jẹ ipinnu oniṣẹ ti o han gbangba, kii ṣe nkan ti awoṣe le ṣe okunfa funrararẹ. Ifọrọwerọ naa nfunni ni ẹbun kika, ẹbun kika/kikọ, ẹda kan sinu folda ti nwọle fun igba diẹ ti apoti iyanrin, tabi fagilee.
+
+Ẹbun kan n lọ nipasẹ isọdọkan kanna, awọn sọwedowo-ọna dina ati eto imulo fifi sori ẹrọ bi eyikeyi itọsọna pinpin miiran, ati pe o le tun apoti iyanrin bẹrẹ ki a le ṣafikun oke tuntun naa. A daakọ lọ si `/tmp/deepsand-incoming`, eyi ti o wa ni ita gbogbo òke ati ki o farasin nigbati awọn eiyan ti wa ni tun. Awọn aami ati awọn faili pataki ti wa ni fo, ẹda naa ni opin, ati pe awoṣe gba awọn ipa-ọna apoti iyanrin ju awọn ọna ogun lọ. Ifagile so ohunkohun ko si fi tọ tabi agbejade silẹ bi o ti jẹ.
 
 ## Iyipada ikoko
 
@@ -55,14 +61,14 @@ Eyi jẹ idinku ijamba, kii ṣe aala aṣiri. O baamu awọn iye deede ati JSON
 
 Deepsand ko funni ni iwọle laifọwọyi. Ibeere kan de ọdọ rẹ pẹlu ọna, agbalejo, irinṣẹ tabi orisun ti o n beere fun, ati pe apoti iyanrin duro ni idaduro titi iwọ o fi pinnu.
 
-Ibere ​​fun ohun kan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
+Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan, nitori gbigba aye laifọwọyi yoo jẹ ifọwọsi ti o ko fun rara. Ohunkohun ti o ni inira ba de ọdọ rẹ.
 
 ## Ohun ti o ko ni aabo lodi si
 
 - Olupese awoṣe le wo akoonu ti o firanṣẹ si.
 - Awọn faili ti o gbe sinu aaye iṣẹ han si apoti iyanrin ati pe o le yipada tabi paarẹ.
 - Ohun elo aiṣedeede tabi itọnisọna awoṣe le tun beere fun iraye si. Ipinnu naa jẹ tirẹ.
-- Docker funrararẹ wa ni ita aala. Jeki Docker Desktop ati ẹrọ ṣiṣe ẹrọ imudojuiwọn.
+- Docker funrararẹ wa ni ita aala. Jeki Docker Desktop ati ẹrọ iṣẹ ti gbalejo imudojuiwọn.
 
 ## Ka siwaju
 

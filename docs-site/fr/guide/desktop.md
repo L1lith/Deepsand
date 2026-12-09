@@ -1,8 +1,9 @@
 ---
 title: Fonctionnalités du bureau
 description: >-
-  Aperçus des agents, carrousels d'images, fermeture complète, comportement au démarrage et dans la
-  barre d'état, mises à jour des outils, partages Docker Desktop et accès à distance.
+  Aperçus des agents, champs d'image et de fichier, fin d'une exécution, reprise de projets,
+  fermeture complète, comportement au démarrage et dans la barre d'état, mises à jour des outils,
+  partages Docker Desktop et accès à distance.
 ---
 
 # Fonctionnalités du bureau
@@ -13,7 +14,7 @@ Cette page couvre les fonctionnalités utiles une fois Deepsand installé. Si vo
 
 L'assistant peut afficher une page ou une image dans la propre fenêtre de Deepsand au lieu de la décrire uniquement dans le terminal. Le contenu est restitué par l'hôte et non par le bac à sable.
 
-**L'affichage de l'image est activé par défaut** pour les nouveaux projets ; **Les aperçus HTML sont opt-in**. Chaque capacité a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé** :
+**L'affichage de l'image est activé par défaut** pour les nouveaux projets ; **Les aperçus HTML sont opt-in**. Chaque fonctionnalité a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé** :
 
 - **Aperçus HTML** — une page statique pour une maquette, un choix de mise en page ou une comparaison visuelle.
 - **Affichage des images** — une image ou un carrousel contenant jusqu'à 12 images du projet ou d'un dossier partagé.
@@ -28,29 +29,35 @@ Un aperçu HTML est nettoyé sur l'hôte. JavaScript ne s'exécute jamais et l'a
 
 Un aperçu d'image accepte les fichiers PNG, JPEG, GIF et WebP de `/workspace` ou d'un dossier partagé. L'hôte valide le fichier et envoie les données d'image de la fenêtre, jamais un chemin d'hôte. Un carrousel peut contenir plusieurs images ; utilisez les flèches, les points ou les touches fléchées gauche et droite pour les parcourir.
 
-### Boutons, champs de texte, questions et réponses
+### Boutons, champs de texte, champs d'image et champs de fichier
 
-L'assistant peut ajouter des boutons, des champs de texte ou un court formulaire de question sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
+L'assistant peut ajouter des boutons, des champs de texte, des champs d'image, des champs de fichier ou un court formulaire de question sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
+
+Un **champ d'image** ouvre le sélecteur d'images natif ou accepte un fichier PNG, JPEG, GIF ou WebP déposé. Un **champ de fichier** accepte n'importe quel fichier. L'un ou l'autre peut également accepter un dossier supprimé : Deepsand demande s'il faut accorder au dossier un accès en lecture, lui accorder un accès en lecture/écriture ou le copier dans le dossier entrant temporaire du bac à sable. Un fichier ou un dossier dans `/workspace` ou une subvention est nommé là où le bac à sable le voit déjà ; tout ce qui vient d'ailleurs est copié dans `/tmp/deepsand-incoming` après votre confirmation. Seuls les chemins sandbox sont renvoyés au modèle, jamais un chemin hôte.
 
 Les aperçus HTML et les images peuvent également comporter un **formulaire de questions** : un commentaire facultatif ou une courte série de questions soumises ensemble. Chaque question reçoit une étiquette native et un espace réservé ou un champ multiligne facultatif en dehors de l’aperçu. La réponse arrive avec le reste de la réponse de présentation ; il s'agit toujours de données pour le modèle, pas d'une décision d'autorisation.
 
 Les trois réponses possibles sont :
 
-- **Soumis** — vous avez choisi un bouton ou envoyé un champ de texte. L'assistant reçoit le choix et tout texte.
+- **Soumis** — vous avez choisi un bouton ou envoyé un champ. L'assistant reçoit le choix et les éventuels chemins de texte ou de pièce jointe.
 - **Fermé** — vous avez fermé l'aperçu sans choisir. Il est demandé à l'assistant de ne pas rouvrir le même.
 - **Bloqué** — vous avez également désactivé cette fonctionnalité d'affichage pour le projet. C'est définitif pour le projet ; rallumez-le dans **Outils** si vous changez d'avis.
 
 Un aperçu est **pas une boîte de dialogue d'autorisation**. Répondre à une question n'accorde jamais un dossier, une destination réseau ou un secret. Lorsque l'assistant a besoin d'un accès, il utilise toujours la demande d'autorisation normale.
 
-### Plein écran et blocage
+### Plein écran, terminaison et blocage
 
-Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtre et le **×** rouge pour le fermer. Le menu **…** contient **Bloquer pour ce projet**. Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé pour la dernière fois.
+Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtre et le **×** rouge pour le fermer. Le menu **…** contient **Terminer l'exécution de l'agent** et **Bloquer pour ce projet**.
+
+**Fermer** ferme la fenêtre contextuelle et laisse le modèle continuer avec le résultat. **Terminer l'exécution de l'agent** arrête le tour en cours à la place : Deepsand ferme la requête, dégèle le bac à sable si le popup le tenait et envoie la même interruption Esc que le terminal. Le projet et son conteneur continuent de fonctionner. Le blocage désactive la capacité d'affichage du projet, et cela est définitif jusqu'à ce que vous la réactiviez dans **Outils**.
+
+Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé pour la dernière fois.
 
 ### Popups restaurés
 
 Une demande d'autorisation ou un aperçu sans réponse n'est pas supprimé lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille. L'hôte met la demande en cache ; lors de la prochaine exécution, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec **"Rétabli à partir d'une session précédente. Votre réponse reprendra la conversation."**
 
-Y répondre enregistre la décision normale et met la réponse en file d'attente dans la conversation reprise. L'ancien appel d'outil intégré au conteneur ne peut pas être rejoué, mais la décision est transmise au modèle plutôt que perdue avec le processus arrêté.
+Y répondre enregistre la décision normale et met la réponse en file d'attente dans la conversation reprise. L'ancien appel d'outil intégré au conteneur ne peut pas être rejoué, mais la décision est transmise au modèle plutôt que perdue avec le processus arrêté. Lorsque le CLI repris atteint une invite d'inactivité stable, Deepsand soumet lui-même le message en file d'attente ; l'entrée tapée attend la fin de cette soumission au lieu de la rejoindre. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique, car la réponse est déjà la suite.
 
 ## Temps d'inactivité et statuts
 
@@ -75,7 +82,15 @@ Le bouton de fermeture normal suit **Paramètres → Fermeture** :
 - Avec **près du plateau** désactivé, la fermeture de la fenêtre arrête les bacs à sable et se ferme, et le paramètre Docker Desktop s'applique comme pour le menu d'alimentation.
 - Lorsqu'elle est activée, la fenêtre se cache et l'icône de la barre d'état indique le chemin du retour ; Docker Desktop reste seul.
 
-**Paramètres → Démarrage** contrôle si Deepsand démarre, avec une fenêtre ou en arrière-plan sans. Un démarrage en arrière-plan maintient l'icône de la barre d'état disponible afin que la fenêtre puisse être ouverte. Les bacs à sable ne démarrent toujours que lorsque vous les exécutez.
+**Paramètres → Démarrage** contrôle si Deepsand démarre, avec une fenêtre ou en arrière-plan sans. Un démarrage en arrière-plan maintient l'icône de la barre d'état disponible afin que la fenêtre puisse être ouverte.
+
+## Reprendre les projets au lancement
+
+**Paramètres → Comportement → Reprendre les projets au lancement** est un paramètre global, désactivé par défaut. Il démarre tous les projets en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** reste disponible pour démarrer uniquement ce projet ; le paramètre global étend le même opt-in à chaque projet en cours d'exécution.
+
+Lorsqu'un projet reprend avec `--last`, Deepsand attend que le CLI atteigne une invite d'inactivité stable et envoie `/continue`, de sorte qu'un tour interrompu reprend sans que vous tapiez quoi que ce soit. Il n'envoie pas `/continue` lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu apparaît en premier : la réponse de la fenêtre contextuelle est ce qui reprend ce tour.
+
+Les entrées saisies pendant la soumission de `/continue` sont conservées et transmises par la suite. La reprise automatique démarre les bacs à sable et peut dépenser des jetons de modèle sans nouvelle invite, il s'agit donc d'un choix explicite ; désactivez-le pour revenir au démarrage des projets uniquement lorsque vous appuyez sur **Courir**.
 
 ## Mises à jour et outils en cache
 

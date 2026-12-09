@@ -25,9 +25,11 @@ npm run app:dev         # app with hot reload
 | `npm run app:dev` | Tauri app with hot reload. Same path as `npm run tauri dev` |
 | `npm run tauri dev` | Tauri app with hot reload. `scripts/tauri.mjs` first frees port 1420 (`strictPort` makes a left-over vite either a failed launch or, worse, a window on a stale bundle), stops this checkout's own stale build in the profile it is about to build (`target/debug`, or `target/release` with `--release`) so the new launch gets the window, and refuses an inherited `DEEPSAND_DATA_DIR` (see the UI-reproduction note below). Other `npm run tauri …` subcommands pass straight through |
 | `npm run app:build` | platform installer |
-| `npm run core:test` | `cargo test -p deepsand-core` — 374 tests |
+| `npm run core:test` | `cargo test -p deepsand-core` — the core suite |
 | `npm run app:test` | `cargo test -p deepsand-app` — the app crate's own tests, including the zombie guard. Part of `npm test`: it was not, and tests that never run are decoration |
 | `npm run core:check` | `cargo check --workspace` |
+| `npm run pin:deepcode` | resolve npm's `latest` for the contained CLI and write `runtime/deepcode-version.txt` atomically. Run before a release, then commit the pin |
+| `npm run pin:deepcode:check` | fail if the committed pin is not npm's `latest`. The release workflow runs this before any artifact is built |
 | `npm run clean:dev` | `cargo clean --profile dev` — reclaims accumulated debug artifacts without touching the release build |
 | `npm run test:bridge` | 55 checks of the MCP bridge against a simulated spool |
 | `npm run test:ink-patch` | the Ink renderer patch's own claims: applying it twice, refusing a shape it does not know, and — against a fake terminal — one viewport per repaint, no scrollback wipe, no scrolling, nothing lost. Also run at image build time; part of `npm test` so it cannot rot |
@@ -104,8 +106,8 @@ These are load-bearing. Breaking one is how this project gets a CVE.
 4. **Only `/workspace` and grants are mounted from the host.** `audit_mounts`
    rejects anything else, including container-runtime sockets by name.
 5. **`runtime_revision` must cover every image build input.** It hashes
-   `runtime/bin/*`, `Dockerfile`, `seccomp-hardened.json`, `gitconfig` and
-   `runtime/skills/*/SKILL.md`. Add a file the image is built from and you must add
+   `runtime/bin/*`, `Dockerfile`, `deepcode-version.txt`, `seccomp-hardened.json`, `gitconfig`
+   and `runtime/skills/*/SKILL.md`. Add a file the image is built from and you must add
    it there too, or the tag stops changing and the image silently goes stale. This
    already happened once with the seccomp profile.
 6. **Secrets go through `--env-file`, never `-e`.** `docker run -e NAME=value`
@@ -236,23 +238,33 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     `deepsand_core::presentation` before the window sees them. The rules that must
     not be relaxed: the HTML is sanitised on the host; it is rendered only in an
     iframe with an empty `sandbox` attribute and its own `default-src 'none'` CSP;
-    every action and text field is an optional native control outside that iframe,
-    never a callback or URL from the agent, and the host adds none the agent did not
-    ask for; images must resolve inside `/workspace` or a grant, be
-    PNG/JPEG/GIF/WebP, and travel as re-validated data URLs, never as filesystem
-    paths. A carousel answer carries the selected image's index and count, because
-    otherwise the model cannot tell which screenshot a click refers to. Each
-    capability has its own **Default / Enabled / Disabled** answer. Image display's
-    built-in default is on and HTML previews' is off; a custom global default wins
-    over that, and the project's own Enabled or Disabled answer wins over both.
+    every action, text field, image field and file field is an optional native control
+    outside that iframe, never a callback or URL from the agent, and the host adds none the
+    agent did not ask for; images shown by `deepsand_show_image` must resolve inside
+    `/workspace` or a grant, be PNG/JPEG/GIF/WebP, and travel as re-validated data URLs, never
+    as filesystem paths. An image or file field is a drop/choose control for the operator:
+    image fields accept only PNG/JPEG/GIF/WebP, file fields accept any file, both go through
+    `attachments::in_sandbox_path`, an outside path needs the same confirmation as a terminal
+    drop, and the answer is one or more sandbox paths separated by newlines. `validate_answer`
+    rejects a host path, a URL, a `..` escape and anything outside the workspace, a grant or
+    the incoming folder; the agent never receives a host path. A carousel answer carries the
+    selected image's index and count, because otherwise the model cannot tell which screenshot
+    a click refers to. Each capability has its own **Default / Enabled / Disabled** answer.
+    Image display's built-in default is on and HTML previews' is off; a custom global default
+    wins over that, and the project's own Enabled or Disabled answer wins over both.
     Either capability can be blocked per project, and a presentation can never
     approve a permission — a button click is data for the model, not consent. It is
     still a question the agent is waiting on, so an open panel holds
     the sandbox exactly as a permission dialog does (`RequestKind::holds_sandbox`);
     a presentation that is not a decision about access must not also be a license to
-    keep working ahead of one. `questions` is shorthand for a series of text fields,
-    submitted together by the panel. Fullscreen is remembered separately for HTML and
-    images in the window; that is presentation state, not a host policy decision.
+    keep working ahead of one. `questions` is shorthand for a series of text, image or file
+    fields, submitted together by the panel. Fullscreen is remembered separately for HTML
+    and images in the window; that is presentation state, not a host policy decision.
+    The `...` menu's **Terminate agent run** is an operator action, not an answer: the backend
+    closes only this presentation request, clears any deferred marker, thaws a decision freeze,
+    writes Esc to the agent PTY (the same interrupt as typing it in the terminal), and does not
+    queue a replay. It exists because closing a popup normally lets the model continue with the
+    result, which is the opposite of stopping the turn.
     `dev_show_presentation` exists only for debug screenshots and is inert in a
     release build.
 
@@ -404,6 +416,21 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   opposite: the first is waited for and retried once (the layer cache survives it), the
   second is read. Reporting the first as the second is how an operator ends up checking
   their Dockerfile for a fault that is Docker Desktop restarting.
+* **A container memory limit above the engine's own RAM is not a limit.** The cgroup is enforced
+  inside the VM, so when `--memory` is larger than the VM the VM runs out first: it swaps, the
+  daemon stops answering for minutes, and DeepSand looks frozen along with Docker Desktop.
+  Measured on this machine: `docker info` reports 2,936 MiB of VM RAM, while the default project
+  requested `--memory=4096m` (and a 2,048 MiB `/tmp` tmpfs, which is RAM too). A visual project
+  that resumes a large session and immediately launches Chromium under SwiftShader walks into
+  exactly that. `docker_memory::fit_limits` is the rule: leave `ENGINE_RESERVE_MB` for the
+  daemon, cap `/tmp` at half the container's memory, and put the original and effective numbers
+  in the plan's warnings. `DockerStatus::memory_mb` carries the engine's `MemTotal` to
+  `policy::plan_run`; do not derive a second ceiling elsewhere. The test that matters is
+  `a_container_limit_is_never_larger_than_the_engines_own_memory`, and the failure it prevents
+  is an OOM kill of one container (exit 137, seconds) instead of a stalled VM (minutes).
+  A conversation is memory too: DeepCode stores every image the model reads as base64 in the
+  session, so `runtime/bin/entrypoint.sh` caps its request-dumping error log and warns when the
+  session volume is large enough that resuming it will not fit.
 * **The window is the app's lifetime, and the shutdown is bounded.** `shutdown_cleanup`
   runs when the window is destroyed, on the UI thread, and it shells out to Docker. Nothing
   on that path may be unbounded: with Docker Desktop restarting under it the call never
@@ -481,6 +508,20 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   in the same event so it is not a silent dead end. The start path's Docker calls also take
   `START_LEASH` (15 s) instead of `COMMAND_TIMEOUT`: a start that cannot talk to Docker must fail
   and release the lock, not sit in front of the operator for two minutes.
+
+* **Resume on launch has a global answer and a per-project answer.**
+  `AppSettings::auto_resume_on_launch` starts every project whose `was_running` is set, and sends
+  `/continue` through the replay flusher once the resumed CLI is idle. The per-project
+  `resume_on_launch` remains the narrower opt-in: it starts the sandbox, but without the global
+  setting it does not spend a model turn on `/continue`. Startup therefore uses
+  `was_running && (global || project.resume_on_launch)`. `/continue` is only queued when the
+  start's `command_line` contains `--last` (there is a conversation to continue),
+  `broker.has_replays()` is false, and no pending popup holds the sandbox; the pending check is
+  repeated at delivery, because a popup can arrive between queueing and the prompt. A restored
+  popup is itself the continuation, and `/continue` typed behind it would land in a busy or
+  frozen turn. `queue_auto_continue` uses the same replay path, so the text/Enter split,
+  stable-idle wait and input hold apply to it too; it is not a second writer.
+
 * **Anything signed with the API key happens in the app, never in the window.** The model list
   is fetched in `src-tauri` with the project's resolved credentials, and the frontend receives
   ids and names -- never a key, not even masked. The cache that keeps the list between projects
@@ -541,9 +582,9 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `TOOL_CACHE_MAX_AGE` (two weeks) is emptied before
   the build, which installs the tools again and refills it. That is "up to date, only when
   necessary": immediate when the selection or the installer changes, fortnightly otherwise. The
-  DeepCode CLI is not cached here at all: it is resolved from npm and pinned on every start, as
-  its own section below explains, and the install is bounded by npm's fetch limits and non-fatal
-  when a copy exists. The cache is
+  DeepCode CLI is not cached here at all: it is pinned in
+  `runtime/deepcode-version.txt` and installed by the image, as its own section below explains.
+  The cache is
   emptied *only* when a build that used it failed for a reason that is about the build -- a
   daemon that went away is neither the cache's fault nor the build's, and emptying on one of
   those would throw away minutes of compiling for nothing.
@@ -606,7 +647,8 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   than waiting out six hours. And what is compared is the listing the *tools* produced
   (`npm ls`, `cargo install --list`) at fill time, not what the cache was asked for, so a cache
   entry that disagrees with its own image is detectable rather than invisible. The DeepCode CLI
-  is excluded on purpose: it is refreshed on every build already.
+  is excluded on purpose: it is pinned at release time in `runtime/deepcode-version.txt`, so a
+  registry check would only duplicate the release pin.
 * **Hiding is only allowed when there is a way back.** Closing to the tray and starting in the
   background are one feature with the tray icon, not two: `tray::wanted` is the rule and the
   first thing its tests check, because a window that can vanish with no way back is a machine
@@ -677,7 +719,20 @@ These are load-bearing. Breaking one is how this project gets a CVE.
 * **When Docker Desktop is unwell, Deepsand says so and offers the restart -- it does not restart it
   itself.** Restarting it ends *every* container on the machine, including work that has nothing to
   do with Deepsand, so the decision is the operator's; an automatic restart was built and removed for
-  that reason. What the app owes the operator instead is that the control is actually *in front of
+  that reason. A Desktop that is simply **not running** is not that case: `DockerStatus::stopped` is
+  a neutral state, a Run attempts to start the engine before launching, and neither the status strip
+  nor the terminal shows an error for it. `stopped` means the CLI works but the engine gave no server
+  answer; it does **not** depend on whether the Docker Desktop UI process is open. A Run attempts a
+  start for any unavailable status unless `runtime_wedged` says the daemon was already found unwell.
+  If that attempt fails or stays silent, that is the unexpected case and the error/restart path
+  follows. A missing CLI is an error, not the neutral state.
+  **Do not infer a missing CLI from `docker version --format`.** That command exits non-zero and
+  discards its client output when the engine is down, so `client_version` is empty in exactly the
+  stopped case this feature is about. `docker --version` is client-only and succeeds without a
+  daemon; `probe_within` asks it only when the server probe produced no client version. This was
+  the bug that turned “engine stopped” into “is Docker installed?”, skipped the auto-start and let
+  `volume create` hit a missing named pipe.
+  What the app owes the operator instead is that the control is actually *in front of
   them*: the start records the verdict in `runtime_wedged`, `docker_status_impl` turns that into
   `available: false` with the "its container runtime is not answering" detail, and the window's
   callout then shows `RestartDockerControl` -- which restarts Docker Desktop *and* retries the start
@@ -688,8 +743,9 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   **The control also belongs on the error box, not only the callout.** The callout lives on the
   terminal tab; the operator who sees a start fail may be on another one. `restartDockerAction`
   puts the same restart-and-retry on the error toast, and `dockerIsNotAnswering` decides when:
-  the sharing probe's "did not answer within", a start-path leash's "gave no answer within", or
-  `docker_status`'s "container runtime is not answering" all mean pressing Run again cannot help.
+  the sharing probe's "did not answer within", a start-path leash's "gave no answer within", an
+  auto-start that "did not answer after it was started", or `docker_status`'s "container runtime
+  is not answering" all mean pressing Run again cannot help.
   A refused start because the sharing probe went silent is exactly this case -- the directory is
   not the problem, Docker Desktop is. Retrying the mount would only teach the operator to press a
   button that cannot work.
@@ -780,7 +836,7 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `App.tsx` badge, the Activity panel, Settings and the terminal's callout -- and all four are
   text, not a decision, so the change is safe; nothing may *skip a build* because of it, because
   a missing derived tag is exactly what a Run builds.
-* **Attaching is the operator's action, and it is bounded.** What a dropped file becomes depends
+* **Attaching is the operator's action, and it is bounded.** What a dropped path becomes depends
   on where it came from, and `attachments::in_sandbox_path` is the one place that decides:
   * Inside the workspace **or a grant** it is *named* at the mount path (`/workspace/...`,
     `/grants/<slug>/...`) and copied nowhere. A grant is a directory the sandbox can already
@@ -789,21 +845,37 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     The comparison is on `canonicalize`d paths, so a symlink or `..` cannot pretend to be inside
     one, and grants are compared on a separator boundary so `/srv/app-old` is not inside
     `/srv/app`.
-  * From **anywhere else** it is outside every permitted directory. The host does not copy it
+  * From **anywhere else** a file is outside every permitted directory. The host does not copy it
     and returns it in `AttachmentView::outside`; the window shows what is at stake and calls
     again with `confirmed_outside`. Nothing is written before that yes, so declining costs
     nothing. The dialog's "don't warn me again" writes the global `warn_on_outside_drops`
     setting, which Settings also shows -- a decision made once must be findable later, not only
     reachable by triggering the dialog again.
-  * Once confirmed it goes to `/tmp/deepsand-incoming`, on the container's tmpfs: outside every
-    mount, so it can never be swept into a `git add -A` of a permitted repository, and gone when
-    the container is recreated, because these are inputs to a conversation rather than project
-    files. `write_file_into_container` chowns what it writes to uid 1000, so the agent can read
-    (and, for a file it is meant to work on, edit) it.
+  * Once confirmed a file goes to `/tmp/deepsand-incoming`, on the container's tmpfs: outside
+    every mount, so it can never be swept into a `git add -A` of a permitted repository, and gone
+    when the container is recreated, because these are inputs to a conversation rather than
+    project files. `write_file_into_container` chowns what it writes to uid 1000, so the agent can
+    read (and, for a file it is meant to work on, edit) it.
+  * A **directory** from outside is returned in `AttachmentView::folders`, and nothing is copied
+    or granted until the operator chooses. `FolderDropDialog` is a portal above every popup (200,
+    over a fullscreen presentation's 130 and a permission dialog's 50), so it temporarily
+    outranks a surface that is already open without unmounting it; Cancel closes only the folder
+    question and leaves the preview/terminal, its values, caret and scroll position intact.
+    **Read** and **read/write** call `add_grant` with `GrantSource::User` and insert the future
+    `/grants/<slug>` path; a new bind mount cannot be added to a live container, so the dialog
+    says the sandbox must restart. **Copy it in** calls the async `copy_folder` command: the host
+    stages the tree (skipping symlinks/special files, capped at 512 MB, 20,000 entries and 64
+    levels), redacts small text files like a copied file, sends the staging tree with one
+    `docker cp`, chowns it to `1000:1000`, verifies the directory exists, and returns the
+    `/tmp/deepsand-incoming/...` path. `docker cp` is bounded by `FOLDER_COPY_TIMEOUT`; source
+    links are never followed, and skipped entries are reported rather than silently dropped.
+    A copy while a popup holds the sandbox thaws it only for this host work, because `docker exec`
+    refuses a paused container; the agent's turn is still blocked on the unanswered popup, and
+    the container is re-paused before the folder dialog closes.
   Pasted *bytes* (a clipboard image) have no host path, so they still go to
-  `~/.deepcode/attachments`. Everything is size-capped on both sides. One file failing is
+  `~/.deepcode/attachments`. Everything is size-capped on both sides. One path failing is
   reported without losing the others: attaching three and dropping all three because the fourth
-  was a directory is worse than three and a reason. The paste path is captured on the terminal's
+  could not be read is worse than three and a reason. The paste path is captured on the terminal's
   host element before xterm's own listener, because text paste already works and only a
   clipboard with *files* needs intercepting.
 * **A per-project model is `credentials.model`, and `None` means "defer to configuration".**
@@ -897,6 +969,16 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   the PTY already has via `resize_is_needed`, which also floors a zero-sized pane at 1×1 rather
   than resizing to nothing. Guarding only the window is not enough: the leak that matters is the
   one you did not think of.
+
+  **A mode switch resets xterm, so it needs a real repaint -- a fit is not one.** Switching
+  between the agent and the shell calls `resetKeepingInputModes`, which erases xterm's copy, but
+  the process in the PTY still believes its frame is on screen. Asking `safeFit()` to repaint does
+  nothing when the pane's size has not changed, which is every mode switch: switching back left a
+  blank pane with only the cursor. `nudgeRepaint` changes the PTY width by one column and restores
+  the exact width after 60 ms; both are real resizes, so Ink gets SIGWINCH and redraws, and a
+  shell's readline redraws its prompt. It is called only when the terminal being shown changes
+  (mode or project), never from the layout path -- sending a repaint on every layout pass is the
+  endless-scroll bug above. The restore also means the PTY ends at the pane's exact size.
 
   **A project-list refresh is not a project switch.** The pane's attach effect must key on the
   selected project *id*, not on `project()`: `refreshProjects()` replaces the whole `projects`
@@ -1062,6 +1144,17 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   where 170 of this suite's 175 seconds went. Read until a quiet period instead, and bound
   the upstream attempt in the proxy itself (`ProxyConfig::upstream_timeout`, which covers
   resolution as well as connect) rather than relying on the network to answer promptly.
+* **A compacted message is not a smaller message, and filtering is not deletion.** DeepCode
+  marks compacted messages and excludes them from requests, but their base64 `image_url`
+  payloads stay in the session JSONL: a measured 355 MiB session carried 242 MB of images in
+  messages that were already dead. The image is built with
+  `runtime/bin/patch-deepcode-session-images.mjs`, which strips those payloads at compaction,
+  migrates existing `*.jsonl` files one line at a time at startup, externalizes `ReadImage`
+  bytes to `images/<sessionId>/` and hydrates them only for a request, and redacts `data:`
+  values from `error.log`. It is fail-closed: `--apply` refuses an unknown compaction,
+  ReadImage, request-image or logger shape, and `--check` proves the prompt-image hydration
+  path was not replaced by the ReadImage edit. `npm test` runs its self-test; changing the
+  patch changes the runtime revision and the image tag.
 * **MCP `tools/call` is capped at 60 s, except for the operator-facing prompt tools.** The
   image's `prompt-timeout-exempt` patch (`runtime/bin/patch-deepcode-mcp-timeout.mjs`) gives
   `deepsand_present_html`, `deepsand_show_image` and the `deepsand_request_*` tools
@@ -1123,10 +1216,18 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   pending set; the request file itself stays in the spool, because only answering or closing
   removes one. The next Run resumes the last conversation, the broker re-announces the request
   as `deferred`, and the popup says it was restored. Answering it writes the normal response
-  and queues a replay prompt. The app waits until the resumed CLI is at a non-busy prompt and
-  sends `deepsand_check_request <id>` as a user turn, so the decision reaches the same
-  conversation. That is the honest shape: the old MCP call cannot be replayed, but it is
-  cached and its answer is. A request file writable by the sandbox cannot claim `deferred`;
+  and queues a replay prompt. The app waits for a fresh activity report that has stayed
+  non-busy for 500 ms, then sends `deepsand_check_request <id>` as a user turn, so the decision
+  reaches the same conversation. **Text and Enter are separate PTY writes**, with a short delay:
+  the CLI's input parser treats one chunk containing both as a return-with-text key and submits
+  the *existing* buffer, which is how the message appeared in the prompt but was never sent.
+  While a replay is queued or being submitted, `write_to_session_impl` holds operator input in
+  `AppState::replay_input` as the original chunks (64 KiB cap); concatenating them would recreate
+  that same text-plus-Enter chunk. After the replay Enter, the held chunks are written in order,
+  so typing during the replay lands immediately after it and never joins its message. The hold is
+  begun when the answer is queued, re-established by `start_session_impl` if the app restarted,
+  and drained by the flusher. That is the honest shape: the old MCP call cannot be replayed, but
+  it is cached and its answer is. A request file writable by the sandbox cannot claim `deferred`;
   only the sidecar in the state directory (read-only to the sandbox) can.
   `start_session_impl` starts Docker Desktop first when the idle stage stopped it; the status
   strip reports that state as `idle_sleep`, not as an unreachable daemon. The same path is what
@@ -1166,7 +1267,24 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   multi-line text inserts line breaks rather than sending one prompt per line. Dropped files and
   pasted images/files go through `attachments::in_sandbox_path`: workspace/grant paths are named
   where they already are, anything else is copied to `/tmp/deepsand-incoming` after confirmation
-  and its sandbox path is inserted as text; nothing is submitted until Enter.
+  and its sandbox path is inserted as text; nothing is submitted until Enter. **The plain
+  shell is the exception to the key remapping:** in Shell mode `Ctrl+C` sends `0x03` and
+  `Ctrl+Shift+C` copies, because a regular terminal whose Ctrl+C cannot interrupt a command is
+  not a regular terminal. The agent mode keeps the copy behaviour above.
+* **The free shell is the same sandbox, not a second one.** `start_free_shell` is a
+  `docker exec -i -t -u 1000:1000 -w /workspace <container> bash -l`, added by
+  `docker::free_shell_args`; it adds no mount and no privilege, and it cannot become root.
+  `AppState::free_shells` is deliberately separate from `sessions`: `sessions` still means the
+  DeepCode agent is running, and a closed shell must not make the project look stopped or make
+  the auto-restart path treat it as the agent. Opening one wakes an idle pause but refuses a
+  decision freeze; its input goes through the same idle wake and input gate; `cleanup_session`
+  kills it before the container is removed. Output uses `terminal://free-output`, not the
+  agent's stream, so the two PTYs cannot be mixed up. A command that only appears to work in
+  one mode is the bug this separation exists to prevent.
+* **The Docker restart control is one click.** The warning that it ends every container is
+  shown beside the button (or in its title in the compact status strip), not behind a second
+  confirmation. Reintroducing the two-step "are you sure" is the double click this control was
+  changed to remove, and it made a recovery action feel broken while Docker was already wedged.
 * **Windows specifics.** The terminal is a real ConPTY via `portable-pty`. When a
   command passes Windows-style paths or `/`-prefixed arguments through this
   shell, set `MSYS2_ARG_CONV_EXCL='*'` or msys rewrites them.
@@ -1214,23 +1332,26 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   branches must not `rm -rf /var/lib/apt/lists/*` any more: that would empty a cache
   rather than shrink a layer. Cargo's registry is deliberately *not* mounted — the
   tools step deletes `$CARGO_HOME`, and deleting a mounted path fails the build.
-* **The contained CLI is brought up to date before every start, from the host.** It lives in the
-  image, the rootfs is read-only, and its own update prompt appears *inside the terminal* where
-  it cannot be acted on -- so an image built weeks ago asks an unanswerable question. The rule is
-  `cli.rs` + `cli_refresh.rs`: resolve `dist-tags.latest` from npm (cached for
-  `cli::CHECK_INTERVAL`, fifteen minutes, in `buildcache/deepcode-cli`), compare it with the
-  image's `deepsand.deepcode.version` label, and rebuild that one layer before the container is
-  created. Four things about it are load-bearing. The label is the *only* source of "what the
-  image has" -- asking a container would need one to exist, and this is decided before there is
-  one; a missing or `latest` label means *unknown*, which counts as out of date, because
-  "probably fine" is how a stale CLI is never noticed. A registry that cannot be reached yields
-  no version and therefore no rebuild: the sandbox starts on the image it has, since a stale CLI
-  is a nuisance and a Run that refuses to start is not. The wait is on `builds_in_flight`, not on
-  `image_present`, because the tag exists the whole time (it is the old image). And a failed
-  refresh never fails the start -- it is logged, and the operator gets a sandbox. When a version
-  *is* resolved, `DEEPCODE_REFRESH` is `pinned`, which makes the layer's cache key the version
-  itself; only an unresolved build passes a timestamp, because an unpinned `@latest` install is
-  the one thing the layer cache cannot see.
+* **The contained CLI is pinned at release time, not followed from npm.** It lives in the image,
+  the rootfs is read-only, and its own update prompt appears *inside the terminal* where it cannot
+  be acted on -- so an image built weeks ago used to ask an unanswerable question, and following
+  `latest` on every start meant a release could break on the day upstream changed a bundle the
+  patches target. The rule is now: `runtime/deepcode-version.txt` names one version, `cli.rs`
+  embeds it with `include_str!`, `cli::pinned_version()` is the only answer the start path uses,
+  and `build_runtime_image_impl` refuses to build without it. The file is part of
+  `runtime_revision` and of `runtime_files`, so changing the pin changes the image tag and an
+  installed app can repair the file. Four things are load-bearing. The label is the *only* source
+  of "what the image has" -- asking a container would need one to exist, and this is decided
+  before there is one; a missing or `latest` label means *unknown*, which counts as out of date,
+  because "probably fine" is how a stale CLI is never noticed. A missing pin is an error, never a
+  fallback to `latest`: that fallback is the incompatibility this replaced. The Dockerfile fails
+  the build when the pinned install fails, rather than keeping an older copy while labelling the
+  image with the pin -- a label is a claim, and a false one is worse than a failed build. The
+  wait is on `builds_in_flight`, not on `image_present`, because the tag exists the whole time
+  (it is the old image). `DEEPCODE_REFRESH` is always `pinned`, which makes the layer's cache key
+  the version itself. The release workflow runs `npm run pin:deepcode:check` before building, so
+  a release whose pin is stale fails before any artifact exists; update it with
+  `npm run pin:deepcode`, run the CLI patch tests, and commit the result.
 * **Moving or renaming the checkout needs `cargo clean`, and that includes the
   release profile.** Two things bake the absolute path of the working directory into
   build output: `env!("CARGO_MANIFEST_DIR")` in the test that reads
@@ -1283,9 +1404,13 @@ Do not create a release by hand in the GitHub UI. The release workflow reads the
 notes from the repository, builds and signs every platform, and creates a **draft**. Use this
 sequence:
 
-1. **Bump the three version fields together** — `package.json`, `src-tauri/tauri.conf.json`
-   and `[workspace.package].version` in `Cargo.toml`. Run `cargo check --workspace` so
-   `Cargo.lock` follows. A mismatch makes installed copies believe they are already current.
+1. **Pin the DeepCode CLI, then bump the three version fields together.** Run
+   `npm run pin:deepcode` (it resolves npm's `latest` and writes `runtime/deepcode-version.txt`
+   atomically), run `npm test` so the CLI patch tests see the new version, and commit the pin.
+   The release workflow runs `npm run pin:deepcode:check` and refuses to build a stale pin. Then
+   bump `package.json`, `src-tauri/tauri.conf.json` and `[workspace.package].version` in
+   `Cargo.toml`; run `cargo check --workspace` so `Cargo.lock` follows. A mismatch makes
+   installed copies believe they are already current.
 2. **Write the release notes before the release exists.** Create
    `docs/release-notes/v<version>.md`. Its first line must be `# ` followed by the release
    title suffix; the rest is the description. The workflow turns that into

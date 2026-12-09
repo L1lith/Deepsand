@@ -116,7 +116,7 @@ Set the provider's base URL and model in **Settings**, or in a project's own cre
 
 ### What if Docker Desktop is not running or has stopped responding?
 
-Deepsand cannot start a sandbox without the Docker engine. If Docker Desktop is not running, start it and wait for the engine to finish starting. Deepsand re-checks when the window regains focus, and the status strip offers a retry.
+Deepsand cannot start a sandbox without the Docker engine. If Docker Desktop is stopped, pressing **Run** starts it and waits for the engine; the status strip says it is starting rather than asking you to start the daemon yourself. Deepsand re-checks when the window regains focus.
 
 Sometimes Docker Desktop is still running but its engine has stopped responding. Restarting Deepsand does not fix that; Docker Desktop itself needs to be restarted.
 
@@ -126,6 +126,12 @@ Sometimes Docker Desktop is still running but its engine has stopped responding.
 - **Linux:** open the Docker Desktop menu, select **Troubleshoot**, then **Restart Docker Desktop**. If you use Docker Engine instead of Docker Desktop, restart its service, for example `sudo systemctl restart docker`.
 
 Restarting Docker Desktop ends every container on the machine, including containers unrelated to Deepsand. Deepsand offers the restart but does not do it automatically. See [Docker's troubleshooting documentation](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) for the platform-specific menu.
+
+### How do I make projects come back when Deepsand opens?
+
+Turn on **Settings → Behaviour → Resume projects on launch**. Projects that were running when Deepsand last closed are started again. When the project has an earlier conversation, Deepsand also sends `/continue` once the CLI is idle, so an interrupted turn picks up without a prompt.
+
+The per-project **On launch** switch in **Permissions** starts only that project. `/continue` is not sent when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup is waiting for your answer. Automatic resume starts sandboxes and may spend model tokens, so it is off by default.
 
 ### Can I use Deepsand without internet access?
 
@@ -148,7 +154,7 @@ They let the assistant show something in the Deepsand window instead of describi
 
 An HTML preview is sanitised on the host, runs no JavaScript, and cannot load remote pages or files from your computer. An image preview accepts PNG, JPEG, GIF and WebP from the project or a shared folder. A carousel can hold up to 12 images, browsable with arrows, dots or the arrow keys.
 
-The assistant may add buttons and text fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
+The assistant may add buttons, text fields, image fields and file fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. Image and file fields accept a native picker or a drop; a dropped folder can be granted read or read/write access, or copied into the sandbox's temporary incoming folder. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to terminate the current agent run or block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
 
 ### Why do buttons inside an HTML preview do nothing?
 
@@ -156,7 +162,7 @@ They are part of a static page, not live controls. JavaScript is disabled delibe
 
 ### What happens to an open preview or permission request when Deepsand closes?
 
-Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation, so the work is not lost with the stopped process.
+Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation, and Deepsand submits the queued answer once the CLI is idle, so the work is not lost with the stopped process. Input typed during the submission is held and delivered afterward. A restored popup answer is not followed by an automatic `/continue`; the answer is already the continuation.
 
 </div>
 </details>
@@ -175,9 +181,13 @@ It copies the terminal selection. With no selection it does nothing, and it neve
 
 Interrupting a turn also withdraws any permission request or preview that turn was waiting on, so the popup does not outlive the conversation that asked for it.
 
+### Can I use a normal shell?
+
+Yes. Above the terminal, switch from **Agent** to **Shell**. Shell mode opens `bash -l` as the sandbox user in the same running container, with the project at `/workspace` and the same grants. It is useful for inspecting files or running a command without asking the model. The agent keeps its own process and conversation, and switching back repaints the terminal instead of leaving it blank. The shell is still inside the read-only root and permission boundary, so it cannot install packages or reach anything the container does not already have.
+
 ### How do I attach a screenshot or a file?
 
-Drag one or more files onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**.
+Drag one or more files or folders onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**. A dropped folder opens a choice between a read grant, a read/write grant, copying it in, or cancelling; cancelling leaves the prompt's text in place.
 
 ### How do I quit Deepsand completely?
 

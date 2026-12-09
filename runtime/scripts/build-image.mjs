@@ -25,6 +25,27 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RUNTIME_DIR = path.resolve(HERE, "..");
 const DEFAULT_TAG = "deepsand/runtime:0.1.0";
 
+/**
+ * The DeepCode CLI this tree was released against.
+ *
+ * The Dockerfile refuses an empty value, so failing here says which file is wrong instead of
+ * leaving `docker build` to report a build argument that was never passed.
+ */
+function pinnedCliVersion() {
+  const pinPath = path.join(RUNTIME_DIR, "deepcode-version.txt");
+  if (!existsSync(pinPath)) {
+    console.error(`error: no DeepCode pin at ${pinPath}`);
+    process.exit(1);
+  }
+  const version = readFileSync(pinPath, "utf8").trim();
+  if (!version || version === "latest" || /\s/.test(version)) {
+    console.error(`error: ${pinPath} does not name a version (got ${JSON.stringify(version)})`);
+    console.error("Run `npm run pin:deepcode` and commit the result.");
+    process.exit(1);
+  }
+  return version;
+}
+
 function dataDir() {
   if (process.env.DEEPSAND_DATA_DIR) return process.env.DEEPSAND_DATA_DIR;
   const home = os.homedir();
@@ -70,6 +91,7 @@ const extraArgs = (process.env.DEEPSAND_BUILD_ARGS ?? "").split(/\s+/).filter(Bo
  * file exists to provide.
  */
 const toolCache = mkdtempSync(path.join(os.tmpdir(), "deepsand-toolcache-"));
+const cliVersion = pinnedCliVersion();
 
 if (!existsSync(path.join(RUNTIME_DIR, "Dockerfile"))) {
   console.error(`error: no Dockerfile at ${path.join(RUNTIME_DIR, "Dockerfile")}`);
@@ -79,6 +101,7 @@ if (!existsSync(path.join(RUNTIME_DIR, "Dockerfile"))) {
 console.log(`building ${tag}`);
 console.log(`  context : ${RUNTIME_DIR}`);
 console.log(`  tools   : empty cache (${toolCache})`);
+console.log(`  cli     : ${cliVersion} (pinned)`);
 if (extraArgs.length) console.log(`  extra   : ${extraArgs.join(" ")}`);
 console.log("");
 
@@ -92,6 +115,10 @@ const child = spawn(
     path.join(RUNTIME_DIR, "Dockerfile"),
     "--build-context",
     `toolcache=${toolCache}`,
+    "--build-arg",
+    `DEEPCODE_CLI_VERSION=${cliVersion}`,
+    "--build-arg",
+    "DEEPCODE_REFRESH=pinned",
     ...extraArgs,
     RUNTIME_DIR,
   ],

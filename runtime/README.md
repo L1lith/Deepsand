@@ -7,6 +7,7 @@ containment is either enforced by the files here or by the mount list that
 ```
 runtime/
 ├─ Dockerfile                    the whole universe the sandbox can see
+├─ deepcode-version.txt          the DeepCode CLI version this release pins
 ├─ bin/
 │  ├─ entrypoint.sh              settings, egress rules, privilege drop, exec
 │  ├─ netfilter.sh               the network policy, installed as root
@@ -19,6 +20,7 @@ runtime/
 │  ├─ patch-deepcode-activity.mjs reports when the prompt is waiting, for idle pausing
 │  ├─ patch-deepcode-mcp-timeout.mjs  lets prompt tools wait for the operator
 │  ├─ patch-deepcode-redact-model.mjs  removes known secrets from model requests
+│  ├─ patch-deepcode-session-images.mjs  strips compacted images and externalizes ReadImage
 │  └─ deepsand-mcp-bridge.mjs    the API DeepCode asks permission through
 ├─ skills/
 │  ├─ deepsand-permissions/
@@ -243,6 +245,35 @@ secret-bearing file is created. A secret added mid-session is picked up on the n
 This is accident reduction, not a boundary. An agent can split, encode or transform a value, and
 a different HTTP client is outside the wrapper. `--apply` refuses an unknown OpenAI fetch shape;
 `--check` proves the installed copy carries the wrapper.
+
+## Keeping screenshots out of the session file
+
+DeepCode stores image attachments as base64 `data:` URLs in a session message. Compaction marks
+a message `compacted: true` and filters it out of every later request, but it never removes the
+bytes. A measured session was 355 MiB with 589 images: 560 of them, and 242 MB of the 264 MB of
+decoded image data, were already in compacted messages. Loading the session still read and parsed
+the whole JSONL before the filter ran, which is the memory spike that could take the VM with it.
+
+`bin/patch-deepcode-session-images.mjs` fixes all four places:
+
+* **Compaction** strips `contentParams` image payloads when it marks a message compacted and
+  leaves a text placeholder. The message is not sent any more, so the model sees no change.
+* **Existing sessions** are migrated once at startup, one line at a time, through a temporary
+  file that is synced and renamed only when a line changed. The whole file is never a string in
+  memory. `~/.deepcode/.deepsand-session-images-v1` makes it a one-time pass; a read error leaves
+  the marker absent so the next start retries.
+* **ReadImage** writes its payload to `images/<sessionId>/` and stores a `file://` URL. The
+  request builder hydrates that URL to a data URL only while building the request, so the bytes
+  do not return to the JSONL. If the write fails, the old data URL is kept rather than losing the
+  image.
+* **error.log** replaces any `data:` value with its prefix and a size marker. The full request
+  dump once put base64 into `error.log` and grew it to 381 MB.
+
+The patch is fail-closed. `--apply` refuses a bundle whose compaction, ReadImage, request-image
+or logger shape it does not recognise; `--check` proves every edit, including that prompt-image
+hydration in `attachPromptImagesForRequest` was not replaced by the ReadImage edit; `--self-test`
+exercises the strip, the streaming migration, the externalized file, base64 redaction and a
+fixture bundle. The Dockerfile runs all three after the CLI install.
 
 ## The MCP bridge
 

@@ -582,6 +582,15 @@ impl Project {
         "/workspace"
     }
 
+    /// Whether this project is started when Deepsand opens.
+    ///
+    /// `was_running` is the gate: a project stopped by hand must not return just because a
+    /// setting is on. The global setting widens the opt-in to every project that was running;
+    /// the per-project setting remains the narrower answer.
+    pub fn wants_resume_on_launch(&self, global: bool) -> bool {
+        self.was_running && (global || self.resume_on_launch)
+    }
+
     /// This project's answer for one tool, before global and app defaults are applied.
     ///
     /// A project from before the tri-state model keeps whatever its old boolean or selected
@@ -929,6 +938,16 @@ pub struct AppSettings {
     /// Restart the sandbox automatically when a new grant is approved.
     #[serde(default = "yes")]
     pub auto_restart_on_grant: bool,
+    /// Resume every project that was running when the app last closed, and send `/continue`
+    /// once the resumed CLI is at its prompt.
+    ///
+    /// Global rather than per project: this is the operator saying "bring my work back when I
+    /// open Deepsand", not a property of one sandbox. The per-project `resume_on_launch` flag
+    /// remains the narrower opt-in; either one starts the sandbox, and the global setting also
+    /// resumes the interrupted turn. Off by default, because a sandbox is a resource and
+    /// continuing a turn spends model tokens without a fresh prompt.
+    #[serde(default)]
+    pub auto_resume_on_launch: bool,
     /// Show a desktop notification when DeepCode asks for something.
     #[serde(default = "yes")]
     pub notify_on_request: bool,
@@ -1105,6 +1124,7 @@ impl Default for AppSettings {
             security: SecuritySettings::default(),
             egress_allowlist: default_egress_allowlist(),
             auto_restart_on_grant: true,
+            auto_resume_on_launch: false,
             notify_on_request: true,
             warn_on_outside_drops: true,
             default_base_url: default_base_url(),
@@ -1599,8 +1619,9 @@ pub const REQUESTS_DISABLED_MESSAGE: &str =
 
 /// What a presentation control is.
 ///
-/// The two kinds are deliberately not "anything HTML can do": a button submits the current
-/// values, and a text field contributes a string. The host renders both natively, outside the
+/// The kinds are deliberately not "anything HTML can do": a button submits the current
+/// values, a text field contributes a string, and an image or file field contributes sandbox
+/// paths for what the operator chose. The host renders all of them natively, outside the
 /// preview document, so agent markup never owns the thing that actually sends an answer.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1608,6 +1629,8 @@ pub enum PresentationActionKind {
     #[default]
     Button,
     Text,
+    Image,
+    File,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1778,7 +1801,21 @@ pub struct DockerStatus {
     /// status and the next Run (or the power-menu Start) wakes it.
     #[serde(default)]
     pub idle_sleep: bool,
+    /// The Docker CLI works but the engine gave no server answer. This is the neutral offline
+    /// state, whether Docker Desktop's UI is open or not: the window shows it without an error,
+    /// and a Run attempts to start the engine before doing anything else. A remembered wedge is
+    /// a failure and keeps `stopped: false`; a missing CLI is an error, not this state. Separate
+    /// from `idle_sleep`, which records that *this app* stopped Desktop for idleness.
+    #[serde(default)]
+    pub stopped: bool,
     pub image_present: bool,
+    /// `docker info`'s `MemTotal`, in MiB. On Docker Desktop this is the VM's RAM, which is the
+    /// ceiling every project's `--memory` has to stay below.
+    ///
+    /// `None` when the engine did not report it; an unknown engine is not a reason to change a
+    /// project's limits, so the absent value leaves them as requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_mb: Option<u64>,
     pub detail: String,
 }
 
@@ -1983,6 +2020,16 @@ mod startup_mode_tests {
         assert!(!other.startup.starts_hidden() || other.startup.is_on());
     }
 
+    /// Resuming a project's work is opt-in, and an older state file must read exactly as it did.
+    #[test]
+    fn auto_resume_defaults_off_and_parses_from_a_newer_settings_file() {
+        let old: AppSettings = serde_json::from_str("{}").unwrap();
+        assert!(!old.auto_resume_on_launch);
+        let on: AppSettings =
+            serde_json::from_str(r#"{"auto_resume_on_launch": true}"#).unwrap();
+        assert!(on.auto_resume_on_launch);
+    }
+
     /// A mode nobody recognises is an error rather than a silent "off": this controls whether
     /// the app starts with the machine, and guessing wrong is worse than saying so.
     #[test]
@@ -1999,6 +2046,33 @@ mod startup_mode_tests {
         let settings: AppSettings = serde_json::from_str("{}").unwrap();
         assert!(!settings.close_to_tray);
         assert_eq!(settings.startup, StartupMode::Off);
+    }
+}
+
+#[cfg(test)]
+mod resume_launch_tests {
+    use super::*;
+
+    fn project(was_running: bool, resume_on_launch: bool) -> Project {
+        let mut project: Project = serde_json::from_str(
+            r#"{"id":"p","name":"P","slug":"p","root_dir":"/tmp/p","created_at_ms":0}"#,
+        )
+        .expect("a minimal project document");
+        project.was_running = was_running;
+        project.resume_on_launch = resume_on_launch;
+        project
+    }
+
+    /// `was_running` is the gate; the global setting widens the per-project opt-in.
+    #[test]
+    fn launch_resume_needs_a_running_project_and_either_answer() {
+        assert!(!project(false, false).wants_resume_on_launch(false));
+        assert!(!project(false, false).wants_resume_on_launch(true));
+        assert!(!project(false, true).wants_resume_on_launch(false));
+        assert!(!project(true, false).wants_resume_on_launch(false));
+        assert!(project(true, true).wants_resume_on_launch(false));
+        assert!(project(true, false).wants_resume_on_launch(true));
+        assert!(project(true, true).wants_resume_on_launch(true));
     }
 }
 

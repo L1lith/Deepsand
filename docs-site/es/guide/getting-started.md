@@ -15,7 +15,7 @@ Si primero desea tener una visión más amplia, lea [¿Qué es Deepsand?](./what
 - Una computadora Windows, macOS o Linux. El [pagina de descargas](../download) detecta el sistema y enumera los instaladores coincidentes.
 - No se necesita instalación de Node.js o Rust a menos que esté compilando Deepsand desde el código fuente.
 
-Docker Desktop debe estar ejecutándose antes de que Deepsand pueda iniciar un entorno limitado. Si el demonio aún se está iniciando, la barra de estado lo indica y ofrece verificarlo nuevamente. Docker Desktop también puede estar ejecutándose pero no responde; Si Deepsand dice que el demonio no responde, reinicie Docker Desktop. Cuando Deepsand detecta Docker Desktop muestra un control **Reinicie Docker Desktop…**. Ver [qué hacer si Docker Desktop no se está ejecutando o ha dejado de responder](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Se debe instalar Docker Desktop. Si está parado, al pulsar **Correr** se pone en marcha y se espera el motor; la barra de estado dice que se está iniciando en lugar de pedirle que inicie el demonio usted mismo. Si el demonio aún se está iniciando, la barra de estado lo indica y ofrece verificarlo nuevamente. Docker Desktop también puede estar ejecutándose pero no responde; Si Deepsand dice que el demonio no responde, reinicie Docker Desktop. Cuando Deepsand detecta Docker Desktop muestra un control **Reinicie Docker Desktop…**. Ver [qué hacer si Docker Desktop no se está ejecutando o ha dejado de responder](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Instalar
 
@@ -48,11 +48,11 @@ La clave de toda la aplicación se guarda en el almacén de claves de su sistema
 3. Elija el directorio de trabajo.
 4. Crea el proyecto.
 
-El directorio de trabajo se convierte en `/workspace` dentro del entorno sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
+El directorio de trabajo se convierte en `/workspace` dentro del sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
 
 ## Elige un modelo
 
-Utilice un **modelo flash** para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` sólo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
+Utilice un **modelo flash** para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` solo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
 
 Puedes cambiar el modelo en **Ajustes**, desde la cabecera del proyecto, o con `/model` en el terminal DeepCode.
 
@@ -75,13 +75,13 @@ Mantenga el control deslizante en **Equilibrado** para la mayoría de las tareas
 3. Si falta la imagen, Deepsand la compila primero y muestra el resultado de la compilación en la pestaña Actividad.
 4. El DeepCode CLI comienza dentro del contenedor y aparece en la terminal.
 
-Detener la caja de arena finaliza el contenedor. Al iniciarlo de nuevo, se reanuda la sesión DeepCode anterior, cuando exista una.
+Detener la caja de arena finaliza el contenedor. Al iniciarlo de nuevo, se reanuda la sesión DeepCode anterior, cuando exista una. **Configuración → Comportamiento → Reanudar proyectos al iniciar** puede iniciar proyectos que se estaban ejecutando cuando se cerró Deepsand y enviar `/continue` para un turno interrumpido.
 
 ## Usando el terminal DeepCode
 
-La pestaña **Terminal** es la sesión DeepCode CLI en vivo. Escriba una solicitud y presione **Ingresar**, o use un comando de barra diagonal para controlar la sesión. `/new` inicia una nueva conversación, `/resume` continúa una anterior, `/model` cambia el modelo y `/` abre el menú de comandos.
+La pestaña **Terminal** es la sesión DeepCode CLI en vivo. Escriba una solicitud y presione **Ingresar**, o use un comando de barra diagonal para controlar la sesión. `/new` inicia una nueva conversación, `/resume` continúa una anterior, `/model` cambia el modelo y `/` abre el menú de comandos. El interruptor **Agente / Shell** encima del terminal puede abrir un `bash` normal en el mismo sandbox sin interrumpir al agente.
 
-`Shift+Enter` o `Ctrl+J` agrega un salto de línea. `Ctrl+C` copia la selección, mientras que `Ctrl+T` interrumpe el giro en ejecución. Arrastre archivos al terminal o pegue una captura de pantalla y Deepsand insertará la ruta de la zona de pruebas por usted.
+`Shift+Enter` o `Ctrl+J` agrega un salto de línea. `Ctrl+C` copia la selección, mientras que `Ctrl+T` interrumpe el giro en ejecución. Arrastre archivos o carpetas al terminal o pegue una captura de pantalla y Deepsand insertará la ruta de la zona de pruebas por usted; en su lugar, se puede otorgar o copiar una carpeta descartada.
 
 Lea [Usando el terminal DeepCode](./deepcode-terminal) para conocer los comandos principales, los atajos de teclado y los pasos de recuperación.
 
@@ -96,7 +96,7 @@ Cuando DeepCode necesita un directorio, un destino de red, una herramienta u otr
 
 Las vistas previas del asistente utilizan la misma idea: son preguntas para usted, no concesiones de permisos, y la zona de pruebas permanece en pausa mientras hay una abierta. Después de cinco minutos de tranquilidad, la lista de proyectos muestra **inactivo**; escribir en la terminal lo reanuda. Después de treinta minutos de tranquilidad con cada zona de pruebas inactiva, Docker Desktop puede mostrar **Docker dormido**; Ejecútelo o **Iniciar Docker Desktop** lo reactiva.
 
-Si una solicitud o vista previa sin respuesta está abierta cuando se detiene la sesión o se cierra la aplicación, Deepsand la restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada.
+Si una solicitud o vista previa sin respuesta está abierta cuando se detiene la sesión o se cierra la aplicación, Deepsand la restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada. La respuesta en cola se envía una vez que el CLI está inactivo y la entrada escrita espera hasta que finaliza.
 
 Lea [Cómo funciona la caja de arena](./security) antes de otorgar acceso a un directorio que contenga archivos confidenciales.
 

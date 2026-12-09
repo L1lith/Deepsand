@@ -13,7 +13,7 @@ Alkawarin Deepsand kunkuntar ne kuma abin iya gwadawa: akwatin yashi na iya isa 
 
 ## Iyakar
 
-Akwatin ba shi da ra'ayi game da tsarin fayil ɗin mai masaukin baki ban da ɗaurin ɗaure Deepsand ya zaɓa. Sauran hanyoyin masaukin ba su wanzu a cikin wurin dutsen suna, don haka babu fayil ɗin rundunar da za a tsere zuwa.
+Kwanin ba shi da ra'ayi na tsarin fayil ɗin mai watsa shiri ban da ɗaurin ɗaure Deepsand ya zaɓa. Sauran hanyoyin masaukin ba su wanzu a cikin wurin tudun sunaye na kwantena, don haka babu fayil ɗin masaukin da zai tsere zuwa.
 
 Duk abin da aka kwatanta anan shine tsaro a cikin zurfin kan iyakar.
 
@@ -35,23 +35,29 @@ Duk abin da aka kwatanta anan shine tsaro a cikin zurfin kan iyakar.
 | Intanet | Samun damar Intanet, tare da toshe kewayon gida da na sirri a cikin akwati. |
 | Cikakkun | Samun damar Intanet ba tare da toshe cibiyar sadarwar gida ba. Yi amfani da shi kawai lokacin da akwatin yashi yana buƙatar ainihin hanyar sadarwar ku ta gida. |
 
-Sunan mai ba da izini yana wucewa ta hanyar wakili, wanda ke warware sunan da kansa kuma ya ƙi sakamako a cikin sararin adireshi na sirri. Ana ba da izinin adireshin da aka ba da izini kai tsaye ta dokokin kwantena, saboda abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba zai iya amfani da wakili. Hakanan ana buga tashar tashar jiragen ruwa mai suna a cikin shigarwa akan madaidaicin madaidaicin mai watsa shiri, ba a kan kowane ma'amala ba.
+Sunan mai ba da izini yana wucewa ta hanyar wakili, wanda ke warware sunan da kansa kuma ya ƙi sakamako a sararin adireshi na sirri. Ana ba da izinin adireshin da aka ba da izini kai tsaye ta dokokin kwantena, saboda abokin ciniki na bayanai ko wasu shirye-shiryen da ba na HTTP ba zai iya amfani da wakili. Hakanan ana buga tashar jiragen ruwa mai suna a cikin shigarwa akan madaidaicin madaidaicin mai watsa shiri, ba a kan kowane ma'amala ba.
 
 ## Previews bayanai ne, ba lamba ba
 
 Lokacin da mataimaki ya nuna samfotin HTML ko hoto, abun ciki yana inganta akan mai watsa shiri kafin taga ya gan shi. An tsabtace HTML, an cire rubutun da hanyoyin haɗin gwiwa, kuma ana yin shi a cikin iframe tare da sifa `sandbox` mara komai da manufofinta na `default-src 'none'`. JavaScript ba ya aiki, kuma samfotin ba zai iya loda albarkatun cibiyar sadarwa ko karanta fayilolin mai watsa shiri ba.
 
-Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman duka.
+Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman jimla.
 
-Maɓallai, filayen rubutu da siffofin tambaya waɗanda ke amsa samfoti su ne masu sarrafa baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa yanke shawara ne na dubawa; tarewa yana kashe ikon nuni don aikin.
+Maɓallai, filayen rubutu, filayen hoto, filayen fayil da sifofin tambaya waɗanda ke amsa samfoti ne masu sarrafa masaukin baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa shine yanke shawara; tarewa yana kashe ikon nuni don aikin. **Kashe aikin wakili** aiki ne na ma'aikaci na gida, ba amsa ko tallafi ba: yana rufe buƙatar kuma yana aika katsewar Esc iri ɗaya da tasha.
 
-Fayil ɗin da aka dawo da shi shine fayil ɗin buƙata iri ɗaya kuma yana tafiya ta hanyar tabbatarwa da kuma hanyar amsawa iri ɗaya. Alamar `deferred` an rubuta ta mai watsa shiri a cikin kundin tsarin mulki, wanda akwatin yashi yana ganin karantawa kawai; fayil ɗin nema ba zai iya da'awar shi ba. Sake kunna amsa yana gaya wa samfurin da aka dawo don tattara shi tare da `deepsand_check_request`; ba ya ba da kome da kanta.
+Fayil ɗin da aka dawo da shi shine fayil ɗin buƙata iri ɗaya kuma yana tafiya ta hanyar tabbatarwa ɗaya da hanyar amsawa. Alamar `deferred` an rubuta ta mai watsa shiri a cikin kundin tsarin mulki, wanda akwatin yashi yana ganin karantawa kawai; fayil ɗin nema ba zai iya da'awar shi ba. Sake kunna amsa yana gaya wa samfurin da aka dawo don tattara shi tare da `deepsand_check_request`; ba ta ba da kome da kanta. Ana ƙaddamar da sake kunnawa da zarar CLI ba ta aiki, kuma shigar da aka buga yana jira har sai ya ƙare.
+
+## Jakunkuna da kuka haɗa
+
+Zubar da babban fayil ƙudirin mai aiki ne bayyananne, ba wani abu da samfurin zai iya jawowa da kansa ba. Maganganun suna ba da tallafin karatu, kyautar karantawa/rubutu, kwafi cikin babban fayil mai shigowa na wucin gadi, ko soke.
+
+Taimako yana tafiya ta hanyar canonicalization iri ɗaya, toshe-hanyoyin bincike-hanyoyi da tsarin hawa kamar kowane adireshi da aka raba, kuma yana iya sake kunna akwatin yashi don a iya ƙara sabon dutsen. Kwafi yana zuwa `/tmp/deepsand-incoming`, wanda ke waje da kowane dutse kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwati. Alamun alamomi da fayiloli na musamman an tsallake su, kwafin yana da iyaka, kuma samfurin yana karɓar hanyoyin sandbox maimakon hanyoyin masauki. Sokewa bai haɗa komai ba kuma ya bar faɗakarwa ko bugu kamar yadda yake.
 
 ## Gyaran sirri
 
-Kafin buƙatun ƙira ya bar akwatin yashi, Deepsand ya maye gurbin sanannun ƙimar sirrin aikin da maɓallin API a jikin buƙatun tare da `[SECRET REDACTED]`. Hakanan yana sake canza waɗancan dabi'u daga fayilolin rubutu mai watsa shirye-shiryen kwafin zuwa cikin akwatin yashi, don haka jefar da `.env`, JSON ko log baya ɗaukar takaddun shaida cikin zance ta bazata. Fayilolin da ke cikin aikin ba su taɓa sake rubutawa ba.
+Kafin buƙatun ƙira ya bar akwatin yashi, Deepsand ya maye gurbin sanannun ƙimar sirrin aikin da maɓallin API a jikin buƙatun tare da `[SECRET REDACTED]`. Hakanan yana sake canza waɗancan dabi'u daga fayilolin rubutu mai watsa shirye-shiryen kwafin zuwa cikin akwatin yashi, don haka jefar da `.env`, JSON ko log baya ɗaukar takaddun shaida cikin zance ta bazata. Fayilolin da ke cikin aikin ba a taɓa sake rubuta su ba.
 
-Wannan rage haɗari ne, ba iyaka na sirri ba. Ya dace da madaidaicin ƙima da maƙasudin su na JSON ko URL; zai iya rasa ƙimar da aka raba, canzawa ko aka sanya ta ta wata hanya, ƙimar da ta fi guntu haruffa takwas, fayilolin binary ko matsa, da zirga-zirgar da wakili ke aikawa ta wani abokin ciniki na daban. Ba ya canza taken izini wanda ke tabbatar da kiran ƙirar.
+Wannan rage haɗari ne, ba iyaka na sirri ba. Ya dace da madaidaicin ƙima da maƙasudin su na JSON ko URL; zai iya rasa ƙimar da aka raba, canza ko sanya shi ta wata hanya, ƙimar da ta fi guntu haruffa takwas, fayilolin binary ko matsa, da zirga-zirgar da wakili ke aikawa ta wani abokin ciniki na daban. Ba ya canza taken izini wanda ke tabbatar da kiran ƙirar.
 
 ## Abin da kuka yanke shawara
 

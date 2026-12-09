@@ -116,7 +116,7 @@ Tetapkan URL dan model dasar penyedia di **Pengaturan**, atau dalam kredensial p
 
 ### Bagaimana jika Docker Desktop tidak berjalan atau berhenti merespons?
 
-Deepsand tidak dapat memulai sandbox tanpa mesin Docker. Jika Docker Desktop tidak berjalan, hidupkan dan tunggu hingga mesin selesai dihidupkan. Deepsand memeriksa ulang kapan jendela kembali fokus, dan strip status menawarkan percobaan ulang.
+Deepsand tidak dapat memulai sandbox tanpa mesin Docker. Jika Docker Desktop dihentikan, menekan **Berlari** akan menyalakannya dan menunggu mesin; strip status mengatakan itu sedang dimulai daripada meminta Anda untuk memulai daemon sendiri. Deepsand memeriksa ulang kapan jendela kembali fokus.
 
 Terkadang Docker Desktop masih berjalan tetapi mesinnya berhenti merespons. Memulai ulang Deepsand tidak memperbaikinya; Docker Desktop sendiri perlu di-restart.
 
@@ -126,6 +126,12 @@ Terkadang Docker Desktop masih berjalan tetapi mesinnya berhenti merespons. Memu
 - **Linux:** buka menu Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**. Jika Anda menggunakan Docker Engine dan bukan Docker Desktop, mulai ulang layanannya, misalnya `sudo systemctl restart docker`.
 
 Memulai ulang Docker Desktop mengakhiri setiap kontainer di mesin, termasuk kontainer yang tidak terkait dengan Deepsand. Deepsand menawarkan restart tetapi tidak melakukannya secara otomatis. Lihat [Dokumentasi pemecahan masalah Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) untuk menu khusus platform.
+
+### Bagaimana cara membuat proyek kembali ketika Deepsand dibuka?
+
+Nyalakan **Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan**. Proyek yang berjalan saat Deepsand terakhir ditutup akan dimulai kembali. Ketika proyek memiliki percakapan sebelumnya, Deepsand juga mengirimkan `/continue` setelah CLI menganggur, sehingga giliran terputus diambil tanpa perintah.
+
+Sakelar **Saat diluncurkan** per proyek di **Izin** hanya memulai proyek itu. `/continue` tidak dikirim ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau menunggu jawaban Anda. Resume otomatis memulai kotak pasir dan mungkin menggunakan token model, sehingga dinonaktifkan secara default.
 
 ### Bisakah saya menggunakan Deepsand tanpa akses internet?
 
@@ -148,7 +154,7 @@ Mereka membiarkan asisten menampilkan sesuatu di jendela Deepsand alih-alih mend
 
 Pratinjau HTML dibersihkan di host, tidak menjalankan JavaScript, dan tidak dapat memuat halaman atau file jarak jauh dari komputer Anda. Pratinjau gambar menerima PNG, JPEG, GIF dan WebP dari proyek atau folder bersama. Korsel dapat menampung hingga 12 gambar, dapat dijelajahi dengan panah, titik, atau tombol panah.
 
-Asisten dapat menambahkan tombol dan kolom teks, dan jenis pratinjau apa pun dapat memuat formulir pertanyaan singkat: satu komentar opsional atau serangkaian pertanyaan yang diajukan bersama. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
+Asisten dapat menambahkan tombol, bidang teks, bidang gambar, dan bidang file, dan jenis pratinjau apa pun dapat memuat formulir pertanyaan singkat: satu komentar opsional atau serangkaian pertanyaan yang diajukan bersama. Itu opsional, dan labelnya merupakan kata-kata asisten sendiri. Bidang gambar dan file menerima pemilih asli atau drop; folder yang dijatuhkan dapat diberikan akses baca atau baca/tulis, atau disalin ke folder masuk sementara kotak pasir. Jawaban pratinjau bukanlah izin: jawaban pratinjau tidak pernah memberikan folder, tujuan jaringan, atau rahasia. Gunakan menu **…** untuk menghentikan proses agen saat ini atau memblokir kemampuan tampilan untuk proyek; pemblokiran bersifat final hingga Anda mengaktifkannya kembali di Alat. Lihat [Fitur desktop](./desktop) untuk alur selengkapnya.
 
 ### Mengapa tombol di dalam pratinjau HTML tidak melakukan apa pun?
 
@@ -156,7 +162,7 @@ Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript din
 
 ### Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
 
-Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan mengembalikan keputusan ke dalam percakapan yang dilanjutkan, sehingga pekerjaan tidak hilang dengan proses yang dihentikan.
+Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan memasukkan keputusan kembali ke dalam percakapan yang dilanjutkan, dan Deepsand mengirimkan jawaban yang diantri setelah CLI menganggur, sehingga pekerjaan tidak hilang dengan proses yang dihentikan. Input yang diketik pada saat penyerahan ditahan dan dikirimkan sesudahnya. Jawaban popup yang dipulihkan tidak diikuti oleh `/continue` otomatis; jawabannya sudah lanjutannya.
 
 </div>
 </details>
@@ -175,13 +181,17 @@ Ini menyalin pilihan terminal. Tanpa adanya pilihan, ia tidak melakukan apa pun,
 
 Mengganggu giliran juga membatalkan permintaan izin atau pratinjau apa pun yang menunggu giliran, sehingga popup tidak bertahan lebih lama dari percakapan yang memintanya.
 
+### Bisakah saya menggunakan cangkang biasa?
+
+Ya. Di atas terminal, beralih dari **Agen** ke **Kerang**. Mode shell membuka `bash -l` sebagai pengguna sandbox di container berjalan yang sama, dengan proyek di `/workspace` dan hibah yang sama. Berguna untuk memeriksa file atau menjalankan perintah tanpa menanyakan modelnya. Agen mempertahankan proses dan percakapannya sendiri, dan beralih kembali akan mengecat ulang terminal alih-alih membiarkannya kosong. Shell masih berada di dalam batas root dan izin read-only, sehingga tidak dapat menginstal paket atau menjangkau apa pun yang belum dimiliki oleh container.
+
 ### Bagaimana cara melampirkan tangkapan layar atau file?
 
-Seret satu atau lebih file ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**.
+Seret satu atau lebih file atau folder ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**. Folder yang dijatuhkan membuka pilihan antara izin baca, izin baca/tulis, menyalinnya, atau membatalkan; membatalkan akan membiarkan teks perintah tetap di tempatnya.
 
 ### Bagaimana cara saya keluar sepenuhnya dari Deepsand?
 
-Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki **Minimalkan ke Baki** dan tindakan Docker yang memulai atau memulai ulang Docker Desktop. Berhenti juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan dan hanya ketika tidak ada kontainer lain yang berjalan, sehingga VM tidak tetap berada di sana; **Pengaturan → Menutup → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya. **Keluar dan hentikan kotak pasir** pada baki mengikuti aturan yang sama. Tombol tutup normal mengikuti **Pengaturan → Menutup**.
+Gunakan tombol daya di bagian bawah sidebar kiri dan pilih **Keluar dari Desktop**. Ini menghilangkan ikon baki, menutup jendela dan menghentikan kotak pasir, bahkan ketika **dekat dengan nampan** dihidupkan. Menu yang sama memiliki **Minimalkan ke Baki** dan tindakan Docker yang memulai atau memulai ulang Docker Desktop. Berhenti juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan dan hanya ketika tidak ada kontainer lain yang berjalan, sehingga VM tidak tetap berada di sana; **Pengaturan → Penutupan → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya. **Keluar dan hentikan kotak pasir** pada baki mengikuti aturan yang sama. Tombol tutup normal mengikuti **Pengaturan → Menutup**.
 
 </div>
 </details>

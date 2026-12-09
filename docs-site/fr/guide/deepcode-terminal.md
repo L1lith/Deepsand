@@ -22,6 +22,15 @@ Apprenez-en davantage sur le [Page d'accueil du projet DeepCode](https://deepcod
 
 L'arrêt du bac à sable met fin au conteneur. Le redémarrage du projet reprend la conversation DeepCode précédente lorsqu'elle existe.
 
+## Modes Agent et Shell
+
+Le terminal dispose de deux modes, sélectionnés au dessus du terminal :
+
+- **Agent** est la session DeepCode décrite sur cette page.
+- **Coquille** ouvre `bash -l` en tant qu'utilisateur sandbox dans le même conteneur en cours d'exécution. Il voit `/workspace` et les subventions du projet, et il est utile pour inspecter des fichiers ou exécuter une commande sans demander au modèle.
+
+Le passage d'un mode à l'autre laisse le processus et la conversation de l'agent tranquilles. Deepsand repeint le terminal sur un switch plutôt que de laisser un volet vide. Le mode **Coquille** s'exécute toujours à l'intérieur de la racine en lecture seule et des limites d'autorisation du bac à sable ; il ne peut pas installer de packages ni accéder à tout ce que le conteneur ne possède pas déjà.
+
 ## Demandez à DeepCode de faire quelque chose
 
 Tapez une demande normale et appuyez sur **Entrer**. Par exemple:
@@ -77,22 +86,24 @@ Un projet peut déjà avoir un `AGENTS.md` ; vérifiez avant d'utiliser `/init`
 - Une image ou un fichier du presse-papiers est copié dans le bac à sable et son chemin est inséré dans l'invite.
 - Vérifiez le texte ou le chemin inséré et appuyez sur `Enter` lorsque vous êtes prêt à l'envoyer.
 
-## Déposer des fichiers dans le terminal
+## Déposer des fichiers et des dossiers dans le terminal
 
 Faites glisser un ou plusieurs fichiers sur le terminal et leurs chemins sont insérés dans l'invite sous forme de texte ; rien n'est envoyé tant que vous n'appuyez pas sur `Enter`.
 
 - Un fichier dans le dossier du projet, ou dans un répertoire que vous avez partagé avec le projet, est référencé là où le bac à sable le voit déjà (`/workspace/...` ou `/grants/...`). Rien n'est copié.
 - Un fichier provenant de n'importe où ailleurs est copié dans `/tmp/deepsand-incoming` à l'intérieur du bac à sable, et Deepsand le demande en premier. Ce dossier ne fait partie d'aucun référentiel, donc un fichier supprimé ne peut pas aboutir dans une validation et il disparaît lorsque le bac à sable est recréé. La boîte de dialogue comporte un commutateur **Ne me préviens plus**, qui correspond au même paramètre que **Paramètres → Comportement → Avertir avant de supprimer des fichiers depuis l'extérieur du projet**.
+- Un dossier supprimé ouvre une décision à la place : **Donner un accès en lecture**, **Donner un accès en lecture/écriture**, **Copiez-le dans** ou **Annuler**. Une subvention ajoute le dossier aux autorisations du projet et peut redémarrer le bac à sable afin qu'il puisse être monté ; une copie est immédiatement envoyée à `/tmp/deepsand-incoming`. Les liens symboliques et les fichiers spéciaux sont ignorés et les dossiers volumineux sont limités.
+- **Annuler** revient au même terminal ou fenêtre contextuelle sans rien joindre et laisse tout texte déjà saisi en place.
 - Si un fichier ne peut pas être joint, les autres sont quand même insérés et la raison est signalée ; une mauvaise goutte n’écarte pas les bonnes.
 - Lorsque Deepsand copie un fichier texte, il remplace les secrets de projet connus et la clé de modèle par `[SECRET REDACTED]`. Un fichier déjà présent dans le projet n'est jamais réécrit ; les demandes de modèles sont rédigées séparément à titre de filet de sécurité.
 
 ## Aperçus de l'assistant
 
-Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le mode interface agent du projet est activé (l'affichage des images est activé par défaut, tandis que les aperçus HTML sont activés) l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons, des champs de texte ou un court formulaire de question sous l'aperçu, et leurs étiquettes sont son propre libellé.
+Le terminal n'est pas le seul endroit où DeepCode peut communiquer. Si le mode interface agent du projet est activé (l'affichage des images est activé par défaut, tandis que les aperçus HTML sont activés) l'assistant peut afficher un aperçu HTML statique, une capture d'écran ou un carrousel d'images en superposition sur le terminal. Il peut ajouter des boutons, des champs de texte, des champs d'image, des champs de fichier ou un court formulaire de question sous l'aperçu, et leurs étiquettes sont son propre libellé.
 
-Un aperçu n'est pas une boîte de dialogue d'autorisation. Il ne peut pas exécuter JavaScript, charger du contenu distant, lire des fichiers hôtes ou accorder l'accès. Le **×** rouge le ferme, le bouton aux quatre coins le met en plein écran et le menu **…** peut bloquer cette capacité d'affichage pour le projet. Le plein écran est mémorisé séparément pour le HTML et les images.
+Un aperçu n'est pas une boîte de dialogue d'autorisation. Il ne peut pas exécuter JavaScript, charger du contenu distant, lire des fichiers hôtes ou accorder l'accès. Le **×** rouge le ferme, le bouton à quatre coins le met en plein écran et le menu **…** peut mettre fin à l'exécution actuelle de l'agent ou bloquer cette capacité d'affichage pour le projet. **Terminer l'exécution de l'agent** ferme la fenêtre contextuelle et envoie Esc à l'agent ; le projet reste en cours. La fermeture permet normalement au modèle de continuer avec le résultat. Le plein écran est mémorisé séparément pour le HTML et les images.
 
-Si un aperçu ou une demande d'autorisation sans réponse est ouvert lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille, Deepsand la met en cache et la rouvre lors de la prochaine exécution. La fenêtre contextuelle indique qu'il a été restauré ; y répondre renvoie la décision dans la reprise de la conversation. Voir [Fonctionnalités du bureau](./desktop) pour le comportement des fenêtres contextuelles restaurées et des temps d'inactivité.
+Si un aperçu ou une demande d'autorisation sans réponse est ouvert lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille, Deepsand la met en cache et la rouvre lors de la prochaine exécution. La fenêtre contextuelle indique qu'il a été restauré ; y répondre renvoie la décision dans la conversation reprise, et Deepsand soumet cette réponse en file d'attente une fois que le CLI est inactif. Les entrées saisies lors de la soumission attendent jusqu'à ce qu'elles se terminent. Voir [Fonctionnalités du bureau](./desktop) pour le comportement des fenêtres contextuelles restaurées et des temps d'inactivité.
 
 ## Rester à jour
 

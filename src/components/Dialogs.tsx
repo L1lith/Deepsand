@@ -2276,6 +2276,20 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             />
             {t("settings.autoRestart")}
           </label>
+          <label class="row-inline small" style={{ "margin-top": "0.4rem" }}>
+            <input
+              type="checkbox"
+              checked={draft().auto_resume_on_launch ?? false}
+              onChange={(event) =>
+                setDraft({
+                  ...draft(),
+                  auto_resume_on_launch: event.currentTarget.checked,
+                })
+              }
+            />
+            {t("settings.autoResume")}
+          </label>
+          <span class="hint">{t("settings.autoResumeHint")}</span>
           {/* The same switch the drop dialog's "don't warn me again" writes. Kept here as well
               because a decision made once should be findable afterwards, not only reversible by
               triggering the dialog again. */}

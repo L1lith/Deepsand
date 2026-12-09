@@ -1,8 +1,9 @@
 ---
 title: Fitur desktop
 description: >-
-  Pratinjau agen, carousel gambar, berhenti sepenuhnya, perilaku startup dan baki, pembaruan alat,
-  pembagian Docker Desktop, dan akses jarak jauh.
+  Pratinjau agen, bidang gambar dan file, menghentikan proses, melanjutkan proyek, berhenti
+  sepenuhnya, perilaku startup dan baki, pembaruan alat, pembagian Docker Desktop, dan akses jarak
+  jauh.
 ---
 
 # Fitur desktop
@@ -28,35 +29,41 @@ Pratinjau HTML dibersihkan di host. JavaScript tidak pernah berjalan, dan pratin
 
 Pratinjau gambar menerima file PNG, JPEG, GIF dan WebP dari `/workspace` atau folder bersama. Host memvalidasi file dan mengirimkan data gambar jendela, bukan jalur host. Korsel dapat memuat beberapa gambar; gunakan panah, titik, atau tombol panah kiri dan kanan untuk menelusurinya.
 
-### Tombol, bidang teks, pertanyaan dan jawaban
+### Tombol, bidang teks, bidang gambar, dan bidang file
 
-Asisten dapat menambahkan tombol, kolom teks, atau formulir pertanyaan singkat di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+Asisten dapat menambahkan tombol, kolom teks, kolom gambar, kolom file, atau formulir pertanyaan singkat di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+
+**bidang gambar** membuka pemilih gambar asli atau menerima file PNG, JPEG, GIF, atau WebP. **bidang berkas** menerima file apa pun. Keduanya juga dapat menerima folder yang dihapus: Deepsand menanyakan apakah akan memberikan akses baca pada folder, memberinya akses baca/tulis, atau menyalinnya ke folder masuk sementara kotak pasir. File atau folder di dalam `/workspace` atau hibah diberi nama sesuai dengan yang sudah dilihat oleh kotak pasir; apa pun dari tempat lain disalin ke `/tmp/deepsand-incoming` setelah Anda mengonfirmasi. Hanya jalur sandbox yang dikembalikan ke model, bukan jalur host.
 
 Pratinjau HTML dan gambar juga dapat membawa **bentuk pertanyaan**: satu komentar opsional, atau serangkaian pertanyaan singkat yang dikirimkan bersama. Setiap pertanyaan mendapat label asli dan bidang placeholder atau multibaris opsional di luar pratinjau. Jawabannya muncul bersama jawaban presentasi lainnya; ini masih berupa data untuk model, bukan keputusan izin.
 
 Tiga kemungkinan jawaban adalah:
 
-- **Dikirim** — Anda memilih tombol atau mengirim kolom teks. Asisten menerima pilihan dan teks apa pun.
+- **Dikirim** — Anda memilih tombol atau mengirim kolom. Asisten menerima pilihan dan teks atau jalur lampiran apa pun.
 - **Tertutup** — Anda menutup pratinjau tanpa memilih. Asisten diberitahu untuk tidak membuka kembali yang sama.
 - **Diblokir** — Anda juga menonaktifkan kemampuan tampilan ini untuk proyek tersebut. Itu adalah final untuk proyek ini; nyalakan kembali di **Peralatan** jika Anda berubah pikiran.
 
 Pratinjaunya adalah **bukan dialog izin**. Menjawabnya tidak akan pernah memberikan folder, tujuan jaringan, atau rahasia. Saat asisten memerlukan akses, itu masih menggunakan permintaan izin normal.
 
-### Layar penuh dan pemblokiran
+### Layar penuh, penghentian dan pemblokiran
 
-Gunakan tombol empat sudut untuk memperluas pratinjau ke seluruh jendela, dan **×** merah untuk menutupnya. Menu **…** berisi **Blokir untuk proyek ini**. Deepsand mengingat layar penuh secara terpisah untuk pratinjau HTML dan gambar, sehingga pratinjau berikutnya yang sejenis akan terbuka seperti terakhir kali Anda meninggalkannya.
+Gunakan tombol empat sudut untuk memperluas pratinjau ke seluruh jendela, dan **×** merah untuk menutupnya. Menu **…** berisi **Hentikan proses agen** dan **Blokir untuk proyek ini**.
+
+**Menutup** menolak popup dan membiarkan model melanjutkan hasilnya. **Hentikan proses agen** menghentikan giliran saat ini: Deepsand menutup permintaan, mencairkan sandbox jika popup menahannya, dan mengirimkan interupsi Esc yang sama dengan terminal. Proyek dan containernya tetap berjalan. Pemblokiran mematikan kemampuan tampilan untuk proyek tersebut, dan itu bersifat final hingga Anda mengaktifkannya kembali di **Peralatan**.
+
+Deepsand mengingat layar penuh secara terpisah untuk pratinjau HTML dan gambar, sehingga pratinjau berikutnya yang sejenis akan terbuka seperti terakhir kali Anda meninggalkannya.
 
 ### Popup yang dipulihkan
 
 Permintaan izin atau pratinjau yang belum terjawab tidak dibuang saat sesi berhenti, aplikasi ditutup, atau Docker Desktop memasuki mode tidur. Tuan rumah menyimpan permintaan tersebut dalam cache; pada Jalankan berikutnya, ia melanjutkan percakapan terakhir dan membuka kembali popup dengan **"Dipulihkan dari sesi sebelumnya. Jawaban Anda akan melanjutkan percakapan."**
 
-Menjawabnya akan mencatat keputusan normal dan memasukkan jawabannya kembali ke percakapan yang dilanjutkan. Pemanggilan alat dalam kontainer yang lama tidak dapat diputar ulang, namun keputusan dikirimkan ke model dan bukannya hilang seiring dengan terhentinya proses.
+Menjawabnya akan mencatat keputusan normal dan memasukkan jawabannya kembali ke percakapan yang dilanjutkan. Pemanggilan alat dalam kontainer yang lama tidak dapat diputar ulang, namun keputusan dikirimkan ke model dan bukannya hilang seiring dengan terhentinya proses. Ketika CLI yang dilanjutkan mencapai prompt idle yang stabil, Deepsand mengirimkan pesan antrian itu sendiri; input yang diketik menunggu hingga pengiriman selesai alih-alih bergabung. Jawaban popup yang dipulihkan tidak diikuti dengan `/continue` otomatis, karena jawabannya sudah lanjutan.
 
 ## Waktu dan status menganggur
 
 Deepsand menjeda sandbox setelah lima menit tenang. Membaca atau mengisi popup dihitung sebagai aktivitas; popup yang tidak terjawab dianggap menganggur setelah dibuka pada periode yang sama, dan permintaannya disimpan dalam cache untuk Proses berikutnya.
 
-Setelah tiga puluh menit tenang, ketika setiap kotak pasir sudah tidak digunakan, Deepsand menghentikan Docker Desktop untuk mengosongkan memorinya. Sebuah container yang tidak dapat dipertanggungjawabkannya — aplikasi lain, instance Deepsand lain, atau container yatim piatu — membuat VM tetap berjalan.
+Setelah tiga puluh menit tenang, ketika setiap kotak pasir sudah tidak digunakan, Deepsand menghentikan Docker Desktop untuk mengosongkan memorinya. Sebuah container yang tidak dapat diperhitungkan — aplikasi lain, instance Deepsand lain, atau yang tidak digunakan lagi — membuat VM tetap berjalan.
 
 Jendela menunjukkan negara bagian di tiga tempat:
 
@@ -68,14 +75,22 @@ Jendela menunjukkan negara bagian di tiga tempat:
 
 Tombol daya di bagian bawah sidebar kiri membuka menu kecil dengan **Minimalkan ke Baki**, tindakan Docker yang menampilkan **Mulai Docker Desktop** saat tertidur dan **Mulai ulang Docker Desktop** saat sedang berjalan, dan **Keluar dari Desktop**. Keluar adalah jalan keluar yang sebenarnya: ia menghapus ikon baki, menutup jendela, dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
 
-Keluar juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan, sehingga VM Docker tidak tetap ada. Docker Desktop hanya dihentikan jika tidak ada container lain yang menggunakannya, karena menghentikannya akan mengakhiri setiap container di mesin. **Pengaturan → Menutup → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya; **Keluar dan hentikan kotak pasir** baki mengikuti aturan yang sama.
+Berhenti juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan, sehingga VM Docker tidak tetap ada. Docker Desktop hanya dihentikan jika tidak ada container lain yang menggunakannya, karena menghentikannya akan mengakhiri setiap container di mesin. **Pengaturan → Penutupan → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya; **Keluar dan hentikan kotak pasir** baki mengikuti aturan yang sama.
 
 Tombol tutup normal mengikuti **Pengaturan → Menutup**:
 
 - Dengan **dekat dengan nampan** nonaktif, menutup jendela akan menghentikan kotak pasir dan keluar, dan pengaturan Docker Desktop berlaku seperti halnya pada menu daya.
 - Jika diaktifkan, jendela akan tersembunyi dan ikon baki akan kembali; Docker Desktop dibiarkan saja.
 
-**Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka. Kotak pasir masih mulai hanya ketika Anda menjalankannya.
+**Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka.
+
+## Lanjutkan proyek saat diluncurkan
+
+**Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan** adalah pengaturan global, dinonaktifkan secara default. Ini memulai setiap proyek yang berjalan saat Deepsand terakhir ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** tetap tersedia untuk memulai proyek tersebut saja; pengaturan global memperluas keikutsertaan yang sama untuk setiap proyek yang sedang berjalan.
+
+Saat proyek dilanjutkan dengan `--last`, Deepsand menunggu CLI mencapai perintah idle yang stabil dan mengirimkan `/continue`, sehingga giliran yang terputus akan diambil tanpa Anda mengetik apa pun. Itu tidak mengirimkan `/continue` ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau muncul pertama kali: jawaban popup adalah yang melanjutkan giliran itu.
+
+Input yang diketik saat `/continue` dikirimkan akan ditahan dan dikirimkan setelahnya. Resume otomatis memulai kotak pasir dan dapat menggunakan token model tanpa perintah baru, jadi ini merupakan pilihan yang jelas; matikan untuk kembali memulai proyek hanya ketika Anda menekan **Berlari**.
 
 ## Pembaruan dan alat yang di-cache
 

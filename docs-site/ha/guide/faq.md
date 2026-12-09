@@ -75,7 +75,7 @@ Hakanan za'a iya gadon takaddun shaida daga tsarin DeepCode mai masaukin ku. Ba 
 
 ### Ana aika asirin zuwa samfurin?
 
-Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin jikin buƙatar ƙirar kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba ne: canzawa ko gajeriyar ƙima, fayilolin binary ko matsa, da buƙatun da ba su wuce ta abokin ciniki na ƙira ba har yanzu suna iya shiga. Ana sabunta abun cikin fayil ɗin sarari lokacin da ya shigar da buƙatar samfur; Ba a canza fayil ɗin da ke kan faifai ba, don haka kayan aikin gida har yanzu suna iya amfani da shi.
+Sirrin aikin da aka sani da ƙirar API maɓalli ana maye gurbinsu da `[SECRET REDACTED]` a cikin tsarin buƙatar samfurin kafin ya bar akwatin yashi. Fayilolin rubutu waɗanda Deepsand suka kwafa a ciki ana sake gyara su kamar haka. Wannan yana kama haɗarin gama gari inda wakilin ke amsa alama ko haɗa fayil ɗin `.env`, amma ba garanti ba: canzawa ko gajeriyar ƙima, fayilolin binary ko matsa, da buƙatun da ba su wuce ta abokin ciniki na ƙira ba har yanzu suna iya shiga. Ana sabunta abun cikin fayil ɗin sarari lokacin da ya shigar da buƙatar samfur; Fayil ɗin da ke kan faifai ba a canza shi ba, don haka kayan aikin gida har yanzu suna iya amfani da shi.
 
 ### Shin kowane aikin zai iya amfani da samfurin daban?
 
@@ -83,7 +83,7 @@ Ee. Aiki na iya gaji daidaitawar mai masaukin baki ko ƙetare samfurin, URL tush
 
 ### Wane samfurin zan yi amfani da shi don rage farashi?
 
-Yi amfani da samfurin walƙiya don yawancin ayyuka. Deepsand ya sabawa `deepseek-v4-flash`, wanda shine mafi arha zaɓi don yin rikodin yau da kullun, bayani da gyarawa. Ajiye `deepseek-v4-pro` don aiki inda walƙiya ke fafitikar fafitika ko kuna buƙatar ƙarin ƙarfinsa, saboda ƙirar ƙirar ƙira don aiki.
+Yi amfani da ƙirar walƙiya don yawancin ayyuka. Deepsand ya sabawa `deepseek-v4-flash`, wanda shine mafi arha zaɓi don yin rikodin yau da kullun, bayani da gyarawa. Ajiye `deepseek-v4-pro` don aiki inda walƙiya ke fafitikar fafitika ko kuna buƙatar ƙarin ƙarfinsa, saboda ƙirar ƙirar ƙira don aiki.
 
 Canja samfuri daga kan aikin ko tare da `/model` a cikin tashar DeepCode. Idan kuna ƙoƙarin Deepsand a karon farko, fara da walƙiya kuma kawai matsa zuwa pro lokacin da kuke da aikin da ke buƙatar sa.
 
@@ -116,7 +116,7 @@ Saita tushen URL na mai badawa da samfurin a cikin **Saituna**, ko a cikin takad
 
 ### Idan Docker Desktop baya gudana ko ya daina amsawa fa?
 
-Deepsand ba zai iya fara akwatin yashi ba tare da injin Docker ba. Idan Docker Desktop baya aiki, kunna shi kuma jira injin ya gama farawa. Deepsand yana sake duba lokacin da taga ta dawo da hankali, kuma tsiri matsayi yana ba da sake gwadawa.
+Deepsand ba zai iya fara akwatin yashi ba tare da injin Docker ba. Idan an tsaya Docker Desktop, danna **Gudu** yana farawa kuma yana jiran injin; faifan matsayi ya ce yana farawa maimakon neman ku fara damon da kanku. Deepsand yana sake duba lokacin da taga ta dawo da hankali.
 
 Wani lokaci Docker Desktop yana aiki amma injinsa ya daina amsawa. Sake kunna Deepsand baya gyara cewa; Docker Desktop kanta yana buƙatar sake kunnawa.
 
@@ -127,9 +127,15 @@ Wani lokaci Docker Desktop yana aiki amma injinsa ya daina amsawa. Sake kunna De
 
 Sake kunna Docker Desktop yana ƙare kowane akwati akan injin, gami da kwantena waɗanda basu da alaƙa da Deepsand. Deepsand yana ba da sake farawa amma baya yin ta ta atomatik. Duba [Takaddun matsala na Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) don takamaiman menu na dandamali.
 
+### Ta yaya zan sa ayyuka su dawo lokacin da Deepsand ya buɗe?
+
+Kunna **Saituna → Hali → Ci gaba da ayyuka akan ƙaddamarwa**. Ayyukan da ke gudana lokacin da aka rufe Deepsand na ƙarshe an sake farawa. Lokacin da aikin ya sami tattaunawa a baya, Deepsand kuma yana aika `/continue` da zarar CLI ba ta da aiki, don haka jujjuyawar da aka katse ta ɗauka ba tare da gaggawa ba.
+
+Maɓalli na **A kan ƙaddamarwa** guda ɗaya a cikin **Izini** yana farawa waccan aikin kawai. Ba a aika `/continue` lokacin da ba a yi wata tattaunawa ta farko ba, lokacin da aka riga aka je layi na amsawar da aka dawo da ita, ko lokacin da izini ko buguwar samfoti ke jiran amsar ku. Ci gaba ta atomatik yana farawa akwatunan yashi kuma yana iya kashe alamun ƙira, don haka an kashe shi ta tsohuwa.
+
 ### Zan iya amfani da Deepsand ba tare da shiga intanet ba?
 
-Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `none`, ƙarshen ƙarshen kawai ana iya kaiwa ta hanyar wakili na Deepsand. Shigar da fakitin da sauran damar hanyar sadarwa ba za su gaza ba sai dai idan kun ƙyale rundunonin da suke buƙata.
+Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `none`, ƙarshen ƙarshen kawai ana iya kaiwa ta hanyar wakili na Deepsand. Shigar da fakitin da sauran hanyar sadarwar hanyar sadarwa ba za su gaza ba sai dai idan kun ƙyale rundunonin da suke buƙata.
 
 ### Me yasa akwatin yashi ya tsaya ko Docker Desktop yayi barci?
 
@@ -148,15 +154,15 @@ Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi k
 
 Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma baya iya loda shafuka masu nisa ko fayiloli daga kwamfutarka. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
 
-Mataimakin na iya ƙara maɓalli da filayen rubutu, kuma kowane irin samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine kalmomin mataimaki. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
+Mataimakin yana iya ƙara maɓalli, filayen rubutu, filayen hoto da filayen fayil, kuma kowane nau'in samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine nasa kalmomin mataimaki. Filayen hoto da fayil suna karɓar ɗan zaɓin ɗan ƙasa ko digo; babban fayil da aka sauke za a iya ba da damar karantawa ko karantawa/rubutu, ko kwafi cikin babban fayil mai shigowa na wucin gadi. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don ƙare aikin wakili na yanzu ko toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
 
 ### Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
 
-Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da su, filayen rubutu ko fam ɗin tambaya a ƙasan samfoti; waɗancan ne masu sarrafa ke aika amsa.
+Sun kasance wani ɓangare na shafi na tsaye, ba masu sarrafawa ba. An kashe JavaScript da gangan, don haka wakili ba zai iya gudanar da lamba a cikin gatataccen taga Deepsand ba. Idan mataimaki yana son zaɓi, dole ne ya ƙara maɓallai da aka yi amfani da su, filayen rubutu ko fam ɗin tambaya a ƙasan samfoti; waɗancan ne ma'aikatan da ke aika amsa.
 
 ### Me zai faru da buɗaɗɗen samfoti ko buƙatar izini lokacin da Deepsand ya rufe?
 
-Deepsand yana adana shi. A Gudu na gaba yana dawo da magana ta ƙarshe kuma ta sake buɗe buɗaɗɗen tare da bayanin **An dawo daga zaman farko**. Amsa shi yana ciyar da shawarar komawa cikin waccan tattaunawar da aka dawo, don haka aikin ba ya ɓace tare da tsayawar tsari.
+Deepsand yana adana shi. A Gudu na gaba yana dawo da magana ta ƙarshe kuma ta sake buɗe buɗaɗɗen tare da bayanin **An dawo daga zaman farko**. Amsa shi yana ciyar da shawarar komawa cikin waccan tattaunawar da aka dawo, kuma Deepsand ta gabatar da amsar da aka yi layi da zarar CLI ba ta aiki, don haka ba a rasa aikin ba tare da tsayawar tsari. Ana gudanar da shigarwar da aka buga yayin ƙaddamarwa kuma ana isar da shi daga baya. Amsar da aka dawo da ita ba ta bin `/continue` ta atomatik; amsar ta riga ta ci gaba.
 
 </div>
 </details>
@@ -173,15 +179,19 @@ Danna `Shift+Enter` ko `Ctrl+J` inda kake son hutu. `Enter` shi kadai ke aika sa
 
 Yana kwafin zaɓin tasha. Ba tare da zaɓe ba ya yin komai, kuma ba ya katsewa. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` kuma yana katse jujjuyawar ƙirar yanzu. `Ctrl+Shift+C` wata gajeriyar hanya ce ta kwafi.
 
-Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunne, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
+Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunna, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
+
+### Zan iya amfani da harsashi na al'ada?
+
+Ee. Sama da tasha, canzawa daga **Wakili** zuwa **Shell**. Yanayin Shell yana buɗe `bash -l` azaman mai amfani da akwatin sandbox a cikin akwati guda ɗaya, tare da aikin a `/workspace` da tallafi iri ɗaya. Yana da amfani don bincika fayiloli ko gudanar da umarni ba tare da tambayar samfurin ba. Wakilin yana kiyaye nasa tsari da tattaunawa, kuma juyawa baya yana gyara tashar maimakon barin ta babu komai. Har yanzu harsashi yana cikin tushen karantawa kawai da iyakar izini, don haka ba zai iya shigar da fakiti ko isa ga wani abu da kwandon bai riga ya samu ba.
 
 ### Ta yaya zan haɗa hoton allo ko fayil?
 
-Jawo ɗaya ko fiye fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**.
+Jawo ɗaya ko fiye fayiloli ko manyan fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**. Babban fayil da aka sauke yana buɗe zaɓi tsakanin tallafin karatu, tallafin karantawa/rubutu, kwafa a ciki, ko sokewa; sokewa yana barin rubutun gaggawa a wurin.
 
 ### Ta yaya zan bar Deepsand gaba daya?
 
-Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Tsayawa kuma yana barin Docker Desktop ta tsohuwa, bayan an dakatar da akwatunan yashi kuma kawai lokacin da babu wani akwati da ke gudana, don haka VM baya zama mazaunin; **Saituna → Rufewa → Bar Docker Desktop lokacin da Deepsand yayi murabus** yana kashe shi. **Tsaya kuma dakatar da akwatunan yashi** na tire yana bin ka'ida ɗaya. Maɓallin rufewa na al'ada yana bin **Saituna → Rufewa** maimakon.
+Yi amfani da maɓallin wuta a kasan mashin labarun hagu kuma zaɓi **Bar zuwa Desktop**. Yana cire alamar tire, rufe taga kuma yana dakatar da akwatunan yashi, koda an kunna **kusa da tire**. Menu iri ɗaya yana da **Rage girman zuwa Tray** da aikin Docker wanda zai fara ko sake farawa Docker Desktop. Tsayawa kuma yana barin Docker Desktop ta tsohuwa, bayan an dakatar da akwatunan yashi kuma kawai lokacin da babu wani akwati da ke gudana, don haka VM baya zama mazaunin; **Saituna → Rufewa → Bar Docker Desktop lokacin da Deepsand yayi murabus** yana kashe shi. **Tsaya kuma dakatar da akwatunan yashi** na tire yana bin ka'ida ɗaya. Maɓallin rufewa na al'ada yana bin **Saituna → Rufewa** maimakon.
 
 </div>
 </details>

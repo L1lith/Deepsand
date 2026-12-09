@@ -1,7 +1,7 @@
 ---
 title: Cara kerja kotak pasir
 description: >-
-  Apa yang Deepsand terapkan, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
+  Apa yang diberlakukan Deepsand, apa yang Anda putuskan, dan apa yang tidak bisa dijangkau oleh
   sandbox.
 ---
 
@@ -43,15 +43,21 @@ Saat asisten menampilkan pratinjau HTML atau gambar, konten divalidasi di host s
 
 Gambar harus diselesaikan di dalam `/workspace` atau hibah, berupa file PNG, JPEG, GIF, atau WebP yang dikenali, dan diteruskan ke jendela sebagai data, bukan sebagai jalur host. Carousel menerapkan validasi yang sama ke setiap slide dan memiliki batas ukuran total.
 
-Tombol, kolom teks, dan formulir pertanyaan yang menjawab pratinjau adalah kontrol host asli di luar iframe. Asisten tidak dapat memberikan panggilan balik atau URL. Jawaban pratinjau adalah data untuk model, tidak pernah memberikan izin: jawaban tidak dapat menambahkan mount, mengizinkan host, atau mengungkap rahasia. Menutup dan memblokir adalah keputusan antarmuka; pemblokiran mematikan kemampuan tampilan untuk proyek tersebut.
+Tombol, kolom teks, kolom gambar, kolom file, dan formulir pertanyaan yang menjawab pratinjau adalah kontrol host asli di luar iframe. Asisten tidak dapat memberikan panggilan balik atau URL. Jawaban pratinjau adalah data untuk model, tidak pernah memberikan izin: jawaban tidak dapat menambahkan mount, mengizinkan host, atau mengungkap rahasia. Menutup dan memblokir adalah keputusan antarmuka; pemblokiran mematikan kemampuan tampilan untuk proyek tersebut. **Hentikan proses agen** adalah tindakan operator lokal, bukan jawaban atau hibah: ia menutup permintaan dan mengirimkan interupsi Esc yang sama dengan terminal.
 
-Popup yang dipulihkan adalah file permintaan yang sama dan melewati jalur validasi dan jawaban yang sama. Penanda `deferred` ditulis oleh host di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca; file permintaan tidak dapat mengklaimnya. Memutar ulang jawaban akan memberitahu model yang dilanjutkan untuk mengumpulkannya dengan `deepsand_check_request`; ia tidak memberikan apa pun dengan sendirinya.
+Popup yang dipulihkan adalah file permintaan yang sama dan melewati jalur validasi dan jawaban yang sama. Penanda `deferred` ditulis oleh host di direktori status, yang dilihat oleh kotak pasir sebagai hanya-baca; file permintaan tidak dapat mengklaimnya. Memutar ulang jawaban akan memberitahu model yang dilanjutkan untuk mengumpulkannya dengan `deepsand_check_request`; ia tidak memberikan apa pun dengan sendirinya. Pemutaran ulang dikirimkan setelah CLI menganggur, dan input diketik sementara itu menunggu hingga selesai.
+
+## Folder yang Anda lampirkan
+
+Menghapus folder adalah keputusan operator yang eksplisit, bukan sesuatu yang dapat dipicu sendiri oleh model. Dialog ini menawarkan izin baca, izin baca/tulis, salinan ke folder masuk sementara kotak pasir, atau pembatalan.
+
+Hibah melewati proses kanonikalisasi, pemeriksaan jalur yang diblokir, dan kebijakan pemasangan yang sama seperti direktori bersama lainnya, dan mungkin memulai ulang sandbox sehingga pemasangan baru dapat ditambahkan. Salinannya masuk ke `/tmp/deepsand-incoming`, yang berada di luar setiap pemasangan dan menghilang saat wadah dibuat ulang. Symlink dan file khusus dilewati, salinan dibatasi, dan model menerima jalur sandbox, bukan jalur host. Membatalkan tidak akan melampirkan apa pun dan membiarkan prompt atau popup seperti semula.
 
 ## Redaksi rahasia
 
 Sebelum permintaan model meninggalkan kotak pasir, Deepsand mengganti nilai rahasia proyek yang diketahui dan kunci model API di isi permintaan dengan `[SECRET REDACTED]`. Ini juga menyunting nilai-nilai tersebut dari file teks yang disalin oleh host ke dalam kotak pasir, sehingga `.env`, JSON, atau log yang dihapus tidak membawa kredensial ke dalam percakapan secara tidak sengaja. File yang sudah ada di proyek tidak pernah ditulis ulang.
 
-Ini adalah pengurangan kecelakaan, bukan batas kerahasiaan. Ini cocok dengan nilai persisnya dan JSON atau penyandian URL umumnya; ia dapat melewatkan nilai yang dipecah, diubah, atau dikodekan dengan cara lain, nilai yang lebih pendek dari delapan karakter, file biner atau terkompresi, dan lalu lintas yang dikirimkan agen melalui klien berbeda. Itu tidak mengubah header Otorisasi yang mengautentikasi panggilan model.
+Ini adalah pengurangan kecelakaan, bukan batas kerahasiaan. Ini cocok dengan nilai persisnya dan JSON atau penyandian URL umumnya; ia dapat melewatkan nilai yang dipecah, diubah, atau dikodekan dengan cara lain, nilai yang lebih pendek dari delapan karakter, file biner atau terkompresi, dan lalu lintas yang dikirim agen melalui klien berbeda. Itu tidak mengubah header Otorisasi yang mengautentikasi panggilan model.
 
 ## Apa yang Anda putuskan
 
@@ -63,7 +69,7 @@ Permintaan untuk sesuatu yang sudah dimiliki kotak pasir ditolak dengan penjelas
 
 - Penyedia model dapat melihat konten yang Anda kirim ke sana.
 - File yang Anda tempatkan di ruang kerja terlihat di kotak pasir dan dapat diubah atau dihapus.
-- Alat atau instruksi model yang salah formatnya masih dapat meminta akses. Keputusan tetap di tangan Anda.
+- Alat atau instruksi model yang formatnya salah masih dapat meminta akses. Keputusan tetap di tangan Anda.
 - Docker sendiri berada di luar batas. Selalu perbarui Docker Desktop dan sistem operasi host.
 
 ## Baca selengkapnya

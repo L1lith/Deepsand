@@ -1,6 +1,6 @@
 ---
 title: Desktop features
-description: Agent previews, image carousels, quitting completely, startup and tray behaviour, tool updates, Docker Desktop shares and remote access.
+description: Agent previews, image and file fields, terminating a run, resuming projects, quitting completely, startup and tray behaviour, tool updates, Docker Desktop shares and remote access.
 ---
 
 # Desktop features
@@ -26,29 +26,35 @@ An HTML preview is sanitised on the host. JavaScript never runs, and the preview
 
 An image preview accepts PNG, JPEG, GIF and WebP files from `/workspace` or a shared folder. The host validates the file and sends the window image data, never a host path. A carousel can carry several images; use the arrows, the dots or the left and right arrow keys to browse them.
 
-### Buttons, text fields, questions and answers
+### Buttons, text fields, image fields and file fields
 
-The assistant may add buttons, text fields or a short question form below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
+The assistant may add buttons, text fields, image fields, file fields or a short question form below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
+
+An **image field** opens the native image picker or accepts a dropped PNG, JPEG, GIF or WebP file. A **file field** accepts any file. Either can also accept a dropped folder: Deepsand asks whether to give the folder read access, give it read/write access, or copy it into the sandbox's temporary incoming folder. A file or folder inside `/workspace` or a grant is named where the sandbox already sees it; anything from elsewhere is copied to `/tmp/deepsand-incoming` after you confirm. Only sandbox paths are returned to the model, never a host path.
 
 Both HTML previews and images can also carry a **question form**: one optional comment, or a short series of questions submitted together. Each question gets a native label and optional placeholder or multiline field outside the preview. The answer arrives with the rest of the presentation answer; it is still data for the model, not a permission decision.
 
 The three possible answers are:
 
-- **Submitted** — you chose a button or sent a text field. The assistant receives the choice and any text.
+- **Submitted** — you chose a button or sent a field. The assistant receives the choice and any text or attachment paths.
 - **Closed** — you dismissed the preview without choosing. The assistant is told not to reopen the same one.
 - **Blocked** — you also turned this display capability off for the project. That is final for the project; turn it back on in **Tools** if you change your mind.
 
 A preview is **not a permission dialog**. Answering one never grants a folder, a network destination or a secret. When the assistant needs access, that still uses the normal permission request.
 
-### Fullscreen and blocking
+### Fullscreen, terminating and blocking
 
-Use the four-corner button to expand a preview to the whole window, and the red **×** to close it. The **…** menu contains **Block for this project**. Deepsand remembers fullscreen separately for HTML previews and images, so the next preview of the same kind opens the way you last left it.
+Use the four-corner button to expand a preview to the whole window, and the red **×** to close it. The **…** menu contains **Terminate agent run** and **Block for this project**.
+
+**Close** dismisses the popup and lets the model continue with the result. **Terminate agent run** stops the current turn instead: Deepsand closes the request, thaws the sandbox if the popup was holding it, and sends the same Esc interrupt as the terminal. The project and its container keep running. Blocking turns the display capability off for the project, and that is final until you turn it back on in **Tools**.
+
+Deepsand remembers fullscreen separately for HTML previews and images, so the next preview of the same kind opens the way you last left it.
 
 ### Restored popups
 
 An unanswered permission request or preview is not thrown away when the session stops, the app closes, or Docker Desktop goes to sleep. The host caches the request; on the next Run it resumes the last conversation and reopens the popup with **“Restored from an earlier session. Your answer will resume the conversation.”**
 
-Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call cannot be replayed, but the decision is delivered to the model rather than lost with the stopped process.
+Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call cannot be replayed, but the decision is delivered to the model rather than lost with the stopped process. When the resumed CLI reaches a stable idle prompt, Deepsand submits the queued message itself; typed input waits until that submission finishes instead of joining it. A restored popup answer is not followed by an automatic `/continue`, because the answer is already the continuation.
 
 ## Idle time and statuses
 
@@ -73,7 +79,15 @@ The normal close button follows **Settings → Closing**:
 - With **close to tray** off, closing the window stops the sandboxes and quits, and the Docker Desktop setting applies as it does for the power menu.
 - With it on, the window hides and the tray icon is the way back; Docker Desktop is left alone.
 
-**Settings → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened. Sandboxes still start only when you run them.
+**Settings → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened.
+
+## Resume projects on launch
+
+**Settings → Behaviour → Resume projects on launch** is a global setting, off by default. It starts every project that was running when Deepsand last closed. The per-project **On launch** switch in **Permissions** remains available for starting only that project; the global setting widens the same opt-in to every project that was running.
+
+When a project resumes with `--last`, Deepsand waits for the CLI to reach a stable idle prompt and sends `/continue`, so an interrupted turn picks up without you typing anything. It does not send `/continue` when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup appears first: the popup's answer is what resumes that turn.
+
+Input typed while `/continue` is being submitted is held and delivered afterward. Automatic resume starts sandboxes and can spend model tokens without a fresh prompt, so it is an explicit choice; turn it off to return to starting projects only when you press **Run**.
 
 ## Updates and cached tools
 

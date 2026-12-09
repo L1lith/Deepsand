@@ -1,9 +1,9 @@
 ---
 title: Recursos da área de trabalho
 description: >-
-  Pré-visualizações de agentes, carrosséis de imagens, encerramento completo, comportamento de
-  inicialização e bandeja, atualizações de ferramentas, compartilhamentos Docker Desktop e acesso
-  remoto.
+  Visualizações de agentes, campos de imagens e arquivos, encerramento de uma execução, retomada de
+  projetos, encerramento completo, comportamento de inicialização e bandeja, atualizações de
+  ferramentas, compartilhamentos Docker Desktop e acesso remoto.
 ---
 
 # Recursos da área de trabalho
@@ -14,7 +14,7 @@ Esta página aborda recursos que são úteis após a instalação do Deepsand. S
 
 O assistente pode mostrar uma página ou imagem na própria janela do Deepsand em vez de descrevê-la apenas no terminal. O conteúdo é renderizado pelo host, não pela sandbox.
 
-**A exibição de imagens está ativada por padrão** para novos projetos; **As visualizações de HTML são opcionais**. Cada capacidade possui três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**:
+**A exibição de imagens está ativada por padrão** para novos projetos; **As visualizações HTML são opcionais**. Cada capacidade possui três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**:
 
 - **Visualizações HTML** — uma página estática para uma maquete, uma escolha de layout ou uma comparação visual.
 - **Exibição de imagem** — uma imagem ou carrossel de até 12 imagens do projeto ou de uma pasta compartilhada.
@@ -29,29 +29,35 @@ Uma visualização HTML é higienizada no host. O JavaScript nunca é executado 
 
 Uma visualização de imagem aceita arquivos PNG, JPEG, GIF e WebP de `/workspace` ou de uma pasta compartilhada. O host valida o arquivo e envia os dados da imagem da janela, nunca um caminho do host. Um carrossel pode conter diversas imagens; use as setas, os pontos ou as teclas de seta esquerda e direita para navegar por eles.
 
-### Botões, campos de texto, perguntas e respostas
+### Botões, campos de texto, campos de imagem e campos de arquivo
 
-O assistente pode adicionar botões, campos de texto ou um pequeno formulário de perguntas abaixo de uma visualização. Esses controles são opcionais e o assistente escolhe seus rótulos. Um botão envia seu ID de ação; um campo de texto envia o que você digita. Uma resposta em carrossel também informa ao assistente qual imagem você estava vendo.
+O assistente pode adicionar botões, campos de texto, campos de imagem, campos de arquivo ou um pequeno formulário de pergunta abaixo de uma visualização. Esses controles são opcionais e o assistente escolhe seus rótulos. Um botão envia seu ID de ação; um campo de texto envia o que você digita. Uma resposta em carrossel também informa ao assistente qual imagem você estava vendo.
+
+Um **campo de imagem** abre o seletor de imagens nativo ou aceita um arquivo PNG, JPEG, GIF ou WebP descartado. Um **campo de arquivo** aceita qualquer arquivo. Qualquer um também pode aceitar uma pasta descartada: Deepsand pergunta se deve conceder acesso de leitura à pasta, acesso de leitura/gravação ou copiá-la para a pasta de entrada temporária do sandbox. Um arquivo ou pasta dentro de `/workspace` ou uma concessão é nomeado onde o sandbox já o vê; qualquer coisa de outro lugar é copiada para `/tmp/deepsand-incoming` após a confirmação. Somente caminhos de sandbox são retornados ao modelo, nunca um caminho de host.
 
 Tanto as visualizações HTML quanto as imagens também podem conter um **formulário de pergunta**: um comentário opcional ou uma pequena série de perguntas enviadas juntas. Cada pergunta recebe um rótulo nativo e um espaço reservado opcional ou campo multilinha fora da visualização. A resposta chega com o restante da resposta da apresentação; ainda são dados para o modelo, não uma decisão de permissão.
 
 As três respostas possíveis são:
 
-- **Enviado** — você escolheu um botão ou enviou um campo de texto. O assistente recebe a escolha e qualquer texto.
+- **Enviado** — você escolheu um botão ou enviou um campo. O assistente recebe a escolha e qualquer texto ou caminho de anexo.
 - **Fechado** – você descartou a visualização sem escolher. O assistente é orientado a não reabrir o mesmo.
 - **Bloqueado** — você também desativou esse recurso de exibição para o projeto. Isso é definitivo para o projeto; ligue-o novamente em **Ferramentas** se mudar de ideia.
 
 Uma prévia é **não é uma caixa de diálogo de permissão**. Responder nunca concede uma pasta, um destino de rede ou um segredo. Quando o assistente precisa de acesso, ele ainda usa a solicitação de permissão normal.
 
-### Tela cheia e bloqueio
+### Tela cheia, encerramento e bloqueio
 
-Use o botão de quatro cantos para expandir a visualização para toda a janela e o **×** vermelho para fechá-la. O menu **…** contém **Bloquear para este projeto**. Deepsand lembra a tela inteira separadamente para visualizações e imagens HTML, então a próxima visualização do mesmo tipo abre do jeito que você a deixou pela última vez.
+Use o botão de quatro cantos para expandir a visualização para toda a janela e o **×** vermelho para fechá-la. O menu **…** contém **Encerrar execução do agente** e **Bloquear para este projeto**.
+
+**Fechar** descarta o pop-up e permite que o modelo continue com o resultado. Em vez disso, **Encerrar execução do agente** interrompe o turno atual: Deepsand fecha a solicitação, descongela a sandbox se o pop-up a estiver segurando e envia a mesma interrupção Esc do terminal. O projeto e seu contêiner continuam em execução. O bloqueio desativa o recurso de exibição do projeto, e isso é definitivo até você ativá-lo novamente no **Ferramentas**.
+
+Deepsand lembra a tela inteira separadamente para visualizações e imagens HTML, então a próxima visualização do mesmo tipo abre do jeito que você a deixou pela última vez.
 
 ### Pop-ups restaurados
 
 Uma solicitação de permissão ou visualização não respondida não é descartada quando a sessão é interrompida, o aplicativo fecha ou Docker Desktop entra em suspensão. O host armazena a solicitação em cache; na próxima execução retoma a última conversa e reabre o popup com **"Restaurado de uma sessão anterior. Sua resposta retomará a conversa."**
 
-Responder registra a decisão normal e coloca a resposta de volta na conversa retomada. A antiga chamada de ferramenta no contêiner não pode ser reproduzida, mas a decisão é entregue ao modelo em vez de perdida com o processo interrompido.
+Responder registra a decisão normal e coloca a resposta de volta na conversa retomada. A antiga chamada de ferramenta no contêiner não pode ser reproduzida, mas a decisão é entregue ao modelo em vez de perdida com o processo interrompido. Quando o CLI retomado atinge um prompt de inatividade estável, o Deepsand envia a própria mensagem na fila; a entrada digitada espera até que o envio termine em vez de ingressar nele. Uma resposta pop-up restaurada não é seguida por um `/continue` automático, porque a resposta já é a continuação.
 
 ## Tempo ocioso e status
 
@@ -69,14 +75,22 @@ A janela mostra o estado em três locais:
 
 O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Minimizar para bandeja**, uma ação Docker que mostra **Iniciar Docker Desktop** quando está em suspensão e **Reinicie Docker Desktop** quando está em execução e **Sair para a área de trabalho**. Sair é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
 
-Sair também fecha o Docker Desktop por padrão, depois que os sandboxes são interrompidos, para que a VM do Docker não permaneça residente. Docker Desktop só é interrompido quando nenhum outro contêiner o está usando, porque interrompê-lo encerra todos os contêineres da máquina. **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desativa isso; o **Saia e pare os sandboxes** da bandeja segue a mesma regra.
+Sair também encerra o Docker Desktop por padrão, depois que os sandboxes são interrompidos, para que a VM do Docker não permaneça residente. Docker Desktop só é interrompido quando nenhum outro contêiner o está usando, porque interrompê-lo encerra todos os contêineres da máquina. **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desativa isso; o **Saia e pare os sandboxes** da bandeja segue a mesma regra.
 
 O botão de fechamento normal segue **Configurações → Fechando**:
 
 - Com **perto da bandeja** desativado, fechar a janela interrompe os sandboxes e sai, e a configuração Docker Desktop se aplica da mesma forma que para o menu de energia.
 - Com ele ativado, a janela fica oculta e o ícone da bandeja fica no caminho de volta; Docker Desktop é deixado sozinho.
 
-**Configurações → Iniciando** controla se Deepsand inicia com uma janela ou em segundo plano sem ela. Uma inicialização em segundo plano mantém o ícone da bandeja disponível para que a janela possa ser aberta. Os sandboxes ainda iniciam somente quando você os executa.
+**Configurações → Iniciando** controla se Deepsand inicia com uma janela ou em segundo plano sem ela. Uma inicialização em segundo plano mantém o ícone da bandeja disponível para que a janela possa ser aberta.
+
+## Retomar projetos no lançamento
+
+**Configurações → Comportamento → Retomar projetos no lançamento** é uma configuração global, desativada por padrão. Ele inicia todos os projetos que estavam em execução quando Deepsand foi fechado pela última vez. O switch **No lançamento** por projeto em **Permissões** permanece disponível para iniciar apenas esse projeto; a configuração global amplia a mesma aceitação para todos os projetos em execução.
+
+Quando um projeto é retomado com `--last`, Deepsand espera que o CLI alcance um prompt de inatividade estável e envia `/continue`, de modo que uma curva interrompida seja iniciada sem que você digite nada. Ele não envia `/continue` quando não há conversa anterior, quando uma resposta pop-up restaurada já está na fila ou quando um pop-up de permissão ou visualização aparece primeiro: a resposta do pop-up é o que retoma aquele turno.
+
+A entrada digitada enquanto `/continue` está sendo enviado é retida e entregue posteriormente. A retomada automática inicia sandboxes e pode gastar tokens de modelo sem um novo prompt, portanto, é uma escolha explícita; desligue-o para retornar aos projetos iniciais somente quando você pressionar **Correr**.
 
 ## Atualizações e ferramentas em cache
 

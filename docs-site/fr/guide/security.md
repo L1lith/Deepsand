@@ -33,7 +33,7 @@ Tout le reste décrit ici est une défense en profondeur au-dessus de cette fron
 | Internet | Accès Internet, avec plages locales et privées bloquées à l'intérieur du conteneur. |
 | Complet | Accès Internet sans blocage du réseau local. Utilisez-le uniquement lorsque le bac à sable a réellement besoin de votre réseau local. |
 
-Un nom d'hôte sur liste verte passe par le proxy, qui résout le nom lui-même et refuse un résultat dans l'espace d'adressage privé. Une adresse sur liste verte est autorisée directement par les règles du conteneur, car un client de base de données ou un autre programme non HTTP ne peut pas utiliser le proxy. Un port nommé dans une entrée est également publié sur le bouclage de l'hôte, jamais sur chaque interface.
+Un nom d'hôte sur liste blanche passe par le proxy, qui résout le nom lui-même et refuse un résultat dans l'espace d'adressage privé. Une adresse sur liste verte est autorisée directement par les règles du conteneur, car un client de base de données ou un autre programme non HTTP ne peut pas utiliser le proxy. Un port nommé dans une entrée est également publié sur le bouclage de l'hôte, jamais sur chaque interface.
 
 ## Les aperçus sont des données, pas du code
 
@@ -41,15 +41,21 @@ Lorsque l'assistant affiche un aperçu HTML ou une image, le contenu est validé
 
 Une image doit être résolue à l'intérieur de `/workspace` ou d'une subvention, être un fichier PNG, JPEG, GIF ou WebP reconnu et être transmise à la fenêtre en tant que données plutôt qu'en tant que chemin d'hôte. Un carrousel applique la même validation à chaque diapositive et a une limite de taille totale.
 
-Les boutons, champs de texte et formulaires de questions qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ni d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet.
+Les boutons, champs de texte, champs d'image, champs de fichier et formulaires de questions qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ni d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet. **Terminer l'exécution de l'agent** est une action de l'opérateur local, pas une réponse ou un octroi : il ferme la requête et envoie la même interruption Esc que le terminal.
 
-Une fenêtre contextuelle restaurée est le même fichier de requête et passe par le même chemin de validation et de réponse. Le marqueur `deferred` est écrit par l'hôte dans le répertoire d'état, que le bac à sable voit en lecture seule ; un dossier de demande ne peut pas le réclamer. La relecture d'une réponse indique au modèle repris de la collecter avec `deepsand_check_request` ; il n'accorde rien par lui-même.
+Une fenêtre contextuelle restaurée est le même fichier de requête et passe par le même chemin de validation et de réponse. Le marqueur `deferred` est écrit par l'hôte dans le répertoire d'état, que le bac à sable voit en lecture seule ; un dossier de demande ne peut pas le réclamer. La relecture d'une réponse indique au modèle repris de la collecter avec `deepsand_check_request` ; il n'accorde rien par lui-même. La rediffusion est soumise une fois que le CLI est inactif, et l'entrée saisie attend entre-temps qu'elle se termine.
+
+## Dossiers que vous joignez
+
+La suppression d'un dossier est une décision explicite de l'opérateur, et non quelque chose que le modèle peut déclencher par lui-même. La boîte de dialogue propose une autorisation de lecture, une autorisation de lecture/écriture, une copie dans le dossier entrant temporaire du bac à sable ou une annulation.
+
+Une subvention passe par la même canonisation, les mêmes vérifications de chemin bloqué et la même politique de montage que tout autre répertoire partagé, et peut redémarrer le bac à sable afin que le nouveau montage puisse être ajouté. Une copie est envoyée à `/tmp/deepsand-incoming`, qui se trouve en dehors de chaque montage et disparaît lorsque le conteneur est recréé. Les liens symboliques et les fichiers spéciaux sont ignorés, la copie est limitée et le modèle reçoit des chemins de bac à sable plutôt que des chemins d'hôte. L'annulation n'attache rien et laisse l'invite ou la fenêtre contextuelle telle qu'elle était.
 
 ## Rédaction secrète
 
 Avant qu'une demande de modèle ne quitte le bac à sable, Deepsand remplace les valeurs secrètes du projet connues et la clé du modèle API dans le corps de la demande par `[SECRET REDACTED]`. Il supprime également ces valeurs des fichiers texte que l'hôte copie dans le bac à sable, de sorte qu'un `.env`, un JSON ou un journal supprimé ne transporte pas d'informations d'identification dans la conversation par accident. Les fichiers déjà présents dans le projet ne sont jamais réécrits.
 
-Il s’agit ici d’une réduction des accidents et non d’une limite de confidentialité. Il correspond aux valeurs exactes et à leurs encodages JSON ou URL communs ; il peut manquer une valeur qui a été divisée, transformée ou codée d'une autre manière, une valeur inférieure à huit caractères, des fichiers binaires ou compressés et le trafic que l'agent envoie via un autre client. Cela ne modifie pas l’en-tête Authorization qui authentifie l’appel du modèle.
+Il s’agit ici d’une réduction des accidents et non d’une limite de confidentialité. Il correspond aux valeurs exactes et à leurs encodages JSON ou URL courants ; il peut manquer une valeur qui a été divisée, transformée ou codée d'une autre manière, une valeur inférieure à huit caractères, des fichiers binaires ou compressés et le trafic que l'agent envoie via un autre client. Cela ne modifie pas l’en-tête Authorization qui authentifie l’appel du modèle.
 
 ## Ce que tu décides
 

@@ -25,6 +25,10 @@ use std::path::{Path, PathBuf};
 const SHIPPED: &[(&str, &[u8])] = &[
     (".dockerignore", include_bytes!("../../../runtime/.dockerignore")),
     ("Dockerfile", include_bytes!("../../../runtime/Dockerfile")),
+    (
+        "deepcode-version.txt",
+        include_bytes!("../../../runtime/deepcode-version.txt"),
+    ),
     ("README.md", include_bytes!("../../../runtime/README.md")),
     (
         "bin/deepsand-mcp-bridge.mjs",
@@ -64,6 +68,10 @@ const SHIPPED: &[(&str, &[u8])] = &[
     (
         "bin/patch-deepcode-redact-model.mjs",
         include_bytes!("../../../runtime/bin/patch-deepcode-redact-model.mjs"),
+    ),
+    (
+        "bin/patch-deepcode-session-images.mjs",
+        include_bytes!("../../../runtime/bin/patch-deepcode-session-images.mjs"),
     ),
     (
         "bin/zero-breach.sh",
@@ -183,7 +191,7 @@ pub fn audit(dir: &Path) -> Vec<Damage> {
 /// files would report "patched" for the half-state that `repair` can create -- it restores
 /// missing files from the binary, including these scripts, while a Dockerfile that *differs* is
 /// deliberately left alone.
-pub const TUI_PATCHES: [(&str, &str); 6] = [
+pub const TUI_PATCHES: [(&str, &str); 7] = [
     ("ink-viewport-repaint", "patch-deepcode-ink.mjs --apply"),
     ("mention-index-deferred", "patch-deepcode-mentions.mjs --apply"),
     ("process-footer-single-line", "patch-deepcode-footer.mjs --apply"),
@@ -195,6 +203,10 @@ pub const TUI_PATCHES: [(&str, &str); 6] = [
     (
         "model-request-redaction",
         "patch-deepcode-redact-model.mjs --apply",
+    ),
+    (
+        "session-image-compaction",
+        "patch-deepcode-session-images.mjs --apply",
     ),
 ];
 
@@ -495,7 +507,8 @@ mod damage_tests {
                 "process-footer-single-line",
                 "activity-report",
                 "prompt-timeout-exempt",
-                "model-request-redaction"
+                "model-request-redaction",
+                "session-image-compaction"
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

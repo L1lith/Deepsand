@@ -7,7 +7,7 @@ description: Zazzage sabuwar sakin Deepsand don Windows, macOS ko Linux.
 
 Deepsand yana samuwa don Windows, macOS da Linux. Shafin yana gano tsarin ku, amma kuna iya zaɓar wani dandamali idan kuna zazzagewa don na'ura daban.
 
-Saukewa: <DownloadPicker />
+<DownloadPicker />
 
 ## Kafin ka shigar
 

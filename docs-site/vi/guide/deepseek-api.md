@@ -69,7 +69,7 @@ Nhà cung cấp phải hiển thị API mà DeepCode CLI có thể gọi. Nếu 
 ## Nếu một cái gì đó không hoạt động
 
 - **Chìa khóa bị từ chối:** tạo khóa mới trên nền tảng và thay thế khóa đã lưu trữ.
-- **Số dư trống:** thêm tín dụng vào tài khoản API. Đăng ký trò chuyện không tự động tài trợ cho việc sử dụng API.
+- **Số dư trống:** thêm tín dụng vào tài khoản API. Đăng ký trò chuyện không tự động cấp vốn cho việc sử dụng API.
 - **Trợ lý không thể liên hệ với nhà cung cấp:** kiểm tra chế độ mạng và danh sách cho phép của dự án. Điểm cuối của mô hình phải có thể truy cập được.
 - **Bạn muốn xóa chìa khóa:** mở **Cài đặt** và chọn **Xóa chìa khóa**.
 

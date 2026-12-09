@@ -24,6 +24,7 @@ import type {
   DockerSharePrune,
   DockerShareReport,
   EffortView,
+  FreeShellStatus,
   GitImportResult,
   GrantView,
   ModelView,
@@ -50,6 +51,8 @@ import type {
 export const EVENTS = {
   terminalOutput: "terminal://output",
   terminalExit: "terminal://exit",
+  freeTerminalOutput: "terminal://free-output",
+  freeTerminalExit: "terminal://free-exit",
   sessionStatus: "session://status",
   brokerRequest: "broker://request",
   brokerResolved: "broker://resolved",
@@ -246,6 +249,10 @@ export interface PresentationAnswer {
 export const answerPresentation = (payload: PresentationAnswer) =>
   call<boolean>("answer_presentation", { payload });
 
+/** Close a presentation and interrupt the agent turn that produced it. */
+export const terminateAgentFlow = (projectId: string, requestId: string) =>
+  call<void>("terminate_agent_flow", { projectId, requestId });
+
 /**
  * Open a tool's project page in the machine's browser.
  *
@@ -414,6 +421,9 @@ export const attachPaths = (projectId: string, paths: string[], confirmedOutside
   call<AttachmentView>("attach_paths", { projectId, paths, confirmedOutside });
 export const attachBytes = (projectId: string, name: string, base64Data: string) =>
   call<AttachmentView>("attach_bytes", { projectId, name, base64Data });
+/** Copy one dropped folder into the sandbox's disposable incoming directory. */
+export const copyFolder = (projectId: string, path: string) =>
+  call<AttachmentView>("copy_folder", { projectId, path });
 
 /** One drag-and-drop event, in the shape the terminal wants it. */
 export type DragDropPayload =
@@ -462,6 +472,19 @@ export const writeToSession = (projectId: string, data: string) =>
 export const resizeSession = (projectId: string, rows: number, cols: number) =>
   call<void>("resize_session", { projectId, rows, cols });
 
+/* --- the operator's plain shell ------------------------------------------- */
+
+export const freeShellStatus = (projectId: string) =>
+  call<FreeShellStatus>("free_shell_status", { projectId });
+export const startFreeShell = (projectId: string) =>
+  call<FreeShellStatus>("start_free_shell", { projectId });
+export const stopFreeShell = (projectId: string) =>
+  call<void>("stop_free_shell", { projectId });
+export const writeToFreeShell = (projectId: string, data: string) =>
+  call<void>("write_to_free_shell", { projectId, data });
+export const resizeFreeShell = (projectId: string, rows: number, cols: number) =>
+  call<void>("resize_free_shell", { projectId, rows, cols });
+
 /* --- permission requests ------------------------------------------------- */
 
 export const listPendingRequests = () => call<PermissionRequestView[]>("list_pending_requests");
@@ -492,6 +515,11 @@ export interface TerminalExit {
   /** Automatic restarts were attempted and abandoned; the sandbox is staying stopped. */
   gaveUp: boolean;
 }
+export interface FreeTerminalExit {
+  projectId: string;
+  code: number;
+  expected: boolean;
+}
 export interface SessionStatusEvent {
   projectId: string;
   status: "running" | "stopped" | "starting";
@@ -505,6 +533,22 @@ export function onTerminalOutput(handler: (payload: TerminalOutput) => void): Pr
 
 export function onTerminalExit(handler: (payload: TerminalExit) => void): Promise<UnlistenFn> {
   return subscribe<TerminalExit>(EVENTS.terminalExit, (event) => handler(event.payload));
+}
+
+export function onFreeTerminalOutput(
+  handler: (payload: TerminalOutput) => void,
+): Promise<UnlistenFn> {
+  return subscribe<TerminalOutput>(EVENTS.freeTerminalOutput, (event) =>
+    handler(event.payload),
+  );
+}
+
+export function onFreeTerminalExit(
+  handler: (payload: FreeTerminalExit) => void,
+): Promise<UnlistenFn> {
+  return subscribe<FreeTerminalExit>(EVENTS.freeTerminalExit, (event) =>
+    handler(event.payload),
+  );
 }
 
 export function onSessionStatus(handler: (payload: SessionStatusEvent) => void): Promise<UnlistenFn> {

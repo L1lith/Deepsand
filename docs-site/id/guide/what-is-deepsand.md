@@ -30,7 +30,7 @@ Deepsand memberi asisten proyek nyata dan alat nyata. Itu dapat menjalankan peri
 
 ## Melihat apa yang dibuat asistennya
 
-Saat pratinjau diaktifkan, asisten dapat menampilkan mockup halaman, tangkapan layar, atau carousel gambar di jendela Deepsand. Itu juga dapat menambahkan tombol, kolom teks, atau formulir pertanyaan singkat, sehingga Anda dapat memilih opsi atau menjelaskan perubahan alih-alih mengetiknya di terminal.
+Saat pratinjau diaktifkan, asisten dapat menampilkan mockup halaman, tangkapan layar, atau carousel gambar di jendela Deepsand. Itu juga dapat menambahkan tombol, kolom teks atau formulir pertanyaan singkat, sehingga Anda dapat memilih opsi atau menjelaskan perubahan alih-alih mengetiknya di terminal.
 
 Ini adalah cara untuk melihat hasilnya, bukan browser langsung. Halaman pratinjau tidak dapat menjalankan JavaScript, memuat konten jarak jauh, atau menjangkau file Anda, dan halaman yang menjawab tidak pernah memberikan akses ke apa pun. Jika Anda tidak menginginkan kemampuan tersebut lagi, buka menu **…** di pratinjau dan blokir untuk proyek tersebut.
 

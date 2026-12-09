@@ -15,7 +15,7 @@ If you want the bigger picture first, read [What is Deepsand?](./what-is-deepsan
 - A Windows, macOS or Linux computer. The [downloads page](../download) detects the system and lists the matching installers.
 - No Node.js or Rust installation is needed unless you are building Deepsand from source.
 
-Docker Desktop must be running before Deepsand can start a sandbox. If the daemon is still starting, the status strip says so and offers to check again. Docker Desktop can also be running but unresponsive; if Deepsand says the daemon is not answering, restart Docker Desktop. When Deepsand detects Docker Desktop it shows a **Restart Docker Desktop…** control. See [what to do if Docker Desktop is not running or has stopped responding](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop must be installed. If it is stopped, pressing **Run** starts it and waits for the engine; the status strip says it is starting rather than asking you to start the daemon yourself. If the daemon is still starting, the status strip says so and offers to check again. Docker Desktop can also be running but unresponsive; if Deepsand says the daemon is not answering, restart Docker Desktop. When Deepsand detects Docker Desktop it shows a **Restart Docker Desktop…** control. See [what to do if Docker Desktop is not running or has stopped responding](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Install
 
@@ -75,13 +75,13 @@ Keep the slider on **Balanced** for most tasks. It gives good results without pa
 3. If the image is missing, Deepsand builds it first and shows the build output in the Activity tab.
 4. The DeepCode CLI starts inside the container and appears in the terminal.
 
-Stopping the sandbox ends the container. Starting it again resumes the previous DeepCode session when one exists.
+Stopping the sandbox ends the container. Starting it again resumes the previous DeepCode session when one exists. **Settings → Behaviour → Resume projects on launch** can start projects that were running when Deepsand closed and send `/continue` for an interrupted turn.
 
 ## Using the DeepCode terminal
 
-The **Terminal** tab is the live DeepCode CLI session. Type a request and press **Enter**, or use a slash command to control the session. `/new` starts a fresh conversation, `/resume` continues an earlier one, `/model` changes the model, and `/` opens the command menu.
+The **Terminal** tab is the live DeepCode CLI session. Type a request and press **Enter**, or use a slash command to control the session. `/new` starts a fresh conversation, `/resume` continues an earlier one, `/model` changes the model, and `/` opens the command menu. The **Agent / Shell** switch above the terminal can open a normal `bash` in the same sandbox without interrupting the agent.
 
-`Shift+Enter` or `Ctrl+J` adds a line break. `Ctrl+C` copies the selection, while `Ctrl+T` interrupts the running turn. Drag files onto the terminal or paste a screenshot and Deepsand inserts the sandbox path for you.
+`Shift+Enter` or `Ctrl+J` adds a line break. `Ctrl+C` copies the selection, while `Ctrl+T` interrupts the running turn. Drag files or folders onto the terminal or paste a screenshot and Deepsand inserts the sandbox path for you; a dropped folder can be granted or copied in instead.
 
 Read [Using the DeepCode terminal](./deepcode-terminal) for the main commands, keyboard shortcuts and recovery steps.
 
@@ -96,7 +96,7 @@ When DeepCode needs a directory, a network destination, a tool or another resour
 
 Assistant previews use the same idea: they are questions for you, not permission grants, and the sandbox stays paused while one is open. After five quiet minutes the project list shows **idle**; typing in the terminal resumes it. After thirty quiet minutes with every sandbox idle, Docker Desktop may show **Docker asleep**; Run or **Start Docker Desktop** wakes it.
 
-If an unanswered request or preview is open when the session stops or the app closes, Deepsand restores it on the next Run and feeds your answer back into the resumed conversation.
+If an unanswered request or preview is open when the session stops or the app closes, Deepsand restores it on the next Run and feeds your answer back into the resumed conversation. The queued answer is submitted once the CLI is idle, and input typed meanwhile waits until it finishes.
 
 Read [How the sandbox works](./security) before granting access to a directory that contains sensitive files.
 

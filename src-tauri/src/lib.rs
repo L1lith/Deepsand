@@ -232,18 +232,20 @@ pub fn run() {
             // `was_running` was written when the app last ended, for whatever was running then.
             {
                 let handle = app.handle().clone();
-                let wanted: Vec<String> = {
+                let (wanted, auto_continue): (Vec<String>, bool) = {
                     let state = tauri::Manager::state::<AppState>(app);
                     let store = state.store.lock().unwrap_or_else(|p| p.into_inner());
-                    store
+                    let auto_continue = store.settings().auto_resume_on_launch;
+                    let wanted = store
                         .projects()
                         .iter()
-                        .filter(|project| project.resume_on_launch && project.was_running)
+                        .filter(|project| project.wants_resume_on_launch(auto_continue))
                         .map(|project| project.id.clone())
-                        .collect()
+                        .collect();
+                    (wanted, auto_continue)
                 };
                 if !wanted.is_empty() {
-                    tracing::info!(?wanted, "starting the projects marked to resume");
+                    tracing::info!(?wanted, auto_continue, "starting the projects marked to resume");
                     std::thread::spawn(move || {
                         for _ in 0..30 {
                             let ready = {
@@ -265,8 +267,27 @@ pub fn run() {
                                 false,
                             ));
                             match outcome {
-                                Ok(_) => tracing::info!(project = %project_id, "resumed"),
-                                Err(err) => tracing::warn!(project = %project_id, %err, "could not resume"),
+                                Ok(status) => {
+                                    tracing::info!(project = %project_id, "resumed");
+                                    // `/continue` is only meaningful when the CLI resumed an
+                                    // earlier conversation. A fresh session, or one with a
+                                    // restored popup answer already queued, must not receive it:
+                                    // the deferred answer itself is what resumes that turn.
+                                    let resumed_conversation = status
+                                        .command_line
+                                        .as_deref()
+                                        .is_some_and(|line| line.contains("--last"));
+                                    if auto_continue
+                                        && resumed_conversation
+                                        && !state.broker(&project_id).has_replays()
+                                        && commands::queue_auto_continue(&handle, &state, &project_id)
+                                    {
+                                        tracing::info!(project = %project_id, "queued /continue for the resumed project");
+                                    }
+                                }
+                                Err(err) => {
+                                    tracing::warn!(project = %project_id, %err, "could not resume")
+                                }
                             }
                         }
                     });
@@ -572,6 +593,7 @@ pub fn run() {
             commands::set_agent_interface,
             commands::list_pending_presentations,
             commands::answer_presentation,
+            commands::terminate_agent_flow,
             // Development-only injection for screenshots and layout checks. Inert in release.
             commands::dev_show_presentation,
             // Lifts one of the operator's permanent refusals. Desktop-only: it widens what
@@ -594,6 +616,11 @@ pub fn run() {
             commands::restart_session,
             commands::write_to_session,
             commands::resize_session,
+            commands::free_shell_status,
+            commands::start_free_shell,
+            commands::stop_free_shell,
+            commands::write_to_free_shell,
+            commands::resize_free_shell,
             commands::list_pending_requests,
             commands::note_popup_activity,
             commands::answer_request,
@@ -628,6 +655,7 @@ pub fn run() {
             commands::cancel_build,
             commands::attach_paths,
             commands::attach_bytes,
+            commands::copy_folder,
             commands::set_model,
             commands::list_models,
             commands::set_effort,

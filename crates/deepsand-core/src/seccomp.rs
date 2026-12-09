@@ -85,7 +85,12 @@ pub fn runtime_revision(runtime: &Path) -> String {
     // left out of this and that is exactly how it went stale: editing it produced an
     // identical tag, so the image was never rebuilt and kept serving the old one. A
     // revision that does not cover an input is a revision that lies.
-    for name in ["Dockerfile", "seccomp-hardened.json", "gitconfig"] {
+    for name in [
+        "Dockerfile",
+        "deepcode-version.txt",
+        "seccomp-hardened.json",
+        "gitconfig",
+    ] {
         match std::fs::read(runtime.join(name)) {
             Ok(bytes) => {
                 files.insert(name.to_string(), bytes);
@@ -227,6 +232,23 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("deepsand-seccomp-{name}-{}", crate::now_ms()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         dir
+    }
+
+    /// The pin is an image build input, so changing it has to change the tag. Otherwise the app
+    /// would derive the same tag for an image built with a different CLI and keep running it.
+    #[test]
+    fn the_pinned_cli_version_changes_the_runtime_revision() {
+        let dir = scratch("cli-pin");
+        std::fs::write(dir.join("Dockerfile"), "FROM scratch\n").expect("Dockerfile");
+        std::fs::write(dir.join("deepcode-version.txt"), "1.0.0\n").expect("pin");
+        let first = runtime_revision(&dir);
+
+        std::fs::write(dir.join("deepcode-version.txt"), "1.0.1\n").expect("pin");
+        let second = runtime_revision(&dir);
+
+        assert_ne!(first, second, "the pinned CLI version is a runtime input");
+        assert!(!first.is_empty() && !second.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

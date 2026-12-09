@@ -75,7 +75,7 @@ Las credenciales también se pueden heredar de la configuración de su host Deep
 
 ### ¿Se envían secretos al modelo?
 
-Los secretos del proyecto conocidos y la clave del modelo API se reemplazan por `[SECRET REDACTED]` en el cuerpo de la solicitud del modelo antes de salir del entorno sandbox. Los archivos de texto que copia Deepsand se redactan de la misma manera. Esto detecta el accidente común en el que el agente repite un token o adjunta un archivo `.env`, pero no es una garantía: los valores transformados o muy cortos, los archivos binarios o comprimidos y las solicitudes que no pasan por el cliente modelo aún pueden pasar. El contenido del archivo del espacio de trabajo se redacta cuando ingresa una solicitud de modelo; el archivo en el disco no cambia, por lo que las herramientas locales aún pueden usarlo.
+Los secretos del proyecto conocidos y la clave del modelo API se reemplazan por `[SECRET REDACTED]` en el cuerpo de la solicitud del modelo antes de salir del entorno de pruebas. Los archivos de texto que copia Deepsand se redactan de la misma manera. Esto detecta el accidente común en el que el agente repite un token o adjunta un archivo `.env`, pero no es una garantía: los valores transformados o muy cortos, los archivos binarios o comprimidos y las solicitudes que no pasan por el cliente modelo aún pueden pasar. El contenido del archivo del espacio de trabajo se redacta cuando ingresa una solicitud de modelo; el archivo en el disco no cambia, por lo que las herramientas locales aún pueden usarlo.
 
 ### ¿Cada proyecto puede utilizar un modelo diferente?
 
@@ -83,7 +83,7 @@ Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la
 
 ### ¿Qué modelo debo utilizar para mantener bajos los costos?
 
-Utilice un modelo flash para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
+Utilice un modelo flash para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
 
 Cambie de modelo desde la cabecera del proyecto o con `/model` en el terminal DeepCode. Si está probando Deepsand por primera vez, comience con flash y solo pase a pro cuando tenga una tarea que lo necesite.
 
@@ -116,7 +116,7 @@ Establezca la URL base y el modelo del proveedor en **Ajustes**, o en las creden
 
 ### ¿Qué pasa si Docker Desktop no se está ejecutando o ha dejado de responder?
 
-Deepsand no puede iniciar un sandbox sin el motor Docker. Si Docker Desktop no está funcionando, enciéndalo y espere a que el motor termine de arrancar. Deepsand vuelve a comprobar cuando la ventana recupera el foco y la barra de estado ofrece un reintento.
+Deepsand no puede iniciar un sandbox sin el motor Docker. Si Docker Desktop está parado, al presionar **Correr** se arranca y se espera el motor; la barra de estado dice que se está iniciando en lugar de pedirle que inicie el demonio usted mismo. Deepsand vuelve a comprobar cuando la ventana recupera el foco.
 
 A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. Reiniciar Deepsand no soluciona eso; Es necesario reiniciar Docker Desktop.
 
@@ -126,6 +126,12 @@ A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. 
 - **Linux:** abra el menú Docker Desktop, seleccione **Solucionar problemas** y luego **Reiniciar Docker Desktop**. Si usa Docker Engine en lugar de Docker Desktop, reinicie su servicio, por ejemplo `sudo systemctl restart docker`.
 
 Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para ver el menú específico de la plataforma.
+
+### ¿Cómo hago para que los proyectos regresen cuando se abre Deepsand?
+
+Encienda **Configuración → Comportamiento → Reanudar proyectos al iniciar**. Los proyectos que se estaban ejecutando cuando Deepsand se cerró por última vez se inician nuevamente. Cuando el proyecto tiene una conversación anterior, Deepsand también envía `/continue` una vez que CLI está inactivo, por lo que un turno interrumpido se reanuda sin aviso.
+
+El modificador **En lanzamiento** por proyecto en **Permisos** inicia solo ese proyecto. `/continue` no se envía cuando no hay una conversación anterior, cuando una respuesta emergente restaurada ya está en cola o cuando una ventana emergente de permiso o vista previa está esperando su respuesta. La reanudación automática inicia zonas de pruebas y puede gastar tokens de modelo, por lo que está desactivada de forma predeterminada.
 
 ### ¿Puedo usar Deepsand sin acceso a Internet?
 
@@ -148,7 +154,7 @@ Permiten que el asistente muestre algo en la ventana Deepsand en lugar de descri
 
 Una vista previa HTML se desinfecta en el host, no ejecuta JavaScript y no puede cargar páginas o archivos remotos desde su computadora. Una vista previa de imagen acepta PNG, JPEG, GIF y WebP del proyecto o de una carpeta compartida. Un carrusel puede contener hasta 12 imágenes, navegables con flechas, puntos o teclas de flecha.
 
-El asistente puede agregar botones y campos de texto, y cualquier tipo de vista previa puede incluir un formulario de pregunta breve: un comentario opcional o una serie de preguntas enviadas juntas. Son opcionales y sus etiquetas son redacción del propio asistente. Una respuesta de vista previa no es un permiso: nunca otorga una carpeta, un destino de red o un secreto. Utilice el menú **…** para bloquear una capacidad de visualización para el proyecto; el bloqueo es definitivo hasta que lo vuelvas a activar en Herramientas. Consulte [Funciones de escritorio](./desktop) para conocer el flujo completo.
+El asistente puede agregar botones, campos de texto, campos de imagen y campos de archivo, y cualquier tipo de vista previa puede incluir un formulario de pregunta breve: un comentario opcional o una serie de preguntas enviadas juntas. Son opcionales y sus etiquetas son redacción del propio asistente. Los campos de imagen y archivo aceptan un selector nativo o un drop; A una carpeta eliminada se le puede otorgar acceso de lectura o lectura/escritura, o se puede copiar en la carpeta entrante temporal del sandbox. Una respuesta de vista previa no es un permiso: nunca otorga una carpeta, un destino de red o un secreto. Utilice el menú **…** para finalizar la ejecución del agente actual o bloquear una capacidad de visualización para el proyecto; el bloqueo es definitivo hasta que lo vuelvas a activar en Herramientas. Consulte [Funciones de escritorio](./desktop) para conocer el flujo completo.
 
 ### ¿Por qué los botones dentro de una vista previa HTML no hacen nada?
 
@@ -156,7 +162,7 @@ Son parte de una página estática, no de controles en vivo. JavaScript está de
 
 ### ¿Qué sucede con una vista previa abierta o una solicitud de permiso cuando se cierra Deepsand?
 
-Deepsand lo almacena en caché. En la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con una nota **Restaurado desde una sesión anterior**. Responderlo retroalimenta la decisión en esa conversación reanudada, de modo que el trabajo no se pierda con el proceso detenido.
+Deepsand lo almacena en caché. En la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con una nota **Restaurado desde una sesión anterior**. Responderlo retroalimenta la decisión en esa conversación reanudada, y Deepsand envía la respuesta en cola una vez que CLI está inactivo, para que el trabajo no se pierda con el proceso detenido. Los datos ingresados ​​durante el envío se retienen y se entregan posteriormente. Una respuesta emergente restaurada no va seguida de un `/continue` automático; la respuesta ya es la continuación.
 
 </div>
 </details>
@@ -175,9 +181,13 @@ Copia la selección del terminal. Sin selección, no hace nada y nunca interrump
 
 Interrumpir un turno también retira cualquier solicitud de permiso o vista previa del turno que estaba esperando, por lo que la ventana emergente no sobrevive a la conversación que lo solicitó.
 
+### ¿Puedo usar un caparazón normal?
+
+Sí. Encima del terminal, cambie de **Agente** a **Caparazón**. El modo Shell abre `bash -l` como usuario de sandbox en el mismo contenedor en ejecución, con el proyecto en `/workspace` y las mismas concesiones. Es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo. El agente mantiene su propio proceso y conversación, y al volver a pintar se vuelve a pintar el terminal en lugar de dejarlo en blanco. El shell todavía está dentro del límite de permisos y raíz de solo lectura, por lo que no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
+
 ### ¿Cómo adjunto una captura de pantalla o un archivo?
 
-Arrastre uno o más archivos al terminal o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**.
+Arrastre uno o más archivos o carpetas al terminal, o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**. Una carpeta eliminada abre la posibilidad de elegir entre una concesión de lectura, una concesión de lectura/escritura, copiarla o cancelarla; cancelar deja el texto del mensaje en su lugar.
 
 ### ¿Cómo salgo de Deepsand por completo?
 

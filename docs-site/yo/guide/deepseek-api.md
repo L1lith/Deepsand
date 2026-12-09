@@ -7,7 +7,7 @@ description: >-
 
 # Gba DeepSeek API bọtini
 
-Deepsand nilo olupese awoṣe lati fi agbara fun oluranlọwọ. Iṣeto ni aiyipada nlo DeepSeek. Oju-iwe yii n rin nipasẹ ṣiṣẹda akọọlẹ kan, fifi kirẹditi kun, ṣiṣe bọtini API, ati fifipamọ rẹ ni Deepsand.
+Deepsand nilo olupese awoṣe lati fi agbara fun oluranlọwọ. Iṣeto ni aiyipada nlo DeepSeek. Oju-iwe yii nrin nipasẹ ṣiṣẹda akọọlẹ kan, fifi kirẹditi kun, ṣiṣe bọtini API, ati fifipamọ rẹ ni Deepsand.
 
 Ti o ba ti ni bọtini API tẹlẹ lati ọdọ olupese miiran, foo si [Lo bọtini ti o ti ni tẹlẹ](#use-a-key-you-already-have).
 

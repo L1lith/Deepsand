@@ -69,13 +69,13 @@ Kuondoa mradi kutoka Deepsand hakufuti kiasi hicho. Kufuta data ya DeepCode ya m
 
 ### Vifunguo na siri za API zimehifadhiwa wapi?
 
-Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hifadhi ya funguo za mfumo wa uendeshaji, na hudungwa kwenye kisanduku cha mchanga kama vigeuzo vya mazingira tu inapoanza. Kiolesura kinaonyesha majina na urefu, kamwe si maadili yaliyohifadhiwa.
+Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hifadhi ya vitufe vya mfumo wa uendeshaji, na hudungwa kwenye kisanduku cha mchanga kama vigeuzo vya mazingira tu inapoanza. Kiolesura kinaonyesha majina na urefu, kamwe si maadili yaliyohifadhiwa.
 
-Kitambulisho pia kinaweza kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
+Kitambulisho kinaweza pia kurithiwa kutoka kwa usanidi wa mwenyeji wako DeepCode. Hazijanakiliwa kwenye folda ya mradi.
 
 ### Siri hutumwa kwa mfano?
 
-Siri za mradi zinazojulikana na ufunguo wa API wa mfano hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini si hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, na maombi ambayo hayapitii kwa mteja wa mfano bado yanaweza kupitia. Maudhui ya faili ya nafasi ya kazi yanarekebishwa wakati inapoingia ombi la mfano; faili kwenye diski haijabadilishwa, kwa hivyo zana za ndani bado zinaweza kuitumia.
+Siri za mradi zinazojulikana na ufunguo wa API hubadilishwa na `[SECRET REDACTED]` katika ombi la mfano kabla ya kuondoka kwenye sanduku la mchanga. Faili za maandishi ambazo Deepsand hunakili ndani yake zimerekebishwa kwa njia ile ile. Hii hupata ajali ya kawaida ambapo wakala anarudia ishara au kuambatisha faili ya `.env`, lakini sio hakikisho: thamani zilizobadilishwa au fupi sana, faili za binary au zilizobanwa, na maombi ambayo hayapitii kwa mteja wa mfano bado yanaweza kupitia. Maudhui ya faili ya nafasi ya kazi yanarekebishwa wakati inapoingia ombi la mfano; faili kwenye diski haijabadilishwa, kwa hivyo zana za ndani bado zinaweza kuitumia.
 
 ### Je, kila mradi unaweza kutumia modeli tofauti?
 
@@ -116,7 +116,7 @@ Weka URL msingi na modeli ya mtoa huduma katika **Mipangilio**, au katika stakab
 
 ### Je, ikiwa Docker Desktop haifanyi kazi au imeacha kujibu?
 
-Deepsand haiwezi kuanzisha sanduku la mchanga bila injini ya Docker. Ikiwa Docker Desktop haifanyi kazi, iwashe na usubiri injini imalize kuanza. Deepsand hukagua tena dirisha linapolenga tena, na ukanda wa hali unatoa jaribio la kujaribu tena.
+Deepsand haiwezi kuanzisha sanduku la mchanga bila injini ya Docker. Ikiwa Docker Desktop imesimamishwa, kubonyeza **Kimbia** kuiwashe na kungoja injini; ukanda wa hali unasema inaanza badala ya kukuuliza uanzishe daemoni mwenyewe. Deepsand hukagua tena dirisha linaporejesha umakini.
 
 Wakati mwingine Docker Desktop bado inafanya kazi lakini injini yake imekoma kujibu. Kuanzisha tena Deepsand hakurekebisha hilo; Docker Desktop yenyewe inahitaji kuanzishwa upya.
 
@@ -127,9 +127,15 @@ Wakati mwingine Docker Desktop bado inafanya kazi lakini injini yake imekoma kuj
 
 Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine, ikijumuisha kontena zisizohusiana na Deepsand. Deepsand inatoa kuanzisha upya lakini haifanyi moja kwa moja. Tazama [Hati za utatuzi wa Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) kwa menyu mahususi ya jukwaa.
 
+### Je, nitafanyaje miradi irudi wakati Deepsand inafunguliwa?
+
+Washa **Mipangilio → Tabia → Rejesha miradi inapozinduliwa**. Miradi iliyokuwa ikiendelea Deepsand ilipofungwa mara ya mwisho inaanzishwa tena. Mradi unapokuwa na mazungumzo ya awali, Deepsand pia hutuma `/continue` mara tu CLI inapofanya kazi, kwa hivyo zamu iliyokatizwa huchukua bila arifa.
+
+Swichi ya **Katika uzinduzi** kwa kila mradi katika **Ruhusa** huanzisha mradi huo pekee. `/continue` haitumiwi wakati hakuna mazungumzo ya awali, wakati jibu ibukizi lililorejeshwa tayari limewekwa kwenye foleni, au wakati ruhusa au dirisha ibukizi la onyesho la kukagua linasubiri jibu lako. Wasifu wa kiotomatiki huanzisha visanduku vya mchanga na huenda ukatumia tokeni za modeli, kwa hivyo umezimwa kwa chaguomsingi.
+
 ### Je, ninaweza kutumia Deepsand bila ufikiaji wa mtandao?
 
-Mfano unahitaji mwisho wake. Ukiwa na hali ya mtandao ya `none`, mwisho huo pekee ndio unaoweza kufikiwa kupitia proksi ya Deepsand. Usakinishaji wa vifurushi na ufikiaji mwingine wa mtandao hautafaulu isipokuwa utaruhusu wapangishaji wanaohitaji.
+Mfano unahitaji mwisho wake. Kwa hali ya mtandao ya `none`, sehemu hiyo ya mwisho pekee ndiyo inaweza kufikiwa kupitia proksi ya Deepsand. Usakinishaji wa vifurushi na ufikiaji mwingine wa mtandao hautafaulu isipokuwa utaruhusu wapangishaji wanaohitaji.
 
 ### Kwa nini sanduku la mchanga lilisitishwa au Docker Desktop ililala?
 
@@ -148,7 +154,7 @@ Huruhusu msaidizi aonyeshe kitu kwenye dirisha la Deepsand badala ya kukielezea 
 
 Onyesho la kuchungulia la HTML husafishwa kwenye seva pangishi, halitumii JavaScript, na haliwezi kupakia kurasa za mbali au faili kutoka kwa kompyuta yako. Onyesho la kukagua picha linakubali PNG, JPEG, GIF na WebP kutoka kwa mradi au folda iliyoshirikiwa. Jukwaa linaweza kushikilia hadi picha 12, zinazoweza kuvinjariwa kwa mishale, nukta au vitufe vya mishale.
 
-Mratibu anaweza kuongeza vitufe na sehemu za maandishi, na aina yoyote ya onyesho la kukagua inaweza kuwa na fomu ya swali fupi: maoni moja ya hiari au mfululizo wa maswali yaliyowasilishwa pamoja. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Jibu la onyesho la kukagua sio ruhusa: halitoi folda, mahali pa kufika mtandao au siri. Tumia menyu ya **…** ili kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
+Mratibu anaweza kuongeza vitufe, sehemu za maandishi, sehemu za picha na sehemu za faili, na aina yoyote ya onyesho la kukagua inaweza kubeba fomu ya swali fupi: maoni moja ya hiari au mfululizo wa maswali yaliyowasilishwa pamoja. Ni za hiari, na lebo zao ni maneno ya msaidizi mwenyewe. Sehemu za picha na faili zinakubali kiteua asili au kushuka; folda iliyodondoshwa inaweza kupewa ufikiaji wa kusoma au kusoma/kuandika, au kunakiliwa kwenye folda inayoingia ya muda ya sanduku la mchanga. Jibu la onyesho la kukagua sio ruhusa: haitoi kamwe folda, lengwa la mtandao au siri. Tumia menyu ya **…** ili kukomesha uendeshaji wa wakala wa sasa au kuzuia uwezo wa kuonyesha kwa mradi; kuzuia ni mwisho hadi ukiwashe tena kwenye Zana. Tazama [Vipengele vya Desktop](./desktop) kwa mtiririko kamili.
 
 ### Kwa nini vitufe ndani ya hakikisho la HTML havifanyi chochote?
 
@@ -156,7 +162,7 @@ Wao ni sehemu ya ukurasa tuli, si vidhibiti vya moja kwa moja. JavaScript imezim
 
 ### Je! ni nini hufanyika kwa ombi la kuchungulia wazi au ombi la ruhusa Deepsand inapofungwa?
 
-Deepsand huihifadhi. Kwenye Run inayofuata inaanza tena mazungumzo ya mwisho na kufungua tena dirisha ibukizi kwa noti ya **Imerejeshwa kutoka kwa kikao cha awali**. Kuijibu hurejesha uamuzi katika mazungumzo hayo yaliyorejeshwa, ili kazi isipotee na mchakato uliosimamishwa.
+Deepsand huihifadhi. Kwenye Run inayofuata inaanza tena mazungumzo ya mwisho na kufungua tena dirisha ibukizi kwa noti ya **Imerejeshwa kutoka kwa kikao cha awali**. Kuijibu hurejesha uamuzi katika mazungumzo hayo yaliyorejeshwa, na Deepsand huwasilisha jibu lililowekwa kwenye foleni mara tu CLI inapofanya kazi, kwa hivyo kazi haipotei na mchakato uliosimamishwa. Ingizo lililochapwa wakati wa uwasilishaji linashikiliwa na kuwasilishwa baadaye. Jibu ibukizi lililorejeshwa halifuatiwi na `/continue` otomatiki; jibu tayari ni muendelezo.
 
 </div>
 </details>
@@ -175,13 +181,17 @@ Inakili uteuzi wa terminal. Bila uteuzi haifanyi chochote, na haikatishi kamwe. 
 
 Kukatiza zamu pia huondoa ombi lolote la ruhusa au ombi la kukagua zamu ambayo ilikuwa imewashwa, ili dirisha ibukizi lisionyeshe mazungumzo yaliyoiomba.
 
+### Ninaweza kutumia ganda la kawaida?
+
+Ndiyo. Juu ya terminal, badilisha kutoka **Wakala** hadi **Shell**. Hali ya Shell hufungua `bash -l` kama mtumiaji wa kisanduku cha mchanga kwenye kontena moja linaloendeshwa, mradi ukiwa `/workspace` na ruzuku sawa. Ni muhimu kwa kukagua faili au kuendesha amri bila kuuliza mfano. Wakala huweka mchakato na mazungumzo yake mwenyewe, na kubadili nyuma hupaka rangi upya badala ya kuiacha wazi. Ganda bado liko ndani ya mzizi wa kusoma pekee na mpaka wa ruhusa, kwa hivyo hauwezi kusakinisha vifurushi au kufikia chochote ambacho chombo hakina.
+
 ### Je, ninaambatishaje picha ya skrini au faili?
 
-Buruta faili moja au zaidi kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye haraka kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**.
+Buruta faili moja au zaidi au folda kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye dodoso kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**. Folda iliyodondoshwa hufungua chaguo kati ya ruzuku ya kusoma, ruzuku ya kusoma/kuandika, kunakili ndani, au kughairi; kughairi huacha maandishi ya kidokezo mahali pake.
 
 ### Ninawezaje kuacha Deepsand kabisa?
 
-Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya sanduku za mchanga kusimamishwa na tu wakati hakuna chombo kingine kinachoendesha, hivyo VM haibaki mkazi; **Mipangilio → Kufunga → Acha Docker Desktop Deepsand inapojiondoa** huizima. **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa** badala yake.
+Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya masanduku ya mchanga kusimamishwa na tu wakati hakuna chombo kingine kinachoendesha, hivyo VM haibaki mkazi; **Mipangilio → Inafungwa → Acha Docker Desktop Deepsand inapojiondoa** huizima. **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa** badala yake.
 
 </div>
 </details>

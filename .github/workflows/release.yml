@@ -178,6 +178,13 @@ jobs:
             exit 1
           fi
 
+      # The contained CLI is pinned, and the pin is part of the image revision and the image
+      # label. A release whose pin is older than npm's latest ships a CLI the notes are not
+      # about, so fail here rather than after five platform builds. Run `npm run pin:deepcode`,
+      # review the CLI patch tests, and commit the result before tagging.
+      - name: check the DeepCode CLI pin is current
+        run: npm run pin:deepcode:check
+
       - name: check the updater signing key is present
         shell: bash
         env:

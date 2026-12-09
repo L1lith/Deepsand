@@ -1,23 +1,23 @@
-//! Keeping the contained DeepCode CLI current.
+//! Which DeepCode CLI this release carries.
 //!
-//! The CLI is installed into the image, and an image is rebuilt when the runtime revision or a
-//! project's tool selection changes -- which can be weeks apart. The CLI does not move that
-//! slowly: when it ships a new version it notices, and it says so *from inside the terminal*,
-//! which is the worst place to hear it. The sandbox cannot install its own update (the rootfs
-//! is read-only), so the prompt is an unanswerable question, and the operator who tries to
-//! answer it is the one this module exists for.
+//! The CLI is installed into the image, and the image's patches are written against one
+//! particular bundle shape. Following npm's `latest` on every start meant a release could break
+//! on the day upstream changed that shape -- with every installed copy rebuilding itself onto a
+//! CLI nobody had tested. So the version is **pinned at release time**, in
+//! `runtime/deepcode-version.txt`, embedded here at compile time and installed by the image.
 //!
-//! So the version is resolved on the host, compared with the label the image was built with,
-//! and the image is rebuilt when they differ -- *before* the sandbox starts, not while it runs.
+//! Three consequences, all deliberate:
 //!
-//! Two things keep that cheap and safe:
+//! * **A Run never asks the registry.** [`pinned_version`] is the only answer the start path
+//!   uses. The image label is compared with it, and an image built against a different pin is
+//!   rebuilt once. No network call is in front of a Run.
+//! * **The pin is an image input.** It is part of `runtime_revision`, so changing it changes the
+//!   image tag, and `runtime_files` ships it so an installed app can repair it.
+//! * **Missing is an error, never `latest`.** A checkout whose pin is empty or says `latest` is
+//!   broken; the build refuses it rather than silently resuming the behaviour this replaced.
 //!
-//! * **The check is cached, like the tool cache.** `CHECK_INTERVAL` bounds how often npm is
-//!   asked, so a day of Runs is one request rather than one per Run. A verdict is stored only
-//!   when the registry actually answered: a check that reached nothing is not a check, and the
-//!   next Run asks again instead of waiting out the interval.
-//! * **An unreachable registry is not an error.** The sandbox starts on the image it has. A
-//!   stale CLI is a nuisance; a sandbox that refuses to start because npm was slow is worse.
+//! The registry helpers below are kept for an explicit "check for a newer CLI" action. They are
+//! not called by the start path; `scripts/pin-deepcode.mjs` is the release-time update.
 
 use std::path::{Path, PathBuf};
 
@@ -30,11 +30,24 @@ pub const CLI_PACKAGE: &str = "@vegamo/deepcode-cli";
 /// container to exist, and this question is asked before there is one.
 pub const CLI_VERSION_LABEL: &str = "deepsand.deepcode.version";
 
+/// The DeepCode CLI version this release was built and tested against.
+///
+/// The file is the single source of truth: the image install argument, the image label and the
+/// start path's comparison all come from it. `include_str!` is deliberate -- a pin that could be
+/// changed without rebuilding the app would let the app and the image disagree.
+pub const PINNED_VERSION: &str = include_str!("../../../runtime/deepcode-version.txt");
+
+/// The pinned version, or `None` when the file does not name one.
+///
+/// `latest`, an empty file and `<no value>` are not versions. The build path treats `None` as an
+/// error rather than falling back to the registry.
+pub fn pinned_version() -> Option<String> {
+    known_version(Some(PINNED_VERSION))
+}
+
 /// How long a resolved "latest" is trusted before the registry is asked again.
 ///
-/// Fifteen minutes rather than the tool cache's six hours: this is read on the path that starts
-/// a sandbox, where being told about a release within the same working session is the point.
-/// It is still one request per quarter hour at worst, not one per Run.
+/// Only the explicit update check uses this; a Run never asks.
 pub const CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
 /// Where the resolved version and its check time are cached.
@@ -161,6 +174,30 @@ mod cli_version_tests {
             .join(format!("deepsand-cli-{name}-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         dir
+    }
+
+    #[test]
+    fn the_release_pins_a_concrete_cli_version() {
+        let pinned = pinned_version().expect("runtime/deepcode-version.txt must name a version");
+        assert!(
+            pinned.chars().next().is_some_and(|c| c.is_ascii_digit()),
+            "a version starts with a digit: {pinned}"
+        );
+        assert!(pinned.contains('.'), "a version has a major and minor: {pinned}");
+        assert!(!pinned.contains(char::is_whitespace), "{pinned}");
+        assert_ne!(pinned, "latest", "the pin is a version, not a channel");
+    }
+
+    /// The pin is what the image installs and what the start path compares against. If the file
+    /// stopped naming a version, a build would be broken in the one place that is hardest to
+    /// see -- so say it here, where a unit test finds it.
+    #[test]
+    fn the_pinned_version_is_a_known_version() {
+        assert!(pinned_version().is_some());
+        assert_eq!(
+            pinned_version().as_deref(),
+            known_version(Some(PINNED_VERSION)).as_deref()
+        );
     }
 
     #[test]

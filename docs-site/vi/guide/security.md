@@ -41,15 +41,21 @@ Khi trợ lý hiển thị bản xem trước HTML hoặc hình ảnh, nội dun
 
 Hình ảnh phải phân giải bên trong `/workspace` hoặc một khoản trợ cấp, là tệp PNG, JPEG, GIF hoặc WebP được công nhận và được chuyển đến cửa sổ dưới dạng dữ liệu thay vì đường dẫn máy chủ. Băng chuyền áp dụng cùng một xác thực cho mọi trang trình bày và có tổng giới hạn kích thước.
 
-Các nút, trường văn bản và biểu mẫu câu hỏi trả lời bản xem trước là các điều khiển máy chủ gốc bên ngoài iframe. Trợ lý không thể cung cấp lệnh gọi lại hoặc URL. Câu trả lời xem trước là dữ liệu cho mô hình, không bao giờ là cấp quyền: nó không thể thêm giá trị gắn kết, cho phép máy chủ lưu trữ hoặc tiết lộ bí mật. Đóng và chặn là các quyết định về giao diện; chặn sẽ tắt khả năng hiển thị cho dự án.
+Các nút, trường văn bản, trường hình ảnh, trường tệp và biểu mẫu câu hỏi trả lời bản xem trước là các điều khiển máy chủ gốc bên ngoài iframe. Trợ lý không thể cung cấp lệnh gọi lại hoặc URL. Câu trả lời xem trước là dữ liệu cho mô hình, không bao giờ là cấp quyền: nó không thể thêm giá trị gắn kết, cho phép máy chủ lưu trữ hoặc tiết lộ bí mật. Đóng và chặn là các quyết định về giao diện; chặn sẽ tắt khả năng hiển thị cho dự án. **Chấm dứt hoạt động đại lý** là một hành động của người vận hành cục bộ, không phải là câu trả lời hay sự cho phép: nó đóng yêu cầu và gửi cùng một ngắt Esc như thiết bị đầu cuối.
 
-Cửa sổ bật lên được khôi phục là cùng một tệp yêu cầu và đi qua cùng một đường dẫn xác thực và trả lời. Điểm đánh dấu `deferred` được máy chủ ghi trong thư mục trạng thái mà hộp cát xem ở chế độ chỉ đọc; một tập tin yêu cầu không thể yêu cầu nó. Việc phát lại một câu trả lời sẽ yêu cầu mô hình được tiếp tục thu thập nó bằng `deepsand_check_request`; bản thân nó không cấp gì cả.
+Cửa sổ bật lên được khôi phục là cùng một tệp yêu cầu và đi qua cùng một đường dẫn xác thực và trả lời. Điểm đánh dấu `deferred` được máy chủ ghi trong thư mục trạng thái mà hộp cát xem ở chế độ chỉ đọc; một tập tin yêu cầu không thể yêu cầu nó. Việc phát lại một câu trả lời sẽ yêu cầu mô hình được tiếp tục thu thập nó bằng `deepsand_check_request`; bản thân nó không cấp gì cả. Bản phát lại được gửi sau khi CLI không hoạt động và dữ liệu nhập được nhập trong khi chờ cho đến khi kết thúc.
+
+## Thư mục bạn đính kèm
+
+Việc loại bỏ một thư mục là một quyết định rõ ràng của người vận hành, không phải là điều mà mô hình có thể tự kích hoạt. Hộp thoại cung cấp quyền đọc, quyền đọc/ghi, bản sao vào thư mục đến tạm thời của hộp cát hoặc hủy.
+
+Một khoản trợ cấp sẽ trải qua quá trình chuẩn hóa, kiểm tra đường dẫn bị chặn và chính sách gắn kết giống như bất kỳ thư mục dùng chung nào khác và có thể khởi động lại hộp cát để có thể thêm phần gắn kết mới. Một bản sao sẽ chuyển đến `/tmp/deepsand-incoming`, nằm bên ngoài mọi thú cưỡi và biến mất khi vùng chứa được tạo lại. Các liên kết tượng trưng và các tệp đặc biệt bị bỏ qua, bản sao bị giới hạn và mô hình nhận được các đường dẫn hộp cát thay vì đường dẫn máy chủ. Việc hủy không đính kèm gì và để lại lời nhắc hoặc cửa sổ bật lên như cũ.
 
 ## Biên tập bí mật
 
 Trước khi yêu cầu mô hình rời khỏi hộp cát, Deepsand thay thế các giá trị bí mật của dự án đã biết và khóa API của mô hình trong nội dung yêu cầu bằng `[SECRET REDACTED]`. Nó cũng loại bỏ các giá trị đó khỏi các tệp văn bản mà máy chủ sao chép vào hộp cát, do đó, `.env`, JSON hoặc nhật ký bị rơi không vô tình mang thông tin xác thực vào cuộc trò chuyện. Các tập tin đã có trong dự án không bao giờ được viết lại.
 
-Đây là sự giảm thiểu tai nạn, không phải là ranh giới bảo mật. Nó khớp với các giá trị chính xác và mã hóa JSON hoặc URL phổ biến của chúng; nó có thể bỏ lỡ một giá trị đã được phân tách, chuyển đổi hoặc mã hóa theo cách khác, một giá trị ngắn hơn 8 ký tự, tệp nhị phân hoặc tệp nén và lưu lượng truy cập mà tác nhân gửi qua một máy khách khác. Nó không thay đổi tiêu đề Ủy quyền xác thực cuộc gọi mô hình.
+Đây là sự giảm thiểu tai nạn, không phải là ranh giới bảo mật. Nó khớp với các giá trị chính xác và mã hóa JSON hoặc URL phổ biến của chúng; nó có thể bỏ lỡ một giá trị đã được phân tách, chuyển đổi hoặc mã hóa theo cách khác, một giá trị ngắn hơn 8 ký tự, tệp nhị phân hoặc nén và lưu lượng truy cập mà tác nhân gửi qua một máy khách khác. Nó không thay đổi tiêu đề Ủy quyền xác thực cuộc gọi mô hình.
 
 ## Những gì bạn quyết định
 

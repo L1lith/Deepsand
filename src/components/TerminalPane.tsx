@@ -17,6 +17,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import * as api from "../lib/api";
 import {
+  attachFreeTerminal,
   attachTerminal,
   describeError,
   dockerIsNotAnswering,
@@ -32,6 +33,7 @@ import { t } from "../i18n";
 import { dockerDetail } from "../lib/types";
 import { RestartDockerControl } from "./RestartDocker";
 import { Modal } from "./Dialogs";
+import { FolderDropDialog } from "./FolderDropDialog";
 
 /**
  * The pane's colours.
@@ -71,6 +73,14 @@ export function TerminalPane() {
 
   const project = () => selectedProject();
 
+  /** Which of the two terminals in this pane is showing. */
+  type TerminalMode = "agent" | "shell";
+  const [mode, setMode] = createSignal<TerminalMode>("agent");
+  /** True while a plain shell is open in this project's sandbox. */
+  const [freeRunning, setFreeRunning] = createSignal(false);
+  /** True while the backend is opening a plain shell. */
+  const [freeStarting, setFreeStarting] = createSignal(false);
+
   /** True while a dragged file is over the terminal. */
   const [dropping, setDropping] = createSignal(false);
   /** True while something is being copied into the sandbox. */
@@ -84,6 +94,8 @@ export function TerminalPane() {
   const [outsideDrop, setOutsideDrop] = createSignal<{ paths: string[]; remember: boolean } | null>(
     null,
   );
+  /** Dropped folders waiting for the grant-versus-copy decision. */
+  const [folderDrop, setFolderDrop] = createSignal<string[] | null>(null);
   /**
    * True while the "start now" button is starting on the no-tools image.
    *
@@ -101,6 +113,30 @@ export function TerminalPane() {
    */
   const [waking, setWaking] = createSignal(false);
   let wakingWrites = 0;
+
+  /**
+   * What the always-present bar under the terminal says.
+   *
+   * The bar's height must not depend on which mode is showing; only this text and the controls
+   * change. A shell that is closed is a neutral state, not an error: the operator can open it
+   * again without restarting the agent.
+   */
+  const terminalStatusText = () => {
+    const current = project();
+    if (!current) return "";
+    if (waking()) return t("terminal.resuming", { name: current.containerName });
+    if (current.idlePaused) return t("terminal.containerIdle", { name: current.containerName });
+    if ((current.pendingRequests ?? 0) > 0) {
+      return t("terminal.containerHeld", { name: current.containerName });
+    }
+    if (!current.running) return t("terminal.notRunning", { name: current.name });
+    if (mode() === "shell") {
+      if (freeStarting()) return t("terminal.shellStarting", { name: current.containerName });
+      if (freeRunning()) return t("terminal.shellRunning", { name: current.containerName });
+      return t("terminal.shellClosed");
+    }
+    return t("terminal.containerRunning", { name: current.containerName });
+  };
 
   /**
    * Put text into the CLI's prompt as text.
@@ -158,11 +194,14 @@ export function TerminalPane() {
         wakingWrites += 1;
         setWaking(true);
       }
-      api
-        .writeToSession(current.id, data)
+      const write =
+        mode() === "shell"
+          ? api.writeToFreeShell(current.id, data)
+          : api.writeToSession(current.id, data);
+      write
         .catch((error) => {
-          // Losing a keystroke when the container has just exited is expected.
-          if (!/no sandbox is running/i.test(describeError(error))) {
+          // Losing a keystroke when the terminal has just exited is expected.
+          if (!/no sandbox is running|no plain shell is open/i.test(describeError(error))) {
             toast("warn", t("terminal.couldNotSendInput"), describeError(error));
           }
         })
@@ -222,6 +261,20 @@ export function TerminalPane() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
+
+      // The plain shell is a plain terminal: Ctrl+C is SIGINT, and Ctrl+Shift+C is the
+      // terminal's conventional copy. The agent's remapping below exists because the CLI
+      // binds Ctrl+C, and must not follow the operator into a shell where it would make
+      // interrupting a command impossible.
+      if (mode() === "shell") {
+        if (event.ctrlKey && !event.altKey && !event.metaKey && key === "c") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.shiftKey) void copySelection();
+          else term?.input("\x03");
+        }
+        return;
+      }
 
       // Ctrl+C is copy here, never the interrupt. A terminal normally sends 0x03, which is
       // why it stopped the running process; the operator's muscle memory for Ctrl+C is the
@@ -321,6 +374,13 @@ export function TerminalPane() {
     let unlistenDrop: (() => void) | undefined;
     void api
       .onDragDrop((payload) => {
+        // A presentation is a modal layer above the terminal. It owns file drops while it is
+        // open; otherwise a drop on one of its fields would also be typed into the agent's
+        // prompt underneath it.
+        if (document.querySelector(".presentation-layer")) {
+          setDropping(false);
+          return;
+        }
         if (payload.kind === "leave") {
           setDropping(false);
           return;
@@ -349,6 +409,27 @@ export function TerminalPane() {
         /* A platform without drag-and-drop is not a reason to fail to mount. */
       });
 
+    // The shell has its own exit event. It is not the agent's exit: a closed shell must not
+    // make the project look stopped, and a dead container may close both at once.
+    let unlistenFreeExit: (() => void) | undefined;
+    void api
+      .onFreeTerminalExit((payload) => {
+        if (payload.projectId !== project()?.id) return;
+        setFreeRunning(false);
+        if (payload.expected) return;
+        if (mode() === "shell") {
+          term?.writeln(
+            `\x1b[2m${t("terminal.shellExited", { code: payload.code })}\x1b[0m`,
+          );
+        }
+      })
+      .then((unlisten) => {
+        unlistenFreeExit = unlisten;
+      })
+      .catch(() => {
+        /* The window going away while a shell exits is not an error. */
+      });
+
     onCleanup(() => {
       window.cancelAnimationFrame(firstFit);
       if (fitFrame !== undefined) window.cancelAnimationFrame(fitFrame);
@@ -357,6 +438,7 @@ export function TerminalPane() {
       host.removeEventListener("paste", onPaste, true);
       host.removeEventListener("keydown", onKeyDown, true);
       unlistenDrop?.();
+      unlistenFreeExit?.();
       observer.disconnect();
       dataSub.dispose();
       term?.dispose();
@@ -450,7 +532,42 @@ export function TerminalPane() {
     if (!current) return;
     // The backend drops a size the terminal already has, so this is one call per settle even
     // when nothing moved -- and a call that costs a compare when it is a repeat.
-    void api.resizeSession(current.id, term.rows, term.cols).catch(() => undefined);
+    const resize =
+      mode() === "shell"
+        ? api.resizeFreeShell(current.id, term.rows, term.cols)
+        : api.resizeSession(current.id, term.rows, term.cols);
+    void resize.catch(() => undefined);
+  }
+
+  /**
+   * Make the terminal that is becoming visible paint itself again.
+   *
+   * `resetKeepingInputModes` erases xterm's copy, but the process inside the PTY still believes
+   * its last frame is on screen. A shell redraws its prompt on SIGWINCH and Ink re-renders its
+   * whole frame on the same signal; changing the width by one column and restoring it is a real
+   * resize both times (the backend deliberately drops a repeat), so this is not the duplicate
+   * resize that used to leave a pane repainting forever. The final size is exactly the pane's.
+   */
+  async function nudgeRepaint(projectId: string, target: TerminalMode) {
+    if (!term) return;
+    const rows = term.rows;
+    const width = term.cols;
+    if (rows < 1 || width < 1) return;
+    const nudged = width > 1 ? width - 1 : width + 1;
+    const resize =
+      target === "shell"
+        ? api.resizeFreeShell
+        : api.resizeSession;
+    try {
+      await resize(projectId, rows, nudged);
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+      // Read the current size again: the operator may have resized the window during the nudge.
+      // Restoring the captured width would then leave the PTY at the old size.
+      if (term) await resize(projectId, term.rows, term.cols);
+    } catch {
+      // No shell is open yet, or the session is between restarts. The next real output or fit
+      // will paint; a failed nudge is not an operator-facing error.
+    }
   }
 
   /**
@@ -535,6 +652,7 @@ export function TerminalPane() {
 
   createEffect(() => {
     const projectId = selectedProjectId();
+    const activeMode = mode();
     if (!term) return;
     // Put the theme back before the buffer is used again. `reset()` does not do it, and a
     // pane recoloured by a sequence from before this guard existed would otherwise stay
@@ -546,7 +664,10 @@ export function TerminalPane() {
     resetKeepingInputModes();
     if (!projectId) return;
 
-    const detach = attachTerminal(projectId, (bytes) => term?.write(bytes));
+    const detach =
+      activeMode === "shell"
+        ? attachFreeTerminal(projectId, (bytes) => term?.write(bytes))
+        : attachTerminal(projectId, (bytes) => term?.write(bytes));
     onCleanup(detach);
 
     // A session that was already running asked for the input modes before this pane could
@@ -556,14 +677,67 @@ export function TerminalPane() {
     // dependency on the project list -- that is what made every refresh reset the pane.
     if (untrack(() => project()?.running ?? false)) {
       term.write("\x1b[?2004h");
-      term.write("\x1b[?1004h");
+      if (activeMode === "agent") term.write("\x1b[?1004h");
     }
 
-    // Ask the container to repaint by nudging the PTY size: a TUI re-renders on
-    // SIGWINCH, which is how the operator sees their session again after a tab
-    // switch rather than a blank screen.
-    window.setTimeout(() => safeFit(), 30);
+    // The reset erased xterm's copy, so the process must be asked to paint again. A TUI
+    // re-renders on SIGWINCH and readline redraws its prompt; `nudgeRepaint` performs a real
+    // one-column resize and restores the exact size afterwards. Calling `safeFit` alone was a
+    // no-op whenever the pane had not changed size -- which is every mode switch -- and left
+    // the returning agent as a blank cursor.
+    window.setTimeout(() => {
+      safeFit();
+      void nudgeRepaint(projectId, activeMode);
+    }, 30);
   });
+
+  // A shell belongs to a project, not to the component. Re-read whether one is already open
+  // when the selected project changes, so switching back to a project does not lose it.
+  createEffect(() => {
+    const projectId = selectedProjectId();
+    if (!projectId) {
+      setFreeRunning(false);
+      return;
+    }
+    void api
+      .freeShellStatus(projectId)
+      .then((status) => setFreeRunning(status.running))
+      .catch(() => setFreeRunning(false));
+  });
+
+  /** Switch the pane between the agent and the project's plain shell. */
+  function switchMode(next: TerminalMode) {
+    if (mode() === next) return;
+    setMode(next);
+    if (next === "shell" && untrack(() => project()?.running ?? false)) {
+      void ensureFreeShell(true);
+    }
+    window.setTimeout(() => safeFit(), 30);
+  }
+
+  /**
+   * Open the plain shell if it is not already open.
+   *
+   * `start_free_shell` is idempotent, but two calls before the first answers would both spawn a
+   * `docker exec`; `freeStarting` is the one gate for this component.
+   */
+  async function ensureFreeShell(force = false) {
+    const current = project();
+    if (!current || freeStarting() || (!force && (!current.running || freeRunning()))) return;
+    setFreeStarting(true);
+    try {
+      const status = await api.startFreeShell(current.id);
+      setFreeRunning(status.running);
+      if (!status.running) {
+        toast("warn", t("terminal.shellFailed"), t("terminal.shellClosed"));
+      }
+      window.setTimeout(() => safeFit(), 120);
+    } catch (error) {
+      toast("error", t("terminal.shellFailed"), describeError(error));
+    } finally {
+      setFreeStarting(false);
+    }
+  }
 
   /**
    * Report a failed start, with an action when the failure was Docker not answering.
@@ -596,7 +770,10 @@ export function TerminalPane() {
         // a sandbox this attempt did not start would be a lie.
         if (status.running) {
           toast("ok", t("app.started", { name: current.name }));
-          window.setTimeout(() => safeFit(), 120);
+          window.setTimeout(() => {
+            safeFit();
+            if (mode() === "shell") void ensureFreeShell(true);
+          }, 160);
         }
       } catch (error) {
         toastStartFailure(error, current);
@@ -619,7 +796,10 @@ export function TerminalPane() {
         const status = await api.startSessionWithoutTools(current.id);
         if (status.running) {
           toast("ok", t("terminal.startingBackground", { name: current.name }), t("terminal.installingInBackground"));
-          window.setTimeout(() => safeFit(), 120);
+          window.setTimeout(() => {
+            safeFit();
+            if (mode() === "shell") void ensureFreeShell(true);
+          }, 160);
         }
       } catch (error) {
         toastStartFailure(error, current);
@@ -647,7 +827,10 @@ export function TerminalPane() {
           t("terminal.startingBackground", { name: current.name }),
           t("terminal.toolsCopiedWhenReady"),
         );
-        window.setTimeout(() => safeFit(), 120);
+        window.setTimeout(() => {
+          safeFit();
+          if (mode() === "shell") void ensureFreeShell(true);
+        }, 160);
       }
     } catch (error) {
       toastStartFailure(error, current);
@@ -662,6 +845,7 @@ export function TerminalPane() {
     await sessionOperation(current.id, async () => {
       try {
         await api.stopSession(current.id);
+        setFreeRunning(false);
       } catch (error) {
         toast("error", t("terminal.stopped"), describeError(error));
       }
@@ -854,6 +1038,7 @@ export function TerminalPane() {
       insertPaths(view.paths);
       reportProblems(view.problems);
       if (view.outside.length > 0) setOutsideDrop({ paths: view.outside, remember: false });
+      if (view.folders.length > 0) setFolderDrop(view.folders);
     } catch (error) {
       toast("error", t("terminal.couldNotAttach"), describeError(error));
     } finally {
@@ -914,27 +1099,39 @@ export function TerminalPane() {
                   {/* Only once the answer is in: this used to fire during the first
                       moments of every launch, when the question had not been asked. */}
                   <Show when={store.info?.docker && !store.info.docker.available}>
-                    <div class="callout callout-danger">
-                      <p>
-                        {store.info?.docker?.detail
-                          ? dockerDetail(store.info.docker.detail)
-                          : t("terminal.dockerUnreachable")}
+                    <Show
+                      when={store.info?.docker?.stopped || store.info?.docker?.idle_sleep}
+                      fallback={
+                        <div class="callout callout-danger">
+                          <p>
+                            {store.info?.docker?.detail
+                              ? dockerDetail(store.info.docker.detail)
+                              : t("terminal.dockerUnreachable")}
+                          </p>
+                          {/* Only Docker Desktop can be restarted this way. The daemon being
+                              wedged is the state this shows, and `docker create` answering
+                              while `docker start` hangs is precisely the one a container-only
+                              fix cannot reach. */}
+                          <Show
+                            when={store.info?.docker?.desktop}
+                            fallback={<p class="hint">{t("terminal.startDocker")}</p>}
+                          >
+                            <RestartDockerControl
+                              busy={busy()}
+                              confirmLabel={t("terminal.restartDockerAndRetry")}
+                              onConfirm={() => void restartDockerAndRetry()}
+                            />
+                          </Show>
+                        </div>
+                      }
+                    >
+                      {/* Stopped or asleep is not an error; the Run button below starts it. */}
+                      <p class="hint">
+                        {store.info?.docker?.stopped
+                          ? t("terminal.dockerStopped")
+                          : dockerDetail(store.info?.docker?.detail ?? "")}
                       </p>
-                      {/* Only Docker Desktop can be restarted this way. The daemon being
-                          wedged is one of the two states this shows, and `docker create`
-                          answering while `docker start` hangs is precisely the one a
-                          container-only fix cannot reach. */}
-                      <Show
-                        when={store.info?.docker?.desktop}
-                        fallback={<p class="hint">{t("terminal.startDocker")}</p>}
-                      >
-                        <RestartDockerControl
-                          busy={busy()}
-                          confirmLabel={t("terminal.restartDockerAndRetry")}
-                          onConfirm={() => void restartDockerAndRetry()}
-                        />
-                      </Show>
-                    </div>
+                    </Show>
                   </Show>
                   <Show
                     when={store.info?.docker?.available && !store.info.docker.image_present}
@@ -942,6 +1139,11 @@ export function TerminalPane() {
                     <div class="callout callout-warn">
                       {t("terminal.imageNotBuilt", { image: store.info?.settings.image ?? "" })}
                     </div>
+                  </Show>
+                  <Show when={mode() === "shell"}>
+                    <p class="hint">
+                      {t("terminal.shellNeedsSandbox", { name: current().name })}
+                    </p>
                   </Show>
                   <p>
                     {t("terminal.runsInside", {
@@ -1025,28 +1227,49 @@ export function TerminalPane() {
                   : undefined
           }
         >
-          {waking()
-            ? t("terminal.resuming", { name: project()?.containerName ?? "" })
-            : project()?.running
-              ? (project()?.pendingRequests ?? 0) > 0
-                ? t("terminal.containerHeld", { name: project()?.containerName ?? "" })
-                : project()?.idlePaused
-                  ? t("terminal.containerIdle", { name: project()?.containerName ?? "" })
-                  : t("terminal.containerRunning", { name: project()?.containerName ?? "" })
-              : t("terminal.notRunning", { name: project()?.name ?? "" })}
+          {terminalStatusText()}
         </span>
-        <Show
-          when={project()?.running}
-          fallback={
-            <button class="btn btn-sm btn-primary" disabled={busy()} onClick={() => void run()}>
-              {busy() ? t("common.starting") : t("app.run")}
+        <div class="row-inline">
+          <div class="terminal-mode" role="group" aria-label={t("terminal.modeHint")}>
+            <button
+              class="btn btn-sm"
+              classList={{ "terminal-mode-on": mode() === "agent" }}
+              disabled={!project()}
+              onClick={() => switchMode("agent")}
+            >
+              {t("terminal.modeAgent")}
             </button>
-          }
-        >
-          <button class="btn btn-sm" disabled={busy()} onClick={() => void stop()}>
-            {busy() ? t("common.stopping") : t("app.stop")}
-          </button>
-        </Show>
+            <button
+              class="btn btn-sm"
+              classList={{ "terminal-mode-on": mode() === "shell" }}
+              disabled={!project()}
+              onClick={() => switchMode("shell")}
+            >
+              {t("terminal.modeShell")}
+            </button>
+          </div>
+          <Show when={mode() === "shell" && project()?.running && !freeRunning()}>
+            <button
+              class="btn btn-sm"
+              disabled={freeStarting()}
+              onClick={() => void ensureFreeShell()}
+            >
+              {freeStarting() ? t("common.starting") : t("terminal.openShell")}
+            </button>
+          </Show>
+          <Show
+            when={project()?.running}
+            fallback={
+              <button class="btn btn-sm btn-primary" disabled={busy()} onClick={() => void run()}>
+                {busy() ? t("common.starting") : t("app.run")}
+              </button>
+            }
+          >
+            <button class="btn btn-sm" disabled={busy()} onClick={() => void stop()}>
+              {busy() ? t("common.stopping") : t("app.stop")}
+            </button>
+          </Show>
+        </div>
       </div>
 
       {/* The operator dropped something from outside the project's folders. Nothing has been
@@ -1090,6 +1313,17 @@ export function TerminalPane() {
               <span class="hint">{t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}</span>
             </div>
           </Modal>
+        )}
+      </Show>
+
+      <Show when={folderDrop()}>
+        {(paths) => (
+          <FolderDropDialog
+            projectId={project()?.id ?? ""}
+            paths={paths()}
+            onInsert={insertPaths}
+            onClose={() => setFolderDrop(null)}
+          />
         )}
       </Show>
     </div>

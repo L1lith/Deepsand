@@ -16,6 +16,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// How much operator input may wait behind one replay prompt. Keystrokes and a paste are small;
+/// this is a hold for the moment a replay is submitted, not a transcript buffer.
+const REPLAY_INPUT_LIMIT: usize = 64 * 1024;
+
 /* ------------------------------------------------------------------------- */
 /* Event names, shared verbatim with the frontend                             */
 /* ------------------------------------------------------------------------- */
@@ -25,6 +29,10 @@ pub mod events {
     pub const TERMINAL_OUTPUT: &str = "terminal://output";
     /// The container stopped: `{ projectId, code }`
     pub const TERMINAL_EXIT: &str = "terminal://exit";
+    /// Raw bytes from the operator's plain shell: `{ projectId, data }`
+    pub const FREE_TERMINAL_OUTPUT: &str = "terminal://free-output";
+    /// The operator's plain shell stopped: `{ projectId, code }`
+    pub const FREE_TERMINAL_EXIT: &str = "terminal://free-exit";
     /// `{ projectId, status }`
     pub const SESSION_STATUS: &str = "session://status";
     /// A new permission request: `PermissionRequestView`
@@ -224,6 +232,15 @@ pub struct SessionStatus {
     pub container_name: String,
     pub network_mode: String,
     pub warnings: Vec<String>,
+}
+
+/// The state of the operator's plain shell in a project's existing container.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeShellStatus {
+    pub project_id: String,
+    pub running: bool,
+    pub container_name: String,
 }
 
 /// One catalogue entry a tool request names, as the operator's dialog shows it.
@@ -520,7 +537,7 @@ pub struct EffortView {
     pub applied_live: bool,
 }
 
-/// What came of attaching files the operator pasted or dropped into the terminal.
+/// What came of attaching files or folders the operator pasted or dropped.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AttachmentView {
@@ -535,6 +552,10 @@ pub struct AttachmentView {
     /// be warned. Nothing has been copied for these: the window shows what is at stake and
     /// calls again with confirmation, so saying no costs nothing.
     pub outside: Vec<String>,
+    /// Host directories outside every permitted directory. A folder is not copied or granted
+    /// automatically: the window asks whether to add read/read-write access or copy it in.
+    /// Nothing has been done to these paths when they are returned.
+    pub folders: Vec<String>,
 }
 
 /// A project's model setting, as the header's dropdown needs it.
@@ -749,6 +770,17 @@ pub struct SessionLife {
     pub expected: AtomicBool,
 }
 
+/// A plain shell running in a project's existing sandbox, separate from the agent PTY.
+///
+/// It is not a `LiveSession`: the project's `sessions` entry still means "the DeepCode agent is
+/// running". A free shell may come and go while that agent keeps working, and it must never make
+/// the project look started or make the stop/restart logic treat it as the agent.
+pub struct FreeShell {
+    pub session: Session,
+    pub container_name: String,
+    pub life: Arc<SessionLife>,
+}
+
 /// Controls a project's broker thread.
 pub struct BrokerControl {
     pub stop: Arc<AtomicBool>,
@@ -763,6 +795,9 @@ pub struct AppState {
     pub store: Mutex<Store>,
     pub docker: Mutex<Option<Docker>>,
     pub sessions: Mutex<HashMap<String, LiveSession>>,
+    /// The operator's plain shells, by project. Kept apart from `sessions`, which is the
+    /// agent's PTY and the thing that decides whether the project is running.
+    pub free_shells: Mutex<HashMap<String, FreeShell>>,
     /// Bytes the terminal produced for a project whose session is still starting.
     ///
     /// `docker run -t` asks the terminal for its cursor position as soon as the PTY exists,
@@ -831,6 +866,16 @@ pub struct AppState {
     /// arriving while the flusher reads the file could be lost, and two flushers could send the
     /// same prompt twice.
     pub replay_flush: Mutex<()>,
+    /// Operator input typed while a restored popup's replay prompt is being submitted.
+    ///
+    /// The key's presence means the project is waiting for a replay; the value is the input
+    /// chunks typed in the meantime. The chunks are kept separate, not concatenated, because
+    /// `text` and `\r` arriving as one PTY write is exactly what the CLI's input parser treats
+    /// as a return-with-text chunk and submits without inserting the text. They are written
+    /// immediately after the replay's Enter, never into the middle of the replay message. One
+    /// map gives the check-and-buffer operation a single lock, so no input can slip between
+    /// "is a replay running" and "buffer it".
+    pub replay_input: Mutex<HashMap<String, Vec<String>>>,
     /// Whether Docker Desktop was stopped by the idle stage. Cleared by a successful start
     /// or restart, and by any Run that had to wake it.
     pub idle_docker_stopped: AtomicBool,
@@ -923,6 +968,7 @@ impl AppState {
             store: Mutex::new(store),
             docker: Mutex::new(None),
             sessions: Mutex::new(HashMap::new()),
+            free_shells: Mutex::new(HashMap::new()),
             early_input: Mutex::new(HashMap::new()),
             terminal_sizes: Mutex::new(HashMap::new()),
             last_terminal_size: Mutex::new(None),
@@ -939,6 +985,7 @@ impl AppState {
             last_user_activity: Mutex::new(Instant::now()),
             input_gates: Mutex::new(HashMap::new()),
             replay_flush: Mutex::new(()),
+            replay_input: Mutex::new(HashMap::new()),
             idle_docker_stopped: AtomicBool::new(idle_docker_stopped),
             docker_seen_available: AtomicBool::new(false),
             quit_docker_requested: AtomicBool::new(false),
@@ -1099,6 +1146,59 @@ impl AppState {
     /// Whether this process has the project's sandbox frozen.
     pub fn is_frozen(&self, project_id: &str) -> bool {
         self.frozen.lock().unwrap_or_else(|p| p.into_inner()).contains(project_id)
+    }
+
+    /// Start holding operator input behind a replay prompt.
+    pub fn begin_replay_input(&self, project_id: &str) {
+        self.replay_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .entry(project_id.to_string())
+            .or_default();
+    }
+
+    /// Buffer input if a replay is in flight. Returns false when normal delivery should proceed.
+    ///
+    /// One lock covers the check and the append, so a byte cannot arrive between "is a replay
+    /// running?" and "hold it" and then be typed into the replay message.
+    pub fn buffer_replay_input(&self, project_id: &str, data: &str) -> bool {
+        let mut held = self.replay_input.lock().unwrap_or_else(|p| p.into_inner());
+        let Some(buffer) = held.get_mut(project_id) else {
+            return false;
+        };
+        let used: usize = buffer.iter().map(String::len).sum();
+        if used < REPLAY_INPUT_LIMIT {
+            let room = REPLAY_INPUT_LIMIT - used;
+            let mut end = data.len().min(room);
+            while end > 0 && !data.is_char_boundary(end) {
+                end -= 1;
+            }
+            if end > 0 {
+                // One chunk per write, in the order xterm produced them. Concatenating would
+                // merge a typed line with its Enter into the CLI's return-with-text case.
+                buffer.push(data[..end].to_string());
+            }
+        }
+        true
+    }
+
+    /// Drain the input held so far without ending the replay hold.
+    pub fn take_replay_input(&self, project_id: &str) -> Vec<String> {
+        self.replay_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get_mut(project_id)
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
+    /// Finish the replay hold, returning any input that arrived in the final instant.
+    pub fn finish_replay_input(&self, project_id: &str) -> Vec<String> {
+        self.replay_input
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id)
+            .unwrap_or_default()
     }
 
     /// Record that the project's sandbox is frozen now.

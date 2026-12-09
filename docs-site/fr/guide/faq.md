@@ -116,7 +116,7 @@ Définissez l'URL et le modèle de base du fournisseur dans **Paramètres**, ou 
 
 ### Que faire si Docker Desktop ne fonctionne pas ou ne répond plus ?
 
-Deepsand ne peut pas démarrer un bac à sable sans le moteur Docker. Si Docker Desktop ne fonctionne pas, démarrez-le et attendez que le moteur ait fini de démarrer. Deepsand revérifie lorsque la fenêtre retrouve le focus et la bande d'état propose une nouvelle tentative.
+Deepsand ne peut pas démarrer un bac à sable sans le moteur Docker. Si Docker Desktop est arrêté, appuyer sur **Courir** le démarre et attend le moteur ; la bande d'état indique qu'il démarre plutôt que de vous demander de démarrer le démon vous-même. Deepsand revérifie lorsque la fenêtre retrouve le focus.
 
 Parfois, le Docker Desktop tourne toujours mais son moteur ne répond plus. Le redémarrage de Deepsand ne résout pas ce problème ; Docker Desktop lui-même doit être redémarré.
 
@@ -126,6 +126,12 @@ Parfois, le Docker Desktop tourne toujours mais son moteur ne répond plus. Le r
 - **Linux :** ouvrez le menu Docker Desktop, sélectionnez **Dépanner**, puis **Redémarrer Docker Desktop**. Si vous utilisez Docker Engine au lieu de Docker Desktop, redémarrez son service, par exemple `sudo systemctl restart docker`.
 
 Le redémarrage de Docker Desktop met fin à tous les conteneurs de la machine, y compris les conteneurs sans rapport avec Deepsand. Deepsand propose le redémarrage mais ne le fait pas automatiquement. Voir [Documentation de dépannage de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) pour le menu spécifique à la plateforme.
+
+### Comment faire revenir les projets à l'ouverture de Deepsand ?
+
+Allumez **Paramètres → Comportement → Reprendre les projets au lancement**. Les projets qui étaient en cours d'exécution lors de la dernière fermeture de Deepsand sont redémarrés. Lorsque le projet a une conversation antérieure, Deepsand envoie également `/continue` une fois que le CLI est inactif, de sorte qu'un tour interrompu reprend sans invite.
+
+Le commutateur **Au lancement** par projet dans **Autorisations** démarre uniquement ce projet. `/continue` n'est pas envoyé lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu attend votre réponse. La reprise automatique démarre les sandbox et peut dépenser des jetons de modèle, elle est donc désactivée par défaut.
 
 ### Puis-je utiliser Deepsand sans accès à Internet ?
 
@@ -148,21 +154,21 @@ Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand
 
 Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut pas charger de pages ou de fichiers distants depuis votre ordinateur. Un aperçu d'image accepte les formats PNG, JPEG, GIF et WebP du projet ou d'un dossier partagé. Un carrousel peut contenir jusqu'à 12 images, consultables avec des flèches, des points ou les touches fléchées.
 
-L'assistant peut ajouter des boutons et des champs de texte, et l'un ou l'autre type d'aperçu peut comporter un court formulaire de question : un commentaire facultatif ou une série de questions soumises ensemble. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour bloquer une capacité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
+L'assistant peut ajouter des boutons, des champs de texte, des champs d'image et des champs de fichier, et l'un ou l'autre type d'aperçu peut comporter un court formulaire de question : un commentaire facultatif ou une série de questions soumises ensemble. Ils sont facultatifs et leurs étiquettes sont rédigées par l'assistant. Les champs d'image et de fichier acceptent un sélecteur natif ou un dépôt ; un dossier supprimé peut bénéficier d'un accès en lecture ou en lecture/écriture, ou être copié dans le dossier entrant temporaire du bac à sable. Une réponse en aperçu n'est pas une autorisation : elle n'accorde jamais de dossier, de destination réseau ou de secret. Utilisez le menu **…** pour mettre fin à l'exécution actuelle de l'agent ou bloquer une fonctionnalité d'affichage pour le projet ; le blocage est définitif jusqu'à ce que vous le réactiviez dans Outils. Voir [Fonctionnalités du bureau](./desktop) pour le flux complet.
 
 ### Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
 
-Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
+Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite choisir, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
 
 ### Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
 
-Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette conversation reprise, de sorte que le travail n'est pas perdu avec le processus arrêté.
+Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette conversation reprise, et Deepsand soumet la réponse en file d'attente une fois que le CLI est inactif, de sorte que le travail n'est pas perdu avec le processus arrêté. Les entrées saisies lors de la soumission sont conservées et transmises par la suite. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique ; la réponse est déjà la suite.
 
 </div>
 </details>
 
 <details id="terminal-and-quitting" class="faq-category">
-<summary><h2 class="faq-category-title">Terminal et sortie</h2></summary>
+<summary><h2 class="faq-category-title">Terminal et fermeture</h2></summary>
 <div class="faq-category-body">
 
 ### Comment ajouter une nouvelle ligne à une invite ?
@@ -175,9 +181,13 @@ Il copie la sélection du terminal. Sans sélection, il ne fait rien et n'interr
 
 L'interruption d'un tour retire également toute demande d'autorisation ou aperçu que ce tour attendait, de sorte que la fenêtre contextuelle ne survit pas à la conversation qui l'a demandé.
 
+### Puis-je utiliser une coque normale ?
+
+Oui. Au-dessus du terminal, passez de **Agent** à **Coquille**. Le mode Shell ouvre `bash -l` en tant qu'utilisateur sandbox dans le même conteneur en cours d'exécution, avec le projet sur `/workspace` et les mêmes subventions. C'est utile pour inspecter des fichiers ou exécuter une commande sans demander au modèle. L'agent conserve son propre processus et sa propre conversation, et le retour en arrière repeint le terminal au lieu de le laisser vide. Le shell est toujours à l'intérieur de la racine en lecture seule et des limites d'autorisation, il ne peut donc pas installer de packages ni accéder à tout ce que le conteneur ne possède pas déjà.
+
 ### Comment joindre une capture d'écran ou un fichier ?
 
-Faites glisser un ou plusieurs fichiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**.
+Faites glisser un ou plusieurs fichiers ou dossiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**. Un dossier supprimé ouvre le choix entre une autorisation de lecture, une autorisation de lecture/écriture, sa copie ou son annulation ; l'annulation laisse le texte de l'invite en place.
 
 ### Comment puis-je quitter complètement Deepsand ?
 

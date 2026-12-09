@@ -44,6 +44,9 @@ pub const MAX_IMAGE_SLIDES: usize = 12;
 /// The raw-byte budget for one carousel. Data-URL encoding adds roughly a third.
 pub const MAX_IMAGE_TOTAL_BYTES: u64 = 24 * 1024 * 1024;
 pub const MAX_IMAGE_PATH_CHARS: usize = 1024;
+/// How many attachments one image or file field may return. The operator can drop a few
+/// screenshots or documents; a form field is not an upload queue.
+pub const MAX_ATTACHMENT_FIELD_PATHS: usize = 12;
 
 /// A validated HTML presentation, ready to be put in the host's presentation panel.
 #[derive(Debug, Clone)]
@@ -311,9 +314,11 @@ fn parse_action_list(
         let kind = match item.get("kind").and_then(|value| value.as_str()) {
             None | Some("button") => crate::model::PresentationActionKind::Button,
             Some("text") => crate::model::PresentationActionKind::Text,
+            Some("image") => crate::model::PresentationActionKind::Image,
+            Some("file") => crate::model::PresentationActionKind::File,
             Some(other) => {
                 return Err(format!(
-                    "action '{id}' has kind '{other}'; only 'button' and 'text' are understood."
+                    "action '{id}' has kind '{other}'; only 'button', 'text', 'image' and 'file' are understood."
                 ))
             }
         };
@@ -328,7 +333,7 @@ fn parse_action_list(
     Ok(())
 }
 
-/// A question is always a text field; `kind` is accepted only when it already says so.
+/// A question is a text, image or file field; this shorthand never creates a button.
 fn parse_question_list(
     value: &serde_json::Value,
     seen: &mut HashSet<String>,
@@ -347,13 +352,16 @@ fn parse_question_list(
             .filter(|id| !id.is_empty())
             .ok_or_else(|| "every question needs an id.".to_string())?;
         claim_action_id(id, seen)?;
-        if let Some(kind) = item.get("kind").and_then(|value| value.as_str()) {
-            if kind != "text" {
+        let kind = match item.get("kind").and_then(|value| value.as_str()) {
+            None | Some("text") => crate::model::PresentationActionKind::Text,
+            Some("image") => crate::model::PresentationActionKind::Image,
+            Some("file") => crate::model::PresentationActionKind::File,
+            Some(other) => {
                 return Err(format!(
-                    "question '{id}' is a text field; kind '{kind}' is not understood."
-                ));
+                    "question '{id}' has kind '{other}'; only 'text', 'image' and 'file' are understood."
+                ))
             }
-        }
+        };
         let label = item
             .get("label")
             .and_then(|value| value.as_str())
@@ -363,7 +371,7 @@ fn parse_question_list(
             .ok_or_else(|| format!("question '{id}' needs a label."))?;
         actions.push(PresentationAction {
             id: id.to_string(),
-            kind: crate::model::PresentationActionKind::Text,
+            kind,
             label,
             placeholder: placeholder(item),
             multiline: multiline(item),
@@ -443,11 +451,12 @@ pub fn validate_answer(
         }
         _ => return Err("this request is not a presentation.".to_string()),
     };
-    let text_ids: HashSet<&str> = actions
+    let field_kinds: HashMap<&str, crate::model::PresentationActionKind> = actions
         .iter()
-        .filter(|action| action.kind == crate::model::PresentationActionKind::Text)
-        .map(|action| action.id.as_str())
+        .filter(|action| action.kind != crate::model::PresentationActionKind::Button)
+        .map(|action| (action.id.as_str(), action.kind))
         .collect();
+    let value_ids: HashSet<&str> = field_kinds.keys().copied().collect();
     let button_ids: HashSet<&str> = actions
         .iter()
         .filter(|action| action.kind == crate::model::PresentationActionKind::Button)
@@ -456,21 +465,28 @@ pub fn validate_answer(
 
     let mut cleaned = std::collections::BTreeMap::new();
     for (key, value) in values {
-        if !text_ids.contains(key.as_str()) {
-            return Err(format!("'{key}' is not a text field in this presentation."));
-        }
-        let value = value.trim();
+        let Some(kind) = field_kinds.get(key.as_str()).copied() else {
+            return Err(format!("'{key}' is not a field in this presentation."));
+        };
         if value.chars().count() > MAX_VALUE_CHARS {
             return Err(format!("'{key}' is longer than the {MAX_VALUE_CHARS} character limit."));
         }
-        cleaned.insert(key.clone(), value.to_string());
+        let cleaned_value = match kind {
+            crate::model::PresentationActionKind::Text => value.trim().to_string(),
+            crate::model::PresentationActionKind::Image
+            | crate::model::PresentationActionKind::File => {
+                clean_attachment_value(&request.workspace, key, value)?
+            }
+            crate::model::PresentationActionKind::Button => unreachable!(),
+        };
+        cleaned.insert(key.clone(), cleaned_value);
     }
 
     let action_id = action_id.map(str::trim).filter(|id| !id.is_empty());
     if status == "submitted" {
         let chosen = match action_id {
             Some(id) => id,
-            None if button_ids.is_empty() && !text_ids.is_empty() => "submit",
+            None if button_ids.is_empty() && !value_ids.is_empty() => "submit",
             None => return Err("a submitted presentation must name an action.".to_string()),
         };
         if chosen != "submit" && !button_ids.contains(chosen) {
@@ -507,6 +523,52 @@ pub fn validate_answer(
         image_index,
         image_count,
     })
+}
+
+/// Clean one image- or file-field answer.
+///
+/// The operator's window gets these paths from `attachments`, which has already resolved and
+/// copied the files. This is the host's second check: a window bug must not be able to turn an
+/// attachment field into a way to hand the model a host path, a URL or a `..` escape. Existence
+/// is not checked here because the request carries the sandbox's workspace path, not the host
+/// root; the sandbox itself still enforces what it can read.
+fn clean_attachment_value(workspace: &str, key: &str, value: &str) -> Result<String, String> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Ok(String::new());
+    }
+    let workspace = workspace.trim_end_matches('/');
+    let workspace = if workspace.is_empty() {
+        "/workspace"
+    } else {
+        workspace
+    };
+    let mut paths = Vec::new();
+    for path in value.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        if paths.len() >= MAX_ATTACHMENT_FIELD_PATHS {
+            return Err(format!(
+                "'{key}' has more than {MAX_ATTACHMENT_FIELD_PATHS} attachment paths."
+            ));
+        }
+        if path.chars().count() > MAX_IMAGE_PATH_CHARS {
+            return Err(format!(
+                "'{key}' contains a path longer than {MAX_IMAGE_PATH_CHARS} characters."
+            ));
+        }
+        if path.contains('\0') || path.split('/').any(|part| part == "..") {
+            return Err(format!("'{key}' contains an unsafe image path."));
+        }
+        let in_workspace = path.starts_with(&format!("{workspace}/"));
+        let in_grant = path.starts_with("/grants/");
+        let incoming = path.starts_with("/tmp/deepsand-incoming/");
+        if !in_workspace && !in_grant && !incoming {
+            return Err(format!(
+                "'{key}' names '{path}', which is not inside this sandbox's workspace, a grant or its incoming folder."
+            ));
+        }
+        paths.push(path.to_string());
+    }
+    Ok(paths.join("\n"))
 }
 
 /// The number of images a request declared, without reading any of them.
@@ -1101,5 +1163,107 @@ mod tests {
             .is_err(),
             "a value key the request never declared is refused"
         );
+    }
+
+    #[test]
+    fn actions_and_questions_can_ask_for_images_or_files() {
+        let parsed = parse_html_args(&json!({
+            "html": "<p>Please send screenshots.</p>",
+            "actions": [
+                { "id": "shot", "kind": "image", "label": "Screenshot" },
+                { "id": "doc", "kind": "file", "label": "Report" }
+            ],
+            "questions": [
+                { "id": "more", "kind": "image", "label": "Anything else?" },
+                { "id": "bundle", "kind": "file", "label": "Log bundle" }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(parsed.actions[0].kind, PresentationActionKind::Image);
+        assert_eq!(parsed.actions[1].kind, PresentationActionKind::File);
+        assert_eq!(parsed.actions[2].kind, PresentationActionKind::Image);
+        assert_eq!(parsed.actions[3].kind, PresentationActionKind::File);
+
+        let text = parse_html_args(&json!({
+            "html": "<p>Text still works.</p>",
+            "questions": [{ "id": "note", "label": "Note" }]
+        }))
+        .unwrap();
+        assert_eq!(text.actions[0].kind, PresentationActionKind::Text);
+    }
+
+    #[test]
+    fn an_image_field_answer_carries_only_sandbox_paths() {
+        let req = request(
+            RequestKind::ShowImage,
+            json!([{ "id": "shots", "kind": "image", "label": "Screenshots" }]),
+        );
+        let values = BTreeMap::from([(
+            "shots".to_string(),
+            "  /workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png  "
+                .to_string(),
+        )]);
+        let answer =
+            validate_answer(&req, "submitted", Some("submit"), None, &values).unwrap();
+        assert_eq!(
+            answer.values["shots"],
+            "/workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png"
+        );
+        for bad in [
+            "/etc/passwd",
+            "C:\\Users\\me\\shot.png",
+            "https://example.com/shot.png",
+            "/workspace/../etc/passwd",
+            "/workspace/out/shot.png\n../outside.png",
+        ] {
+            assert!(
+                validate_answer(
+                    &req,
+                    "submitted",
+                    Some("submit"),
+                    None,
+                    &BTreeMap::from([("shots".to_string(), bad.to_string())])
+                )
+                .is_err(),
+                "{bad} must not be accepted as an image answer"
+            );
+        }
+    }
+
+    #[test]
+    fn a_file_field_answer_carries_only_sandbox_paths() {
+        let req = request(
+            RequestKind::ShowImage,
+            json!([{ "id": "docs", "kind": "file", "label": "Attachments" }]),
+        );
+        let values = BTreeMap::from([(
+            "docs".to_string(),
+            "  /workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip  ".to_string(),
+        )]);
+        let answer =
+            validate_answer(&req, "submitted", Some("submit"), None, &values).unwrap();
+        assert_eq!(
+            answer.values["docs"],
+            "/workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip"
+        );
+        for bad in [
+            "/etc/passwd",
+            "C:\\Users\\me\\report.pdf",
+            "https://example.com/report.pdf",
+            "/workspace/../etc/passwd",
+            "../outside.pdf",
+        ] {
+            assert!(
+                validate_answer(
+                    &req,
+                    "submitted",
+                    Some("submit"),
+                    None,
+                    &BTreeMap::from([("docs".to_string(), bad.to_string())])
+                )
+                .is_err(),
+                "{bad} must not be accepted as a file answer"
+            );
+        }
     }
 }

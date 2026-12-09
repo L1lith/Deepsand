@@ -194,6 +194,11 @@ export interface AttachmentView {
    * operator has asked to be warned. The window confirms, then calls again.
    */
   outside: string[];
+  /**
+   * Host directories outside every permitted directory. Nothing has been copied or granted;
+   * the window asks whether to grant read/read-write access or copy the tree in.
+   */
+  folders: string[];
 }
 
 /** One model the configured API offers. */
@@ -288,6 +293,11 @@ export interface AppSettings {
   security: SecuritySettings;
   egress_allowlist: string[];
   auto_restart_on_grant: boolean;
+  /**
+   * Resume projects that were running when the app last closed, and send `/continue` once the
+   * resumed CLI is idle. Global; the per-project `resumeOnLaunch` remains the narrower opt-in.
+   */
+  auto_resume_on_launch: boolean;
   notify_on_request: boolean;
   /**
    * Warn before copying in a file dropped from outside the project's directories. On by
@@ -472,7 +482,20 @@ export interface DockerStatus {
    * message and the next Run (or the power-menu Start) wakes it.
    */
   idle_sleep: boolean;
+  /**
+   * The Docker CLI works but the engine gave no server answer. This is the neutral offline
+   * state, even if the Docker Desktop UI is open: the next Run attempts to start it. A
+   * remembered wedge is `available: false` with `stopped: false` and keeps the restart control;
+   * a missing CLI is an error, not this state.
+   */
+  stopped: boolean;
   image_present: boolean;
+  /**
+   * The engine's total RAM in MiB (`docker info`'s `MemTotal`): on Docker Desktop, the VM's
+   * memory. Absent when the engine did not report it; the backend leaves project limits as
+   * requested in that case.
+   */
+  memory_mb?: number;
   detail: string;
 }
 
@@ -533,6 +556,13 @@ export interface SessionStatus {
   warnings: string[];
 }
 
+/** The operator's plain shell in a project's existing sandbox. */
+export interface FreeShellStatus {
+  projectId: string;
+  running: boolean;
+  containerName: string;
+}
+
 /** One catalogue entry a tool request names, as the operator's dialog shows it. */
 export interface RequestedToolDetail {
   id: string;
@@ -581,7 +611,7 @@ export interface PermissionRequestView {
 
 export interface PresentationActionView {
   id: string;
-  kind: "button" | "text";
+  kind: "button" | "text" | "image" | "file";
   label: string;
   placeholder?: string;
   multiline: boolean;

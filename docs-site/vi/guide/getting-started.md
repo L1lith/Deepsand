@@ -15,7 +15,7 @@ Nếu bạn muốn hình ảnh lớn hơn trước, hãy đọc [Deepsand là g�
 - Máy tính Windows, macOS hoặc Linux. [trang tải xuống](../download) phát hiện hệ thống và liệt kê các trình cài đặt phù hợp.
 - Không cần cài đặt Node.js hoặc Rust trừ khi bạn đang xây dựng Deepsand từ nguồn.
 
-Docker Desktop phải chạy trước khi Deepsand có thể khởi động hộp cát. Nếu daemon vẫn đang khởi động, dải trạng thái sẽ thông báo như vậy và đề nghị kiểm tra lại. Docker Desktop cũng có thể chạy nhưng không phản hồi; nếu Deepsand thông báo daemon không trả lời, hãy khởi động lại Docker Desktop. Khi Deepsand phát hiện Docker Desktop, nó hiển thị điều khiển **Khởi động lại Docker Desktop…**. Xem [phải làm gì nếu Docker Desktop không chạy hoặc ngừng phản hồi](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+Docker Desktop phải được cài đặt. Nếu nó dừng lại, nhấn **Chạy** sẽ khởi động nó và chờ động cơ; dải trạng thái cho biết nó đang bắt đầu thay vì yêu cầu bạn tự khởi động daemon. Nếu daemon vẫn đang khởi động, dải trạng thái sẽ thông báo như vậy và đề nghị kiểm tra lại. Docker Desktop cũng có thể chạy nhưng không phản hồi; nếu Deepsand thông báo daemon không trả lời, hãy khởi động lại Docker Desktop. Khi Deepsand phát hiện Docker Desktop, nó hiển thị điều khiển **Khởi động lại Docker Desktop…**. Xem [phải làm gì nếu Docker Desktop không chạy hoặc ngừng phản hồi](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 
 ## Cài đặt
 
@@ -75,13 +75,13 @@ Giữ thanh trượt trên **Cân bằng** cho hầu hết các tác vụ. Nó m
 3. Nếu hình ảnh bị thiếu, Deepsand sẽ xây dựng nó trước và hiển thị kết quả xây dựng trong tab Hoạt động.
 4. DeepCode CLI bắt đầu bên trong vùng chứa và xuất hiện trong thiết bị đầu cuối.
 
-Việc dừng hộp cát sẽ kết thúc vùng chứa. Bắt đầu lại nó sẽ tiếp tục phiên DeepCode trước đó khi có phiên này.
+Việc dừng hộp cát sẽ kết thúc vùng chứa. Bắt đầu lại nó sẽ tiếp tục phiên DeepCode trước đó khi có phiên này. **Cài đặt → Hành vi → Tiếp tục dự án khi khởi chạy** có thể bắt đầu các dự án đang chạy khi Deepsand đóng và gửi `/continue` cho một lượt bị gián đoạn.
 
 ## Sử dụng thiết bị đầu cuối DeepCode
 
-Tab **Phần cuối** là phiên DeepCode CLI trực tiếp. Nhập yêu cầu và nhấn **Đi vào** hoặc sử dụng lệnh gạch chéo để điều khiển phiên. `/new` bắt đầu một cuộc trò chuyện mới, `/resume` tiếp tục cuộc trò chuyện trước đó, `/model` thay đổi mô hình và `/` mở menu lệnh.
+Tab **Phần cuối** là phiên DeepCode CLI trực tiếp. Nhập yêu cầu và nhấn **Đi vào** hoặc sử dụng lệnh gạch chéo để điều khiển phiên. `/new` bắt đầu một cuộc trò chuyện mới, `/resume` tiếp tục cuộc trò chuyện trước đó, `/model` thay đổi mô hình và `/` mở menu lệnh. Công tắc **Đại lý / Vỏ** phía trên thiết bị đầu cuối có thể mở `bash` bình thường trong cùng một hộp cát mà không làm gián đoạn tác nhân.
 
-`Shift+Enter` hoặc `Ctrl+J` thêm ngắt dòng. `Ctrl+C` sao chép lựa chọn, trong khi `Ctrl+T` làm gián đoạn lượt chạy. Kéo tệp vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình và Deepsand sẽ chèn đường dẫn hộp cát cho bạn.
+`Shift+Enter` hoặc `Ctrl+J` thêm ngắt dòng. `Ctrl+C` sao chép lựa chọn, trong khi `Ctrl+T` làm gián đoạn lượt chạy. Kéo tệp hoặc thư mục vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình và Deepsand sẽ chèn đường dẫn hộp cát cho bạn; thay vào đó, một thư mục đã bị loại bỏ có thể được cấp hoặc sao chép vào.
 
 Đọc [Sử dụng thiết bị đầu cuối DeepCode](./deepcode-terminal) để biết các lệnh chính, phím tắt và các bước khôi phục.
 
@@ -96,7 +96,7 @@ Khi DeepCode cần một thư mục, đích mạng, công cụ hoặc tài nguy�
 
 Bản xem trước của Trợ lý sử dụng ý tưởng tương tự: chúng là những câu hỏi dành cho bạn chứ không phải cấp quyền và hộp cát vẫn bị tạm dừng khi một hộp cát được mở. Sau năm phút yên tĩnh, danh sách dự án hiển thị **nhàn rỗi**; gõ vào thiết bị đầu cuối sẽ tiếp tục nó. Sau ba mươi phút yên tĩnh khi mọi hộp cát không hoạt động, Docker Desktop có thể hiển thị **Docker đang ngủ**; Chạy hoặc **Bắt đầu Docker Desktop** đánh thức nó.
 
-Nếu một yêu cầu hoặc bản xem trước chưa được trả lời được mở khi phiên dừng hoặc ứng dụng đóng, Deepsand sẽ khôi phục yêu cầu đó trong Lần chạy tiếp theo và đưa câu trả lời của bạn trở lại cuộc trò chuyện được tiếp tục.
+Nếu một yêu cầu hoặc bản xem trước chưa được trả lời được mở khi phiên dừng hoặc ứng dụng đóng, Deepsand sẽ khôi phục yêu cầu đó trong Lần chạy tiếp theo và đưa câu trả lời của bạn trở lại cuộc trò chuyện được tiếp tục. Câu trả lời được xếp hàng đợi sẽ được gửi sau khi CLI không hoạt động và dữ liệu nhập được nhập trong khi chờ cho đến khi kết thúc.
 
 Đọc [Cách hộp cát hoạt động](./security) trước khi cấp quyền truy cập vào thư mục chứa các tệp nhạy cảm.
 

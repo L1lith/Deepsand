@@ -32,8 +32,8 @@ features:
   - title: Ibudo itọsọna, kii ṣe imọ-ipari
     details: >-
       Ṣẹda iṣẹ akanṣe kan, tẹ Ṣiṣe, ati ṣiṣẹ pẹlu oluranlọwọ ni ebute ti a ṣe sinu. O ko nilo lati
-      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn guide salaye DeepCode ase ti o yoo
-      kosi lo.
+      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn itọsọna salaye DeepCode ase ti o
+      yoo kosi lo.
   - title: Fun olubere ati amoye
     details: >-
       Bẹrẹ pẹlu ṣiṣan itọsọna. Ṣawari awọn awoṣe, awọn irinṣẹ, awọn ofin nẹtiwọọki, itọpa iṣayẹwo,
@@ -50,8 +50,8 @@ features:
       yoo mu pada lori Ṣiṣe atẹle.
   - title: Fi silẹ nigbati o tumọ si
     details: >-
-      Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tilekun window ati duro awọn apoti
-      iyanrin, nitorinaa ko si ẹda ti o farapamọ duro lẹhin.
+      Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin
+      duro, nitorinaa ko si ẹda ti o farapamọ duro lẹhin.
 ---
 
 ## Kini o dabi

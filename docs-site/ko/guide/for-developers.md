@@ -45,7 +45,7 @@ MCP 브리지는 프로젝트의 해결 모드가 활성화되면 두 가지 표
 
 명시적인 종료 경로는 동일한 메커니즘을 재사용합니다. `AppSettings::stop_docker_on_quit`가 켜져 있는 경우(기본값) 데스크탑으로 종료, 트레이 종료 및 실제 창 닫기는 Docker Desktop 중지를 요청합니다. `shutdown_cleanup`는 모든 세션과 고아가 사라진 후 요청을 한 번 주장하고, 프로브가 Docker Desktop가 아니거나 컨테이너 인벤토리가 비어 있지 않으면 `docker desktop stop`가 머신의 모든 컨테이너를 종료하기 때문에 거부합니다. 요청은 종료 후크가 아닌 플래그이므로 업데이트를 다시 시작해도 설정되지 않습니다. 15초의 대기 시간이 중지를 제한하고 동일한 `idle-docker-stopped` 마커가 다음 실행 보고서 `idle_sleep`를 만들고 첫 번째 실행에서 Docker Desktop를 시작합니다.
 
-유휴 세션이 중지되기 전에 `stop_broker`는 응답되지 않은 요청 ID를 호스트 전용 `deferred-requests.json` 사이드카에 기록합니다. 요청 파일은 스풀에 유지됩니다. 다음 실행에서 마지막 대화가 재개되고 브로커는 `deferred: true`를 사용하여 각 요청을 다시 알리고 `deepsand_check_request`는 수집기로 유지됩니다. 복원된 팝업에 응답하면 재생 프롬프트가 대기열에 추가됩니다. CLI가 사용 중이 아닌 프롬프트에 도달하면 호스트는 이를 새로운 사용자 차례로 제출합니다. 일시 중단된 MCP 통화 자체는 재생되지 않습니다. 요청 파일은 `deferred`를 요구할 수 없으며 사이드카는 샌드박스가 읽기 전용으로 보는 상태 디렉터리에 있습니다.
+유휴 세션이 중지되기 전에 `stop_broker`는 응답되지 않은 요청 ID를 호스트 전용 `deferred-requests.json` 사이드카에 기록합니다. 요청 파일은 스풀에 유지됩니다. 다음 실행에서 마지막 대화가 재개되고 브로커는 `deferred: true`를 사용하여 각 요청을 다시 알리고 `deepsand_check_request`는 수집기로 유지됩니다. 복원된 팝업에 응답하면 재생 프롬프트가 대기열에 추가됩니다. CLI가 바쁘지 않은 프롬프트에 도달하면 호스트는 이를 새로운 사용자 차례로 제출합니다. 일시 중단된 MCP 통화 자체는 재생되지 않습니다. 요청 파일은 `deferred`를 요구할 수 없으며 사이드카는 샌드박스가 읽기 전용으로 보는 상태 디렉터리에 있습니다.
 
 운전자를 향한 행동은 [데스크탑 기능](./desktop)를 참조하세요.
 
@@ -63,7 +63,7 @@ DeepCode는 일반적으로 모든 MCP 도구 호출에 60초 제한을 둡니�
 
 `deepsand_core::redaction`는 프로젝트 비밀, 앱 전체 모델 키 및 프로젝트 자체 키 재정의를 통해 정확한 값 일치자를 구축합니다. 원시 값, JSON 이스케이프된 형식 및 URL/양식으로 인코딩된 형식과 가장 긴 값이 먼저 일치하고 8자보다 짧은 값은 무시됩니다.
 
-호스트는 이를 샌드박스에 복사한 텍스트 파일에 적용합니다. 작업공간에 이미 있는 파일은 다시 작성되지 않습니다. 이미지의 `runtime/bin/patch-deepcode-redact-model.mjs`는 DeepCode의 OpenAI `fetch`를 래핑하고, 생성된 `settings.json`에서 `deepsandRedactionNames`를 읽고, TLS 이전에 요청 본문만 다시 작성합니다. Authorization 헤더는 모델 호출을 인증하는 것이므로 그대로 유지됩니다.
+호스트는 샌드박스에 복사한 텍스트 파일에 이를 적용합니다. 작업공간에 이미 있는 파일은 다시 작성되지 않습니다. 이미지의 `runtime/bin/patch-deepcode-redact-model.mjs`는 DeepCode의 OpenAI `fetch`를 래핑하고, 생성된 `settings.json`에서 `deepsandRedactionNames`를 읽고, TLS 이전에 요청 본문만 다시 작성합니다. Authorization 헤더는 모델 호출을 인증하는 것이므로 그대로 유지됩니다.
 
 이는 경계가 아닌 사고 감소입니다. 변환된 값, 매우 짧은 값, 바이너리 또는 압축 파일, 다른 HTTP 클라이언트 또는 이미 이전 단계를 본 공급자는 다루지 않습니다. `PENDING` 및 권한 처리는 별도의 제어로 유지됩니다.
 

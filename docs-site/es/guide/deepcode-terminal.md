@@ -22,6 +22,15 @@ Obtenga más información en [Página de inicio del proyecto DeepCode](https://d
 
 Detener la caja de arena finaliza el contenedor. Al iniciar el proyecto nuevamente se reanuda la conversación DeepCode anterior, cuando exista.
 
+## Modos Agente y Shell
+
+El terminal tiene dos modos, seleccionados encima del terminal:
+
+- **Agente** es la sesión DeepCode descrita en esta página.
+- **Caparazón** abre `bash -l` como usuario de la zona de pruebas dentro del mismo contenedor en ejecución. Ve `/workspace` y las subvenciones del proyecto, y es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo.
+
+Al cambiar entre modos, se deja en paz el proceso y la conversación del agente. Deepsand vuelve a pintar el terminal en un conmutador en lugar de dejar un panel vacío. El modo **Caparazón** aún se ejecuta dentro de la raíz de solo lectura y el límite de permisos del sandbox; no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
+
 ## Pídele a DeepCode que haga algo.
 
 Escriba una solicitud normal y presione **Ingresar**. Por ejemplo:
@@ -77,22 +86,24 @@ Es posible que un proyecto ya tenga un `AGENTS.md`; verifique antes de usar `/in
 - Una imagen o archivo del portapapeles se copia en la zona de pruebas y su ruta se inserta en el mensaje.
 - Revise el texto o la ruta insertada y presione `Enter` cuando esté listo para enviarlo.
 
-## Colocar archivos en la terminal
+## Colocar archivos y carpetas en la terminal
 
 Arrastre uno o más archivos al terminal y sus rutas se insertarán en el mensaje como texto; no se envía nada hasta que presiona `Enter`.
 
 - Un archivo dentro de la carpeta del proyecto, o dentro de un directorio que haya compartido con el proyecto, se refiere al lugar donde el sandbox ya lo ve (`/workspace/...` o `/grants/...`). No se copia nada.
 - Un archivo de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
+- En su lugar, una carpeta soltada abre una decisión: **Dar acceso de lectura**, **Dar acceso de lectura/escritura**, **Cópialo en** o **Cancelar**. Una concesión agrega la carpeta a los permisos del proyecto y puede reiniciar el entorno limitado para que se pueda montar; una copia va a `/tmp/deepsand-incoming` inmediatamente. Se omiten los enlaces simbólicos y los archivos especiales y se limitan las carpetas grandes.
+- **Cancelar** regresa al mismo terminal o ventana emergente sin adjuntar nada y deja el texto ya escrito en su lugar.
 - Si no se puede adjuntar un archivo, los demás se insertan igualmente y se informa el motivo; una mala gota no descarta las buenas.
 - Cuando Deepsand copia un archivo de texto, reemplaza los secretos del proyecto conocidos y la clave del modelo con `[SECRET REDACTED]`. Un archivo que ya está en el proyecto nunca se reescribe; Las solicitudes de modelos se redactan por separado como respaldo.
 
 ## Vistas previas del asistente
 
-La terminal no es el único lugar donde DeepCode puede comunicarse. Si el modo de interfaz de agente del proyecto está habilitado (la visualización de imágenes está activada de forma predeterminada, mientras que las vistas previas HTML son opcionales), el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones, campos de texto o un formulario de pregunta breve debajo de la vista previa, y sus etiquetas tienen su propio texto.
+La terminal no es el único lugar donde DeepCode puede comunicarse. Si el modo de interfaz de agente del proyecto está habilitado (la visualización de imágenes está activada de forma predeterminada, mientras que las vistas previas HTML son opcionales), el asistente puede mostrar una vista previa HTML estática, una captura de pantalla o un carrusel de imágenes superpuestas sobre el terminal. Puede agregar botones, campos de texto, campos de imagen, campos de archivo o un formulario de pregunta breve debajo de la vista previa, y sus etiquetas tienen su propio texto.
 
-Una vista previa no es un cuadro de diálogo de permiso. No puede ejecutar JavaScript, cargar contenido remoto, leer archivos host ni otorgar acceso. El **×** rojo lo cierra, el botón de cuatro esquinas lo convierte en pantalla completa y el menú **…** puede bloquear esa capacidad de visualización para el proyecto. La pantalla completa se recuerda por separado para HTML e imágenes.
+Una vista previa no es un cuadro de diálogo de permiso. No puede ejecutar JavaScript, cargar contenido remoto, leer archivos host ni otorgar acceso. El **×** rojo lo cierra, el botón de cuatro esquinas lo convierte en pantalla completa y el menú **…** puede finalizar la ejecución del agente actual o bloquear esa capacidad de visualización para el proyecto. **Terminar la ejecución del agente** cierra la ventana emergente y envía Esc al agente; el proyecto sigue funcionando. Cerrar normalmente permite que el modelo continúe con el resultado. La pantalla completa se recuerda por separado para HTML e imágenes.
 
-Si se abre una vista previa sin respuesta o una solicitud de permiso cuando se detiene la sesión, la aplicación se cierra o Docker Desktop entra en suspensión, Deepsand la almacena en caché y la vuelve a abrir en la siguiente ejecución. La ventana emergente dice que fue restaurada; responderlo retroalimenta la decisión en la conversación reanudada. Consulte [Funciones de escritorio](./desktop) para conocer el comportamiento de la ventana emergente restaurada y del tiempo de inactividad.
+Si se abre una vista previa sin respuesta o una solicitud de permiso cuando se detiene la sesión, la aplicación se cierra o Docker Desktop entra en suspensión, Deepsand la almacena en caché y la vuelve a abrir en la siguiente ejecución. La ventana emergente dice que fue restaurada; responderlo retroalimenta la decisión en la conversación reanudada, y Deepsand envía esa respuesta en cola una vez que CLI está inactivo. La entrada escrita durante el envío espera hasta que finaliza. Consulte [Funciones de escritorio](./desktop) para conocer el comportamiento de la ventana emergente restaurada y del tiempo de inactividad.
 
 ## Mantenerse actualizado
 
