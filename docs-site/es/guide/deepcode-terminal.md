@@ -39,7 +39,7 @@ Escriba una solicitud normal y presione **Ingresar**. Por ejemplo:
 Find the failing test in this project and explain what is wrong.
 ```
 
-DeepCode puede leer y editar archivos en el espacio de trabajo, ejecutar comandos y utilizar las herramientas seleccionadas para el proyecto. Usted mantiene el control: cuando necesita algo fuera del espacio de trabajo, Deepsand pausa el entorno de pruebas y le pregunta a usted primero.
+DeepCode puede leer y editar archivos en el espacio de trabajo, ejecutar comandos y utilizar las herramientas seleccionadas para el proyecto. Usted mantiene el control: cuando necesita algo fuera del espacio de trabajo, Deepsand detiene el sandbox y le pregunta a usted primero.
 
 ## Comandos de barra principal
 
@@ -71,12 +71,28 @@ Es posible que un proyecto ya tenga un `AGENTS.md`; verifique antes de usar `/in
 | `Ctrl+C` o `Ctrl+Shift+C` | Copie la selección del terminal |
 | `Ctrl+T` | Interrumpir el turno o proceso del modelo en ejecución |
 | `Esc` | Interrumpir el giro del modelo actual |
+| `Ctrl+F` | Abrir o cerrar la barra de búsqueda del terminal |
+| `Ctrl+Delete` | Eliminar la palabra después del cursor |
+| `Ctrl+Backspace` | Eliminar la palabra delante del cursor |
 | `Ctrl+V`, `Ctrl+Shift+V` o `Shift+Insert` | Pegar texto, una imagen o archivos |
+| `Up` / `Down` | Explore el historial de mensajes sin perder un borrador no enviado |
 | `Ctrl+D` dos veces | Salir de DeepCode |
 
 `Enter` envía. `Shift+Enter` y `Ctrl+J` insertan un salto de línea y el texto de varias líneas pegado se normaliza para cambios de línea, por lo que mantiene sus líneas en lugar de enviarse una vez por línea. Esto es importante porque un terminal no puede poner Shift en el byte que envía Enter; Deepsand traduce el acceso directo a la misma ruta de nueva línea que CLI ya comprende.
 
 `Ctrl+C` copia la selección, y sin selección no hace nada: ya no es la interrupción. Utilice `Ctrl+T` para interrumpir un giro o comando en ejecución; `Esc` también interrumpe el giro del modelo actual. Después de interrumpir, puede escribir otra solicitud; la zona de pruebas no se reinicia.
+
+`Ctrl+Delete` y `Ctrl+Backspace` eliminan palabras completas en el mensaje y en las respuestas a las preguntas de texto libre. Si comienza a escribir un borrador, presione `Up` para ver el historial y luego presione `Down` más allá de la entrada más reciente, el borrador no enviado volverá exactamente como lo escribió.
+
+## Buscando en la terminal
+
+Presione `Ctrl+F` para abrir la barra de búsqueda en la esquina superior derecha del terminal. Enfoca el campo de búsqueda inmediatamente y resalta cada coincidencia en el búfer del terminal mientras escribe, con un contador que muestra la coincidencia activa y el total.
+
+- `Enter` pasa al siguiente partido y `Shift+Enter` al anterior.
+- Los botones de flecha hacen lo mismo cuando el campo no está enfocado.
+- `Esc` o el botón **×** cierra la barra de búsqueda y borra los aspectos destacados.
+
+Al abrir la barra de búsqueda se recuerda qué tenía el foco y al cerrarla se devuelve el foco allí; si ese elemento desaparece, el foco vuelve a la terminal. La barra flota sobre el terminal, por lo que abrirla o cerrarla no cambia el tamaño del panel ni envía una señal de cambio de tamaño al proceso en ejecución. La búsqueda cubre el búfer de desplazamiento hacia atrás del terminal, no solo lo que está actualmente en la pantalla.
 
 ## Pegar archivos y capturas de pantalla
 
@@ -91,8 +107,10 @@ Es posible que un proyecto ya tenga un `AGENTS.md`; verifique antes de usar `/in
 Arrastre uno o más archivos al terminal y sus rutas se insertarán en el mensaje como texto; no se envía nada hasta que presiona `Enter`.
 
 - Un archivo dentro de la carpeta del proyecto, o dentro de un directorio que haya compartido con el proyecto, se refiere al lugar donde el sandbox ya lo ve (`/workspace/...` o `/grants/...`). No se copia nada.
-- Un archivo de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
+- Un archivo pequeño de cualquier otro lugar se copia en `/tmp/deepsand-incoming` dentro del entorno sandbox y Deepsand pregunta primero. Esa carpeta no forma parte de ningún repositorio, por lo que un archivo eliminado no puede terminar en una confirmación y desaparece cuando se vuelve a crear la zona de pruebas. El cuadro de diálogo tiene un interruptor **no me avises otra vez**, que tiene la misma configuración que **Configuración → Comportamiento → Advertir antes de soltar archivos desde fuera del proyecto**.
+- Un archivo de más de 64 MiB no ingresa al sistema de archivos temporal `/tmp` respaldado por RAM, donde una carga muy grande podría agotar la memoria del contenedor. En su lugar, va a la carpeta de archivos adjuntos respaldados en disco del sandbox en su volumen de estado persistente. Los archivos de 128 MiB o más también solicitan confirmación y muestran su tamaño antes de copiar algo; Si un archivo es grande y está fuera del proyecto, un cuadro de diálogo plantea ambas preguntas. Los archivos grandes nunca se colocan en la carpeta de su proyecto.
 - En su lugar, una carpeta soltada abre una decisión: **Dar acceso de lectura**, **Dar acceso de lectura/escritura**, **Cópialo en** o **Cancelar**. Una concesión agrega la carpeta a los permisos del proyecto y puede reiniciar el entorno limitado para que se pueda montar; una copia va a `/tmp/deepsand-incoming` inmediatamente. Se omiten los enlaces simbólicos y los archivos especiales y se limitan las carpetas grandes.
+- Los bytes pegados o seleccionados (una imagen del portapapeles o un archivo elegido con el selector nativo) tienen un límite de 25 MB; una selección mayor se rechaza con un mensaje antes de copiar los bytes.
 - **Cancelar** regresa al mismo terminal o ventana emergente sin adjuntar nada y deja el texto ya escrito en su lugar.
 - Si no se puede adjuntar un archivo, los demás se insertan igualmente y se informa el motivo; una mala gota no descarta las buenas.
 - Cuando Deepsand copia un archivo de texto, reemplaza los secretos del proyecto conocidos y la clave del modelo con `[SECRET REDACTED]`. Un archivo que ya está en el proyecto nunca se reescribe; Las solicitudes de modelos se redactan por separado como respaldo.
@@ -107,7 +125,7 @@ Si se abre una vista previa sin respuesta o una solicitud de permiso cuando se d
 
 ## Mantenerse actualizado
 
-DeepCode CLI está instalado dentro de la imagen del entorno sandbox y el entorno sandbox no puede actualizarse por sí solo. Antes de cada inicio, Deepsand le pregunta a npm cuál es la última versión y, si la imagen tiene una anterior, primero reconstruye esa parte de la imagen, de modo que el terminal nunca se abre en una versión que ya le solicita que actualice. La respuesta se recuerda durante un cuarto de hora, por lo que se trata de una solicitud en lugar de una por ejecución, y si no se puede acceder a npm, el entorno de pruebas se inicia en la versión que ya tiene.
+DeepCode CLI está instalado dentro de la imagen del entorno sandbox y el entorno sandbox no puede actualizarse por sí solo. Deepsand fija la versión CLI para cada versión en `runtime/deepcode-version.txt`; la imagen registra ese pin y la etiqueta de imagen incluye la revisión del tiempo de ejecución, por lo que al cambiar el pin se reconstruye la capa CLI en la siguiente ejecución. Por lo tanto, el terminal se abre en la versión con la que se probó la versión en lugar de seguir npm en cada inicio.
 
 ## Sesiones, modelos y deshacer
 
@@ -120,7 +138,7 @@ El historial de conversaciones se encuentra en el volumen de estado Deepsand del
 
 ## Permisos y sandbox
 
-La terminal está dentro del contenedor, por lo que ve el proyecto en `/workspace` y los directorios que compartió explícitamente, y nada más en su computadora.
+La terminal está dentro del contenedor, por lo que ve el proyecto en `/workspace` y los directorios que compartiste explícitamente, y nada más en tu computadora.
 
 Cuando DeepCode solicita otro directorio, un destino de red, una herramienta u otro recurso, Deepsand congela la zona de pruebas y muestra un cuadro de diálogo de permiso.
 

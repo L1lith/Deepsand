@@ -75,13 +75,13 @@ Gardez le curseur sur **Équilibré** pour la plupart des tâches. Il donne de b
 3. Si l'image est manquante, Deepsand la crée d'abord et affiche le résultat de la génération dans l'onglet Activité.
 4. Le DeepCode CLI démarre à l'intérieur du conteneur et apparaît dans le terminal.
 
-L'arrêt du bac à sable met fin au conteneur. Le redémarrer reprend la session DeepCode précédente lorsqu'elle existe. **Paramètres → Comportement → Reprendre les projets au lancement** peut démarrer des projets qui étaient en cours d'exécution lors de la fermeture de Deepsand et envoyer `/continue` pour un tour interrompu.
+L'arrêt du bac à sable met fin au conteneur. Le redémarrer reprend la session DeepCode précédente lorsqu'elle existe. **Paramètres → Comportement → Reprendre les projets au lancement** (désactivé par défaut) peut démarrer des projets qui étaient en cours d'exécution lors de la fermeture de Deepsand, tandis que **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'une conversation reprise a encore du travail inachevé. Une tâche terminée n'est pas poursuivie ; chaque projet peut remplacer le paramètre global de poursuite automatique dans **Autorisations → Au lancement**.
 
 ## Utilisation du terminal DeepCode
 
 L'onglet **Terminal** est la session DeepCode CLI en direct. Tapez une demande et appuyez sur **Entrer**, ou utilisez une commande slash pour contrôler la session. `/new` démarre une nouvelle conversation, `/resume` poursuit une conversation antérieure, `/model` modifie le modèle et `/` ouvre le menu de commande. Le commutateur **Agent / Coquille** au-dessus du terminal peut ouvrir un `bash` normal dans le même bac à sable sans interrompre l'agent.
 
-`Shift+Enter` ou `Ctrl+J` ajoute un saut de ligne. `Ctrl+C` copie la sélection, tandis que `Ctrl+T` interrompt le tour en cours. Faites glisser des fichiers ou des dossiers sur le terminal ou collez une capture d'écran et Deepsand insère le chemin du bac à sable pour vous ; un dossier supprimé peut être accordé ou copié à la place.
+`Shift+Enter` ou `Ctrl+J` ajoute un saut de ligne. `Ctrl+C` copie la sélection, tandis que `Ctrl+T` interrompt le tour en cours. Appuyez sur `Ctrl+F` pour rechercher le terminal, `Ctrl+Delete` ou `Ctrl+Backspace` pour supprimer un mot et `Up`/`Down` pour parcourir l'historique sans perdre un brouillon non envoyé. Faites glisser des fichiers ou des dossiers sur le terminal ou collez une capture d'écran et Deepsand insère le chemin du bac à sable pour vous ; un dossier supprimé peut être accordé ou copié à la place, et les fichiers volumineux sont demandés avant la copie.
 
 Lisez [Utilisation du terminal DeepCode](./deepcode-terminal) pour les commandes principales, les raccourcis clavier et les étapes de récupération.
 

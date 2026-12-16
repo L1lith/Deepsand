@@ -82,6 +82,61 @@ export function Modal(props: {
 }
 
 /* ------------------------------------------------------------------------- */
+/* Host compatibility warning                                                 */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * The launch warning for a Windows build Docker Desktop does not support.
+ *
+ * It is a warning, not a gate: the sandbox can still start. **Don't show this again** writes
+ * the global setting and closes; **Continue anyway** closes this launch only. The setting is
+ * also in Settings, because a decision made once should be findable later.
+ */
+export function HostWarningDialog(props: { onClose: () => void }) {
+  const [saving, setSaving] = createSignal(false);
+
+  async function never() {
+    if (!store.settings || saving()) return;
+    setSaving(true);
+    try {
+      await api.setSettings({ ...store.settings, warn_on_unsupported_windows: false });
+      await refreshSettings();
+      props.onClose();
+    } catch (error) {
+      toast("error", t("host.couldNotSave"), describeError(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      title={t("host.unsupportedTitle")}
+      onClose={props.onClose}
+      footer={
+        <>
+          <button class="btn btn-ghost" disabled={saving()} onClick={() => void never()}>
+            {t("host.dontShowAgain")}
+          </button>
+          <button class="btn btn-primary" onClick={props.onClose}>
+            {t("host.continue")}
+          </button>
+        </>
+      }
+    >
+      <p>
+        {t("host.unsupportedBody", {
+          build: store.hostHealth?.windowsBuild ?? "?",
+          minimum: store.hostHealth?.minimumWindowsBuild ?? 0,
+          freezes: store.hostHealth?.unexpectedShutdowns ?? 0,
+        })}
+      </p>
+      <p class="hint">{t("host.unsupportedHint")}</p>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
 /* Permission request dialog                                                  */
 /* ------------------------------------------------------------------------- */
 
@@ -2290,6 +2345,20 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             {t("settings.autoResume")}
           </label>
           <span class="hint">{t("settings.autoResumeHint")}</span>
+          <label class="row-inline small" style={{ "margin-top": "0.4rem" }}>
+            <input
+              type="checkbox"
+              checked={draft().auto_continue_on_start ?? true}
+              onChange={(event) =>
+                setDraft({
+                  ...draft(),
+                  auto_continue_on_start: event.currentTarget.checked,
+                })
+              }
+            />
+            {t("settings.autoContinue")}
+          </label>
+          <span class="hint">{t("settings.autoContinueHint")}</span>
           {/* The same switch the drop dialog's "don't warn me again" writes. Kept here as well
               because a decision made once should be findable afterwards, not only reversible by
               triggering the dialog again. */}
@@ -2304,6 +2373,22 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             {t("settings.warnOutside")}
           </label>
           <span class="hint">{t("settings.warnOutsideHint")}</span>
+          {/* The same switch the launch warning's "don't show this again" writes. Kept here
+              so the decision is findable afterwards, not only when the warning appears. */}
+          <label class="row-inline small" style={{ "margin-top": "0.4rem" }}>
+            <input
+              type="checkbox"
+              checked={draft().warn_on_unsupported_windows}
+              onChange={(event) =>
+                setDraft({
+                  ...draft(),
+                  warn_on_unsupported_windows: event.currentTarget.checked,
+                })
+              }
+            />
+            {t("settings.warnUnsupportedWindows")}
+          </label>
+          <span class="hint">{t("settings.warnUnsupportedWindowsHint")}</span>
         </div>
 
         <AutostartSection />

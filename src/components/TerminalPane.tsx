@@ -13,6 +13,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from "solid-js";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import * as api from "../lib/api";
@@ -26,11 +27,12 @@ import {
   restartDockerAction,
   selectedProject,
   sessionOperation,
+  startFailureHandledByBuildEvent,
   store,
   toast,
 } from "../store";
 import { t } from "../i18n";
-import { dockerDetail } from "../lib/types";
+import { dockerDetail, type AttachmentLargeFile } from "../lib/types";
 import { RestartDockerControl } from "./RestartDocker";
 import { Modal } from "./Dialogs";
 import { FolderDropDialog } from "./FolderDropDialog";
@@ -61,10 +63,71 @@ const TERMINAL_THEME = {
   white: "#e6e9f2",
 };
 
+/**
+ * Highlight colours for the terminal find bar.
+ *
+ * The addon requires the two overview-ruler colours even though this terminal has no overview
+ * ruler; providing them keeps the decoration call honest instead of casting the options.
+ */
+const SEARCH_DECORATIONS = {
+  matchBackground: "#2f3650",
+  activeMatchBackground: "#4d6bfe",
+  matchOverviewRuler: "#4d6bfe",
+  activeMatchColorOverviewRuler: "#ffc857",
+};
+
+/** Input types that do not take typed text, so typing should not be aimed at them. */
+const NON_TEXT_INPUT_TYPES = new Set([
+  "checkbox",
+  "radio",
+  "button",
+  "submit",
+  "reset",
+  "file",
+  "image",
+  "range",
+  "color",
+  "hidden",
+]);
+
+/**
+ * Whether this element is a text-entry control that should receive typed keys itself.
+ *
+ * The terminal's own helper textarea is deliberately excluded: that *is* the terminal, and a
+ * key aimed at it must go through xterm rather than be relayed a second time.
+ */
+function isTextEntryElement(element: Element | null): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  if (element.classList.contains("xterm-helper-textarea")) return false;
+  if (element.isContentEditable) return true;
+  if (element instanceof HTMLTextAreaElement) return !element.disabled;
+  if (element instanceof HTMLSelectElement) return !element.disabled;
+  if (element instanceof HTMLInputElement) {
+    return !element.disabled && !NON_TEXT_INPUT_TYPES.has(element.type);
+  }
+  const role = element.getAttribute("role");
+  return role === "textbox" || role === "searchbox" || role === "combobox";
+}
+
+/** Whether Space/Enter already mean "press this control" for the focused element. */
+function isActivatableElement(element: Element | null): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  if (element.matches("button, a[href], summary")) return true;
+  if (element instanceof HTMLInputElement) {
+    return ["checkbox", "radio", "button", "submit", "reset"].includes(element.type);
+  }
+  return element.getAttribute("role") === "button";
+}
+
 export function TerminalPane() {
   let host!: HTMLDivElement;
   let term: Terminal | undefined;
   let fit: FitAddon | undefined;
+  let searchAddon: SearchAddon | undefined;
+  let searchResultsSub: { dispose(): void } | undefined;
+  let searchInput: HTMLInputElement | undefined;
+  /** The element that had focus before Ctrl+F opened the search bar. */
+  let focusBeforeSearch: HTMLElement | null = null;
   // The button state lives in the store now: the header's Run and this one both act on the
   // same project, and when each kept its own copy a failed run could leave this one greyed
   // out for good while the header's was fine. `project.starting` also covers starts the buttons
@@ -81,19 +144,29 @@ export function TerminalPane() {
   /** True while the backend is opening a plain shell. */
   const [freeStarting, setFreeStarting] = createSignal(false);
 
+  /** The terminal find bar, toggled by Ctrl+F. */
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const [searchQuery, setSearchQuery] = createSignal("");
+  const [searchResults, setSearchResults] = createSignal({ index: -1, count: 0 });
+
   /** True while a dragged file is over the terminal. */
   const [dropping, setDropping] = createSignal(false);
   /** True while something is being copied into the sandbox. */
   const [attaching, setAttaching] = createSignal(false);
   /**
-   * Files that were dropped from outside every permitted directory.
+   * Dropped files that need the operator's confirmation first: outside the project's permitted
+   * directories, large enough to warn about, or both.
    *
-   * They are held here rather than copied: the operator gets to see what is at stake first,
-   * and saying no leaves nothing behind. `remember` is the dialog's "don't warn me again".
+   * They are held here rather than copied: the operator gets to see what is at stake and how
+   * large the files are first, and saying no leaves nothing behind. `remember` is the dialog's
+   * "don't warn me again" for the outside warning only.
    */
-  const [outsideDrop, setOutsideDrop] = createSignal<{ paths: string[]; remember: boolean } | null>(
-    null,
-  );
+  const [outsideDrop, setOutsideDrop] = createSignal<{
+    paths: string[];
+    outside: string[];
+    large: AttachmentLargeFile[];
+    remember: boolean;
+  } | null>(null);
   /** Dropped folders waiting for the grant-versus-copy decision. */
   const [folderDrop, setFolderDrop] = createSignal<string[] | null>(null);
   /**
@@ -161,6 +234,101 @@ export function TerminalPane() {
     if (normalized) term.input(normalized);
   }
 
+  /** Whether the terminal pane is the visible tab, rather than a hidden host. */
+  function terminalPaneIsVisible(): boolean {
+    return !!host && !host.closest(".tab-host-hidden");
+  }
+
+  /** Whether a dialog or presentation is laid over the window and owns the keyboard. */
+  function overlayOwnsKeyboard(): boolean {
+    return document.querySelector(".scrim, .presentation-layer, .folder-drop-layer") !== null;
+  }
+
+  /** Run one find, or clear the search selection when the query is empty. */
+  function findInTerminal(
+    query: string,
+    direction: "next" | "previous",
+    incremental: boolean,
+  ) {
+    if (!searchAddon) return;
+    if (!query) {
+      searchAddon.clearDecorations();
+      term?.clearSelection();
+      setSearchResults({ index: -1, count: 0 });
+      return;
+    }
+    // The addon reads its colours from `options.decorations`; spreading them at the top
+    // level leaves `decorations` undefined, so it neither highlights matches nor fires
+    // `onDidChangeResults` -- and the counter then says "No matches" for every query.
+    const options = { decorations: SEARCH_DECORATIONS, incremental };
+    if (direction === "next") {
+      searchAddon.findNext(query, options);
+    } else {
+      searchAddon.findPrevious(query, { ...options, incremental: false });
+    }
+  }
+
+  function searchCountLabel(): string {
+    if (!searchOpen() || !searchQuery()) return "";
+    const { index, count } = searchResults();
+    if (count <= 0) return t("terminal.searchEmpty");
+    return t("terminal.searchCount", {
+      current: index >= 0 ? index + 1 : count,
+      total: count,
+    });
+  }
+
+  /** Open the find bar, remembering where focus was so closing can put it back. */
+  function openSearch() {
+    if (searchOpen()) return;
+    const active = document.activeElement;
+    focusBeforeSearch =
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      active !== document.documentElement
+        ? active
+        : null;
+    setSearchOpen(true);
+    // Solid updates the DOM synchronously for a signal write, so this usually takes focus
+    // immediately; the microtask retries in case the input mounts a tick later.
+    searchInput?.focus();
+    searchInput?.select();
+    queueMicrotask(() => {
+      if (document.activeElement !== searchInput) {
+        searchInput?.focus();
+        searchInput?.select();
+      }
+      if (searchQuery()) findInTerminal(searchQuery(), "next", false);
+    });
+  }
+
+  /**
+   * Close the find bar and restore focus to where it was before opening, if that element still
+   * exists; otherwise focus the terminal, which is the one place a keystroke is always useful.
+   */
+  function closeSearch(restoreFocus = true) {
+    if (!searchOpen()) return;
+    setSearchOpen(false);
+    searchAddon?.clearDecorations();
+    term?.clearSelection();
+    setSearchResults({ index: -1, count: 0 });
+    const previous = focusBeforeSearch;
+    focusBeforeSearch = null;
+    if (!restoreFocus) return;
+    queueMicrotask(() => {
+      if (previous && previous.isConnected) {
+        previous.focus({ preventScroll: true });
+        if (document.activeElement === previous) return;
+      }
+      term?.focus();
+    });
+  }
+
+  function toggleSearch() {
+    if (searchOpen()) closeSearch();
+    else openSearch();
+  }
+
   onMount(() => {
     term = new Terminal({
       fontFamily:
@@ -176,6 +344,11 @@ export function TerminalPane() {
     term.loadAddon(fit);
     term.loadAddon(new WebLinksAddon());
     term.open(host);
+    searchAddon = new SearchAddon();
+    term.loadAddon(searchAddon);
+    searchResultsSub = searchAddon.onDidChangeResults((result) => {
+      setSearchResults({ index: result.resultIndex, count: result.resultCount });
+    });
 
     // Fit on the next frame, not inline. `onMount` runs while the element exists but
     // may not have its final box yet, and a fit against a box that is too tall leaves
@@ -262,6 +435,23 @@ export function TerminalPane() {
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
 
+      // Ctrl+Delete and Ctrl+Backspace delete a word. ConPTY does not reliably carry the
+      // Ctrl modifier on Delete through to the container, so send the readline/DeepCode
+      // bindings that already mean word delete: Alt+D (forward) and Ctrl+W (backward). The
+      // DeepCode patch also understands CSI 3;5~ for terminals that preserve the modifier.
+      if (event.ctrlKey && !event.altKey && !event.metaKey && key === "delete") {
+        event.preventDefault();
+        event.stopPropagation();
+        term?.input("\x1bd");
+        return;
+      }
+      if (event.ctrlKey && !event.altKey && !event.metaKey && key === "backspace") {
+        event.preventDefault();
+        event.stopPropagation();
+        term?.input("\x17");
+        return;
+      }
+
       // The plain shell is a plain terminal: Ctrl+C is SIGINT, and Ctrl+Shift+C is the
       // terminal's conventional copy. The agent's remapping below exists because the CLI
       // binds Ctrl+C, and must not follow the operator into a shell where it would make
@@ -341,6 +531,60 @@ export function TerminalPane() {
       }, 250);
     };
     host.addEventListener("keydown", onKeyDown, true);
+
+    /**
+     * Window-level keyboard routing for the terminal.
+     *
+     * Ctrl+F toggles the find bar, whether focus is in the terminal or somewhere else in the
+     * main view. Separately, typing while focus is on something that is not a text input aims
+     * the keystroke at the terminal: focus moves to xterm and the character is delivered to
+     * the PTY. A key aimed at another text input (the search bar, a settings field, a
+     * presentation textarea) is left alone so it reaches that input untouched.
+     */
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "f"
+      ) {
+        if (!terminalPaneIsVisible() || overlayOwnsKeyboard()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggleSearch();
+        return;
+      }
+      if (event.isComposing) return;
+      const active = document.activeElement;
+      // The terminal itself (its helper textarea, accessibility tree, or scrollbar) owns its
+      // keys; xterm already handles them, and relaying would send the key twice.
+      if (active instanceof Node && host.contains(active)) return;
+      // Another text input is focused: leave the event alone so the key reaches it.
+      if (isTextEntryElement(active)) return;
+      if (!terminalPaneIsVisible() || overlayOwnsKeyboard()) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = event.key;
+      const printable = key.length === 1;
+      const isBackspace = key === "Backspace";
+      const isDelete = key === "Delete";
+      const isEnter = key === "Enter";
+      if (!printable && !isBackspace && !isDelete && !isEnter) return;
+      // Space and Enter already mean "press this control" on a focused button or link.
+      if ((key === " " || isEnter) && isActivatableElement(active)) return;
+      // Only relay to a terminal that can take input; otherwise a click on a non-input
+      // surface followed by typing would raise a toast for every character.
+      const current = project();
+      const canType = mode() === "shell" ? freeRunning() : current?.running === true;
+      if (!canType) return;
+      event.preventDefault();
+      event.stopPropagation();
+      term?.focus();
+      term?.input(
+        isBackspace ? "\x7f" : isDelete ? "\x1b[3~" : isEnter ? "\r" : key,
+      );
+    };
+    window.addEventListener("keydown", onWindowKeyDown, true);
 
     // The paste event itself: the context menu's Paste, and any route the browser handles for
     // us rather than for the key handler. Files are attached; text goes through xterm's paste.
@@ -435,12 +679,14 @@ export function TerminalPane() {
       if (fitFrame !== undefined) window.cancelAnimationFrame(fitFrame);
       if (settle !== undefined) window.clearTimeout(settle);
       window.removeEventListener("resize", onWindowResize);
+      window.removeEventListener("keydown", onWindowKeyDown, true);
       host.removeEventListener("paste", onPaste, true);
       host.removeEventListener("keydown", onKeyDown, true);
       unlistenDrop?.();
       unlistenFreeExit?.();
       observer.disconnect();
       dataSub.dispose();
+      searchResultsSub?.dispose();
       term?.dispose();
     });
   });
@@ -662,6 +908,13 @@ export function TerminalPane() {
     // Keep the modes on a switch too: the project being switched to may already have a CLI
     // running, and it asked for bracketed paste on a screen this reset is about to erase.
     resetKeepingInputModes();
+    // A new terminal buffer has nothing to do with the old search; close the find bar without
+    // stealing focus back to whatever was focused before it was opened.
+    setSearchOpen(false);
+    setSearchQuery("");
+    setSearchResults({ index: -1, count: 0 });
+    searchAddon?.clearDecorations();
+    focusBeforeSearch = null;
     if (!projectId) return;
 
     const detach =
@@ -746,6 +999,7 @@ export function TerminalPane() {
    * error box means the operator does not have to find the callout on a tab they may have left.
    */
   function toastStartFailure(error: unknown, current: { id: string; name: string }) {
+    if (startFailureHandledByBuildEvent(error)) return;
     const body = describeError(error);
     toast(
       "error",
@@ -872,7 +1126,9 @@ export function TerminalPane() {
         toast("ok", t("terminal.restartedDocker", { name: current.name }));
         window.setTimeout(() => safeFit(), 120);
       } catch (error) {
-        toast("error", t("app.couldNotRestartDocker"), describeError(error));
+        if (!startFailureHandledByBuildEvent(error)) {
+          toast("error", t("app.couldNotRestartDocker"), describeError(error));
+        }
       }
     });
   }
@@ -1037,7 +1293,19 @@ export function TerminalPane() {
       const view = await api.attachPaths(current.id, paths, false);
       insertPaths(view.paths);
       reportProblems(view.problems);
-      if (view.outside.length > 0) setOutsideDrop({ paths: view.outside, remember: false });
+      if (view.outside.length > 0 || view.large.length > 0) {
+        // One dialog for both questions: a large file from outside is confirmed once, not
+        // twice, and a mixed drop collects every file that is waiting.
+        const pending = Array.from(
+          new Set([...view.outside, ...view.large.map((file) => file.path)]),
+        );
+        setOutsideDrop({
+          paths: pending,
+          outside: view.outside,
+          large: view.large,
+          remember: false,
+        });
+      }
       if (view.folders.length > 0) setFolderDrop(view.folders);
     } catch (error) {
       toast("error", t("terminal.couldNotAttach"), describeError(error));
@@ -1046,7 +1314,7 @@ export function TerminalPane() {
     }
   }
 
-  /** The operator said yes to copying files in from outside the permitted directories. */
+  /** The operator confirmed the outside warning and/or the large-file warning. */
   async function confirmOutsideDrop() {
     const pending = outsideDrop();
     const current = project();
@@ -1062,7 +1330,9 @@ export function TerminalPane() {
         await api.setSettings({ ...settings, warn_on_outside_drops: false });
         await refreshSettings();
       }
-      const view = await api.attachPaths(current.id, pending.paths, true);
+      // Both confirmations travel together: the dialog showed both questions and the operator
+      // answered both by pressing its one primary button.
+      const view = await api.attachPaths(current.id, pending.paths, true, true);
       insertPaths(view.paths);
       reportProblems(view.problems);
       setOutsideDrop(null);
@@ -1195,6 +1465,75 @@ export function TerminalPane() {
             </Show>
           </div>
         </Show>
+
+        {/* The terminal find bar. Absolute so opening it does not change the terminal's rows or
+            send a SIGWINCH to whatever TUI is drawing; it floats over the top-right corner. */}
+        <Show when={searchOpen()}>
+          <div class="terminal-search" role="search">
+            <input
+              ref={(element) => {
+                searchInput = element;
+              }}
+              class="terminal-search-input"
+              type="text"
+              spellcheck={false}
+              autocomplete="off"
+              aria-label={t("terminal.searchPlaceholder")}
+              placeholder={t("terminal.searchPlaceholder")}
+              value={searchQuery()}
+              onInput={(event) => {
+                const value = event.currentTarget.value;
+                setSearchQuery(value);
+                findInTerminal(value, "next", true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  closeSearch();
+                  return;
+                }
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  findInTerminal(searchQuery(), event.shiftKey ? "previous" : "next", false);
+                }
+              }}
+            />
+            <span class="terminal-search-count" aria-live="polite">
+              {searchCountLabel()}
+            </span>
+            <button
+              type="button"
+              class="terminal-search-btn"
+              disabled={!searchQuery()}
+              aria-label={t("terminal.searchPrevious")}
+              title={t("terminal.searchPrevious")}
+              onClick={() => findInTerminal(searchQuery(), "previous", false)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              class="terminal-search-btn"
+              disabled={!searchQuery()}
+              aria-label={t("terminal.searchNext")}
+              title={t("terminal.searchNext")}
+              onClick={() => findInTerminal(searchQuery(), "next", false)}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              class="terminal-search-btn"
+              aria-label={t("terminal.searchClose")}
+              title={t("terminal.searchClose")}
+              onClick={() => closeSearch()}
+            >
+              ×
+            </button>
+          </div>
+        </Show>
       </div>
       <Show when={dropping() || attaching()}>
         <div class="terminal-drop-hint">{attaching() ? t("terminal.attaching") : t("terminal.dropToAttach")}</div>
@@ -1272,13 +1611,13 @@ export function TerminalPane() {
         </div>
       </div>
 
-      {/* The operator dropped something from outside the project's folders. Nothing has been
-          copied yet: this is the decision, and its "don't warn me again" is the global
-          setting rather than a property of one drop. */}
+      {/* The operator dropped files that need a decision before the host copies them: outside
+          the project's folders, large enough to warn about, or both. Nothing has been copied
+          yet, and saying no leaves nothing behind. */}
       <Show when={outsideDrop()}>
         {(pending) => (
           <Modal
-            title={t("drop.title")}
+            title={pending().outside.length > 0 ? t("drop.title") : t("large.title")}
             subtitle={project()?.name ?? ""}
             onClose={() => setOutsideDrop(null)}
             footer={
@@ -1287,30 +1626,59 @@ export function TerminalPane() {
                   {t("common.cancel")}
                 </button>
                 <button class="btn btn-primary" disabled={attaching()} onClick={() => void confirmOutsideDrop()}>
-                  {attaching() ? t("common.applying") : t("drop.confirm")}
+                  {attaching()
+                    ? t("common.applying")
+                    : pending().outside.length > 0
+                      ? t("drop.confirm")
+                      : t("large.confirm")}
                 </button>
               </>
             }
           >
             <div class="stack">
-              <div class="callout callout-warn">{t("drop.risk")}</div>
-              <div class="field">
-                <label>{t("drop.files")}</label>
-                <For each={pending().paths}>
-                  {(path) => <div class="request-path mono">{path}</div>}
-                </For>
-              </div>
-              <label class="row-inline small">
-                <input
-                  type="checkbox"
-                  checked={pending().remember}
-                  onChange={(event) =>
-                    setOutsideDrop({ ...pending(), remember: event.currentTarget.checked })
-                  }
-                />
-                {t("drop.remember")}
-              </label>
-              <span class="hint">{t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}</span>
+              <Show when={pending().outside.length > 0}>
+                <div class="callout callout-warn">{t("drop.risk")}</div>
+                <div class="field">
+                  <label>{t("drop.files")}</label>
+                  <For each={pending().outside}>
+                    {(path) => <div class="request-path mono">{path}</div>}
+                  </For>
+                </div>
+              </Show>
+              <Show when={pending().large.length > 0}>
+                <div class="callout callout-warn">{t("large.body")}</div>
+                <div class="field">
+                  <label>{t("drop.files")}</label>
+                  <For each={pending().large}>
+                    {(file) => (
+                      <div class="request-path mono">
+                        {t("large.fileLine", {
+                          name: file.path.split(/[\\/]/).filter(Boolean).pop() ?? file.path,
+                          size: Math.max(1, Math.round(file.sizeBytes / (1024 * 1024))),
+                        })}
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+              <Show when={pending().outside.length > 0}>
+                <label class="row-inline small">
+                  <input
+                    type="checkbox"
+                    checked={pending().remember}
+                    onChange={(event) =>
+                      setOutsideDrop({ ...pending(), remember: event.currentTarget.checked })
+                    }
+                  />
+                  {t("drop.remember")}
+                </label>
+                <Show when={pending().large.length === 0}>
+                  <span class="hint">{t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}</span>
+                </Show>
+              </Show>
+              <Show when={pending().large.length > 0}>
+                <span class="hint">{t("large.detail")}</span>
+              </Show>
             </div>
           </Modal>
         )}

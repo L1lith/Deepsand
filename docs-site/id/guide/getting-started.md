@@ -75,13 +75,13 @@ Pertahankan penggeser pada **Seimbang** untuk sebagian besar tugas. Ini memberik
 3. Jika gambar tidak ada, Deepsand akan membuatnya terlebih dahulu dan menampilkan output build di tab Aktivitas.
 4. DeepCode CLI dimulai di dalam wadah dan muncul di terminal.
 
-Menghentikan kotak pasir akan mengakhiri wadah. Memulainya kembali akan melanjutkan sesi DeepCode sebelumnya jika ada. **Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan** dapat memulai proyek yang sedang berjalan ketika Deepsand ditutup dan mengirimkan `/continue` untuk giliran terputus.
+Menghentikan kotak pasir akan mengakhiri wadah. Memulainya kembali akan melanjutkan sesi DeepCode sebelumnya jika ada. **Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan** (dinonaktifkan secara default) dapat memulai proyek yang sedang berjalan ketika Deepsand ditutup, sementara **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika percakapan yang dilanjutkan masih memiliki pekerjaan yang belum selesai. Tugas yang sudah selesai tidak dilanjutkan; setiap proyek dapat mengganti pengaturan lanjutkan otomatis global di **Izin → Saat diluncurkan**.
 
 ## Menggunakan terminal DeepCode
 
 Tab **Terminal** adalah sesi DeepCode CLI langsung. Ketik permintaan dan tekan **Memasuki**, atau gunakan perintah garis miring untuk mengontrol sesi. `/new` memulai percakapan baru, `/resume` melanjutkan percakapan sebelumnya, `/model` mengubah model, dan `/` membuka menu perintah. Sakelar **Agen / Cangkang** di atas terminal dapat membuka `bash` normal di kotak pasir yang sama tanpa mengganggu agen.
 
-`Shift+Enter` atau `Ctrl+J` menambahkan jeda baris. `Ctrl+C` menyalin pilihan, sementara `Ctrl+T` menyela putaran lari. Seret file atau folder ke terminal atau tempel tangkapan layar dan Deepsand menyisipkan jalur kotak pasir untuk Anda; folder yang dijatuhkan dapat diberikan atau disalin.
+`Shift+Enter` atau `Ctrl+J` menambahkan jeda baris. `Ctrl+C` menyalin pilihan, sementara `Ctrl+T` menyela putaran yang sedang berjalan. Tekan `Ctrl+F` untuk mencari terminal, `Ctrl+Delete` atau `Ctrl+Backspace` untuk menghapus kata, dan `Up`/`Down` untuk menelusuri riwayat tanpa kehilangan draf yang belum terkirim. Seret file atau folder ke terminal atau tempel tangkapan layar dan Deepsand menyisipkan jalur kotak pasir untuk Anda; folder yang dijatuhkan dapat diberikan atau disalin, dan file besar ditanyakan sebelum disalin.
 
 Baca [Menggunakan terminal DeepCode](./deepcode-terminal) untuk perintah utama, pintasan keyboard, dan langkah pemulihan.
 
@@ -91,7 +91,7 @@ Ketika DeepCode memerlukan direktori, tujuan jaringan, alat, atau sumber daya la
 
 - **Berikan akses** mengizinkan permintaan dan melanjutkan sesi.
 - **Tidak sekarang** menolaknya kali ini; model mungkin bertanya lagi nanti.
-- **Jangan bertanya lagi** menolaknya, dan Deepsand kemudian menolak jalur tersebut (dan semua yang ada di bawahnya) atau host itu (dan subdomainnya) itu sendiri, tidak hanya dengan kata-kata. Setiap blok tercantum dalam Izin, di mana Anda dapat mengangkatnya kembali.
+- **Jangan bertanya lagi** menolaknya, dan Deepsand kemudian menolak jalur tersebut (dan semua yang ada di bawahnya) atau host itu (dan subdomainnya) itu sendiri, tidak hanya dengan kata-kata. Setiap blok tercantum dalam Izin, tempat Anda dapat mengangkatnya kembali.
 - Hibah direktori membuat ulang kontainer dengan mount baru terpasang.
 
 Pratinjau Asisten menggunakan ide yang sama: ini adalah pertanyaan untuk Anda, bukan pemberian izin, dan kotak pasir tetap dijeda saat ada yang terbuka. Setelah lima menit tenang, daftar proyek menampilkan **menganggur**; mengetik di terminal akan melanjutkannya. Setelah tiga puluh menit tenang dengan setiap sandbox menganggur, Docker Desktop mungkin menampilkan **Docker tertidur**; Jalankan atau **Mulai Docker Desktop** membangunkannya.

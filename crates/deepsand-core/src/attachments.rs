@@ -8,8 +8,9 @@
 //!   precisely so the original is reachable.
 //! * A file from **anywhere else** is outside what the project is allowed to see. It has to
 //!   be copied in, and where it is copied matters: putting it in the workspace would drop an
-//!   arbitrary file into a git repository, and the next `git add -A` would commit it. It goes
-//!   somewhere disposable instead (see `ATTACHMENT_DROP_DIR` in the app crate).
+//!   arbitrary file into a git repository, and the next `git add -A` would commit it. Small
+//!   files go to a disposable tmpfs path; files too large for a RAM-backed tmpfs go to the
+//!   disk-backed attachments directory in the session state volume.
 //!
 //! The comparison is on canonical paths. A grant's `host_path` is stored canonical, and the
 //! dropped path is canonicalised before it is compared, so `..` or a symlink cannot make a
@@ -18,6 +19,56 @@
 use crate::model::{Grant, Project};
 use crate::paths;
 use std::path::Path;
+
+/// Where the host puts a dropped file inside the sandbox's disposable `/tmp` tmpfs.
+pub const INCOMING_DIR: &str = "/tmp/deepsand-incoming";
+
+/// Where pasted bytes and files too large for `/tmp` are written: inside the session state
+/// volume, which is disk-backed and writable by the sandbox user.
+///
+/// This is the same directory `deepsand_request_*` attachments use. It is deliberately not
+/// the workspace: an uploaded file is an input to a conversation, not part of a repository.
+pub const ATTACHMENTS_DIR: &str = "/home/deepcode/.deepcode/attachments";
+
+/// A dropped file larger than this does not go into `/tmp`.
+///
+/// `/tmp` is a tmpfs, which is RAM, and its size is fitted to a fraction of the container's
+/// memory. Writing a multi-gigabyte HDRI or archive into it can consume the whole VM's
+/// memory and take the container down with an OOM kill. Anything above this ceiling goes to
+/// the disk-backed state volume instead.
+pub const TMPFS_ATTACHMENT_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Warn the operator before copying a dropped file this large into the sandbox.
+///
+/// This is a courtesy, not a permission control: the copy is still streamed rather than read
+/// into memory. It exists because a large file takes time and disk space and looks stuck
+/// without an explanation.
+pub const LARGE_ATTACHMENT_WARN_BYTES: u64 = 128 * 1024 * 1024;
+
+/// Which directory a dropped file of `size` bytes belongs in.
+pub fn dropped_file_dir(size: u64) -> &'static str {
+    if size > TMPFS_ATTACHMENT_MAX_BYTES {
+        ATTACHMENTS_DIR
+    } else {
+        INCOMING_DIR
+    }
+}
+
+/// Whether copying a dropped file of `size` bytes deserves a confirmation first.
+pub fn warns_about_size(size: u64) -> bool {
+    size >= LARGE_ATTACHMENT_WARN_BYTES
+}
+
+/// Whether a sandbox path is one the host itself produced for an attachment.
+///
+/// Used as the allowlist boundary for presentation image/file fields. The path has to be
+/// inside one of the attachment directories, on a separator boundary, so a sibling directory
+/// whose name merely starts with the same prefix cannot pass for it.
+pub fn is_attachment_path(path: &str) -> bool {
+    [INCOMING_DIR, ATTACHMENTS_DIR].iter().any(|dir| {
+        path.starts_with(dir) && path.as_bytes().get(dir.len()) == Some(&b'/')
+    })
+}
 
 /// The path the sandbox sees for `canonical`, when it is inside the workspace or a grant.
 pub fn in_sandbox_path(canonical: &Path, workspace_root: &Path, grants: &[Grant]) -> Option<String> {
@@ -172,5 +223,37 @@ mod attachment_path_tests {
         let grants = vec![grant(&gone, "/grants/gone")];
 
         assert_eq!(in_sandbox_path(&file, &root, &grants), None);
+    }
+
+    #[test]
+    fn a_large_dropped_file_is_routed_to_the_disk_backed_state_volume_not_the_tmpfs() {
+        // The 1.4 GB HDRI that killed the VM: /tmp is a tmpfs sized to a fraction of the
+        // container's memory, so a large file must not be written there.
+        assert_eq!(dropped_file_dir(0), INCOMING_DIR);
+        assert_eq!(dropped_file_dir(TMPFS_ATTACHMENT_MAX_BYTES), INCOMING_DIR);
+        assert_eq!(
+            dropped_file_dir(TMPFS_ATTACHMENT_MAX_BYTES + 1),
+            ATTACHMENTS_DIR
+        );
+        assert_eq!(dropped_file_dir(1_400_000_000), ATTACHMENTS_DIR);
+    }
+
+    #[test]
+    fn a_large_file_is_announced_before_it_is_copied() {
+        assert!(!warns_about_size(1024 * 1024));
+        assert!(!warns_about_size(LARGE_ATTACHMENT_WARN_BYTES - 1));
+        assert!(warns_about_size(LARGE_ATTACHMENT_WARN_BYTES));
+        assert!(warns_about_size(1_400_000_000));
+    }
+
+    #[test]
+    fn only_the_host_attachment_directories_are_attachment_paths() {
+        assert!(is_attachment_path("/tmp/deepsand-incoming/photo.png"));
+        assert!(is_attachment_path(
+            "/home/deepcode/.deepcode/attachments/1797-shot.png"
+        ));
+        assert!(!is_attachment_path("/tmp/deepsand-incoming-evil/x"));
+        assert!(!is_attachment_path("/home/deepcode/.deepcode/settings.json"));
+        assert!(!is_attachment_path("/workspace/shot.png"));
     }
 }

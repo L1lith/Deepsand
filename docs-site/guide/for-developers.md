@@ -47,6 +47,22 @@ The explicit quit paths reuse the same machinery. With `AppSettings::stop_docker
 
 Before an idle session is stopped, `stop_broker` writes its unanswered request ids to a host-only `deferred-requests.json` sidecar. The request files stay in the spool. On the next Run the last conversation is resumed, the broker re-announces each request with `deferred: true`, and `deepsand_check_request` remains the collector. Answering a restored popup queues a replay prompt; once the CLI is at a non-busy prompt, the host submits it as a new user turn. The suspended MCP call itself is not replayed. A request file cannot claim `deferred`, and the sidecar lives in the state directory, which the sandbox sees read-only.
 
+The activity report also carries `turnBusy`, separate from `busy`: `busy` includes background processes, while `turnBusy` excludes them. A replay waits for `turnBusy` to clear (bounded), so a dev server left running does not stop the queued answer, and a real running turn is waited for rather than mistaken for idle. `spawn_session` marks any request already in the spool as deferred before the new CLI exists, so a crash that never ran `stop_broker` still delivers the operator's answer as a replay.
+
+## Startup, auto-continue and container cleanup
+
+Whether a project starts on launch (`auto_resume_on_launch` / per-project `resume_on_launch`) and whether a start continues its conversation (`auto_continue_on_start`, on by default, with a per-project override) are separate decisions. When `--last` is used, the start path reads DeepCode's `sessions-index.json` from the state volume through `Docker::volume_session_index` (a read-only `/bin/cat` throwaway container), selects the entry with the greatest `updateTime` and applies `deepsand_core::deepcode_state::status_allows_auto_continue`. Only `processing`, `pending`, `interrupted` and `failed` get `/continue`; `completed` and operator-waiting states do not, and an unreadable index skips rather than guessing. A restored popup answer or pending popup still wins over the synthetic prompt.
+
+Container cleanup is serialised against starts. Startup orphan cleanup and the periodic sweep skip while `AppState::any_starting()` holds `begin_start`, and both take `AppState::cleanup_gate` before re-checking; the start path holds that gate around `check_host_sharing`. Removing a bind-mounted container while the sharing probe runs `docker create` + `docker cp` can wedge Docker Desktop's file-sharing layer, and the probe timeout would leave another stale container for the next launch. `Docker::remove_container` returns whether the container is actually gone, and a failed removal stops the sweep instead of spending a leash per container.
+
+## Attachments, host health and terminal input
+
+`attachments::dropped_file_dir` is the single rule for where a dropped file is copied: small files go to the RAM-backed `/tmp/deepsand-incoming`, while files above `TMPFS_ATTACHMENT_MAX_BYTES` (64 MiB) go to `/home/deepcode/.deepcode/attachments` in the persistent state volume so a large upload cannot exhaust the container's memory. Files at or above 128 MiB are returned for confirmation first, and an outside-project and large-file warning are combined into one dialog. Uploads into a paused popup thaw the container only for the host copy; pasted or picked bytes are capped at 25 MB.
+
+`runtime/bin/patch-deepcode-prompt-input.mjs` keeps an unsent prompt draft in refs across history navigation and parses xterm's modified Delete sequences so `Ctrl+Delete` and `Ctrl+Backspace` delete whole words. The window adds a floating find bar on `Ctrl+F` and routes typed keys to the terminal unless another text input owns the keyboard.
+
+On Windows, `host_health.rs` reads the build number, recent unexpected-shutdown events and the last bugcheck. `deepsandctl doctor` prints them, the app logs warnings at startup and shows a non-blocking warning dialog below Docker Desktop's supported build.
+
 See [Desktop features](./desktop) for the operator-facing behaviour.
 
 ## Permissions

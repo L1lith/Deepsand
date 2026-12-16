@@ -13,7 +13,7 @@ Deepsand là ứng dụng máy tính để bàn Tauri với ba lớp chính:
 
 - **Cửa sổ** là giao diện SolidJS. Nó hiển thị trạng thái và gửi ý định; nó không quyết định chính sách.
 - **Lớp Tauri** hiển thị các lệnh trên máy tính để bàn và dịch cùng một bề mặt lệnh sang máy chủ HTTP loopback cho các máy khách từ xa.
-- **`deepsand-core`** sở hữu các quy tắc. Xác thực đường dẫn, gói `docker run`, nhà môi giới cấp phép, proxy đầu ra, kho lưu trữ bí mật được mã hóa và kho lưu trữ trạng thái đều tồn tại ở đó.
+- **`deepsand-core`** sở hữu các quy tắc. Xác thực đường dẫn, gói `docker run`, nhà môi giới cấp phép, proxy đầu ra, kho lưu trữ bí mật được mã hóa và kho lưu trữ trạng thái đều nằm ở đó.
 
 Ứng dụng dành cho máy tính để bàn và trình điều khiển dòng lệnh `deepsandctl` sử dụng cùng một lõi nên chúng không thể tách rời nhau trong một quyết định bảo mật.
 
@@ -47,13 +47,29 @@ Các đường dẫn thoát rõ ràng sẽ sử dụng lại cùng một máy m�
 
 Trước khi dừng phiên nhàn rỗi, `stop_broker` ghi các id yêu cầu chưa được trả lời của nó vào một sidecar `deferred-requests.json` chỉ dành cho máy chủ. Các tập tin yêu cầu vẫn còn trong bộ đệm. Trong lần Chạy tiếp theo, cuộc trò chuyện cuối cùng được tiếp tục, nhà môi giới thông báo lại từng yêu cầu với `deferred: true` và `deepsand_check_request` vẫn là người thu thập. Việc trả lời một cửa sổ bật lên được khôi phục sẽ đưa ra lời nhắc phát lại; khi CLI ở dấu nhắc không bận, máy chủ sẽ gửi nó khi đến lượt người dùng mới. Bản thân cuộc gọi MCP bị tạm dừng không được phát lại. Tệp yêu cầu không thể yêu cầu `deferred` và sidecar nằm trong thư mục trạng thái mà hộp cát thấy ở chế độ chỉ đọc.
 
+Báo cáo hoạt động cũng chứa `turnBusy`, tách biệt với `busy`: `busy` bao gồm các quy trình nền, trong khi `turnBusy` loại trừ chúng. Quá trình phát lại chờ `turnBusy` xóa (bị giới hạn), do đó, máy chủ nhà phát triển đang chạy không dừng câu trả lời được xếp hàng đợi và một lượt chạy thực sự sẽ được chờ đợi thay vì bị nhầm là không hoạt động. `spawn_session` đánh dấu bất kỳ yêu cầu nào đã có trong bộ đệm là bị trì hoãn trước khi CLI mới tồn tại, do đó, sự cố chưa bao giờ chạy `stop_broker` vẫn gửi câu trả lời của nhà điều hành dưới dạng phát lại.
+
+## Khởi động, tự động tiếp tục và dọn dẹp vùng chứa
+
+Liệu một dự án có bắt đầu khi khởi chạy hay không (`auto_resume_on_launch` / mỗi dự án `resume_on_launch`) và liệu một khởi đầu có tiếp tục cuộc trò chuyện của nó hay không (`auto_continue_on_start`, được bật theo mặc định, có ghi đè cho mỗi dự án) là những quyết định riêng biệt. Khi `--last` được sử dụng, đường dẫn bắt đầu sẽ đọc `sessions-index.json` của DeepCode từ ổ đĩa trạng thái thông qua `Docker::volume_session_index` (vùng chứa `/bin/cat` chỉ đọc), chọn mục nhập có `updateTime` lớn nhất và áp dụng `deepsand_core::deepcode_state::status_allows_auto_continue`. Chỉ `processing`, `pending`, `interrupted` và `failed` nhận được `/continue`; `completed` và các trạng thái chờ của nhà điều hành thì không, và một chỉ mục không thể đọc được sẽ bỏ qua thay vì đoán. Câu trả lời bật lên được khôi phục hoặc cửa sổ bật lên đang chờ xử lý vẫn chiếm ưu thế trước lời nhắc tổng hợp.
+
+Việc dọn dẹp vùng chứa được tuần tự hóa khi bắt đầu. Khởi động dọn dẹp mồ côi và bỏ qua quá trình quét định kỳ trong khi `AppState::any_starting()` giữ `begin_start` và cả hai đều lấy `AppState::cleanup_gate` trước khi kiểm tra lại; đường dẫn bắt đầu giữ cổng đó xung quanh `check_host_sharing`. Việc xóa vùng chứa được gắn liên kết trong khi thăm dò chia sẻ chạy `docker create` + `docker cp` có thể chèn lớp chia sẻ tệp của Docker Desktop và thời gian chờ của thăm dò sẽ để lại một vùng chứa cũ khác cho lần khởi chạy tiếp theo. `Docker::remove_container` trả về xem vùng chứa có thực sự biến mất hay không và việc xóa không thành công sẽ dừng quá trình quét thay vì tốn một dây xích cho mỗi vùng chứa.
+
+## Tệp đính kèm, tình trạng máy chủ và đầu vào thiết bị đầu cuối
+
+`attachments::dropped_file_dir` là quy tắc duy nhất về nơi sao chép tệp bị rơi: các tệp nhỏ sẽ chuyển đến `/tmp/deepsand-incoming` được hỗ trợ bởi RAM, trong khi các tệp trên `TMPFS_ATTACHMENT_MAX_BYTES` (64 MiB) sẽ chuyển đến `/home/deepcode/.deepcode/attachments` ở ổ đĩa trạng thái liên tục để tải lên lớn không thể làm cạn kiệt bộ nhớ của vùng chứa. Các tệp ở mức 128 MiB trở lên sẽ được trả về để xác nhận trước tiên và cảnh báo tệp lớn và tệp lớn được kết hợp thành một hộp thoại. Tải lên một cửa sổ bật lên bị tạm dừng chỉ làm tan băng vùng chứa cho bản sao máy chủ; byte được dán hoặc chọn được giới hạn ở mức 25 MB.
+
+`runtime/bin/patch-deepcode-prompt-input.mjs` giữ một bản nháp nhắc nhở chưa gửi trong các tham chiếu trên toàn bộ điều hướng lịch sử và phân tích các chuỗi Xóa đã sửa đổi của xterm để `Ctrl+Delete` và `Ctrl+Backspace` xóa toàn bộ các từ. Cửa sổ thêm thanh tìm kiếm nổi trên `Ctrl+F` và định tuyến các phím đã nhập đến thiết bị đầu cuối trừ khi một kiểu nhập văn bản khác sở hữu bàn phím.
+
+Trên Windows, `host_health.rs` đọc số bản dựng, các sự kiện tắt máy đột ngột gần đây và lần kiểm tra lỗi cuối cùng. `deepsandctl doctor` in chúng, ứng dụng ghi lại cảnh báo khi khởi động và hiển thị hộp thoại cảnh báo không chặn bên dưới bản dựng được hỗ trợ của Docker Desktop.
+
 Xem [Tính năng máy tính để bàn](./desktop) để biết hành vi hướng tới người vận hành.
 
 ## Quyền
 
 Hộp cát có thể yêu cầu thêm quyền truy cập nhưng không thể cấp quyền truy cập đó. Một yêu cầu cấp phép được ghi vào một ống chỉ; nhà môi giới máy chủ xác nhận nó và tạm dừng vùng chứa. Người điều hành nhìn thấy yêu cầu và quyết định.
 
-Việc phê duyệt yêu cầu thư mục sẽ tạo lại vùng chứa có liên kết gắn kết mới và tiếp tục phiên. Từ chối là một trong hai câu trả lời và mô hình được thông báo: **Đừng hỏi lại** là câu trả lời cuối cùng, trong khi **Không phải bây giờ** từ chối lần này và cho biết mô hình có thể hỏi lại sau. Lời từ chối cuối cùng được lưu trữ trong dự án và được thực thi bởi máy chủ: không có giá trị gắn kết nào được tạo cho đường dẫn hoặc bất kỳ thứ gì bên dưới nó và máy chủ bị từ chối sẽ trở thành quy tắc từ chối bao trùm các tên miền phụ của nó. Các lệnh chặn được liệt kê trong Quyền và có thể được dỡ bỏ ở đó, bởi vì một quyết định không còn đường quay lại là một cái bẫy hơn là một sự lựa chọn.
+Việc phê duyệt yêu cầu thư mục sẽ tạo lại vùng chứa có liên kết gắn kết mới và tiếp tục phiên. Từ chối là một trong hai câu trả lời và mô hình được thông báo: **Đừng hỏi lại** là câu trả lời cuối cùng, trong khi **Không phải bây giờ** từ chối lần này và cho biết mô hình có thể hỏi lại sau. Lời từ chối cuối cùng được lưu trữ trong dự án và được máy chủ thực thi: không có giá trị gắn kết nào được tạo cho đường dẫn hoặc bất kỳ thứ gì bên dưới nó và máy chủ bị từ chối sẽ trở thành quy tắc từ chối bao trùm các tên miền phụ của nó. Các lệnh chặn được liệt kê trong Quyền và có thể được dỡ bỏ ở đó, bởi vì một quyết định không còn đường quay lại là một cái bẫy hơn là một sự lựa chọn.
 
 Yêu cầu về thứ gì đó mà hộp cát đã có sẽ bị từ chối kèm theo lời giải thích. Không có đường dẫn phê duyệt tự động, bởi vì phê duyệt im lặng sẽ là sự đồng ý mà nhà điều hành không bao giờ đưa ra.
 

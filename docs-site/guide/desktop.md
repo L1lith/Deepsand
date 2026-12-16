@@ -1,6 +1,6 @@
 ---
 title: Desktop features
-description: Agent previews, image and file fields, terminating a run, resuming projects, quitting completely, startup and tray behaviour, tool updates, Docker Desktop shares and remote access.
+description: Agent previews, image and file fields, terminating a run, resuming and auto-continuing projects, quitting completely, startup and tray behaviour, tool updates, Docker Desktop recovery and shares, Windows compatibility and remote access.
 ---
 
 # Desktop features
@@ -30,7 +30,7 @@ An image preview accepts PNG, JPEG, GIF and WebP files from `/workspace` or a sh
 
 The assistant may add buttons, text fields, image fields, file fields or a short question form below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
 
-An **image field** opens the native image picker or accepts a dropped PNG, JPEG, GIF or WebP file. A **file field** accepts any file. Either can also accept a dropped folder: Deepsand asks whether to give the folder read access, give it read/write access, or copy it into the sandbox's temporary incoming folder. A file or folder inside `/workspace` or a grant is named where the sandbox already sees it; anything from elsewhere is copied to `/tmp/deepsand-incoming` after you confirm. Only sandbox paths are returned to the model, never a host path.
+An **image field** opens the native image picker or accepts a dropped PNG, JPEG, GIF or WebP file. A **file field** accepts any file. Either can also accept a dropped folder: Deepsand asks whether to give the folder read access, give it read/write access, or copy it into the sandbox's temporary incoming folder. A file or folder inside `/workspace` or a grant is named where the sandbox already sees it; anything from elsewhere is copied to `/tmp/deepsand-incoming` after you confirm. Large files follow the terminal's rules: over 64 MiB they go to the disk-backed attachments folder in the sandbox's persistent state volume instead of the RAM-backed `/tmp`, files of 128 MiB or larger ask for size confirmation first, and the outside and large-file questions are combined into one dialog when both apply. Pickers and pasted bytes are capped at 25 MB. Only sandbox paths are returned to the model, never a host path.
 
 Both HTML previews and images can also carry a **question form**: one optional comment, or a short series of questions submitted together. Each question gets a native label and optional placeholder or multiline field outside the preview. The answer arrives with the rest of the presentation answer; it is still data for the model, not a permission decision.
 
@@ -81,13 +81,16 @@ The normal close button follows **Settings → Closing**:
 
 **Settings → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened.
 
-## Resume projects on launch
+## Resuming projects and continuing conversations
 
-**Settings → Behaviour → Resume projects on launch** is a global setting, off by default. It starts every project that was running when Deepsand last closed. The per-project **On launch** switch in **Permissions** remains available for starting only that project; the global setting widens the same opt-in to every project that was running.
+Two separate settings in **Settings → Behaviour** control what happens when a project starts:
 
-When a project resumes with `--last`, Deepsand waits for the CLI to reach a stable idle prompt and sends `/continue`, so an interrupted turn picks up without you typing anything. It does not send `/continue` when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup appears first: the popup's answer is what resumes that turn.
+- **Resume projects on launch** (off by default) starts every project that was running when Deepsand last closed. The per-project **On launch** switch in **Permissions** remains available for starting only that project.
+- **Continue automatically on start** (on by default) sends `/continue` when a start resumes an earlier conversation with `--last`, whether you pressed **Run** or the project resumed on launch.
 
-Input typed while `/continue` is being submitted is held and delivered afterward. Automatic resume starts sandboxes and can spend model tokens without a fresh prompt, so it is an explicit choice; turn it off to return to starting projects only when you press **Run**.
+Before sending `/continue`, Deepsand reads DeepCode's own session index from the project's state volume and checks the status of the conversation `--last` will open. Only unfinished turns — `processing`, `pending`, `interrupted` or `failed` — are continued. A `completed` session is left alone because the task already finished, and states that belong to an operator answer (`waiting_for_user`, `ask_permission`, `permission_denied`) are not given a synthetic turn. An unreadable state skips auto-continue rather than guessing.
+
+A fresh session never receives `/continue`. It is also skipped when a restored popup answer is already queued or a permission or preview popup appears first: the popup's answer is what resumes that turn. Input typed while `/continue` is being submitted is held and delivered afterward. Automatic continue spends model tokens without a fresh prompt, so it can be turned off globally or overridden per project in **Permissions → On launch** (**Use global setting**, **Always continue**, or **Never auto-continue**).
 
 ## Updates and cached tools
 
@@ -97,7 +100,7 @@ Deepsand keeps the tools it builds in a cache so the next image build can copy t
 
 - An entry is rebuilt after two weeks.
 - The app asks npm and crates.io what they offer for the cached versions shortly after startup and every six hours. **Check now** runs the same check immediately.
-- A cache entry that is wrong for the build is discarded, not trusted. The DeepCode CLI is refreshed separately before every start.
+- A cache entry that is wrong for the build is discarded, not trusted. The DeepCode CLI is pinned to the release's tested version and is part of the runtime revision, so changing the pin rebuilds that layer on the next Run.
 
 ## Docker Desktop shares
 
@@ -106,6 +109,16 @@ Docker Desktop records every folder used as a bind mount and does not remove ent
 **Settings → Docker Desktop shares** shows how many shares are configured and how many no longer exist. **Prune stale shares** stops Docker Desktop, backs up its settings file, removes only shares whose paths are missing, starts Docker Desktop again and verifies that the engine answers. Existing paths are never removed.
 
 This is a maintenance action, not something Deepsand does during normal use. Pruning stops every container on the machine while Docker Desktop restarts.
+
+## When Docker Desktop stops answering
+
+Before a sandbox starts, Deepsand runs a bounded read probe against every host directory it is about to mount. Docker Desktop can still answer its control plane (`version`, `ps`, `create`) while its file-sharing layer stops servicing the `docker cp` call behind that probe. The probe waits 15 seconds, then reports the container runtime as not answering rather than blaming the directory, and the status strip and error box offer **Restart Docker Desktop** and retry.
+
+Deepsand does not restart Docker Desktop automatically, because that ends every container on the machine. It also keeps container cleanup from running during a start: the startup orphan sweep and the periodic sweep skip while a start is in flight, and a cleanup already in progress finishes before the mount probe begins, so deleting a stale bind-mounted container cannot race the probe.
+
+## Windows compatibility warning
+
+Docker Desktop requires Windows 10 22H2 (build 19044) or newer. On an older Windows build, or when the host has a history of unexpected shutdowns or bugchecks, Deepsand shows a warning after the window opens. It never blocks a start: **Continue anyway** dismisses it for that launch, and **Don't show this again** turns it off in **Settings → Behaviour → Warn when this Windows build is unsupported by Docker Desktop**. A host freeze on an unsupported build is a host problem; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck so it can be diagnosed after a reboot.
 
 ## Remote access
 

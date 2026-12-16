@@ -31,7 +31,7 @@ Ohun gbogbo miiran ti a ṣalaye nibi ni aabo ni ijinle lori oke ti aala naa.
 | Ko si | Nikan opin awoṣe awoṣe nipasẹ aṣoju Deepsand. |
 | Akosile | Ojuami ipari awoṣe, aṣoju, ati awọn agbalejo tabi awọn adirẹsi lori atokọ iyọọda. |
 | Ayelujara | Wiwọle Intanẹẹti, pẹlu agbegbe ati awọn sakani ikọkọ ti dina mọ inu eiyan naa. |
-| Ni kikun | Wiwọle Ayelujara laisi bulọọki-nẹtiwọọki agbegbe. Lo nikan nigbati apoti iyanrin nilo nitootọ nẹtiwọki agbegbe rẹ. |
+| Ni kikun | Wiwọle Ayelujara laisi bulọki-nẹtiwọọki agbegbe. Lo nikan nigbati apoti iyanrin nilo nitootọ nẹtiwọki agbegbe rẹ. |
 
 Orukọ ogun ti a gba laaye lọ nipasẹ aṣoju, eyiti o pinnu orukọ funrararẹ ati kọ abajade ni aaye adirẹsi ikọkọ. Adirẹsi ti a gba laaye ni a gba laaye taara nipasẹ awọn ofin eiyan, nitori alabara data tabi eto miiran ti kii ṣe HTTP ko le lo aṣoju naa. A ibudo ti a npè ni ni ohun titẹsi ti wa ni tun atejade lori awọn ogun ká loopback, ko lori gbogbo ni wiwo.
 
@@ -43,13 +43,17 @@ Aworan kan gbọdọ yanju inu `/workspace` tabi ẹbun kan, jẹ PNG, JPEG, GIF
 
 Awọn bọtini, awọn aaye ọrọ, awọn aaye aworan, awọn aaye faili ati awọn fọọmu ibeere ti o dahun awotẹlẹ jẹ awọn iṣakoso agbalejo abinibi ni ita iframe. Oluranlọwọ ko le pese ipe pada tabi URL kan. Idahun awotẹlẹ jẹ data fun awoṣe, kii ṣe ifunni igbanilaaye: ko le ṣafikun oke kan, gba agbalejo kan tabi ṣafihan aṣiri kan. Pipade ati ìdènà ni awọn ipinnu wiwo; ìdènà pa agbara ifihan kuro fun iṣẹ akanṣe naa. **Pari oluranlowo run** jẹ iṣe oniṣẹ agbegbe, kii ṣe idahun tabi ẹbun: o tilekun ibeere naa o firanṣẹ Esc kanna ni idalọwọduro bi ebute naa.
 
+Aworan ati awọn ikojọpọ aaye faili lọ nipasẹ ọna asomọ kanna bi awọn ebute ebute silẹ: faili kan tẹlẹ inu `/workspace` tabi ẹbun kan ti wa ni orukọ ni aaye, faili ita kan nilo ijẹrisi ṣaaju ki o to daakọ, ati pe awọn ọna apoti iyanrin nikan de awoṣe naa. Lakoko ti awotẹlẹ kan di apoti iyanrin ti o da duro, agbalejo naa yo apoti naa nikan fun ẹda yẹn o si da duro lẹẹkansi; oluranlowo Tan si maa wa dina lori igarun ti ko dahun. Lẹẹmọ tabi mu awọn baiti ti wa ni capped ni 25 MB, ati awọn ti o tobi awọn faili tẹle awọn kanna ìmúdájú ati jubẹẹlo-fipamọ awọn ofin apejuwe ni isalẹ.
+
 Agbejade ti o tun pada jẹ faili ibeere kanna ati lọ nipasẹ afọwọsi kanna ati ọna idahun. Aami `deferred` ti kọ nipasẹ agbalejo ni itọsọna ipinlẹ, eyiti apoti iyanrin n rii kika-nikan; faili ìbéèrè ko le beere rẹ. Sisisẹsẹhin idahun sọ fun awoṣe ti o tun pada lati gba pẹlu `deepsand_check_request`; ko funni ni nkankan funrararẹ. Sisisẹsẹhin naa ti wa silẹ ni kete ti CLI ko ṣiṣẹ, ati titẹ titẹ sii duro titi yoo fi pari.
 
 ## Awọn folda ti o so
 
 Sisọ folda kan jẹ ipinnu oniṣẹ ti o han gbangba, kii ṣe nkan ti awoṣe le ṣe okunfa funrararẹ. Ifọrọwerọ naa nfunni ni ẹbun kika, ẹbun kika/kikọ, ẹda kan sinu folda ti nwọle fun igba diẹ ti apoti iyanrin, tabi fagilee.
 
-Ẹbun kan n lọ nipasẹ isọdọkan kanna, awọn sọwedowo-ọna dina ati eto imulo fifi sori ẹrọ bi eyikeyi itọsọna pinpin miiran, ati pe o le tun apoti iyanrin bẹrẹ ki a le ṣafikun oke tuntun naa. A daakọ lọ si `/tmp/deepsand-incoming`, eyi ti o wa ni ita gbogbo òke ati ki o farasin nigbati awọn eiyan ti wa ni tun. Awọn aami ati awọn faili pataki ti wa ni fo, ẹda naa ni opin, ati pe awoṣe gba awọn ipa-ọna apoti iyanrin ju awọn ọna ogun lọ. Ifagile so ohunkohun ko si fi tọ tabi agbejade silẹ bi o ti jẹ.
+Ẹbun kan n lọ nipasẹ isọdọkan kanna, awọn sọwedowo-ọna dina ati eto imulo fifi sori ẹrọ bi eyikeyi itọsọna pinpin miiran, ati pe o le tun apoti iyanrin bẹrẹ ki a le ṣafikun oke tuntun naa. A daakọ lọ si `/tmp/deepsand-incoming`, eyi ti o wa ni ita gbogbo òke ati ki o farasin nigbati awọn eiyan ti wa ni tun. Awọn aami aami ati awọn faili pataki ti wa ni fo, ẹda naa ni opin, ati pe awoṣe gba awọn ipa-ọna apoti iyanrin ju awọn ọna ogun lọ. Ifagile so ohunkohun ko si fi tọ tabi igarun silẹ bi o ti jẹ.
+
+Faili kan ti o ju silẹ loke 64 MiB ni a daakọ si `/home/deepcode/.deepcode/attachments` ni iwọn didun ipinlẹ ti o ni atilẹyin disk apoti iyanrin dipo `/tmp` ti Ramu ti o ṣe afẹyinti, nitorina ikojọpọ ti o tobi pupọ ko le mu iranti eiyan kuro. Awọn faili ni tabi loke 128 MiB tun nilo ìmúdájú iwọn ṣaaju ki o to daakọ eyikeyi awọn baiti, ati pe faili ti o tobi mejeeji ati lati ita iṣẹ akanṣe ni a fi idi mulẹ lẹẹkan ni ajọṣọrọsọ kanna. Ko si opin irin ajo ti o wa ninu oke iṣẹ akanṣe tabi ẹbun kan, ati pe ko ṣe afihan ọna ogun si awoṣe naa.
 
 ## Iyipada ikoko
 
@@ -68,7 +72,7 @@ Ibere ​​fun nkan ti apoti iyanrin ti ni tẹlẹ ni a kọ pẹlu alaye kan,
 - Olupese awoṣe le wo akoonu ti o firanṣẹ si.
 - Awọn faili ti o gbe sinu aaye iṣẹ han si apoti iyanrin ati pe o le yipada tabi paarẹ.
 - Ohun elo aiṣedeede tabi itọnisọna awoṣe le tun beere fun iraye si. Ipinnu naa jẹ tirẹ.
-- Docker funrararẹ wa ni ita aala. Jeki Docker Desktop ati ẹrọ iṣẹ ti gbalejo imudojuiwọn.
+- Docker funrararẹ wa ni ita aala. Jeki Docker Desktop ati ẹrọ ṣiṣe ẹrọ imudojuiwọn.
 
 ## Ka siwaju
 

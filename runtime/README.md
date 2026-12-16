@@ -21,6 +21,7 @@ runtime/
 │  ├─ patch-deepcode-mcp-timeout.mjs  lets prompt tools wait for the operator
 │  ├─ patch-deepcode-redact-model.mjs  removes known secrets from model requests
 │  ├─ patch-deepcode-session-images.mjs  strips compacted images and externalizes ReadImage
+│  ├─ patch-deepcode-prompt-input.mjs  keeps unsent drafts across history and deletes words
 │  └─ deepsand-mcp-bridge.mjs    the API DeepCode asks permission through
 ├─ skills/
 │  ├─ deepsand-permissions/
@@ -184,14 +185,17 @@ the text that will be written and asserts that a 40-line command comes out as on
 The host pauses a sandbox that has been idle for five minutes, but the PTY cannot tell a model
 thinking, a tool executing and a prompt waiting apart: all three are silence. `bin/patch-deepcode-activity.mjs`
 adds an effect to the CLI's `App` component that writes
-`/deepsand/ipc/requests/activity/agent.json` with `busy`, the time that state began and a
-heartbeat timestamp. The file sits in the already-writable request mount under a directory, so
-the request scanner ignores it and no new mount is needed.
+`/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, the time that state began
+and a heartbeat timestamp. The file sits in the already-writable request mount under a
+directory, so the request scanner ignores it and no new mount is needed.
 
-It is a resource hint, never an authorisation. The sandbox can write it; it decides no
-permission, mount or network rule, and a missing, stale or busy report means "do not pause".
-The effect does not run during a turn, so a long model call or a background process keeps the
-sandbox awake. A pending popup uses the request's own RFC 3339 `created_at` as its clock once
+`busy` includes background processes, so a dev server keeps the sandbox from being idle-paused.
+`turnBusy` excludes them: the prompt is still usable while a background process runs, and a
+replay waiting for `busy` to clear would never arrive. It is a resource hint, never an
+authorisation. The sandbox can write it; it decides no permission, mount or network rule, and a
+missing, stale or busy report means "do not pause". The effect does not run during a turn, so a
+long model call or a background process keeps the sandbox awake. A pending popup uses the
+request's own RFC 3339 `created_at` as its clock once
 the operator has been quiet, and the host's `note_popup_activity` (called on pointer or key
 events inside a popup) resets that clock; this is what lets a popup count as idle when it is
 ignored without treating a question form the operator is filling in as absent. After thirty
@@ -274,6 +278,19 @@ or logger shape it does not recognise; `--check` proves every edit, including th
 hydration in `attachPromptImagesForRequest` was not replaced by the ReadImage edit; `--self-test`
 exercises the strip, the streaming migration, the externalized file, base64 redaction and a
 fixture bundle. The Dockerfile runs all three after the CLI install.
+
+## The prompt-input patch
+
+DeepCode's prompt input has two small missing key contracts. An unsent draft is saved when Up
+enters history, but `useHistoryNavigation` held the draft and cursor in React state, so two keys
+arriving in one render tick read the stale values and Down rewrote the history entry instead of
+restoring the draft. `bin/patch-deepcode-prompt-input.mjs` keeps both in refs, so stepping past
+the newest history entry always puts the unsent draft back. Separately, xterm encodes
+Ctrl+Delete as CSI `3;5~` (or modifyOtherKeys `27;5;3~`), which `parseTerminalInput` did not
+recognise; the patch marks it as delete+ctrl and the prompt and free-text question answer call
+`deleteWordAfter` (and `deleteWordBefore` for Ctrl+Backspace) instead of removing one character.
+It is fail-closed against the four module shapes it knows, idempotent, and its self-test runs
+the patched history hook and key parser compiled from the text it will write.
 
 ## The MCP bridge
 

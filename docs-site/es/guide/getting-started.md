@@ -48,11 +48,11 @@ La clave de toda la aplicación se guarda en el almacén de claves de su sistema
 3. Elija el directorio de trabajo.
 4. Crea el proyecto.
 
-El directorio de trabajo se convierte en `/workspace` dentro del sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
+El directorio de trabajo se convierte en `/workspace` dentro del entorno sandbox. Deepsand rechaza rutas como la raíz del sistema de archivos, su directorio de inicio, almacenes de credenciales y su propio directorio de datos.
 
 ## Elige un modelo
 
-Utilice un **modelo flash** para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` solo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
+Utilice un **modelo flash** para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Cambie a `deepseek-v4-pro` sólo cuando Flash claramente tenga dificultades con una tarea; el modelo profesional cuesta más de ejecutar.
 
 Puedes cambiar el modelo en **Ajustes**, desde la cabecera del proyecto, o con `/model` en el terminal DeepCode.
 
@@ -75,13 +75,13 @@ Mantenga el control deslizante en **Equilibrado** para la mayoría de las tareas
 3. Si falta la imagen, Deepsand la compila primero y muestra el resultado de la compilación en la pestaña Actividad.
 4. El DeepCode CLI comienza dentro del contenedor y aparece en la terminal.
 
-Detener la caja de arena finaliza el contenedor. Al iniciarlo de nuevo, se reanuda la sesión DeepCode anterior, cuando exista una. **Configuración → Comportamiento → Reanudar proyectos al iniciar** puede iniciar proyectos que se estaban ejecutando cuando se cerró Deepsand y enviar `/continue` para un turno interrumpido.
+Detener la caja de arena finaliza el contenedor. Al iniciarlo de nuevo, se reanuda la sesión DeepCode anterior, cuando exista una. **Configuración → Comportamiento → Reanudar proyectos al iniciar** (desactivado de forma predeterminada) puede iniciar proyectos que se estaban ejecutando cuando se cerró Deepsand, mientras que **Continuar automáticamente al iniciar** (activado de forma predeterminada) envía `/continue` cuando una conversación reanudada todavía tiene trabajo sin terminar. Una tarea completada no continúa; cada proyecto puede anular la configuración global de continuación automática en **Permisos → Al iniciar**.
 
 ## Usando el terminal DeepCode
 
 La pestaña **Terminal** es la sesión DeepCode CLI en vivo. Escriba una solicitud y presione **Ingresar**, o use un comando de barra diagonal para controlar la sesión. `/new` inicia una nueva conversación, `/resume` continúa una anterior, `/model` cambia el modelo y `/` abre el menú de comandos. El interruptor **Agente / Shell** encima del terminal puede abrir un `bash` normal en el mismo sandbox sin interrumpir al agente.
 
-`Shift+Enter` o `Ctrl+J` agrega un salto de línea. `Ctrl+C` copia la selección, mientras que `Ctrl+T` interrumpe el giro en ejecución. Arrastre archivos o carpetas al terminal o pegue una captura de pantalla y Deepsand insertará la ruta de la zona de pruebas por usted; en su lugar, se puede otorgar o copiar una carpeta descartada.
+`Shift+Enter` o `Ctrl+J` agrega un salto de línea. `Ctrl+C` copia la selección, mientras que `Ctrl+T` interrumpe el giro en ejecución. Presione `Ctrl+F` para buscar en el terminal, `Ctrl+Delete` o `Ctrl+Backspace` para eliminar una palabra y `Up`/`Down` para explorar el historial sin perder un borrador no enviado. Arrastre archivos o carpetas al terminal o pegue una captura de pantalla y Deepsand insertará la ruta de la zona de pruebas por usted; En su lugar, se puede otorgar o copiar una carpeta soltada, y los archivos grandes preguntan antes de copiar.
 
 Lea [Usando el terminal DeepCode](./deepcode-terminal) para conocer los comandos principales, los atajos de teclado y los pasos de recuperación.
 

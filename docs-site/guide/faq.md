@@ -120,6 +120,8 @@ Deepsand cannot start a sandbox without the Docker engine. If Docker Desktop is 
 
 Sometimes Docker Desktop is still running but its engine has stopped responding. Restarting Deepsand does not fix that; Docker Desktop itself needs to be restarted.
 
+Docker can also answer its control plane (`version`, `ps`, `create`) while its file-sharing layer stops servicing the `docker cp` call behind Deepsand's mount probe. The probe waits 15 seconds and then reports the container runtime as not answering rather than blaming the directory. Deepsand keeps container cleanup from running while a start is in progress, so removing a stale container cannot race the probe and wedge the same layer.
+
 - **Use the in-app control when it appears.** If Deepsand detects Docker Desktop, it shows **Restart Docker Desktop…** in the status strip or terminal warning. That control restarts the Docker engine, including the WSL process it uses on Windows, and waits until a container can start again.
 - **Windows:** right-click the Docker whale in the notification area and choose **Restart**. If that option is missing, open Docker Desktop, select **Troubleshoot**, then **Restart Docker Desktop**.
 - **macOS:** click the Docker whale in the menu bar and choose **Restart**.
@@ -127,11 +129,16 @@ Sometimes Docker Desktop is still running but its engine has stopped responding.
 
 Restarting Docker Desktop ends every container on the machine, including containers unrelated to Deepsand. Deepsand offers the restart but does not do it automatically. See [Docker's troubleshooting documentation](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) for the platform-specific menu.
 
+On Windows, Docker Desktop requires Windows 10 22H2 (build 19044) or newer. If Deepsand warns that this build is unsupported or that the host has a history of unexpected shutdowns, that is a host problem rather than a project failure; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck. The warning never blocks a start and can be turned off in **Settings → Behaviour**.
+
 ### How do I make projects come back when Deepsand opens?
 
-Turn on **Settings → Behaviour → Resume projects on launch**. Projects that were running when Deepsand last closed are started again. When the project has an earlier conversation, Deepsand also sends `/continue` once the CLI is idle, so an interrupted turn picks up without a prompt.
+Two switches in **Settings → Behaviour** control startup:
 
-The per-project **On launch** switch in **Permissions** starts only that project. `/continue` is not sent when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup is waiting for your answer. Automatic resume starts sandboxes and may spend model tokens, so it is off by default.
+- **Resume projects on launch** (off by default) starts projects that were running when Deepsand last closed. The per-project **On launch** switch in **Permissions** starts only that project.
+- **Continue automatically on start** (on by default) sends `/continue` when any start resumes an earlier conversation with `--last`, so an interrupted turn picks up without a prompt.
+
+Before sending `/continue`, Deepsand reads DeepCode's own session state from the project volume. It continues only an unfinished turn (`processing`, `pending`, `interrupted` or `failed`). A `completed` task is left alone, and a session waiting for your answer (`waiting_for_user`, `ask_permission`, `permission_denied`) is not given a synthetic turn. It is also skipped when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup is waiting for your answer. Each project can override the global auto-continue setting in **Permissions → On launch** (**Use global setting**, **Always continue** or **Never auto-continue**). Automatic continue starts sandboxes and may spend model tokens, so the global setting can be turned off.
 
 ### Can I use Deepsand without internet access?
 
@@ -181,13 +188,21 @@ It copies the terminal selection. With no selection it does nothing, and it neve
 
 Interrupting a turn also withdraws any permission request or preview that turn was waiting on, so the popup does not outlive the conversation that asked for it.
 
+### How do I search the terminal?
+
+Press `Ctrl+F`. A find bar opens over the terminal and takes keyboard focus; typing highlights every match in the scrollback and shows the current position and total. `Enter` moves to the next match, `Shift+Enter` to the previous one, and `Esc` closes the bar and returns focus to where it was before. Opening or closing the bar does not resize the terminal.
+
+`Ctrl+Delete` and `Ctrl+Backspace` delete the next or previous word in the prompt and in free-text question answers. If you press `Up` to browse prompt history and then `Down` back past the newest entry, any unsent draft you were typing is restored.
+
 ### Can I use a normal shell?
 
 Yes. Above the terminal, switch from **Agent** to **Shell**. Shell mode opens `bash -l` as the sandbox user in the same running container, with the project at `/workspace` and the same grants. It is useful for inspecting files or running a command without asking the model. The agent keeps its own process and conversation, and switching back repaints the terminal instead of leaving it blank. The shell is still inside the read-only root and permission boundary, so it cannot install packages or reach anything the container does not already have.
 
 ### How do I attach a screenshot or a file?
 
-Drag one or more files or folders onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**. A dropped folder opens a choice between a read grant, a read/write grant, copying it in, or cancelling; cancelling leaves the prompt's text in place.
+Drag one or more files or folders onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A small file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**. A dropped folder opens a choice between a read grant, a read/write grant, copying it in, or cancelling; cancelling leaves the prompt's text in place.
+
+Files larger than 64 MiB go to the sandbox's disk-backed attachments folder in its persistent state volume instead of the RAM-backed `/tmp`. Files of 128 MiB or larger show their size and ask for confirmation before copying; the same dialog handles the outside-project question when both apply. Pasted or picked files are capped at 25 MB. A very large file placed in the project folder is already visible at `/workspace` and needs no copy at all.
 
 ### How do I quit Deepsand completely?
 

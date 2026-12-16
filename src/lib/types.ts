@@ -131,6 +131,9 @@ export interface SecretListView {
 
 export type ToolMode = "enabled" | "disabled" | "default";
 
+/** A project's override for automatic `/continue` when it starts from an earlier conversation. */
+export type AutoContinueMode = "enabled" | "disabled" | "default";
+
 export interface ToolView {
   id: string;
   label: string;
@@ -199,6 +202,18 @@ export interface AttachmentView {
    * the window asks whether to grant read/read-write access or copy the tree in.
    */
   folders: string[];
+  /**
+   * Dropped files large enough to confirm before copying. Nothing has been copied for
+   * these when returned; the window shows the size and calls again with confirmation.
+   */
+  large: AttachmentLargeFile[];
+}
+
+/** One dropped file waiting on the operator's confirmation because of its size. */
+export interface AttachmentLargeFile {
+  /** Host path, so the window can show which file this is and return it for confirmation. */
+  path: string;
+  sizeBytes: number;
 }
 
 /** One model the configured API offers. */
@@ -294,10 +309,16 @@ export interface AppSettings {
   egress_allowlist: string[];
   auto_restart_on_grant: boolean;
   /**
-   * Resume projects that were running when the app last closed, and send `/continue` once the
-   * resumed CLI is idle. Global; the per-project `resumeOnLaunch` remains the narrower opt-in.
+   * Resume projects that were running when the app last closed. Global; the per-project
+   * `resumeOnLaunch` remains the narrower opt-in. What the resumed conversation does next is
+   * the separate `auto_continue_on_start` setting.
    */
   auto_resume_on_launch: boolean;
+  /**
+   * Send `/continue` automatically when a project starts from an earlier conversation. On by
+   * default; a project's `autoContinueOnStart` can override it.
+   */
+  auto_continue_on_start: boolean;
   notify_on_request: boolean;
   /**
    * Warn before copying in a file dropped from outside the project's directories. On by
@@ -305,6 +326,12 @@ export interface AppSettings {
    * back.
    */
   warn_on_outside_drops: boolean;
+  /**
+   * Warn on launch when this Windows build is below Docker Desktop's minimum. On by default;
+   * the warning's "don't show this again" turns it off, and Settings can put it back. The
+   * warning never blocks a start.
+   */
+  warn_on_unsupported_windows: boolean;
   default_base_url: string;
   default_model: string;
   data_dir?: string | null;
@@ -345,6 +372,8 @@ export interface AppSettings {
 export interface ProjectView {
   /** Whether this project starts itself when Deepsand starts. */
   resumeOnLaunch: boolean;
+  /** This project's override for automatic `/continue` when it resumes a conversation. */
+  autoContinueOnStart: AutoContinueMode;
   id: string;
   name: string;
   slug: string;
@@ -497,6 +526,21 @@ export interface DockerStatus {
    */
   memory_mb?: number;
   detail: string;
+}
+
+/**
+ * The host's own compatibility and stability record.
+ *
+ * Read by a separate command after the window is up: it spawns `reg` and `wevtutil`, and the
+ * first paint must not wait for them. `dockerDesktopSupported` is `null` when the build could
+ * not be read, which is not a verdict.
+ */
+export interface HostHealth {
+  windowsBuild: number | null;
+  dockerDesktopSupported: boolean | null;
+  minimumWindowsBuild: number;
+  unexpectedShutdowns: number;
+  lastBugcheck: string | null;
 }
 
 export interface AppInfo {

@@ -14,7 +14,7 @@ hero:
       text: 始めましょう
       link: ./guide/getting-started
     - theme: alt
-      text: Deepsandとは何ですか?
+      text: Deepsandとは何ですか？
       link: ./guide/what-is-deepsand
 features:
   - title: 実際のプロジェクトに取り組む
@@ -42,12 +42,12 @@ features:
 ## どのように見えるか
 
 <AppScreenshot>
-メイン ウィンドウ: 左側にプロジェクト、右側に DeepCode ターミナル、上部に Docker ステータス、モデル、および実行コントロールが表示されます。これは、この言語でのアプリ自体です。
+メイン ウィンドウ: 左側にプロジェクト、右側に DeepCode ターミナル、上部に Docker ステータス、モデル、実行コントロールが表示されます。これは、この言語でのアプリ自体です。
 </AppScreenshot>
 
 ## 適切な出発点を見つける
 
-**コーディングは初めてですか、それとも AI ツールは初めてですか?** [Deepsandとは何ですか?](./guide/what-is-deepsand) を読み取ります。アイデアを平易な言葉で説明し、それがいつ役立つかを示します。
+**コーディングは初めてですか、それとも AI ツールは初めてですか?** [Deepsandとは何ですか？](./guide/what-is-deepsand) を読み取ります。アイデアを平易な言葉で説明し、それがいつ役立つかを示します。
 
 **試してみる準備はできましたか?** [Deepsand をインストールし、最初のプロジェクトを作成します](./guide/getting-started)。
 

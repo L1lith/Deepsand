@@ -1,8 +1,9 @@
 ---
 title: Fasalolin Desktop
 description: >-
-  Samfotin wakili, hoto da filayen fayil, ƙare gudu, ci gaba da ayyuka, barin gaba ɗaya, farawa da
-  halayen tire, sabunta kayan aiki, hannun jari na Docker Desktop da shiga nesa.
+  Abubuwan samfoti na wakilai, hotuna da filayen fayil, dakatar da gudu, ci gaba da ci gaba da
+  ayyukan ta atomatik, barin gaba ɗaya, farawa da halayen tire, sabunta kayan aiki, farfadowa da
+  hannun jari na Docker Desktop, dacewa Windows da samun dama mai nisa.
 ---
 
 # Fasalolin Desktop
@@ -32,9 +33,9 @@ Siffar hoto tana karɓar fayilolin PNG, JPEG, GIF da WebP daga `/workspace` ko b
 
 Mataimakin na iya ƙara maɓalli, filayen rubutu, filayen hoto, filayen fayil ko gajeriyar hanyar tambaya a ƙasan samfoti. Waɗannan abubuwan sarrafawa na zaɓi ne, kuma mataimaki ya zaɓi alamun su. Maɓalli yana aika id ɗin aikinsa; filin rubutu yana aika abin da kuke bugawa. Amsar carousel kuma tana gaya wa mataimakan wane hoton da kuke kallo.
 
-**filin hoto** yana buɗe mai ɗaukar hoto na asali ko karɓar fayil ɗin PNG, JPEG, GIF ko WebP. **filin fayil** yana karɓar kowane fayil. Ko dai yana iya karɓar babban fayil ɗin da aka sauke: Deepsand yana tambaya ko zai ba wa babban fayil damar karantawa, ba shi damar karantawa/rubutu, ko kwafa shi cikin babban fayil mai shigowa na wucin gadi na sandbox. Fayil ko babban fayil a cikin `/workspace` ko kyauta ana suna inda akwatin yashi ya riga ya gan shi; Ana kwafin wani abu daga wani wuri zuwa `/tmp/deepsand-incoming` bayan kun tabbatar. Hannun akwatin sandbox ne kawai ana mayar da su zuwa ƙirar, ba za a taɓa hanyar mai masauki ba.
+**filin hoto** yana buɗe mai ɗaukar hoto na asali ko karɓar fayil ɗin PNG, JPEG, GIF ko WebP. **filin fayil** yana karɓar kowane fayil. Ko dai yana iya karɓar babban fayil ɗin da aka sauke: Deepsand yana tambaya ko ba wa babban fayil damar karantawa, ba shi damar karantawa/rubutu, ko kwafa shi cikin babban fayil mai shigowa na wucin gadi na sandbox. Fayil ko babban fayil a cikin `/workspace` ko kyauta ana suna inda akwatin yashi ya riga ya gan shi; Ana kwafin wani abu daga wani wuri zuwa `/tmp/deepsand-incoming` bayan kun tabbatar. Manyan fayiloli suna bin ka'idodin tashar tashar: sama da 64 MiB suna zuwa babban fayil ɗin haɗe-haɗe masu goyan bayan faifai a cikin ƙarar jihar na dindindin maimakon RAM mai goyan bayan `/tmp`, fayilolin 128 MiB ko mafi girma suna neman tabbatar da girman farko, kuma ana haɗa waje da manyan-fayil tambayoyi cikin magana ɗaya lokacin da duka biyun suka yi amfani da su. Masu zaɓe da liƙa na bytes an rufe su akan 25 MB. Hannun akwatin sandbox ne kawai ana mayar da su zuwa ƙirar, ba za a taɓa hanyar mai masauki ba.
 
-Duk samfotin HTML da hotuna kuma suna iya ɗaukar **form tambaya**: sharhi ɗaya na zaɓi, ko gajeriyar jerin tambayoyin da aka gabatar tare. Kowace tambaya tana samun lakabin asali da mai riƙe da zaɓi ko filin layi mai yawa a wajen samfoti. Amsar ta zo tare da sauran amsar gabatarwa; har yanzu bayanai ne don samfurin, ba shawarar izini ba.
+Duk samfotin HTML da hotuna kuma suna iya ɗaukar **form tambaya**: sharhi ɗaya na zaɓi, ko gajeriyar jerin tambayoyin da aka gabatar tare. Kowace tambaya tana samun lakabin asali da mai riƙe da zaɓi ko filin layi mai yawa a wajen samfoti. Amsar ta zo tare da sauran amsar gabatarwa; har yanzu bayanai ne don samfurin, ba yanke shawara ba.
 
 Amsoshin guda uku masu yiwuwa su ne:
 
@@ -72,7 +73,7 @@ Tagan yana nuna halin da ake ciki a wurare uku:
 
 ## Bar zuwa Desktop da tray
 
-Maɓallin wutar lantarki a ƙasan labarun gefe na hagu yana buɗe ƙaramin menu tare da **Rage girman zuwa Tray**, aikin Docker wanda ke nuna **Fara Docker Desktop** lokacin da yake barci da **Sake kunna Docker Desktop** lokacin da yake gudana, da **Bar zuwa Desktop**. Barin fita ne na gaske: yana cire alamar tire, yana rufe taga kuma yana dakatar da akwatunan yashi. Ba ya barin tsari a ɓoye a cikin taskbar.
+Maɓallin wutar lantarki a ƙasan gefen hagu yana buɗe ƙaramin menu tare da **Rage girman zuwa Tray**, aikin Docker wanda ke nuna **Fara Docker Desktop** lokacin da yake barci da **Sake kunna Docker Desktop** lokacin da yake gudana, da **Bar zuwa Desktop**. Barin fita ne na gaske: yana cire alamar tire, yana rufe taga kuma yana dakatar da akwatunan yashi. Ba ya barin tsari a ɓoye a cikin taskbar.
 
 Barin kuma yana barin Docker Desktop ta tsohuwa, bayan an dakatar da akwatunan yashi, don haka VM na Docker baya zama. Docker Desktop ana tsayawa ne kawai lokacin da babu wani akwati da ke amfani da shi, saboda dakatar da shi yana ƙare kowane akwati a kan injin. **Saituna → Rufewa → Bar Docker Desktop lokacin da Deepsand yayi murabus** yana kashe wannan; **Tsaya kuma dakatar da akwatunan yashi** na tire yana bin ka'ida ɗaya.
 
@@ -83,23 +84,26 @@ Maɓallin rufewa na al'ada yana biye da **Saituna → Rufewa**:
 
 **Saituna → Farawa** yana sarrafa ko Deepsand yana farawa a kashe, tare da taga, ko a bango ba tare da ɗaya ba. Farawar bango tana kiyaye alamar tire don a iya buɗe taga.
 
-## Ci gaba da ayyukan yayin ƙaddamarwa
+## Ci gaba da ayyuka da ci gaba da tattaunawa
 
-**Saituna → Hali → Ci gaba da ayyuka akan ƙaddamarwa** saitin duniya ne, kashe ta tsohuwa. Yana farawa kowane aikin da ke gudana lokacin da Deepsand ya ƙare. Canjin **A kan ƙaddamarwa** guda ɗaya a cikin **Izini** yana nan don farawa kawai wannan aikin; Saitin duniya yana faɗaɗa ficewa ɗaya zuwa kowane aikin da ke gudana.
+Saituna daban-daban guda biyu a cikin **Saituna → Hali** suna sarrafa abin da ke faruwa lokacin da aikin ya fara:
 
-Lokacin da aikin ya dawo tare da `--last`, Deepsand yana jiran CLI don isa ga tsayayyen saurin aiki kuma ya aika `/continue`, don haka juzu'i mai katsewa yana ɗauka ba tare da buga komai ba. Ba ya aika `/continue` lokacin da ba a taɓa yin magana a baya ba, lokacin da aka riga aka je layi aka mayar da martani, ko lokacin da izini ko samfoti ya bayyana da farko: amsar pop-up ita ce abin da ya sake dawowa.
+- **Ci gaba da ayyukan yayin ƙaddamarwa** (kashe ta tsohuwa) yana farawa kowane aikin da ke gudana lokacin da Deepsand ya rufe. Canjin **A kan ƙaddamarwa** guda ɗaya a cikin **Izini** yana nan don farawa kawai wannan aikin.
+- **Ci gaba ta atomatik a farawa** (a kan ta tsohuwa) yana aika `/continue` lokacin da farawa ya dawo da tattaunawar da ta gabata tare da `--last`, ko kun danna **Gudu** ko kuma aikin ya ci gaba da farawa.
 
-An buga shigarwar yayin da ake ƙaddamar da `/continue` kuma ana isar da shi daga baya. Ci gaba ta atomatik yana farawa akwatunan yashi kuma yana iya kashe alamun ƙira ba tare da sabon saƙo ba, don haka zaɓi ne bayyananne; kashe shi don komawa zuwa fara ayyuka kawai lokacin da ka danna **Gudu**.
+Kafin aika `/continue`, Deepsand yana karanta jigon zaman na DeepCode daga girman yanayin aikin kuma ya duba matsayin tattaunawar `--last` zai buɗe. Juyin da ba a gama ba kawai - `processing`, `pending`, `interrupted` ko `failed` - ana ci gaba. Za a bar zaman `completed` shi kaɗai saboda an riga an gama aikin, kuma jihohin da ke cikin amsar mai aiki (`waiting_for_user`, `ask_permission`, `permission_denied`) ba a ba su jujjuyawar roba ba. Jihar da ba za a iya karantawa ta tsallake ci gaba ta atomatik maimakon zato.
+
+Sabon zama baya samun `/continue`. Hakanan ana tsallakewa lokacin da aka riga aka yi layi ko izini ko buguwar samfoti ya bayyana da farko: amsar popup shine abin da ya sake dawowa wancan juyi. An buga shigarwar yayin da ake ƙaddamar da `/continue` kuma ana isar da shi daga baya. Ci gaba da kashe alamun ƙira ta atomatik ba tare da saƙon saƙo ba, don haka ana iya kashe shi a duniya ko a soke shi kowane aiki a cikin **Izini → Lokacin ƙaddamarwa** (**Yi amfani da saitin duniya**, **Koyaushe ci gaba**, ko **Kar a ci gaba da atomatik**).
 
 ## Sabuntawa da kayan aikin da aka adana
 
-**Saituna → Sabuntawa** yana nuna sigar yanzu, yana bincika sabon saki da shigar da sabuntawar sa hannu. Shigar da sabuntawa yana sake farawa Deepsand kuma yana dakatar da gudanar da akwatunan yashi.
+**Saituna → Sabuntawa** yana nuna sigar yanzu, yana bincika sabon saki kuma yana shigar da sabuntawar sa hannu. Shigar da sabuntawa yana sake farawa Deepsand kuma yana dakatar da gudanar da akwatunan yashi.
 
 Deepsand yana adana kayan aikin da yake ginawa a cikin cache don haka ginin hoto na gaba zai iya kwafa su maimakon haɗawa ko sake zazzage su. Cache yana da aminci don barin shi kaɗai:
 
 - Ana sake gina shigarwa bayan makonni biyu.
 - App ɗin yana tambayar npm da crates.io abin da suke bayarwa don sigar da aka adana jim kaɗan bayan farawa da kowane awa shida. **Duba yanzu** yana gudanar da cak guda nan da nan.
-- An yi watsi da shigarwar ma'ajiyar da ba daidai ba don ginin, ba amintacce ba. Ana wartsake DeepCode CLI daban kafin kowane farawa.
+- An yi watsi da shigarwar ma'ajiyar da ba daidai ba don ginin, ba amintacce ba. DeepCode CLI an rataye shi zuwa sigar gwajin da aka gwada kuma wani bangare ne na sake fasalin lokacin aiki, don haka canza fil ɗin yana sake gina wannan Layer akan Gudu na gaba.
 
 ## Docker Desktop hannun jari
 
@@ -109,9 +113,19 @@ Docker Desktop yana rikodin kowane babban fayil da aka yi amfani da shi azaman �
 
 Wannan aikin kulawa ne, ba wani abu da Deepsand ke yi ba yayin amfani na yau da kullun. Yankewa yana tsayawa kowane akwati akan injin yayin da Docker Desktop zata sake farawa.
 
-## Samun shiga nesa
+## Lokacin da Docker Desktop ya daina amsawa
 
-**Saituna → Samun nisa** na iya yin hidimar taga Deepsand zuwa wata na'ura akan HTTP. An kashe ta ta tsohuwa.
+Kafin akwatin yashi ya fara, Deepsand yana gudanar da binciken karantawa mai iyaka akan kowane kundin adireshin da yake shirin hawa. Docker Desktop na iya har yanzu amsa jirginsa mai sarrafa kansa (`version`, `ps`, `create`) yayin da layin raba fayil ɗin sa ya daina ba da sabis na kiran `docker cp` a bayan wancan binciken. Binciken yana jira daƙiƙa 15, sannan ya ba da rahoton lokacin gudanar da akwati kamar yadda ba ya amsawa maimakon ɗora wa kundin adireshi laifi, kuma madaidaicin matsayi da akwatin kuskure suna ba da **Sake kunna Docker Desktop** kuma a sake gwadawa.
+
+Deepsand baya sake kunna Docker Desktop ta atomatik, saboda hakan yana ƙare kowane akwati akan injin. Hakanan yana kiyaye tsabtace kwantena daga gudana yayin farawa: fara share marayu da tsalle-tsalle na lokaci-lokaci yayin farawa, kuma ana ci gaba da tsaftacewa kafin fara binciken dutsen, don haka share akwati mai ɗaure daure ba zai iya tseren binciken ba.
+
+## gargadin dacewa Windows
+
+Docker Desktop yana buƙatar Windows 10 22H2 (gina 19044) ko sabo. A kan tsohuwar ginin Windows, ko lokacin da mai watsa shiri yana da tarihin rufewar ba zata ko bugchecks, Deepsand yana nuna gargaɗi bayan buɗe taga. Ba zai taɓa toshe farawa ba: **Ci gaba ko ta yaya** yayi watsi da shi don ƙaddamarwar, kuma **Kar a sake nuna wannan** yana kashe shi a cikin **Saituna → Halayyar → Gargaɗi lokacin da wannan ginin Windows baya samun tallafi daga Docker Desktop**. Daskare mai masaukin baki akan ginin da ba a goyan baya ba shine matsalar mai masaukin baki; `deepsandctl doctor` yana buga ginin Windows, bayanan rufewa ba zato ba tsammani da bugcheck na ƙarshe don ana iya gano shi bayan sake kunnawa.
+
+## Hanya mai nisa
+
+**Saituna → Samun nisa** na iya amfani da taga Deepsand zuwa wata na'ura akan HTTP. An kashe ta ta tsohuwa.
 
 Lokacin da aka kunna, kowane mai sauraro yana da alamar mai ɗaukar hoto, kullewa bayan yunƙurin rashin nasarar da aka yi akai-akai da kuma tsawon rayuwa na zaɓi a cikin sake farawa. A kashe tsohowar rayuwar sai dai idan kuna buƙatar dogon zama mai nisa: taga da aka buɗe na rana ɗaya bai kamata a buɗe wata mai zuwa ba.
 

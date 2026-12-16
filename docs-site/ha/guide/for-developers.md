@@ -49,11 +49,27 @@ Hannun da aka bari a bayyane suna sake amfani da injin iri ɗaya. Tare da `AppSe
 
 Kafin a dakatar da zaman zaman banza, `stop_broker` yana rubuta ids ɗin buƙatun sa wanda ba a amsa ba zuwa ga motar gefe `deferred-requests.json` mai masaukin baki kawai. Fayilolin buƙatun suna tsayawa a cikin spool. A Gudu na gaba za a ci gaba da tattaunawa ta ƙarshe, dillali ya sake sanar da kowace buƙata tare da `deferred: true`, kuma `deepsand_check_request` ya kasance mai tarawa. Amsa bayanan da aka dawo da su yana yin layukan sake kunnawa; da zarar CLI ya kasance a cikin gaggawar da ba ta aiki ba, mai watsa shiri yana ƙaddamar da shi azaman sabon juyowar mai amfani. Ba a sake kunna kiran MCP da aka dakatar ba. Fayil ɗin buƙata ba zai iya da'awar `deferred` ba, kuma motar gefe tana zaune a cikin kundin jaha, wanda akwatin yashi ke gani kawai karantawa.
 
+Rahoton ayyukan kuma yana ɗauke da `turnBusy`, dabam da `busy`: `busy` ya haɗa da tsarin baya, yayin da `turnBusy` ke ware su. Sake kunnawa yana jiran `turnBusy` ya share (mai iyaka), don haka dev uwar garken da aka bari yana gudana baya dakatar da amsar da aka yi layi, kuma ana jiran juyawa mai gudu na gaske maimakon a yi kuskure don aiki. `spawn_session` yana alamar duk wani buƙatu da aka riga aka yi a cikin spool kamar yadda aka jinkirta kafin sabon CLI ya wanzu, don haka haɗarin da bai taɓa yin `stop_broker` ba har yanzu yana ba da amsar mai aiki azaman sake kunnawa.
+
+## Farawa, ci gaba ta atomatik da tsaftace akwati
+
+Ko aikin ya fara a kan ƙaddamarwa (`auto_resume_on_launch` / kowane-project `resume_on_launch`) da kuma ko farawa ya ci gaba da tattaunawa (`auto_continue_on_start`, ta tsohuwa, tare da soke kowane aikin) yanke shawara ne daban. Lokacin da aka yi amfani da `--last`, hanyar farawa tana karanta DeepCode's `sessions-index.json` daga juzu'in jiha ta hanyar `Docker::volume_session_index` (kwangon jefawa `/bin/cat` mai karantawa kawai), zaɓi shigarwa tare da mafi girma `updateTime` kuma ya shafi `deepsand_core::deepcode_state::status_allows_auto_continue`. `processing`, `pending`, `interrupted` da `failed` ne kawai ke samun `/continue`; `completed` da jihohi masu jiran aiki ba sa yi, kuma fihirisar da ba za a iya karantawa ta tsallake ba maimakon zato. Amsar da aka dawo da bugu ko buɗaɗɗen da ake jira har yanzu tana yin nasara akan saƙon roba.
+
+Ana jera tsabtace kwantena daga farawa. Fara tsaftace marayu da tsalle-tsalle na lokaci-lokaci yayin da `AppState::any_starting()` ke riƙe `begin_start`, kuma duka biyu suna ɗaukar `AppState::cleanup_gate` kafin a sake dubawa; hanyar farawa tana riƙe wannan ƙofar kewaye da `check_host_sharing`. Cire kwandon da aka ɗaure yayin binciken raba yana gudana `docker create` + `docker cp` na iya yanke layin raba fayil na Docker Desktop, kuma lokacin binciken zai bar wani akwati mara nauyi don ƙaddamarwa na gaba. `Docker::remove_container` yana dawowa ko kwandon ya tafi da gaske, kuma cirewar da ba ta yi nasara ba ta dakatar da sharewa maimakon kashe leash a kowane akwati.
+
+## Haɗe-haɗe, lafiya mai masaukin baki da shigarwar tasha
+
+`attachments::dropped_file_dir` ita ce ka'ida guda ɗaya don inda aka kwafi fayil ɗin da aka sauke: ƙananan fayiloli suna zuwa `/tmp/deepsand-incoming` mai goyan bayan RAM, yayin da fayilolin sama da `TMPFS_ATTACHMENT_MAX_BYTES` (64 MiB) ke zuwa `/home/deepcode/.deepcode/attachments` a cikin ƙarar yanayi mai tsayi don haka babban lodi ba zai iya ƙyale ƙwaƙwalwar ajiyar akwati ba. Ana dawo da fayiloli a ko sama da 128 MiB don tabbatarwa da farko, kuma ana haɗa aikin waje da faɗakarwar babban fayil zuwa tattaunawa ɗaya. Ana lodawa cikin buɗaɗɗen da aka dakatar yana narke akwati kawai don kwafin mai masaukin; an liƙa ko zaɓaɓɓun bytes akan 25 MB.
+
+`runtime/bin/patch-deepcode-prompt-input.mjs` yana adana daftarin gaggawar da ba a aika ba a cikin refs a cikin kewayawa na tarihi kuma yana yin la'akari da gyare-gyaren xterm's Share jerin don haka `Ctrl+Delete` da `Ctrl+Backspace` suna share duka kalmomi. Tagar tana ƙara mashaya nemo mai iyo akan `Ctrl+F` da hanyoyin da aka buga maɓallan zuwa tashar sai dai idan wani shigar da rubutu ya mallaki madannai.
+
+A kan Windows, `host_health.rs` yana karanta lambar ginin, abubuwan da ba a zata ba na rufewa da bugcheck na ƙarshe. `deepsandctl doctor` yana buga su, ƙa'idar tana yin rajistar gargaɗin a farawa kuma tana nuna maganganun faɗakarwa mara toshewa ƙasa da ginanniyar tallafi na Docker Desktop.
+
 Dubi [Fasalolin Desktop](./desktop) don yanayin fuskantar mai aiki.
 
 ## Izini
 
-Akwatin yashi na iya neman ƙarin shiga, amma ba zai iya ba da shi ba. Ana rubuta buƙatar izini zuwa spool; dillalin mai watsa shiri ya inganta shi kuma ya dakatar da akwati. Mai aiki yana ganin buƙatar kuma ya yanke shawara.
+Akwatin yashi na iya neman ƙarin shiga, amma ba zai iya ba da shi ba. Ana rubuta buƙatar izini zuwa spool; dillalin mai masaukin baki ya inganta shi kuma ya dakatar da akwati. Mai aiki yana ganin buƙatar kuma ya yanke shawara.
 
 Amincewa da buƙatun kundin adireshi yana sake ƙirƙirar akwati tare da sabon ɗaurin ɗaure kuma ya ci gaba da zama. Ƙi yana ɗaya daga cikin amsoshi biyu, kuma an gaya wa samfurin wanda: **Kar a sake tambaya** shine ƙarshe, yayin da **Ba yanzu** ya ƙi wannan lokacin kuma ya ce samfurin na iya sake tambaya daga baya. Ana adana ƙima ta ƙarshe akan aikin kuma mai watsa shiri ya aiwatar da shi: ba a taɓa yin wani dutse don hanya ko wani abu a ƙarƙashinsa ba, kuma wanda aka ƙi ya zama ƙa'idar ƙin yarda da ke rufe reshen yanki. An jera tubalan a cikin Izini kuma ana iya ɗaga su a can, saboda shawarar da ba ta da hanyar dawowa tarko ce maimakon zaɓi.
 
@@ -65,7 +81,7 @@ DeepCode yawanci yana sanya iyakacin daƙiƙa 60 akan kowane kiran kayan aikin M
 
 `deepsand_core::redaction` yana gina madaidaicin ma'auni daga sirrin aikin, maɓalli mai faɗin ƙa'idar da mabuɗin aikin kansa. Ya dace da ɗanyen ƙimarsa, sigar sa ta tserewa JSON da sifofin URL/rubuɗe-haɗe, mafi tsayi da farko, kuma yayi watsi da ƙimar ƙasa da haruffa takwas.
 
-Mai watsa shiri yana amfani da shi zuwa fayilolin rubutu da ya kwafi cikin akwatin yashi. Fayilolin da ke cikin filin aiki ba su taɓa sake rubutawa ba. Hoton `runtime/bin/patch-deepcode-redact-model.mjs` yana nannade DeepCode's OpenAI `fetch`, yana karanta `deepsandRedactionNames` daga `settings.json` da aka samar, kuma yana sake rubutawa kawai jikin buƙatar kafin TLS. Ba a taɓa taken izini ba, saboda shine abin da ke tabbatar da kiran ƙirar.
+Mai watsa shiri yana amfani da shi zuwa fayilolin rubutu da ya kwafa cikin akwatin yashi. Fayilolin da ke cikin filin aiki ba su taɓa sake rubutawa ba. Hoton `runtime/bin/patch-deepcode-redact-model.mjs` yana nannade DeepCode's OpenAI `fetch`, yana karanta `deepsandRedactionNames` daga `settings.json` da aka samar, kuma yana sake rubutawa kawai jikin buƙatar kafin TLS. Ba a taɓa taken izini ba, saboda shine abin da ke tabbatar da kiran ƙirar.
 
 Wannan rage haɗari ne, ba iyaka ba. Baya rufe dabi'u da aka canza, gajerun dabi'u, fayilolin binary ko matsawa, wani abokin ciniki na HTTP, ko mai bayarwa wanda ya riga ya ga juyi a baya. `PENDING` da ikon sarrafa izini sun kasance daban-daban sarrafawa.
 

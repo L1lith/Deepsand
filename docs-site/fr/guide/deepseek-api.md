@@ -7,7 +7,7 @@ description: >-
 
 # Obtenez une clé DeepSeek API
 
-Deepsand a besoin d'un fournisseur de modèles pour alimenter l'assistant. La configuration par défaut utilise DeepSeek. Cette page explique la création d'un compte, l'ajout de crédit, la création d'une clé API et son enregistrement dans Deepsand.
+Deepsand a besoin d'un fournisseur de modèles pour alimenter l'assistant. The default configuration uses DeepSeek. Cette page explique la création d'un compte, l'ajout de crédit, la création d'une clé API et son enregistrement dans Deepsand.
 
 Si vous disposez déjà d'une clé API d'un autre fournisseur, passez à [Utilisez une clé que vous possédez déjà](#use-a-key-you-already-have).
 
@@ -16,12 +16,12 @@ Si vous disposez déjà d'une clé API d'un autre fournisseur, passez à [Utilis
 Vous aurez besoin de :
 
 - Une adresse e-mail ou un compte de connexion pris en charge.
-- Un mode de paiement pour le crédit API.
+- 
 - Quelques minutes pour créer la clé et la coller dans Deepsand.
 
 Le DeepSeek API est facturé séparément du site Web de chat et de l'application mobile DeepSeek. L'ajout de crédit sur la plateforme API est ce qui permet à l'assistant de faire des requêtes.
 
-## 1. Créez un compte DeepSeek
+## 
 
 1. Ouvrez le [Plateforme DeepSeek API](https://platform.deepseek.com/).
 2. Sélectionnez **S'inscrire** ou **Se connecter**.

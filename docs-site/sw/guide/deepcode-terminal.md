@@ -69,12 +69,28 @@ Mradi unaweza kuwa tayari una `AGENTS.md`; angalia kabla ya kutumia `/init` ili 
 | `Ctrl+C` au `Ctrl+Shift+C` | Nakili chaguo la wastaafu |
 | `Ctrl+T` | Kataza zamu ya modeli inayoendesha au mchakato |
 | `Esc` | Kataza zamu ya mtindo wa sasa |
+| `Ctrl+F` | Fungua au funga upau wa kutafuta wa mwisho |
+| `Ctrl+Delete` | Futa neno baada ya kishale |
+| `Ctrl+Backspace` | Futa neno kabla ya kishale |
 | `Ctrl+V`, `Ctrl+Shift+V` au `Shift+Insert` | Bandika maandishi, picha au faili |
+| `Up` / `Down` | Vinjari historia ya haraka bila kupoteza rasimu ambayo haijatumwa |
 | `Ctrl+D` mara mbili | Acha DeepCode |
 
 `Enter` hutuma. `Shift+Enter` na `Ctrl+J` huingiza mkato wa mstari, na maandishi ya mistari mingi iliyobandikwa hurekebishwa kuwa milisho ya laini kwa hivyo huweka laini zake badala ya kuwasilisha mara moja kwa kila mstari. Hii ni muhimu kwa sababu terminal haiwezi kuweka Shift kwenye byte Enter inatuma; Deepsand hutafsiri njia ya mkato katika njia ile ile ya laini mpya ambayo CLI tayari inaelewa.
 
 `Ctrl+C` inakili uteuzi, na bila uteuzi haifanyi chochote: sio kukatiza tena. Tumia `Ctrl+T` kukatiza zamu inayoendesha au amri; `Esc` bado inakatiza zamu ya mtindo wa sasa pia. Baada ya kukatiza, unaweza kuandika ombi lingine; kisanduku cha mchanga hakijaanzishwa tena.
+
+`Ctrl+Delete` na `Ctrl+Backspace` hufuta maneno yote kwa haraka na katika majibu ya maswali ya maandishi bila malipo. Ukianza kuandika rasimu, bonyeza `Up` ili kutazama historia, kisha ubonyeze `Down` nyuma nyuma ya ingizo jipya zaidi, rasimu yako ambayo haijatumwa itarejesha kama ulivyoichapa.
+
+## Inatafuta terminal
+
+Bonyeza `Ctrl+F` ili kufungua upau wa kutafuta kwenye kona ya juu kulia ya terminal. Huangazia uga wa kutafutia mara moja na kuangazia kila mlinganisho katika bafa ya terminal unapoandika, na kihesabu kinachoonyesha uwiano unaotumika na jumla.
+
+- `Enter` inasogea hadi kwenye mechi inayofuata na `Shift+Enter` hadi iliyotangulia.
+- Vifungo vya mshale hufanya vivyo hivyo wakati uwanja haujaelekezwa.
+- `Esc` au kitufe cha **×** hufunga upau wa kutafuta na kufuta vivutio.
+
+Kufungua upau wa kupata hukumbuka kile kilicholenga na kufunga anarudi kuzingatia hapo; ikiwa kipengele hicho kimeenda, lengo linarudi kwenye terminal. Upau huelea juu ya terminal, kwa hivyo kuifungua au kuifunga hakubadilishi ukubwa wa kidirisha au kutuma ishara ya kubadilisha ukubwa kwa mchakato unaoendesha. Utafutaji hufunika bafa ya kusogeza nyuma ya terminal, sio tu kile kilicho kwenye skrini kwa sasa.
 
 ## Inabandika faili na picha za skrini
 
@@ -89,8 +105,10 @@ Mradi unaweza kuwa tayari una `AGENTS.md`; angalia kabla ya kutumia `/init` ili 
 Buruta faili moja au zaidi kwenye terminal na njia zake zimewekwa kwenye kidokezo kama maandishi; hakuna kitu kinachotumwa hadi ubonyeze `Enter`.
 
 - Faili iliyo ndani ya folda ya mradi, au ndani ya saraka ambayo umeshiriki na mradi, inarejelewa ambapo sanduku la mchanga tayari linaiona (`/workspace/...` au `/grants/...`). Hakuna kitu kinachonakiliwa.
-- Faili kutoka popote pengine inakiliwa katika `/tmp/deepsand-incoming` ndani ya sandbox, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
-- Folda iliyodondoshwa hufungua uamuzi badala yake: **Toa ufikiaji wa kusoma**, **Toa ufikiaji wa kusoma/kuandika**, **Nakili ndani**, au **Ghairi**. Ruzuku huongeza folda kwenye ruhusa za mradi na inaweza kuanzisha upya sanduku la mchanga ili iweze kupachikwa; nakala huenda kwa `/tmp/deepsand-incoming` mara moja. Symlinks na faili maalum zinarukwa, na folda kubwa zimefungwa.
+- Faili ndogo kutoka popote pengine inakiliwa kwenye `/tmp/deepsand-incoming` ndani ya sandbox, na Deepsand inauliza kwanza. Folda hiyo sio sehemu ya hazina yoyote, kwa hivyo faili iliyoshuka haiwezi kuishia kwenye ahadi, na inatoweka wakati sanduku la mchanga linaundwa tena. Mazungumzo yana swichi ya **Usinionye tena**, ambayo ni mpangilio sawa na **Mipangilio → Tabia → Onya kabla ya kudondosha faili kutoka nje ya mradi**.
+- Faili kubwa kuliko 64 MiB haiendi kwenye mfumo wa faili wa muda wa `/tmp` unaoungwa mkono na RAM, ambapo upakiaji mkubwa sana unaweza kumaliza kumbukumbu ya kontena. Huenda kwenye folda ya viambatisho vinavyoungwa mkono na diski ya sandbox katika hali yake inayoendelea badala yake. Faili za 128 MiB au zaidi pia huomba uthibitisho na kuonyesha ukubwa wao kabla ya kunakiliwa chochote; ikiwa faili ni kubwa na kutoka nje ya mradi, mazungumzo moja huuliza maswali yote mawili. Faili kubwa haziwekwi kamwe kwenye folda ya mradi wako.
+- Folda iliyodondoshwa hufungua uamuzi badala yake: **Toa ufikiaji wa kusoma**, **Toa idhini ya kusoma/kuandika**, **Nakili ndani**, au **Ghairi**. Ruzuku huongeza folda kwenye ruhusa za mradi na inaweza kuanzisha upya sanduku la mchanga ili iweze kupachikwa; nakala huenda kwa `/tmp/deepsand-incoming` mara moja. Symlinks na faili maalum zinarukwa, na folda kubwa zimefungwa.
+- Baiti zilizobandikwa au zilizochaguliwa (picha ya ubao wa kunakili au faili iliyochaguliwa na kiteuzi asili) zimefungwa kwa 25 MB; chaguo kubwa limekataliwa na ujumbe kabla ya baiti zozote kunakiliwa.
 - **Ghairi** hurudi kwenye terminal au dirisha ibukizi sawa bila kuambatisha chochote, na huacha maandishi yoyote ambayo tayari yamechapishwa.
 - Ikiwa faili moja haiwezi kuunganishwa, wengine bado wameingizwa na sababu inaripotiwa; tone baya haliwatupi wazuri.
 - Wakati Deepsand inanakili faili ya maandishi, inachukua nafasi ya siri za mradi zinazojulikana na ufunguo wa mfano na `[SECRET REDACTED]`. Faili ambayo tayari iko kwenye mradi haiandikwi tena; maombi ya mfano yanafanywa upya kando kama sehemu ya nyuma.
@@ -105,7 +123,7 @@ Ikiwa ombi la kuchungulia ambalo halijajibiwa au ombi la ruhusa limefunguliwa ki
 
 ## Kukaa hadi sasa
 
-DeepCode CLI imewekwa ndani ya picha ya sandbox, na sandbox haiwezi kujisasisha yenyewe. Kabla ya kila kuanza Deepsand inauliza npm toleo jipya zaidi ni nini na, ikiwa picha ina ya zamani, hujenga upya sehemu hiyo ya picha kwanza - kwa hivyo terminal haifungui kamwe kwenye toleo ambalo tayari linakuuliza usasishe. Jibu linakumbukwa kwa robo ya saa, kwa hivyo hili ni ombi moja badala ya moja kwa kukimbia, na ikiwa npm haiwezi kufikiwa sanduku la mchanga linaanza kwenye toleo ambalo tayari linayo.
+DeepCode CLI imewekwa ndani ya picha ya sandbox, na sandbox haiwezi kujisasisha yenyewe. Deepsand hubandika toleo la CLI kwa kila toleo katika `runtime/deepcode-version.txt`; rekodi za picha ambazo pini na lebo ya picha inajumuisha marekebisho ya wakati wa utekelezaji, kwa hivyo kubadilisha pini hujenga upya safu ya CLI kwenye Run inayofuata. Kwa hivyo terminal hufungua kwenye toleo ambalo toleo lilijaribiwa badala ya kufuata npm kila mwanzo.
 
 ## Vipindi, mifano na kutendua
 
@@ -132,7 +150,7 @@ Soma [Jinsi sandbox inavyofanya kazi](./security) kabla ya kushiriki saraka amba
 ## Ikiwa terminal haianza
 
 - **Picha haipo:** Deepsand huijenga kwanza. Tazama **Shughuli** kwa maendeleo ya ujenzi.
-- **Docker Desktop haifanyi kazi au imekwama:** iwashe na usubiri injini imalize kuanza. Ikiwa Docker Desktop inafanya kazi lakini injini yake haijibu, anzisha tena Docker Desktop. Tumia kidhibiti cha **Anzisha tena Docker Desktop...** cha ndani ya programu Deepsand kinapokionyesha. Vinginevyo, kwenye Windows bofya kulia kwenye nyangumi Docker katika eneo la taarifa na uchague **Anzisha upya**; kwenye macOS tumia ikoni ya upau wa menyu ya Docker; kwenye Linux fungua menyu ya **Tatua** ya Docker Desktop. Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine. Tazama [Maswali Yanayoulizwa Mara kwa Mara ya Docker](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+- **Docker Desktop haifanyi kazi au imekwama:** iwashe na usubiri injini imalize kuanza. Ikiwa Docker Desktop inafanya kazi lakini injini yake haijibu, anzisha tena Docker Desktop. Tumia udhibiti wa ndani ya programu **Anzisha tena Docker Desktop...** wakati Deepsand inakionyesha. Vinginevyo, kwenye Windows bofya kulia kwenye nyangumi Docker katika eneo la taarifa na uchague **Anzisha upya**; kwenye macOS tumia ikoni ya upau wa menyu ya Docker; kwenye Linux fungua menyu ya Docker Desktop ya **Tatua**. Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine. Tazama [Maswali Yanayoulizwa Mara kwa Mara ya Docker](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 - **Kitufe cha API hakipo au kimekataliwa:** fungua **Mipangilio** na uhifadhi ufunguo halali.
 - **DeepCode imetoka:** bonyeza **Kimbia** tena. Kipindi kilichotangulia kinaweza kurejeshwa kwa `/resume`.
 

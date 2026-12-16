@@ -680,6 +680,75 @@ th.folder-cell {
   overflow: hidden;
 }
 
+/* The terminal find bar. It floats over the pane rather than taking a row from the terminal:
+   opening or closing it must not resize the PTY or make a full-screen TUI repaint. */
+.terminal-search {
+  position: absolute;
+  top: 0.55rem;
+  right: 1.1rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 40%);
+}
+
+.terminal-search-input {
+  width: 15rem;
+  min-width: 0;
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.terminal-search-input:focus {
+  background: rgb(255 255 255 / 5%);
+}
+
+.terminal-search-count {
+  min-width: 3.6rem;
+  text-align: right;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.terminal-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.terminal-search-btn:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+}
+
+.terminal-search-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .terminal-overlay {
   position: absolute;
   inset: 0;

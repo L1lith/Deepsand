@@ -12,6 +12,7 @@ import type {
   AppSettings,
   BlockedEgressView,
   GrantView,
+  HostHealth,
   PermissionRequestView,
   PresentationView,
   ProjectView,
@@ -56,6 +57,12 @@ interface Store {
   startupNotice: string | null;
   info: AppInfo | null;
   settings: AppSettings | null;
+  /**
+   * The host's Windows build and recent freeze evidence, or null until asked.
+   *
+   * Fetched after the first paint, beside the Docker status: it spawns two console utilities.
+   */
+  hostHealth: HostHealth | null;
   projects: ProjectView[];
   selectedId: string | null;
   grants: GrantView[];
@@ -106,6 +113,7 @@ const [store, setStore] = createStore<Store>({
   startupNotice: null,
   info: null,
   settings: null,
+  hostHealth: null,
   projects: [],
   selectedId: null,
   grants: [],
@@ -135,6 +143,18 @@ export function toast(
   body?: string,
   action?: ToastAction,
 ) {
+  // An error box stays until it is closed, so an identical one already on screen says the
+  // same thing twice. This is a backstop for duplicated delivery paths; the start path also
+  // keeps foreground errors and background `SESSION_STATUS` errors from both firing.
+  if (kind === "error") {
+    const existing = store.toasts.find(
+      (entry) =>
+        entry.kind === "error" &&
+        entry.title === title &&
+        (entry.body ?? "") === (body ?? ""),
+    );
+    if (existing) return existing.id;
+  }
   const id = ++toastSeq;
   setStore("toasts", (list) => [...list, { id, kind, title, body, action }]);
   if (kind === "error" || kind === "warn") {
@@ -200,6 +220,9 @@ export async function bootstrap() {
     // Then Docker. Not awaited: the app is usable now, and a probe is three CLI calls, so
     // the status strip fills in when it answers instead of holding up the window.
     void refreshDockerStatus();
+    // And the host's own compatibility record, for the launch warning. Also not awaited:
+    // it spawns two console utilities and the window is already usable.
+    void refreshHostHealth();
   } catch (error) {
     const text = describeError(error);
     setStore({ fatal: text, ready: true });
@@ -217,6 +240,20 @@ export async function bootstrap() {
  * what failed was the question.
  */
 let dockerRetry: number | null = null;
+
+/**
+ * Ask the backend for the host's Windows build and recent freeze evidence.
+ *
+ * The launch warning reads this. A failure is silent: the warning is a courtesy, and
+ * `deepsandctl doctor` plus the log remain the places the detail survives.
+ */
+export async function refreshHostHealth() {
+  try {
+    setStore("hostHealth", await api.hostHealth());
+  } catch {
+    setStore("hostHealth", null);
+  }
+}
 
 /**
  * Ask the backend about Docker, and put the answer where the status strip reads it.
@@ -309,6 +346,23 @@ export function dockerIsNotAnswering(error: unknown): boolean {
 }
 
 /**
+ * Whether a failed start is already explained by the runtime image build failure toast.
+ *
+ * A Run waiting for a build receives the detailed build error through `BUILD_DONE`, then the
+ * start command rejects with a shorter "image was not built" sentence. Showing both boxes
+ * reports one failure twice; the build box has the useful detail, so the start caller stays
+ * quiet for this case.
+ */
+export function startFailureHandledByBuildEvent(error: unknown): boolean {
+  const text = describeError(error);
+  return (
+    text.startsWith("the runtime image for this project") &&
+    (text.includes("could not be built") || text.includes("was not built")) &&
+    !text.includes("still being built")
+  );
+}
+
+/**
  * The action a refused start offers when the refusal was Docker not answering.
  *
  * This is the same restart-and-retry the terminal's callout offers, put on the error box itself:
@@ -337,6 +391,7 @@ export function restartDockerAction(
           toast("ok", t("terminal.restartedDocker", { name: projectName }));
           onStarted?.();
         } catch (error) {
+          if (startFailureHandledByBuildEvent(error)) return;
           const body = describeError(error);
           toast(
             "error",

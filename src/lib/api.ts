@@ -10,6 +10,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   StartupMode,
+  AutoContinueMode,
   ToolUpdateReport,
   AllowlistView,
   AppInfo,
@@ -27,6 +28,7 @@ import type {
   FreeShellStatus,
   GitImportResult,
   GrantView,
+  HostHealth,
   ModelView,
   NetworkPolicy,
   PathCheck,
@@ -74,6 +76,13 @@ export const EVENTS = {
 
 export const appInfo = () => call<AppInfo>("app_info");
 export const dockerStatus = () => call<DockerStatus>("docker_status");
+/**
+ * The host's own Windows build and recent freeze evidence.
+ *
+ * Kept off `app_info` because it spawns two console utilities; the window asks for it once it
+ * is up, beside `dockerStatus`.
+ */
+export const hostHealth = () => call<HostHealth>("host_health");
 
 /**
  * Restart Docker's engine, ending the WSL2 distro it runs in on Windows, and wait until a
@@ -331,6 +340,8 @@ export const revealGrantDir = (projectId: string, grantId: string) =>
 export interface ProjectUpdate {
   /** Start this project again when Deepsand starts. */
   resumeOnLaunch?: boolean;
+  /** Override the global auto-continue answer for this project. */
+  autoContinueOnStart?: AutoContinueMode | null;
   projectId: string;
   network?: NetworkPolicy | null;
   limits?: ResourceLimits | null;
@@ -416,9 +427,21 @@ export const cancelBuild = (image: string | null) => call<string[]>("cancel_buil
  * Files inside the workspace or a grant are named at their mount path and nothing is copied.
  * Files from outside are returned in `outside` instead of being copied, unless
  * `confirmedOutside` is true -- which is what the warning dialog's own confirmation sets.
+ * Files large enough to warrant a size warning are returned in `large` until
+ * `confirmedLarge` is true.
  */
-export const attachPaths = (projectId: string, paths: string[], confirmedOutside = false) =>
-  call<AttachmentView>("attach_paths", { projectId, paths, confirmedOutside });
+export const attachPaths = (
+  projectId: string,
+  paths: string[],
+  confirmedOutside = false,
+  confirmedLarge = false,
+) =>
+  call<AttachmentView>("attach_paths", {
+    projectId,
+    paths,
+    confirmedOutside,
+    confirmedLarge,
+  });
 export const attachBytes = (projectId: string, name: string, base64Data: string) =>
   call<AttachmentView>("attach_bytes", { projectId, name, base64Data });
 /** Copy one dropped folder into the sandbox's disposable incoming directory. */

@@ -33,7 +33,7 @@ Tout le reste décrit ici est une défense en profondeur au-dessus de cette fron
 | Internet | Accès Internet, avec plages locales et privées bloquées à l'intérieur du conteneur. |
 | Complet | Accès Internet sans blocage du réseau local. Utilisez-le uniquement lorsque le bac à sable a réellement besoin de votre réseau local. |
 
-Un nom d'hôte sur liste blanche passe par le proxy, qui résout le nom lui-même et refuse un résultat dans l'espace d'adressage privé. Une adresse sur liste verte est autorisée directement par les règles du conteneur, car un client de base de données ou un autre programme non HTTP ne peut pas utiliser le proxy. Un port nommé dans une entrée est également publié sur le bouclage de l'hôte, jamais sur chaque interface.
+Un nom d'hôte sur liste verte passe par le proxy, qui résout le nom lui-même et refuse un résultat dans l'espace d'adressage privé. Une adresse sur liste verte est autorisée directement par les règles du conteneur, car un client de base de données ou un autre programme non HTTP ne peut pas utiliser le proxy. Un port nommé dans une entrée est également publié sur le bouclage de l'hôte, jamais sur chaque interface.
 
 ## Les aperçus sont des données, pas du code
 
@@ -43,6 +43,8 @@ Une image doit être résolue à l'intérieur de `/workspace` ou d'une subventio
 
 Les boutons, champs de texte, champs d'image, champs de fichier et formulaires de questions qui répondent à un aperçu sont des contrôles hôtes natifs en dehors de l'iframe. L'assistant ne peut pas fournir de rappel ni d'URL. Une réponse d'aperçu correspond à des données pour le modèle, jamais à une autorisation : elle ne peut pas ajouter de montage, autoriser un hôte ou exposer un secret. La fermeture et le blocage sont des décisions d'interface ; le blocage désactive la capacité d’affichage du projet. **Terminer l'exécution de l'agent** est une action de l'opérateur local, pas une réponse ou un octroi : il ferme la requête et envoie la même interruption Esc que le terminal.
 
+Les téléchargements d'images et de champs de fichiers passent par le même chemin de pièce jointe que les dépôts dans le terminal : un fichier déjà dans `/workspace` ou une subvention est nommé en place, un fichier externe doit être confirmé avant d'être copié et seuls les chemins du bac à sable atteignent le modèle. Pendant qu'un aperçu maintient le bac à sable en pause, l'hôte décongèle le conteneur uniquement pour cette copie et le met à nouveau en pause ; le tour de l'agent reste bloqué sur la popup sans réponse. Les octets collés ou sélectionnés sont limités à 25 Mo et les fichiers volumineux suivent les mêmes règles de confirmation et de stockage persistant décrites ci-dessous.
+
 Une fenêtre contextuelle restaurée est le même fichier de requête et passe par le même chemin de validation et de réponse. Le marqueur `deferred` est écrit par l'hôte dans le répertoire d'état, que le bac à sable voit en lecture seule ; un dossier de demande ne peut pas le réclamer. La relecture d'une réponse indique au modèle repris de la collecter avec `deepsand_check_request` ; il n'accorde rien par lui-même. La rediffusion est soumise une fois que le CLI est inactif, et l'entrée saisie attend entre-temps qu'elle se termine.
 
 ## Dossiers que vous joignez
@@ -51,11 +53,13 @@ La suppression d'un dossier est une décision explicite de l'opérateur, et non 
 
 Une subvention passe par la même canonisation, les mêmes vérifications de chemin bloqué et la même politique de montage que tout autre répertoire partagé, et peut redémarrer le bac à sable afin que le nouveau montage puisse être ajouté. Une copie est envoyée à `/tmp/deepsand-incoming`, qui se trouve en dehors de chaque montage et disparaît lorsque le conteneur est recréé. Les liens symboliques et les fichiers spéciaux sont ignorés, la copie est limitée et le modèle reçoit des chemins de bac à sable plutôt que des chemins d'hôte. L'annulation n'attache rien et laisse l'invite ou la fenêtre contextuelle telle qu'elle était.
 
+Un seul fichier déposé au-dessus de 64 Mio est copié sur `/home/deepcode/.deepcode/attachments` dans le volume d'état sauvegardé sur disque du bac à sable au lieu du `/tmp` sauvegardé sur RAM, de sorte qu'un téléchargement très volumineux ne peut pas épuiser la mémoire du conteneur. Les fichiers d'une taille égale ou supérieure à 128 Mio nécessitent également une confirmation de taille avant que des octets ne soient copiés, et un fichier à la fois volumineux et provenant de l'extérieur du projet est confirmé une fois dans la même boîte de dialogue. Aucune des deux destinations ne se trouve dans le montage ou dans une subvention du projet, et aucune n'expose de chemin d'accès hôte au modèle.
+
 ## Rédaction secrète
 
 Avant qu'une demande de modèle ne quitte le bac à sable, Deepsand remplace les valeurs secrètes du projet connues et la clé du modèle API dans le corps de la demande par `[SECRET REDACTED]`. Il supprime également ces valeurs des fichiers texte que l'hôte copie dans le bac à sable, de sorte qu'un `.env`, un JSON ou un journal supprimé ne transporte pas d'informations d'identification dans la conversation par accident. Les fichiers déjà présents dans le projet ne sont jamais réécrits.
 
-Il s’agit ici d’une réduction des accidents et non d’une limite de confidentialité. Il correspond aux valeurs exactes et à leurs encodages JSON ou URL courants ; il peut manquer une valeur qui a été divisée, transformée ou codée d'une autre manière, une valeur inférieure à huit caractères, des fichiers binaires ou compressés et le trafic que l'agent envoie via un autre client. Cela ne modifie pas l’en-tête Authorization qui authentifie l’appel du modèle.
+Il s’agit ici d’une réduction des accidents et non d’une limite de confidentialité. Il correspond aux valeurs exactes et à leurs encodages JSON ou URL communs ; il peut manquer une valeur qui a été divisée, transformée ou codée d'une autre manière, une valeur inférieure à huit caractères, des fichiers binaires ou compressés et le trafic que l'agent envoie via un autre client. Cela ne modifie pas l’en-tête Authorization qui authentifie l’appel du modèle.
 
 ## Ce que tu décides
 

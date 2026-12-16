@@ -7,7 +7,7 @@ description: Lo que Deepsand aplica, lo que usted decide y lo que el sandbox no 
 
 En términos sencillos: el asistente puede trabajar en el proyecto que usted elija y en las carpetas que usted apruebe, y en ningún otro lugar de su computadora.
 
-La promesa de Deepsand es estrecha y comprobable: el sandbox puede llegar al directorio del proyecto y a los directorios que usted otorga explícitamente, y nada más.
+La promesa de Deepsand es limitada y comprobable: la zona de pruebas puede llegar al directorio del proyecto y a los directorios que usted otorga explícitamente, y nada más.
 
 ## El límite
 
@@ -43,13 +43,17 @@ Una imagen debe resolverse dentro de `/workspace` o una concesión, ser un archi
 
 Los botones, campos de texto, campos de imagen, campos de archivo y formularios de preguntas que responden a una vista previa son controles nativos del host fuera del iframe. El asistente no puede proporcionar una devolución de llamada ni una URL. Una respuesta de vista previa son datos para el modelo, nunca una concesión de permiso: no puede agregar un montaje, permitir un host ni exponer un secreto. Cerrar y bloquear son decisiones de interfaz; el bloqueo desactiva la capacidad de visualización del proyecto. **Terminar la ejecución del agente** es una acción del operador local, no una respuesta o una concesión: cierra la solicitud y envía la misma interrupción Esc que el terminal.
 
+Las cargas de campos de imágenes y archivos pasan por la misma ruta de archivos adjuntos que la terminal: un archivo que ya está dentro de `/workspace` o una concesión tiene un nombre en el lugar, un archivo externo necesita confirmación antes de copiarse y solo las rutas de la zona de pruebas llegan al modelo. Mientras una vista previa mantiene el sandbox en pausa, el host descongela el contenedor solo para esa copia y lo pausa nuevamente; el turno del agente permanece bloqueado en la ventana emergente sin respuesta. Los bytes pegados o seleccionados tienen un límite de 25 MB y los archivos grandes siguen las mismas reglas de confirmación y almacenamiento persistente que se describen a continuación.
+
 Una ventana emergente restaurada es el mismo archivo de solicitud y pasa por la misma ruta de validación y respuesta. El host escribe el marcador `deferred` en el directorio de estado, que el sandbox considera de solo lectura; un archivo de solicitud no puede reclamarlo. Al reproducir una respuesta, se le indica al modelo reanudado que la recopile con `deepsand_check_request`; no concede nada por sí solo. La repetición se envía una vez que el CLI está inactivo y la entrada escrita espera hasta que finaliza.
 
 ## Carpetas que adjuntas
 
 Dejar caer una carpeta es una decisión explícita del operador, no algo que el modelo pueda activar por sí solo. El cuadro de diálogo ofrece una concesión de lectura, una concesión de lectura/escritura, una copia a la carpeta entrante temporal del entorno de pruebas o cancelar.
 
-Una concesión pasa por la misma canonicalización, verificaciones de rutas bloqueadas y política de montaje que cualquier otro directorio compartido, y puede reiniciar el entorno limitado para que se pueda agregar el nuevo montaje. Una copia va a `/tmp/deepsand-incoming`, que está fuera de cada montaje y desaparece cuando se vuelve a crear el contenedor. Los enlaces simbólicos y los archivos especiales se omiten, la copia está delimitada y el modelo recibe rutas de espacio aislado en lugar de rutas de host. La cancelación no adjunta nada y deja el mensaje o la ventana emergente como estaba.
+Una concesión pasa por la misma canonicalización, verificaciones de rutas bloqueadas y política de montaje que cualquier otro directorio compartido, y puede reiniciar el entorno limitado para que se pueda agregar el nuevo montaje. Una copia va a `/tmp/deepsand-incoming`, que está fuera de cada montaje y desaparece cuando se vuelve a crear el contenedor. Los enlaces simbólicos y los archivos especiales se omiten, la copia está limitada y el modelo recibe rutas de espacio aislado en lugar de rutas de host. La cancelación no adjunta nada y deja el mensaje o la ventana emergente como estaba.
+
+Un único archivo descartado de más de 64 MiB se copia en `/home/deepcode/.deepcode/attachments` en el volumen de estado respaldado por disco del sandbox en lugar del `/tmp` respaldado por RAM, por lo que una carga muy grande no puede agotar la memoria del contenedor. Los archivos de 128 MiB o más también requieren una confirmación de tamaño antes de copiar cualquier byte, y un archivo que es grande y está fuera del proyecto se confirma una vez en el mismo cuadro de diálogo. Ninguno de los destinos está dentro del montaje del proyecto o de una concesión, y ninguno expone una ruta de host al modelo.
 
 ## Redacción secreta
 

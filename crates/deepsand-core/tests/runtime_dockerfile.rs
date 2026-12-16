@@ -804,7 +804,7 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
     );
@@ -820,6 +820,19 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     assert!(
         session_test < session_apply && session_apply < session_check,
         "the session-image patch runs self-test, apply, then check"
+    );
+    let prompt_test = text
+        .find("patch-deepcode-prompt-input.mjs --self-test")
+        .expect("the prompt-input patch has a self-test");
+    let prompt_apply = text
+        .find("patch-deepcode-prompt-input.mjs --apply")
+        .expect("the prompt-input patch is applied");
+    let prompt_check = text
+        .find("patch-deepcode-prompt-input.mjs --check")
+        .expect("the prompt-input patch is checked");
+    assert!(
+        prompt_test < prompt_apply && prompt_apply < prompt_check,
+        "the prompt-input patch runs self-test, apply, then check"
     );
 }
 

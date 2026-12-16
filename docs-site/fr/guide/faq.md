@@ -120,6 +120,8 @@ Deepsand ne peut pas démarrer un bac à sable sans le moteur Docker. Si Docker 
 
 Parfois, le Docker Desktop tourne toujours mais son moteur ne répond plus. Le redémarrage de Deepsand ne résout pas ce problème ; Docker Desktop lui-même doit être redémarré.
 
+Docker peut également répondre à son plan de contrôle (`version`, `ps`, `create`) tandis que sa couche de partage de fichiers cesse de répondre à l'appel `docker cp` derrière la sonde de montage de Deepsand. La sonde attend 15 secondes, puis signale que le runtime du conteneur ne répond pas plutôt que de blâmer le répertoire. Deepsand empêche le nettoyage du conteneur de s'exécuter pendant qu'un démarrage est en cours, de sorte que le retrait d'un conteneur périmé ne peut pas faire courir la sonde et coincer la même couche.
+
 - **Utilisez le contrôle intégré à l'application lorsqu'il apparaît.** Si Deepsand détecte Docker Desktop, il affiche **Redémarrez Docker Desktop…** dans la bande d'état ou dans l'avertissement du terminal. Ce contrôle redémarre le moteur Docker, y compris le processus WSL qu'il utilise sur Windows, et attend qu'un conteneur puisse redémarrer.
 - **Windows :** cliquez avec le bouton droit sur la baleine Docker dans la zone de notification et choisissez **Redémarrage**. Si cette option est manquante, ouvrez Docker Desktop, sélectionnez **Dépanner**, puis **Redémarrer Docker Desktop**.
 - **macOS :** cliquez sur la baleine Docker dans la barre de menu et choisissez **Redémarrage**.
@@ -127,11 +129,16 @@ Parfois, le Docker Desktop tourne toujours mais son moteur ne répond plus. Le r
 
 Le redémarrage de Docker Desktop met fin à tous les conteneurs de la machine, y compris les conteneurs sans rapport avec Deepsand. Deepsand propose le redémarrage mais ne le fait pas automatiquement. Voir [Documentation de dépannage de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) pour le menu spécifique à la plateforme.
 
+Sur Windows, Docker Desktop nécessite Windows 10 22H2 (build 19044) ou une version plus récente. Si Deepsand avertit que cette version n'est pas prise en charge ou que l'hôte a un historique d'arrêts inattendus, il s'agit d'un problème d'hôte plutôt que d'un échec du projet ; `deepsandctl doctor` imprime la version Windows, les récents enregistrements d'arrêt inattendu et la dernière vérification de bogue. L'avertissement ne bloque jamais un démarrage et peut être désactivé dans **Paramètres → Comportement**.
+
 ### Comment faire revenir les projets à l'ouverture de Deepsand ?
 
-Allumez **Paramètres → Comportement → Reprendre les projets au lancement**. Les projets qui étaient en cours d'exécution lors de la dernière fermeture de Deepsand sont redémarrés. Lorsque le projet a une conversation antérieure, Deepsand envoie également `/continue` une fois que le CLI est inactif, de sorte qu'un tour interrompu reprend sans invite.
+Deux commutateurs au démarrage du contrôle **Paramètres → Comportement** :
 
-Le commutateur **Au lancement** par projet dans **Autorisations** démarre uniquement ce projet. `/continue` n'est pas envoyé lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu attend votre réponse. La reprise automatique démarre les sandbox et peut dépenser des jetons de modèle, elle est donc désactivée par défaut.
+- **Reprendre les projets au lancement** (désactivé par défaut) démarre les projets qui étaient en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** démarre uniquement ce projet.
+- **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'un démarrage reprend une conversation antérieure avec `--last`, de sorte qu'un tour interrompu reprend sans invite.
+
+Avant d'envoyer `/continue`, Deepsand lit le propre état de session de DeepCode à partir du volume du projet. Il ne continue qu'un tour inachevé (`processing`, `pending`, `interrupted` ou `failed`). Une tâche `completed` est laissée seule et une session en attente de votre réponse (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoit pas de tour synthétique. Il est également ignoré lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu attend votre réponse. Chaque projet peut remplacer le paramètre global de poursuite automatique dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**). La poursuite automatique démarre les bacs à sable et peut dépenser des jetons de modèle, de sorte que le paramètre global peut être désactivé.
 
 ### Puis-je utiliser Deepsand sans accès à Internet ?
 
@@ -158,7 +165,7 @@ L'assistant peut ajouter des boutons, des champs de texte, des champs d'image et
 
 ### Pourquoi les boutons dans un aperçu HTML ne font-ils rien ?
 
-Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite choisir, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
+Ils font partie d'une page statique et non de contrôles en direct. JavaScript est délibérément désactivé, de sorte qu'un agent ne peut pas exécuter de code dans la fenêtre privilégiée de Deepsand. Si l'assistant souhaite avoir un choix, il doit ajouter des boutons rendus par l'hôte, des champs de texte ou un formulaire de questions sous l'aperçu ; ce sont les contrôles qui envoient une réponse.
 
 ### Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
 
@@ -168,7 +175,7 @@ Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière
 </details>
 
 <details id="terminal-and-quitting" class="faq-category">
-<summary><h2 class="faq-category-title">Terminal et fermeture</h2></summary>
+<summary><h2 class="faq-category-title">Terminal et sortie</h2></summary>
 <div class="faq-category-body">
 
 ### Comment ajouter une nouvelle ligne à une invite ?
@@ -181,17 +188,25 @@ Il copie la sélection du terminal. Sans sélection, il ne fait rien et n'interr
 
 L'interruption d'un tour retire également toute demande d'autorisation ou aperçu que ce tour attendait, de sorte que la fenêtre contextuelle ne survit pas à la conversation qui l'a demandé.
 
+### Comment effectuer une recherche dans le terminal ?
+
+Appuyez sur `Ctrl+F`. Une barre de recherche s'ouvre sur le terminal et prend le focus du clavier ; la saisie met en évidence chaque correspondance dans le défilement et affiche la position actuelle et le total. `Enter` passe au match suivant, `Shift+Enter` au précédent et `Esc` ferme la barre et ramène le focus là où il se trouvait auparavant. L'ouverture ou la fermeture de la barre ne redimensionne pas le terminal.
+
+`Ctrl+Delete` et `Ctrl+Backspace` suppriment le mot suivant ou précédent dans l'invite et dans les réponses aux questions en texte libre. Si vous appuyez sur `Up` pour parcourir l'historique des invites, puis sur `Down` après l'entrée la plus récente, tout brouillon non envoyé que vous étiez en train de saisir est restauré.
+
 ### Puis-je utiliser une coque normale ?
 
 Oui. Au-dessus du terminal, passez de **Agent** à **Coquille**. Le mode Shell ouvre `bash -l` en tant qu'utilisateur sandbox dans le même conteneur en cours d'exécution, avec le projet sur `/workspace` et les mêmes subventions. C'est utile pour inspecter des fichiers ou exécuter une commande sans demander au modèle. L'agent conserve son propre processus et sa propre conversation, et le retour en arrière repeint le terminal au lieu de le laisser vide. Le shell est toujours à l'intérieur de la racine en lecture seule et des limites d'autorisation, il ne peut donc pas installer de packages ni accéder à tout ce que le conteneur ne possède pas déjà.
 
 ### Comment joindre une capture d'écran ou un fichier ?
 
-Faites glisser un ou plusieurs fichiers ou dossiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**. Un dossier supprimé ouvre le choix entre une autorisation de lecture, une autorisation de lecture/écriture, sa copie ou son annulation ; l'annulation laisse le texte de l'invite en place.
+Faites glisser un ou plusieurs fichiers ou dossiers sur le terminal, ou collez une capture d'écran ou un fichier avec `Ctrl+V`. Deepsand insère le chemin du bac à sable dans l'invite sous forme de texte ; examinez-le et appuyez sur `Enter` pour envoyer. Un fichier à l'intérieur du projet ou un dossier accordé est référencé là où le bac à sable le voit déjà. Un petit fichier provenant de n'importe où ailleurs est copié dans un dossier entrant éphémère après votre confirmation, et le choix **Ne me préviens plus** se trouve dans **Paramètres → Comportement**. Un dossier supprimé ouvre le choix entre une autorisation de lecture, une autorisation de lecture/écriture, sa copie ou son annulation ; l'annulation laisse le texte de l'invite en place.
+
+Les fichiers de plus de 64 Mio sont placés dans le dossier des pièces jointes sauvegardées sur disque du bac à sable dans son volume d'état persistant au lieu du dossier `/tmp` sauvegardé par RAM. Les fichiers de 128 Mio ou plus affichent leur taille et demandent une confirmation avant la copie ; la même boîte de dialogue gère la question extérieure au projet lorsque les deux s'appliquent. Les fichiers collés ou sélectionnés sont limités à 25 Mo. Un très gros fichier placé dans le dossier du projet est déjà visible dans `/workspace` et ne nécessite aucune copie.
 
 ### Comment puis-je quitter complètement Deepsand ?
 
-Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le plateau** et une action Docker qui démarre ou redémarre Docker Desktop. Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés et uniquement lorsqu'aucun autre conteneur n'est en cours d'exécution, la VM ne reste donc pas résidente ; **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** l'éteint. Le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle. Le bouton de fermeture normal suit plutôt **Paramètres → Fermeture**.
+Utilisez le bouton d'alimentation en bas de la barre latérale gauche et choisissez **Quitter vers le bureau**. Il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable, même lorsque **près du plateau** est activé. Le même menu contient **Réduire dans le bac** et une action Docker qui démarre ou redémarre Docker Desktop. Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés et uniquement lorsqu'aucun autre conteneur n'est en cours d'exécution, la VM ne reste donc pas résidente ; **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** l'éteint. Le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle. Le bouton de fermeture normal suit plutôt **Paramètres → Fermeture**.
 
 </div>
 </details>

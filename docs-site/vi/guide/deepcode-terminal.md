@@ -37,7 +37,7 @@ Nhập một yêu cầu bình thường và nhấn **Đi vào**. Ví dụ:
 Find the failing test in this project and explain what is wrong.
 ```
 
-DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
+DeepCode có thể đọc và chỉnh sửa các tệp trong không gian làm việc, chạy lệnh và sử dụng các công cụ được chọn cho dự án. Bạn luôn nắm quyền kiểm soát: khi nó cần thứ gì đó bên ngoài không gian làm việc, Deepsand sẽ tạm dừng hộp cát và hỏi bạn trước.
 
 ## Các lệnh gạch chéo chính
 
@@ -69,12 +69,28 @@ Một dự án có thể đã có `AGENTS.md`; kiểm tra trước khi sử dụ
 | `Ctrl+C` hoặc `Ctrl+Shift+C` | Sao chép lựa chọn thiết bị đầu cuối |
 | `Ctrl+T` | Làm gián đoạn quá trình hoặc lượt mô hình đang chạy |
 | `Esc` | Ngắt lượt mô hình hiện tại |
+| `Ctrl+F` | Mở hoặc đóng thanh tìm thiết bị đầu cuối |
+| `Ctrl+Delete` | Xóa từ sau con trỏ |
+| `Ctrl+Backspace` | Xóa từ trước con trỏ |
 | `Ctrl+V`, `Ctrl+Shift+V` hoặc `Shift+Insert` | Dán văn bản, hình ảnh hoặc tập tin |
+| `Up` / `Down` | Duyệt lịch sử nhắc nhở mà không làm mất bản nháp chưa gửi |
 | `Ctrl+D` hai lần | Thoát khỏi DeepCode |
 
 `Enter` gửi. `Shift+Enter` và `Ctrl+J` chèn ngắt dòng và văn bản nhiều dòng được dán được chuẩn hóa thành nguồn cấp dữ liệu dòng để nó giữ nguyên các dòng thay vì gửi một lần trên mỗi dòng. Điều này quan trọng vì thiết bị đầu cuối không thể đặt Shift vào byte Enter gửi; Deepsand dịch phím tắt thành cùng một đường dẫn dòng mới mà CLI đã hiểu.
 
 `Ctrl+C` sao chép lựa chọn và không có lựa chọn nào thì nó không làm gì cả: nó không còn là sự gián đoạn nữa. Sử dụng `Ctrl+T` để làm gián đoạn lượt hoặc lệnh đang chạy; `Esc` vẫn làm gián đoạn lượt mô hình hiện tại. Sau khi ngắt, bạn có thể gõ yêu cầu khác; hộp cát không được khởi động lại.
+
+`Ctrl+Delete` và `Ctrl+Backspace` xóa toàn bộ các từ trong lời nhắc và câu trả lời câu hỏi dạng văn bản tự do. Nếu bạn bắt đầu nhập bản nháp, hãy nhấn `Up` để xem lịch sử, sau đó nhấn `Down` quay lại mục nhập mới nhất, bản nháp chưa gửi của bạn sẽ trả về chính xác như bạn đã nhập.
+
+## Tìm kiếm thiết bị đầu cuối
+
+Nhấn `Ctrl+F` để mở thanh tìm kiếm ở góc trên bên phải của thiết bị đầu cuối. Nó tập trung vào trường tìm kiếm ngay lập tức và đánh dấu mọi kết quả khớp trong bộ đệm đầu cuối khi bạn nhập, với bộ đếm hiển thị kết quả khớp và tổng số đang hoạt động.
+
+- `Enter` chuyển sang trận đấu tiếp theo và `Shift+Enter` chuyển sang trận đấu trước đó.
+- Các nút mũi tên thực hiện tương tự khi trường không được tập trung.
+- Nút `Esc` hoặc **×** sẽ đóng thanh tìm kiếm và xóa phần nổi bật.
+
+Mở thanh tìm kiếm sẽ ghi nhớ những gì đã có tiêu điểm và đóng sẽ trả về tiêu điểm ở đó; nếu phần tử đó không còn nữa, tiêu điểm sẽ quay trở lại thiết bị đầu cuối. Thanh nổi trên thiết bị đầu cuối, do đó việc mở hoặc đóng nó không thay đổi kích thước khung hoặc gửi tín hiệu thay đổi kích thước đến quy trình đang chạy. Tìm kiếm bao gồm bộ đệm cuộn ngược của thiết bị đầu cuối, không chỉ những gì hiện có trên màn hình.
 
 ## Dán tập tin và ảnh chụp màn hình
 
@@ -89,10 +105,12 @@ Một dự án có thể đã có `AGENTS.md`; kiểm tra trước khi sử dụ
 Kéo một hoặc nhiều tệp vào thiết bị đầu cuối và đường dẫn của chúng được chèn vào dấu nhắc dưới dạng văn bản; không có gì được gửi cho đến khi bạn nhấn `Enter`.
 
 - Một tệp bên trong thư mục dự án hoặc bên trong thư mục bạn đã chia sẻ với dự án sẽ được tham chiếu đến nơi hộp cát đã nhìn thấy nó (`/workspace/...` hoặc `/grants/...`). Không có gì được sao chép.
-- Một tệp từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị thả không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+- Một tệp nhỏ từ bất kỳ nơi nào khác được sao chép vào `/tmp/deepsand-incoming` bên trong hộp cát và Deepsand sẽ hỏi trước. Thư mục đó không phải là một phần của bất kỳ kho lưu trữ nào, do đó, tệp bị rơi không thể nằm trong một cam kết và nó sẽ biến mất khi hộp cát được tạo lại. Hộp thoại có công tắc **Đừng cảnh báo tôi nữa**, có cùng cài đặt với **Cài đặt → Hành vi → Cảnh báo trước khi thả tệp từ bên ngoài dự án**.
+- Tệp lớn hơn 64 MiB không đi vào hệ thống tệp tạm thời `/tmp` được hỗ trợ bởi RAM, nơi tải lên rất lớn có thể làm cạn kiệt bộ nhớ của vùng chứa. Thay vào đó, nó sẽ chuyển đến thư mục tệp đính kèm được hỗ trợ bằng đĩa của hộp cát trong ổ đĩa trạng thái liên tục. Các tệp từ 128 MiB trở lên cũng yêu cầu xác nhận và hiển thị kích thước của chúng trước khi sao chép bất kỳ thứ gì; nếu một tệp vừa lớn và nằm ngoài dự án, một hộp thoại sẽ hỏi cả hai câu hỏi. Các tệp lớn không bao giờ được đặt trong thư mục dự án của bạn.
 - Thay vào đó, một thư mục bị xóa sẽ mở ra một quyết định: **Cấp quyền truy cập đọc**, **Cấp quyền truy cập đọc/ghi**, **Sao chép nó vào** hoặc **Hủy bỏ**. Một khoản trợ cấp sẽ thêm thư mục vào các quyền của dự án và có thể khởi động lại hộp cát để có thể gắn nó; một bản sao sẽ được chuyển tới `/tmp/deepsand-incoming` ngay lập tức. Các liên kết tượng trưng và các tệp đặc biệt bị bỏ qua và các thư mục lớn bị giới hạn.
+- Các byte được dán hoặc chọn (hình ảnh clipboard hoặc tệp được chọn bằng bộ chọn gốc) được giới hạn ở mức 25 MB; lựa chọn lớn hơn sẽ bị từ chối kèm theo thông báo trước khi bất kỳ byte nào được sao chép.
 - **Hủy bỏ** quay lại cùng một thiết bị đầu cuối hoặc cửa sổ bật lên mà không đính kèm bất kỳ thứ gì và để lại bất kỳ văn bản nào đã được nhập tại chỗ.
-- Nếu không đính kèm được một file thì các file khác vẫn được chèn vào và báo lý do; một giọt xấu không loại bỏ những cái tốt.
+- Nếu không đính kèm được một file thì các file còn lại vẫn được chèn vào và báo lý do; một giọt xấu không loại bỏ những cái tốt.
 - Khi Deepsand sao chép một tệp văn bản vào, nó sẽ thay thế các bí mật dự án đã biết và khóa mô hình bằng `[SECRET REDACTED]`. Một tập tin đã có trong dự án sẽ không bao giờ được viết lại; các yêu cầu mô hình được xử lý lại riêng biệt dưới dạng điểm dừng.
 
 ## Bản xem trước từ trợ lý
@@ -105,7 +123,7 @@ Nếu bản xem trước chưa được trả lời hoặc yêu cầu cấp phé
 
 ## Luôn cập nhật
 
-DeepCode CLI được cài đặt bên trong hình ảnh hộp cát và hộp cát không thể tự cập nhật. Trước mỗi lần bắt đầu, Deepsand hỏi npm bản phát hành mới nhất là gì và nếu hình ảnh có phiên bản cũ hơn, hãy xây dựng lại phần hình ảnh đó trước — để thiết bị đầu cuối không bao giờ mở trên phiên bản đã yêu cầu bạn cập nhật. Câu trả lời được ghi nhớ trong một phần tư giờ, vì vậy đây là một yêu cầu thay vì một yêu cầu mỗi lần chạy và nếu không thể truy cập npm thì hộp cát sẽ bắt đầu trên phiên bản đã có.
+DeepCode CLI được cài đặt bên trong hình ảnh hộp cát và hộp cát không thể tự cập nhật. Deepsand ghim phiên bản CLI cho mỗi bản phát hành trong `runtime/deepcode-version.txt`; hình ảnh ghi lại mã pin đó và thẻ hình ảnh bao gồm bản sửa đổi thời gian chạy, do đó việc thay đổi mã pin sẽ xây dựng lại lớp CLI trong lần chạy tiếp theo. Do đó, thiết bị đầu cuối sẽ mở trên phiên bản mà bản phát hành đã được thử nghiệm thay vì tuân theo npm mỗi lần bắt đầu.
 
 ## Phiên, mô hình và hoàn tác
 

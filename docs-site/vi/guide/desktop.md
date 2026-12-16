@@ -1,8 +1,9 @@
 ---
 title: Tính năng máy tính để bàn
 description: >-
-  Xem trước tác nhân, trường hình ảnh và tệp, kết thúc quá trình chạy, tiếp tục dự án, thoát hoàn
-  toàn, hoạt động khởi động và khay, cập nhật công cụ, chia sẻ Docker Desktop và truy cập từ xa.
+  Xem trước tác nhân, trường hình ảnh và tệp, chấm dứt quá trình chạy, tiếp tục và tự động tiếp tục
+  dự án, thoát hoàn toàn, hoạt động khởi động và khay, cập nhật công cụ, khôi phục và chia sẻ Docker
+  Desktop, khả năng tương thích Windows và truy cập từ xa.
 ---
 
 # Tính năng máy tính để bàn
@@ -32,9 +33,9 @@ Bản xem trước hình ảnh chấp nhận các tệp PNG, JPEG, GIF và WebP 
 
 Trợ lý có thể thêm các nút, trường văn bản, trường hình ảnh, trường tệp hoặc mẫu câu hỏi ngắn bên dưới bản xem trước. Các điều khiển này là tùy chọn và trợ lý sẽ chọn nhãn của chúng. Một nút gửi id hành động của nó; một trường văn bản sẽ gửi nội dung bạn nhập. Câu trả lời dạng băng chuyền cũng cho trợ lý biết bạn đang xem hình ảnh nào.
 
-**trường hình ảnh** mở bộ chọn hình ảnh gốc hoặc chấp nhận tệp PNG, JPEG, GIF hoặc WebP bị rơi. **trường tập tin** chấp nhận bất kỳ tệp nào. Hoặc cũng có thể chấp nhận một thư mục bị xóa: Deepsand hỏi xem có cấp quyền truy cập đọc thư mục, cấp quyền truy cập đọc/ghi hay sao chép nó vào thư mục đến tạm thời của hộp cát hay không. Một tệp hoặc thư mục bên trong `/workspace` hoặc một khoản trợ cấp được đặt tên ở nơi hộp cát đã nhìn thấy nó; mọi thứ từ nơi khác sẽ được sao chép sang `/tmp/deepsand-incoming` sau khi bạn xác nhận. Chỉ các đường dẫn hộp cát mới được trả về mô hình, không bao giờ là đường dẫn máy chủ.
+**trường hình ảnh** mở bộ chọn hình ảnh gốc hoặc chấp nhận tệp PNG, JPEG, GIF hoặc WebP bị rơi. **trường tập tin** chấp nhận bất kỳ tệp nào. Hoặc cũng có thể chấp nhận một thư mục bị xóa: Deepsand hỏi xem có cấp quyền truy cập đọc thư mục, cấp quyền truy cập đọc/ghi hay sao chép nó vào thư mục đến tạm thời của hộp cát hay không. Một tệp hoặc thư mục bên trong `/workspace` hoặc một khoản trợ cấp được đặt tên ở nơi hộp cát đã nhìn thấy nó; mọi thứ từ nơi khác sẽ được sao chép sang `/tmp/deepsand-incoming` sau khi bạn xác nhận. Các tệp lớn tuân theo quy tắc của thiết bị đầu cuối: trên 64 MiB, chúng sẽ chuyển đến thư mục tệp đính kèm được sao lưu bằng đĩa trong ổ đĩa trạng thái liên tục của hộp cát thay vì `/tmp` được hỗ trợ RAM, các tệp 128 MiB hoặc lớn hơn yêu cầu xác nhận kích thước trước và các câu hỏi bên ngoài và tệp lớn được kết hợp thành một hộp thoại khi áp dụng cả hai. Bộ chọn và byte đã dán được giới hạn ở mức 25 MB. Chỉ các đường dẫn hộp cát mới được trả về mô hình, không bao giờ là đường dẫn máy chủ.
 
-Cả bản xem trước và hình ảnh HTML cũng có thể mang **dạng câu hỏi**: một nhận xét tùy chọn hoặc một loạt câu hỏi ngắn được gửi cùng nhau. Mỗi câu hỏi sẽ có một nhãn gốc và phần giữ chỗ tùy chọn hoặc trường nhiều dòng bên ngoài bản xem trước. Câu trả lời đến cùng với phần còn lại của câu trả lời thuyết trình; nó vẫn là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
+Cả bản xem trước và hình ảnh HTML cũng có thể mang **dạng câu hỏi**: một nhận xét tùy chọn hoặc một loạt câu hỏi ngắn được gửi cùng nhau. Mỗi câu hỏi sẽ có một nhãn gốc và phần giữ chỗ tùy chọn hoặc trường nhiều dòng bên ngoài bản xem trước. Câu trả lời đi kèm với phần còn lại của câu trả lời thuyết trình; nó vẫn là dữ liệu cho mô hình chứ không phải là quyết định cấp phép.
 
 Ba câu trả lời có thể là:
 
@@ -46,7 +47,7 @@ Bản xem trước là **không phải là hộp thoại cấp phép**. Việc t
 
 ### Toàn màn hình, chấm dứt và chặn
 
-Sử dụng nút bốn góc để mở rộng bản xem trước ra toàn bộ cửa sổ và **×** màu đỏ để đóng nó. Menu **…** chứa **Chấm dứt hoạt động đại lý** và **Chặn cho dự án này**.
+Sử dụng nút bốn góc để mở rộng bản xem trước ra toàn bộ cửa sổ và nút **×** màu đỏ để đóng nó. Menu **…** chứa **Chấm dứt hoạt động đại lý** và **Chặn cho dự án này**.
 
 **Đóng** loại bỏ cửa sổ bật lên và để mô hình tiếp tục với kết quả. Thay vào đó, **Chấm dứt hoạt động đại lý** dừng lượt hiện tại: Deepsand đóng yêu cầu, làm tan băng hộp cát nếu cửa sổ bật lên đang giữ nó và gửi cùng một ngắt Esc như thiết bị đầu cuối. Dự án và vùng chứa của nó tiếp tục chạy. Việc chặn sẽ tắt khả năng hiển thị của dự án và điều đó là cuối cùng cho đến khi bạn bật lại trong **Công cụ**.
 
@@ -83,13 +84,16 @@ Nút đóng thông thường tuân theo **Cài đặt → Đóng**:
 
 **Cài đặt → Khởi động** kiểm soát việc Deepsand khởi động, có cửa sổ hay ở chế độ nền không có cửa sổ. Khởi động ở chế độ nền giúp biểu tượng khay luôn sẵn có để có thể mở cửa sổ.
 
-## Tiếp tục các dự án khi ra mắt
+## Tiếp tục dự án và tiếp tục cuộc trò chuyện
 
-**Cài đặt → Hành vi → Tiếp tục dự án khi khởi chạy** là cài đặt chung, được tắt theo mặc định. Nó bắt đầu mọi dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** vẫn khả dụng để chỉ bắt đầu dự án đó; cài đặt chung mở rộng việc chọn tham gia tương tự cho mọi dự án đang chạy.
+Hai cài đặt riêng biệt trong **Cài đặt → Hành vi** kiểm soát những gì xảy ra khi dự án bắt đầu:
 
-Khi một dự án tiếp tục với `--last`, Deepsand đợi CLI đạt đến lời nhắc không hoạt động ổn định và gửi `/continue`, do đó, một lượt bị gián đoạn sẽ xuất hiện mà bạn không cần phải gõ bất cứ điều gì. Nó không gửi `/continue` khi không có cuộc trò chuyện nào trước đó, khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc khi một cửa sổ bật lên về quyền hoặc bản xem trước xuất hiện đầu tiên: câu trả lời của cửa sổ bật lên là nội dung tiếp tục lượt đó.
+- **Tiếp tục các dự án khi ra mắt** (tắt theo mặc định) khởi động mọi dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** vẫn khả dụng để chỉ bắt đầu dự án đó.
+- **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi bắt đầu tiếp tục cuộc trò chuyện trước đó với `--last`, cho dù bạn đã nhấn **Chạy** hay dự án đã tiếp tục khi khởi chạy.
 
-Đầu vào được nhập trong khi `/continue` đang được gửi sẽ được giữ lại và gửi sau đó. Tự động tiếp tục khởi động hộp cát và có thể sử dụng mã thông báo mô hình mà không cần lời nhắc mới, vì vậy đây là một lựa chọn rõ ràng; tắt nó đi để chỉ quay lại các dự án đang bắt đầu khi bạn nhấn **Chạy**.
+Trước khi gửi `/continue`, Deepsand đọc chỉ mục phiên riêng của DeepCode từ khối lượng trạng thái của dự án và kiểm tra trạng thái của cuộc hội thoại `--last` sẽ mở. Chỉ những lượt chưa hoàn thành - `processing`, `pending`, `interrupted` hoặc `failed` - mới được tiếp tục. Phiên `completed` bị bỏ lại vì nhiệm vụ đã hoàn thành và các trạng thái thuộc về câu trả lời của người vận hành (`waiting_for_user`, `ask_permission`, `permission_denied`) không được đưa ra một lượt tổng hợp. Trạng thái không thể đọc được bỏ qua việc tự động tiếp tục thay vì đoán.
+
+Phiên mới không bao giờ nhận được `/continue`. Nó cũng bị bỏ qua khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc một cửa sổ bật lên cho phép hoặc xem trước xuất hiện đầu tiên: câu trả lời của cửa sổ bật lên là nội dung tiếp tục lượt đó. Đầu vào được nhập trong khi `/continue` đang được gửi sẽ được giữ lại và gửi sau đó. Tự động tiếp tục chi tiêu mã thông báo mô hình mà không cần lời nhắc mới, do đó, nó có thể bị tắt trên toàn cầu hoặc bị ghi đè trên mỗi dự án trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**).
 
 ## Cập nhật và công cụ được lưu vào bộ nhớ đệm
 
@@ -99,7 +103,7 @@ Deepsand giữ các công cụ mà nó xây dựng trong bộ đệm để bản
 
 - Một mục được xây dựng lại sau hai tuần.
 - Ứng dụng hỏi npm và Crate.io xem họ cung cấp những gì cho các phiên bản được lưu trong bộ nhớ đệm ngay sau khi khởi động và sáu giờ một lần. **Kiểm tra ngay** chạy kiểm tra tương tự ngay lập tức.
-- Mục nhập bộ nhớ đệm không đúng cho bản dựng sẽ bị loại bỏ, không đáng tin cậy. DeepCode CLI được làm mới riêng biệt trước mỗi lần bắt đầu.
+- Mục nhập bộ nhớ đệm không đúng cho bản dựng sẽ bị loại bỏ, không đáng tin cậy. DeepCode CLI được ghim vào phiên bản thử nghiệm của bản phát hành và là một phần của bản sửa đổi thời gian chạy, do đó việc thay đổi mã pin sẽ xây dựng lại lớp đó trong Lần chạy tiếp theo.
 
 ## Cổ phiếu Docker Desktop
 
@@ -108,6 +112,16 @@ Docker Desktop ghi lại mọi thư mục được sử dụng làm liên kết 
 **Cài đặt → Chia sẻ Docker Desktop** hiển thị số lượng chia sẻ được định cấu hình và số lượng chia sẻ không còn tồn tại. **Cắt tỉa cổ phiếu cũ** dừng Docker Desktop, sao lưu tệp cài đặt của nó, chỉ xóa các chia sẻ có đường dẫn bị thiếu, khởi động lại Docker Desktop và xác minh rằng công cụ phản hồi. Các đường dẫn hiện tại không bao giờ bị xóa.
 
 Đây là hành động bảo trì, không phải thao tác Deepsand thực hiện trong quá trình sử dụng bình thường. Việc cắt tỉa dừng mọi vùng chứa trên máy trong khi Docker Desktop khởi động lại.
+
+## Khi Docker Desktop ngừng trả lời
+
+Trước khi hộp cát khởi động, Deepsand chạy thăm dò đọc giới hạn đối với mọi thư mục máy chủ mà nó sắp gắn kết. Docker Desktop vẫn có thể trả lời mặt phẳng điều khiển của nó (`version`, `ps`, `create`) trong khi lớp chia sẻ tệp của nó dừng phục vụ lệnh gọi `docker cp` đằng sau đầu dò đó. Đầu dò đợi 15 giây, sau đó báo cáo thời gian chạy vùng chứa là không trả lời thay vì đổ lỗi cho thư mục, đồng thời dải trạng thái và hộp lỗi cung cấp **Khởi động lại Docker Desktop** và thử lại.
+
+Deepsand không tự động khởi động lại Docker Desktop vì điều đó sẽ kết thúc mọi vùng chứa trên máy. Nó cũng giúp quá trình dọn dẹp vùng chứa không diễn ra trong khi khởi động: quá trình quét mồ côi khi khởi động và bỏ qua quá trình quét định kỳ trong khi quá trình khởi động đang diễn ra và quá trình dọn dẹp đang diễn ra sẽ kết thúc trước khi đầu dò gắn kết bắt đầu, do đó, việc xóa một vùng chứa gắn trên liên kết cũ không thể chạy đua với đầu dò.
+
+## Cảnh báo tương thích Windows
+
+Docker Desktop yêu cầu Windows 10 22H2 (bản dựng 19044) hoặc mới hơn. Trên bản dựng Windows cũ hơn hoặc khi máy chủ có lịch sử tắt máy hoặc kiểm tra lỗi đột ngột, Deepsand hiển thị cảnh báo sau khi cửa sổ mở ra. Nó không bao giờ chặn quá trình khởi động: **Vẫn tiếp tục** loại bỏ nó trong lần khởi chạy đó và **Đừng hiển thị lại điều này** tắt nó trong **Cài đặt → Hành vi → Cảnh báo khi bản dựng Windows này không được Docker Desktop hỗ trợ**. Việc máy chủ bị treo trên một bản dựng không được hỗ trợ là một vấn đề về máy chủ; `deepsandctl doctor` in bản dựng Windows, các bản ghi tắt máy đột xuất gần đây và lần kiểm tra lỗi cuối cùng để có thể chẩn đoán sau khi khởi động lại.
 
 ## Truy cập từ xa
 

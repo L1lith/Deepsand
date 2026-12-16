@@ -18,7 +18,7 @@ Escolha uma categoria para abri-la. Cada seção pode ser fechada novamente.
 <a class="faq-topic" href="#models-keys-and-secrets">
 <span class="faq-topic-number">02</span>
 <span class="faq-topic-title">Modelos, chaves e segredos</span>
-<span class="faq-topic-copy">Escolher um modelo, pagar menos, pensar no esforço e manter credenciais fora das solicitações de modelo.</span>
+<span class="faq-topic-copy">Escolher um modelo, pagar menos, pensar no esforço e manter as credenciais fora das solicitações de modelo.</span>
 </a>
 <a class="faq-topic" href="#running-projects-and-docker">
 <span class="faq-topic-number">03</span>
@@ -120,6 +120,8 @@ Deepsand não pode iniciar um sandbox sem o mecanismo Docker. Se Docker Desktop 
 
 Às vezes, o Docker Desktop ainda está funcionando, mas seu mecanismo parou de responder. Reiniciar Deepsand não resolve isso; O próprio Docker Desktop precisa ser reiniciado.
 
+Docker também pode responder ao seu plano de controle (`version`, `ps`, `create`) enquanto sua camada de compartilhamento de arquivos para de atender a chamada `docker cp` por trás do teste de montagem do Deepsand. O probe aguarda 15 segundos e depois relata que o tempo de execução do contêiner não está respondendo, em vez de culpar o diretório. Deepsand impede que a limpeza do contêiner seja executada enquanto uma inicialização está em andamento, portanto, a remoção de um contêiner obsoleto não pode acelerar o teste e bloquear a mesma camada.
+
 - **Use o controle no aplicativo quando ele aparecer.** Se Deepsand detectar Docker Desktop, ele mostrará **Reinicie Docker Desktop…** na faixa de status ou aviso do terminal. Esse controle reinicia o mecanismo Docker, incluindo o processo WSL que ele usa em Windows, e aguarda até que um contêiner possa ser iniciado novamente.
 - **Windows:** clique com o botão direito na baleia Docker na área de notificação e escolha **Reiniciar**. Se essa opção estiver faltando, abra Docker Desktop, selecione **Solucionar problemas** e depois **Reinicie Docker Desktop**.
 - **macOS:** clique na baleia Docker na barra de menu e escolha **Reiniciar**.
@@ -127,17 +129,22 @@ Deepsand não pode iniciar um sandbox sem o mecanismo Docker. Se Docker Desktop 
 
 Reiniciar Docker Desktop encerra todos os contêineres da máquina, incluindo contêineres não relacionados a Deepsand. Deepsand oferece a reinicialização, mas não o faz automaticamente. Consulte [Documentação de solução de problemas do Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para obter o menu específico da plataforma.
 
+No Windows, Docker Desktop requer Windows 10 22H2 (compilação 19044) ou mais recente. Se Deepsand avisar que esta compilação não é suportada ou que o host tem um histórico de desligamentos inesperados, isso é um problema do host e não uma falha do projeto; `deepsandctl doctor` imprime a compilação Windows, registros recentes de desligamento inesperado e a última verificação de bug. O aviso nunca bloqueia uma partida e pode ser desativado em **Configurações → Comportamento**.
+
 ### Como faço para que os projetos voltem quando o Deepsand for aberto?
 
-Ligue **Configurações → Comportamento → Retomar projetos no lançamento**. Os projetos que estavam em execução quando Deepsand foi fechado pela última vez são reiniciados. Quando o projeto tem uma conversa anterior, Deepsand também envia `/continue` quando o CLI está ocioso, portanto, uma curva interrompida é iniciada sem aviso.
+Dois interruptores na inicialização do controle **Configurações → Comportamento**:
 
-A opção **No lançamento** por projeto em **Permissões** inicia apenas esse projeto. `/continue` não é enviado quando não há conversa anterior, quando uma resposta pop-up restaurada já está na fila ou quando um pop-up de permissão ou visualização está aguardando sua resposta. A retomada automática inicia sandboxes e pode gastar tokens de modelo, por isso está desativada por padrão.
+- **Retomar projetos no lançamento** (desativado por padrão) inicia projetos que estavam em execução quando Deepsand foi fechado pela última vez. O switch **No lançamento** por projeto em **Permissões** inicia apenas esse projeto.
+- **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando qualquer início retoma uma conversa anterior com `--last`, portanto, uma curva interrompida é iniciada sem aviso.
+
+Antes de enviar `/continue`, Deepsand lê o próprio estado da sessão DeepCode do volume do projeto. Continua apenas um turno inacabado (`processing`, `pending`, `interrupted` ou `failed`). Uma tarefa `completed` é deixada sozinha e uma sessão aguardando sua resposta (`waiting_for_user`, `ask_permission`, `permission_denied`) não recebe um turno sintético. Ele também é ignorado quando não há conversa anterior, quando uma resposta pop-up restaurada já está na fila ou quando um pop-up de permissão ou visualização está aguardando sua resposta. Cada projeto pode substituir a configuração global de continuação automática em **Permissões → No lançamento** (**Usar configuração global**, **Continuar sempre** ou **Nunca continue automaticamente**). A continuação automática inicia sandboxes e pode gastar tokens de modelo, portanto a configuração global pode ser desativada.
 
 ### Posso usar Deepsand sem acesso à internet?
 
 O modelo precisa de seu ponto final. Com o modo de rede `none`, somente esse terminal pode ser acessado por meio do proxy Deepsand. As instalações de pacotes e outros acessos à rede falharão, a menos que você permita os hosts necessários.
 
-### Por que o sandbox pausou ou Docker Desktop entrou no modo de suspensão?
+### Por que o sandbox pausou ou Docker Desktop entrou no modo de espera?
 
 Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. Após trinta minutos de silêncio, quando cada sandbox já está pausado, ele para o Docker Desktop para liberar a memória da VM. Interagir com um pop-up conta como atividade, portanto, ler ou preencher um pop-up não aciona o cronômetro de inatividade. A lista de projetos mostra **parado** ou **mantido**, e o status Docker mostra **Docker dormindo** com um botão Iniciar; a próxima execução o ativa automaticamente.
 
@@ -181,17 +188,25 @@ Ele copia a seleção do terminal. Sem seleção, ele não faz nada e nunca inte
 
 Interromper um turno também retira qualquer solicitação de permissão ou visualização que o turno estava aguardando, de forma que o pop-up não sobreviva à conversa que o solicitou.
 
+### Como faço para pesquisar no terminal?
+
+Pressione `Ctrl+F`. Uma barra de localização é aberta no terminal e recebe o foco do teclado; a digitação destaca cada correspondência na rolagem e mostra a posição atual e o total. `Enter` passa para a próxima partida, `Shift+Enter` para a anterior e `Esc` fecha a barra e retorna o foco para onde estava antes. Abrir ou fechar a barra não redimensiona o terminal.
+
+`Ctrl+Delete` e `Ctrl+Backspace` excluem a palavra seguinte ou anterior no prompt e nas respostas às perguntas em texto livre. Se você pressionar `Up` para navegar pelo histórico de prompts e depois `Down` voltar para a entrada mais recente, qualquer rascunho não enviado que você estava digitando será restaurado.
+
 ### Posso usar um shell normal?
 
 Sim. Acima do terminal, mude de **Agente** para **Concha**. O modo Shell abre `bash -l` como o usuário sandbox no mesmo contêiner em execução, com o projeto em `/workspace` e as mesmas concessões. É útil para inspecionar arquivos ou executar um comando sem perguntar ao modelo. O agente mantém seu próprio processo e conversa, e a troca de volta redesenha o terminal em vez de deixá-lo em branco. O shell ainda está dentro da raiz somente leitura e do limite de permissão, portanto, ele não pode instalar pacotes ou acessar qualquer coisa que o contêiner ainda não tenha.
 
 ### Como anexei uma captura de tela ou um arquivo?
 
-Arraste um ou mais arquivos ou pastas para o terminal ou cole uma captura de tela ou arquivo com `Ctrl+V`. Deepsand insere o caminho da sandbox no prompt como texto; revise-o e pressione `Enter` para enviar. Um arquivo dentro do projeto ou uma pasta concedida é referenciado onde o sandbox já o vê. Um arquivo de qualquer outro lugar é copiado para uma pasta de entrada efêmera após a confirmação, e a escolha **Não me avise novamente** está em **Configurações → Comportamento**. Uma pasta descartada abre uma escolha entre uma concessão de leitura, uma concessão de leitura/gravação, cópia ou cancelamento; o cancelamento deixa o texto do prompt no lugar.
+Arraste um ou mais arquivos ou pastas para o terminal ou cole uma captura de tela ou arquivo com `Ctrl+V`. Deepsand insere o caminho da sandbox no prompt como texto; revise-o e pressione `Enter` para enviar. Um arquivo dentro do projeto ou uma pasta concedida é referenciado onde o sandbox já o vê. Um pequeno arquivo de qualquer outro lugar é copiado para uma pasta de entrada efêmera após a confirmação, e a escolha **Não me avise novamente** está em **Configurações → Comportamento**. Uma pasta descartada abre uma escolha entre uma concessão de leitura, uma concessão de leitura/gravação, cópia ou cancelamento; o cancelamento deixa o texto do prompt no lugar.
+
+Arquivos maiores que 64 MiB vão para a pasta de anexos com suporte de disco da sandbox em seu volume de estado persistente, em vez de para o `/tmp` com suporte de RAM. Arquivos de 128 MiB ou maiores mostram seu tamanho e pedem confirmação antes de serem copiados; a mesma caixa de diálogo trata da questão externa ao projeto quando ambas se aplicam. Os arquivos colados ou selecionados têm um limite de 25 MB. Um arquivo muito grande colocado na pasta do projeto já está visível em `/workspace` e não precisa de nenhuma cópia.
 
 ### Como faço para sair do Deepsand completamente?
 
-Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. Sair também encerra Docker Desktop por padrão, depois que os sandboxes forem interrompidos e somente quando nenhum outro contêiner estiver em execução, para que a VM não permaneça residente; **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desliga. O **Saia e pare os sandboxes** da bandeja segue a mesma regra. O botão fechar normal segue **Configurações → Fechando**.
+Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. Sair também encerra Docker Desktop por padrão, depois que os sandboxes são interrompidos e somente quando nenhum outro contêiner está em execução, para que a VM não permaneça residente; **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desliga. O **Saia e pare os sandboxes** da bandeja segue a mesma regra. O botão fechar normal segue **Configurações → Fechando**.
 
 </div>
 </details>
@@ -210,7 +225,7 @@ Sim. `deepsandctl` fornece comandos sem cabeça, como `doctor`, `plan`, `run`, `
 
 ### Como faço para relatar um problema de segurança?
 
-Não abra uma edição pública por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.
+Não abra um problema público por um problema de segurança. Contate os mantenedores em particular através do canal de relatórios de segurança do repositório e inclua detalhes suficientes para reproduzir o problema.
 
 </div>
 </details>

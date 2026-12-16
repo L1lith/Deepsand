@@ -43,7 +43,9 @@ Lokacin da mataimaki ya nuna samfotin HTML ko hoto, abun ciki yana inganta akan 
 
 Dole ne hoto ya warware a cikin `/workspace` ko kyauta, ya zama sanannen PNG, JPEG, GIF ko fayil ɗin WebP, kuma a wuce shi zuwa taga azaman bayanai maimakon hanyar masauki. Carousel yana aiki da inganci iri ɗaya ga kowane nunin faifai kuma yana da iyakar girman jimla.
 
-Maɓallai, filayen rubutu, filayen hoto, filayen fayil da sifofin tambaya waɗanda ke amsa samfoti ne masu sarrafa masaukin baƙi na asali a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa shine yanke shawara; tarewa yana kashe ikon nuni don aikin. **Kashe aikin wakili** aiki ne na ma'aikaci na gida, ba amsa ko tallafi ba: yana rufe buƙatar kuma yana aika katsewar Esc iri ɗaya da tasha.
+Maɓallai, filayen rubutu, filayen hoto, filayen fayil da siffofin tambaya waɗanda ke amsa samfoti ne na ƙasan ikon sarrafawa a wajen iframe. Mataimakin ba zai iya ba da sake kira ko URL ba. Amsar samfoti ita ce bayanai don ƙirar, ba za ta taɓa ba da izini ba: ba za ta iya ƙara tudu ba, ba da izinin mai watsa shiri ko fallasa asiri. Rufewa da toshewa shine yanke shawara; tarewa yana kashe ikon nuni don aikin. **Kashe aikin wakili** aiki ne na ma'aikaci na gida, ba amsa ko tallafi ba: yana rufe buƙatar kuma yana aika katsewar Esc iri ɗaya da tasha.
+
+Loda hotuna da filin fayil suna tafiya ta hanyar haɗin kai ɗaya kamar yadda tashar tasha ta faɗo: fayil riga a cikin `/workspace` ko kuma ana ba da suna a wurin, fayil ɗin waje yana buƙatar tabbatarwa kafin a kwafi, kuma kawai hanyoyin sandbox sun isa samfurin. Yayin da samfoti ke riƙe akwatin yashi ya tsaya, mai watsa shiri yana narke akwati don kwafin ɗin kawai kuma ya sake dakatar da shi; juyowar wakili ya kasance a toshe akan bututun da ba a amsa ba. Ana liƙa ko zaɓin bytes akan 25 MB, kuma manyan fayiloli suna bin tabbaci iri ɗaya da ka'idojin adanawa da aka bayyana a ƙasa.
 
 Fayil ɗin da aka dawo da shi shine fayil ɗin buƙata iri ɗaya kuma yana tafiya ta hanyar tabbatarwa ɗaya da hanyar amsawa. Alamar `deferred` an rubuta ta mai watsa shiri a cikin kundin tsarin mulki, wanda akwatin yashi yana ganin karantawa kawai; fayil ɗin nema ba zai iya da'awar shi ba. Sake kunna amsa yana gaya wa samfurin da aka dawo don tattara shi tare da `deepsand_check_request`; ba ta ba da kome da kanta. Ana ƙaddamar da sake kunnawa da zarar CLI ba ta aiki, kuma shigar da aka buga yana jira har sai ya ƙare.
 
@@ -53,11 +55,13 @@ Zubar da babban fayil ƙudirin mai aiki ne bayyananne, ba wani abu da samfurin z
 
 Taimako yana tafiya ta hanyar canonicalization iri ɗaya, toshe-hanyoyin bincike-hanyoyi da tsarin hawa kamar kowane adireshi da aka raba, kuma yana iya sake kunna akwatin yashi don a iya ƙara sabon dutsen. Kwafi yana zuwa `/tmp/deepsand-incoming`, wanda ke waje da kowane dutse kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwati. Alamun alamomi da fayiloli na musamman an tsallake su, kwafin yana da iyaka, kuma samfurin yana karɓar hanyoyin sandbox maimakon hanyoyin masauki. Sokewa bai haɗa komai ba kuma ya bar faɗakarwa ko bugu kamar yadda yake.
 
+Fayil guda ɗaya da aka sauke sama da 64 MiB ana kwafin zuwa `/home/deepcode/.deepcode/attachments` a cikin ƙarar jihar mai goyon bayan faifai a maimakon RAM mai goyan bayan `/tmp`, don haka babban kaya ba zai iya ƙyale ƙwaƙwalwar ajiyar kwandon ba. Fayilolin da ke sama da 128 MiB kuma suna buƙatar tabbatar da girman girman kafin a kwafi kowane bytes, kuma fayil ɗin da yake babba kuma daga wajen aikin ana tabbatar da shi sau ɗaya a cikin magana ɗaya. Babu inda aka nufa da ke cikin tsaunin aikin ko tallafi, kuma ba ya fallasa hanyar da za ta iya zuwa ga samfurin.
+
 ## Gyaran sirri
 
 Kafin buƙatun ƙira ya bar akwatin yashi, Deepsand ya maye gurbin sanannun ƙimar sirrin aikin da maɓallin API a jikin buƙatun tare da `[SECRET REDACTED]`. Hakanan yana sake canza waɗancan dabi'u daga fayilolin rubutu mai watsa shirye-shiryen kwafin zuwa cikin akwatin yashi, don haka jefar da `.env`, JSON ko log baya ɗaukar takaddun shaida cikin zance ta bazata. Fayilolin da ke cikin aikin ba a taɓa sake rubuta su ba.
 
-Wannan rage haɗari ne, ba iyaka na sirri ba. Ya dace da madaidaicin ƙima da maƙasudin su na JSON ko URL; zai iya rasa ƙimar da aka raba, canza ko sanya shi ta wata hanya, ƙimar da ta fi guntu haruffa takwas, fayilolin binary ko matsa, da zirga-zirgar da wakili ke aikawa ta wani abokin ciniki na daban. Ba ya canza taken izini wanda ke tabbatar da kiran ƙirar.
+Wannan rage haɗari ne, ba iyaka na sirri ba. Ya dace da madaidaicin ƙima da maƙasudin su na JSON ko URL; zai iya rasa ƙimar da aka raba, canzawa ko aka sanya ta ta wata hanya, ƙimar da ta fi guntu haruffa takwas, fayilolin binary ko matsa, da zirga-zirgar da wakili ke aikawa ta wani abokin ciniki na daban. Ba ya canza taken izini wanda ke tabbatar da kiran ƙirar.
 
 ## Abin da kuka yanke shawara
 

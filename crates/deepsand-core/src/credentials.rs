@@ -392,6 +392,7 @@ mod tests {
             packages: Vec::new(),
             requests_enabled: true,
             resume_on_launch: false,
+            auto_continue_on_start: Default::default(),
             was_running: false,
             notes: String::new(),
             user_prompt_mode: Default::default(),

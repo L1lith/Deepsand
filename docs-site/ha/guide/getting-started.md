@@ -75,13 +75,13 @@ Ajiye faifai akan **Daidaitacce** don yawancin ayyuka. Yana ba da sakamako mai k
 3. Idan hoton ya ɓace, Deepsand ya fara gina shi kuma yana nuna abin da aka gina a cikin Ayyukan Ayyuka.
 4. DeepCode CLI yana farawa a cikin akwati kuma yana bayyana a cikin tasha.
 
-Tsayawa akwatin yashi yana ƙare kwandon. Fara shi yana sake dawo da zaman DeepCode da ya gabata lokacin da akwai. **Saituna → Hali → Ci gaba da ayyuka akan ƙaddamarwa** na iya fara ayyukan da ke gudana lokacin da Deepsand ya rufe kuma ya aika `/continue` don juyawa mai katsewa.
+Tsayawa akwatin yashi yana ƙare kwandon. Fara shi yana sake dawo da zaman DeepCode da ya gabata lokacin da akwai. **Saituna → Hali → Ci gaba da ayyuka akan ƙaddamarwa** (kashe ta tsohuwa) na iya fara ayyukan da ke gudana lokacin da Deepsand ya rufe, yayin da **Ci gaba ta atomatik a farawa** (a kan tsohuwa) yana aika `/continue` lokacin da tattaunawar da aka ci gaba ke da aikin da ba a gama ba. Ba a ci gaba da aikin da aka kammala ba; kowane aikin zai iya ƙetare saitin ci gaba ta atomatik na duniya a cikin **Izini → Lokacin ƙaddamarwa**.
 
 ## Amfani da tashar DeepCode
 
 Shafin **Tasha** shine zaman DeepCode CLI mai rai. Buga buƙatun kuma latsa **Shiga**, ko yi amfani da slash umarni don sarrafa zaman. `/new` ya fara sabon tattaunawa, `/resume` ya ci gaba da farko, `/model` yana canza samfurin, kuma `/` yana buɗe menu na umarni. Maɓallin **Agent / Shell** sama da tasha zai iya buɗe `bash` na yau da kullun a cikin akwatin yashi ɗaya ba tare da katse wakilin ba.
 
-`Shift+Enter` ko `Ctrl+J` yana ƙara hutun layi. `Ctrl+C` yana kwafin zaɓin, yayin da `Ctrl+T` ke katse juyawa da gudu. Jawo fayiloli ko manyan fayiloli zuwa tashar tashar ko liƙa hoton allo kuma Deepsand ya saka muku hanyar akwatin yashi; babban fayil da aka sauke za a iya ba da ko kwafi a maimakon haka.
+`Shift+Enter` ko `Ctrl+J` yana ƙara hutun layi. `Ctrl+C` yana kwafin zaɓin, yayin da `Ctrl+T` ke katse juyawa da gudu. Latsa `Ctrl+F` don bincika tasha, `Ctrl+Delete` ko `Ctrl+Backspace` don share kalma, da `Up`/`Down` don bincika tarihi ba tare da rasa daftarin da ba a aika ba. Jawo fayiloli ko manyan fayiloli zuwa tashar tashar ko liƙa hoton allo kuma Deepsand ya saka muku hanyar akwatin sandbox; babban fayil da aka sauke za a iya ba da ko kwafi a maimakon haka, kuma manyan fayiloli suna tambaya kafin kwafi.
 
 Karanta [Amfani da tashar DeepCode](./deepcode-terminal) don manyan umarni, gajerun hanyoyin madannai da matakan dawowa.
 
@@ -89,7 +89,7 @@ Karanta [Amfani da tashar DeepCode](./deepcode-terminal) don manyan umarni, gaje
 
 Lokacin da DeepCode yana buƙatar jagora, wurin da ke hanyar sadarwa, kayan aiki ko wata hanya, Deepsand yana dakatar da akwatin yashi kuma yana nuna buƙatar.
 
-- **Bada damar shiga** yana ba da damar buƙatun kuma ya ci gaba da zama.
+- **Bada damar shiga** yana ba da damar buƙatar kuma ta ci gaba da zama.
 - **Ba yanzu** ya ƙi shi a wannan lokacin; samfurin na iya sake tambaya daga baya.
 - **Kar a sake tambaya** ya ƙi shi, kuma Deepsand ya ƙi wannan hanya (da duk abin da ke ƙarƙashinsa) ko kuma mai masaukin (da ƙananan yanki) kanta, ba kawai a cikin kalmomi ba. Ana jera kowane shinge a cikin Izini, inda zaku iya sake ɗaga shi.
 - Tallafin kundin adireshi yana sake ƙirƙirar akwati tare da sabon dutsen da aka makala.

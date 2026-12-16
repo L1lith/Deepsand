@@ -75,7 +75,7 @@ Las credenciales también se pueden heredar de la configuración de su host Deep
 
 ### ¿Se envían secretos al modelo?
 
-Los secretos del proyecto conocidos y la clave del modelo API se reemplazan por `[SECRET REDACTED]` en el cuerpo de la solicitud del modelo antes de salir del entorno de pruebas. Los archivos de texto que copia Deepsand se redactan de la misma manera. Esto detecta el accidente común en el que el agente repite un token o adjunta un archivo `.env`, pero no es una garantía: los valores transformados o muy cortos, los archivos binarios o comprimidos y las solicitudes que no pasan por el cliente modelo aún pueden pasar. El contenido del archivo del espacio de trabajo se redacta cuando ingresa una solicitud de modelo; el archivo en el disco no cambia, por lo que las herramientas locales aún pueden usarlo.
+Los secretos del proyecto conocidos y la clave del modelo API se reemplazan por `[SECRET REDACTED]` en el cuerpo de la solicitud del modelo antes de salir del entorno sandbox. Los archivos de texto que copia Deepsand se redactan de la misma manera. Esto detecta el accidente común en el que el agente repite un token o adjunta un archivo `.env`, pero no es una garantía: los valores transformados o muy cortos, los archivos binarios o comprimidos y las solicitudes que no pasan por el cliente modelo aún pueden pasar. El contenido del archivo del espacio de trabajo se redacta cuando ingresa una solicitud de modelo; el archivo en el disco no cambia, por lo que las herramientas locales aún pueden usarlo.
 
 ### ¿Cada proyecto puede utilizar un modelo diferente?
 
@@ -83,7 +83,7 @@ Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la
 
 ### ¿Qué modelo debo utilizar para mantener bajos los costos?
 
-Utilice un modelo flash para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
+Utilice un modelo flash para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
 
 Cambie de modelo desde la cabecera del proyecto o con `/model` en el terminal DeepCode. Si está probando Deepsand por primera vez, comience con flash y solo pase a pro cuando tenga una tarea que lo necesite.
 
@@ -120,6 +120,8 @@ Deepsand no puede iniciar un sandbox sin el motor Docker. Si Docker Desktop est�
 
 A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. Reiniciar Deepsand no soluciona eso; Es necesario reiniciar Docker Desktop.
 
+Docker también puede responder a su plano de control (`version`, `ps`, `create`) mientras su capa de intercambio de archivos deja de atender la llamada `docker cp` detrás de la sonda de montaje de Deepsand. La sonda espera 15 segundos y luego informa que el tiempo de ejecución del contenedor no responde en lugar de culpar al directorio. Deepsand evita que se ejecute la limpieza del contenedor mientras se inicia un inicio, por lo que eliminar un contenedor obsoleto no puede acelerar la sonda y bloquear la misma capa.
+
 - **Utilice el control en la aplicación cuando aparezca.** Si Deepsand detecta Docker Desktop, muestra **Reinicie Docker Desktop…** en la barra de estado o advertencia del terminal. Ese control reinicia el motor Docker, incluido el proceso WSL que utiliza en Windows, y espera hasta que un contenedor pueda iniciarse nuevamente.
 - **Windows:** haga clic derecho en la ballena Docker en el área de notificación y elija **Reanudar**. Si falta esa opción, abra Docker Desktop, seleccione **Solucionar problemas** y luego **Reiniciar Docker Desktop**.
 - **macOS:** haga clic en la ballena Docker en la barra de menú y elija **Reanudar**.
@@ -127,11 +129,16 @@ A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. 
 
 Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para ver el menú específico de la plataforma.
 
+En Windows, Docker Desktop requiere Windows 10 22H2 (compilación 19044) o más reciente. Si Deepsand advierte que esta compilación no es compatible o que el host tiene un historial de apagados inesperados, se trata de un problema del host y no de un fallo del proyecto; `deepsandctl doctor` imprime la compilación Windows, los registros recientes de cierres inesperados y la última comprobación de errores. La advertencia nunca bloquea un inicio y se puede desactivar en **Configuración → Comportamiento**.
+
 ### ¿Cómo hago para que los proyectos regresen cuando se abre Deepsand?
 
-Encienda **Configuración → Comportamiento → Reanudar proyectos al iniciar**. Los proyectos que se estaban ejecutando cuando Deepsand se cerró por última vez se inician nuevamente. Cuando el proyecto tiene una conversación anterior, Deepsand también envía `/continue` una vez que CLI está inactivo, por lo que un turno interrumpido se reanuda sin aviso.
+Dos interruptores en **Configuración → Comportamiento** controlan el inicio:
 
-El modificador **En lanzamiento** por proyecto en **Permisos** inicia solo ese proyecto. `/continue` no se envía cuando no hay una conversación anterior, cuando una respuesta emergente restaurada ya está en cola o cuando una ventana emergente de permiso o vista previa está esperando su respuesta. La reanudación automática inicia zonas de pruebas y puede gastar tokens de modelo, por lo que está desactivada de forma predeterminada.
+- **Reanudar proyectos en el lanzamiento** (desactivado de forma predeterminada) inicia proyectos que se estaban ejecutando cuando Deepsand se cerró por última vez. El modificador **En lanzamiento** por proyecto en **Permisos** inicia solo ese proyecto.
+- **Continuar automáticamente al iniciar** (activado de forma predeterminada) envía `/continue` cuando cualquier inicio reanuda una conversación anterior con `--last`, por lo que un turno interrumpido se reanuda sin aviso.
+
+Antes de enviar `/continue`, Deepsand lee el propio estado de sesión de DeepCode del volumen del proyecto. Continúa sólo un turno inacabado (`processing`, `pending`, `interrupted` o `failed`). Una tarea `completed` se deja sola y una sesión que espera su respuesta (`waiting_for_user`, `ask_permission`, `permission_denied`) no recibe un turno sintético. También se omite cuando no hay una conversación anterior, cuando una respuesta emergente restaurada ya está en cola o cuando una ventana emergente de permiso o vista previa está esperando su respuesta. Cada proyecto puede anular la configuración global de continuación automática en **Permisos → Al iniciar** (**Usar configuración global**, **Continuar siempre** o **Nunca continuar automáticamente**). La continuación automática inicia entornos sandbox y puede gastar tokens de modelo, por lo que la configuración global se puede desactivar.
 
 ### ¿Puedo usar Deepsand sin acceso a Internet?
 
@@ -139,7 +146,7 @@ El modelo necesita su punto final. Con el modo de red `none`, solo se puede acce
 
 ### ¿Por qué se detuvo el sandbox o Docker Desktop se puso en modo de suspensión?
 
-Después de cinco minutos de tranquilidad, Deepsand pausa el sandbox para ahorrar CPU. Después de treinta minutos de tranquilidad, cuando cada sandbox ya está en pausa, detiene Docker Desktop para liberar la memoria de la VM. Interactuar con una ventana emergente cuenta como actividad, por lo que leer o completar una no activa el temporizador de inactividad. La lista de proyectos muestra **inactivo** o **sostuvo**, y el estado de Docker muestra **Docker dormido** con un botón de Inicio; la siguiente ejecución lo activa automáticamente.
+Después de cinco minutos de tranquilidad, Deepsand pausa el sandbox para ahorrar CPU. Después de treinta minutos de tranquilidad, cuando cada zona de pruebas ya está en pausa, Docker Desktop detiene para liberar la memoria de la VM. Interactuar con una ventana emergente cuenta como actividad, por lo que leer o completar una no activa el temporizador de inactividad. La lista de proyectos muestra **inactivo** o **sostuvo**, y el estado de Docker muestra **Docker dormido** con un botón de Inicio; la siguiente ejecución lo activa automáticamente.
 
 </div>
 </details>
@@ -181,13 +188,21 @@ Copia la selección del terminal. Sin selección, no hace nada y nunca interrump
 
 Interrumpir un turno también retira cualquier solicitud de permiso o vista previa del turno que estaba esperando, por lo que la ventana emergente no sobrevive a la conversación que lo solicitó.
 
+### ¿Cómo busco en la terminal?
+
+Presione `Ctrl+F`. Se abre una barra de búsqueda sobre la terminal y se enfoca el teclado; escribir resalta cada coincidencia en el desplazamiento hacia atrás y muestra la posición actual y el total. `Enter` pasa al siguiente partido, `Shift+Enter` al anterior y `Esc` cierra la barra y vuelve a centrarse en donde estaba antes. Abrir o cerrar la barra no cambia el tamaño del terminal.
+
+`Ctrl+Delete` y `Ctrl+Backspace` eliminan la palabra siguiente o anterior en el mensaje y en las respuestas a las preguntas de texto libre. Si presiona `Up` para explorar el historial de mensajes y luego `Down` retrocede hasta la entrada más reciente, se restaurará cualquier borrador no enviado que estuviera escribiendo.
+
 ### ¿Puedo usar un caparazón normal?
 
-Sí. Encima del terminal, cambie de **Agente** a **Caparazón**. El modo Shell abre `bash -l` como usuario de sandbox en el mismo contenedor en ejecución, con el proyecto en `/workspace` y las mismas concesiones. Es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo. El agente mantiene su propio proceso y conversación, y al volver a pintar se vuelve a pintar el terminal en lugar de dejarlo en blanco. El shell todavía está dentro del límite de permisos y raíz de solo lectura, por lo que no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
+Sí. Encima del terminal, cambie de **Agente** a **Caparazón**. El modo Shell abre `bash -l` como usuario de sandbox en el mismo contenedor en ejecución, con el proyecto en `/workspace` y las mismas concesiones. Es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo. El agente mantiene su propio proceso y conversación, y al volver a pintar el terminal en lugar de dejarlo en blanco. El shell todavía está dentro del límite de permisos y raíz de solo lectura, por lo que no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
 
 ### ¿Cómo adjunto una captura de pantalla o un archivo?
 
-Arrastre uno o más archivos o carpetas al terminal, o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**. Una carpeta eliminada abre la posibilidad de elegir entre una concesión de lectura, una concesión de lectura/escritura, copiarla o cancelarla; cancelar deja el texto del mensaje en su lugar.
+Arrastre uno o más archivos o carpetas al terminal, o pegue una captura de pantalla o un archivo con `Ctrl+V`. Deepsand inserta la ruta de la zona de pruebas en el mensaje como texto; revíselo y presione `Enter` para enviar. Se hace referencia a un archivo dentro del proyecto o a una carpeta otorgada donde el sandbox ya lo ve. Un archivo pequeño de cualquier otro lugar se copia en una carpeta entrante efímera después de confirmar, y la opción **no me avises otra vez** está en **Configuración → Comportamiento**. Una carpeta eliminada abre la posibilidad de elegir entre una concesión de lectura, una concesión de lectura/escritura, copiarla o cancelarla; cancelar deja el texto del mensaje en su lugar.
+
+Los archivos de más de 64 MiB van a la carpeta de archivos adjuntos respaldados en disco del sandbox en su volumen de estado persistente en lugar del `/tmp` respaldado por RAM. Los archivos de 128 MiB o más muestran su tamaño y solicitan confirmación antes de copiarlos; el mismo cuadro de diálogo maneja la pregunta externa al proyecto cuando ambas se aplican. Los archivos pegados o seleccionados tienen un límite de 25 MB. Un archivo muy grande colocado en la carpeta del proyecto ya está visible en `/workspace` y no necesita ninguna copia.
 
 ### ¿Cómo salgo de Deepsand por completo?
 

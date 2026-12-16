@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Deepsand
   text: 让人工智能帮助您编写代码，而无需将整个计算机交给它。
-  tagline: Deepsand 为人工智能编码助手提供了自己安全、私密的工作空间。它可以查看您选择的项目，在进行其他操作之前进行询问，并保留其余文件。
+  tagline: Deepsand 为 AI 编码助手提供了自己安全、私密的工作空间。它可以查看您选择的项目，在进行其他操作之前进行询问，并保留其余文件。
   actions:
     - theme: brand
       text: 下载

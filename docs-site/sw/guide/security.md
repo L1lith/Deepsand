@@ -43,13 +43,17 @@ Picha lazima iamuliwe ndani ya `/workspace` au ruzuku, iwe faili inayotambulika 
 
 Vifungo, sehemu za maandishi, sehemu za picha, sehemu za faili na fomu za maswali zinazojibu onyesho la kukagua ni vidhibiti asili vya seva pangishi nje ya iframe. Mratibu hawezi kusambaza simu au URL. Jibu la onyesho la kukagua ni data ya modeli, kamwe sio ruzuku: haiwezi kuongeza paa, kuruhusu seva pangishi au kufichua siri. Kufunga na kuzuia ni maamuzi ya kiolesura; kuzuia huzima uwezo wa kuonyesha kwa mradi. **Sitisha uendeshaji wa wakala** ni kitendo cha waendeshaji wa ndani, si jibu au ruzuku: hufunga ombi na kutuma usumbufu wa Esc sawa na wa terminal.
 
+Upakiaji wa sehemu ya picha na faili hupitia njia sawa ya viambatisho kama vile vituo vya mwisho: faili ambayo tayari iko ndani ya `/workspace` au ruzuku imepewa jina mahali pake, faili ya nje inahitaji uthibitisho kabla ya kunakiliwa, na njia za kisanduku cha mchanga pekee ndizo hufikia muundo. Wakati onyesho la kuchungulia linashikilia kisanduku cha mchanga kimesitishwa, seva pangishi huyeyusha kontena kwa ajili ya nakala hiyo tu na kuisitisha tena; zamu ya wakala inasalia kuzuiwa kwenye dirisha ibukizi ambalo halijajibiwa. Baiti zilizobandikwa au zilizochaguliwa zimewekewa ukubwa wa MB 25, na faili kubwa hufuata uthibitisho sawa na sheria endelevu za kuhifadhi zilizofafanuliwa hapa chini.
+
 Dirisha ibukizi iliyorejeshwa ni faili sawa ya ombi na hupitia njia sawa ya uthibitishaji na majibu. Alama ya `deferred` imeandikwa na mwenyeji katika saraka ya hali, ambayo sanduku la mchanga linaona kusoma tu; faili ya ombi haiwezi kuidai. Kurejesha jibu huambia modeli iliyorejeshwa kuikusanya na `deepsand_check_request`; haitoi chochote peke yake. Mchezo wa marudio unawasilishwa mara tu CLI inapoisha, na ingizo lililochapwa wakati huo huo husubiri hadi ikamilike.
 
 ## Folda unazoambatisha
 
 Kuangusha folda ni uamuzi wa wazi wa mwendeshaji, sio kitu ambacho mtindo unaweza kuanzisha peke yake. Kidirisha kinatoa ruzuku ya kusoma, ruzuku ya kusoma/kuandika, nakala kwenye folda inayoingia ya muda ya sanduku la mchanga, au ghairi.
 
-Ruzuku hupitia uhalalishaji sawa, ukaguzi wa njia zilizozuiwa na sera ya kupachika kama saraka nyingine yoyote iliyoshirikiwa, na inaweza kuwasha upya kisanduku cha mchanga ili kipachiko kipya kiongezwe. Nakala huenda kwa `/tmp/deepsand-incoming`, ambayo iko nje ya kila sehemu ya kupachika na kutoweka wakati kontena inapoundwa upya. Symlinks na faili maalum kurukwa, nakala imefungwa, na mfano hupokea njia za sandbox badala ya njia za mwenyeji. Kughairi hakuambatanishi chochote na kuacha kidokezo au ibukizi jinsi ilivyokuwa.
+Ruzuku hupitia uhalalishaji sawa, ukaguzi wa njia zilizozuiwa na sera ya kupachika kama saraka nyingine yoyote iliyoshirikiwa, na inaweza kuwasha upya kisanduku cha mchanga ili kipachiko kipya kiongezwe. Nakala huenda kwa `/tmp/deepsand-incoming`, ambayo iko nje ya kila kitu cha kupachika na hupotea wakati kontena inapoundwa upya. Symlinks na faili maalum kurukwa, nakala imefungwa, na mfano hupokea njia za sandbox badala ya njia za mwenyeji. Kughairi hakuambatanishi chochote na kuacha kidokezo au ibukizi jinsi ilivyokuwa.
+
+Faili moja iliyodondoshwa juu ya 64 MiB imenakiliwa hadi `/home/deepcode/.deepcode/attachments` katika kiwango cha hali inayoungwa mkono na diski ya sandbox badala ya `/tmp` inayoungwa mkono na RAM, kwa hivyo upakiaji mkubwa hauwezi kumaliza kumbukumbu ya kontena. Faili zilizo katika au zaidi ya 128 MiB pia zinahitaji uthibitisho wa ukubwa kabla ya baiti yoyote kunakiliwa, na faili ambayo ni kubwa na kutoka nje ya mradi inathibitishwa mara moja katika kidirisha sawa. Hakuna lengwa lililo ndani ya kilima cha mradi au ruzuku, na hakuna njia inayoonyesha njia ya mwenyeji kwa mfano.
 
 ## Urekebishaji wa siri
 

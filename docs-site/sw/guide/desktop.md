@@ -1,9 +1,9 @@
 ---
 title: Vipengele vya Desktop
 description: >-
-  Muhtasari wa ajenti, sehemu za picha na faili, kusitisha kukimbia, kuanzisha tena miradi, kuacha
-  kabisa, tabia ya kuanzisha na trei, masasisho ya zana, hisa za Docker Desktop na ufikiaji wa
-  mbali.
+  Muhtasari wa wakala, sehemu za picha na faili, kusitisha utekelezaji, kuanzisha tena na kuendeleza
+  miradi kiotomatiki, kuacha kabisa, tabia ya kuanzisha na trei, masasisho ya zana, urejeshaji wa
+  Docker Desktop na hisa, utangamano wa Windows na ufikiaji wa mbali.
 ---
 
 # Vipengele vya Desktop
@@ -33,7 +33,7 @@ Onyesho la kukagua picha linakubali faili za PNG, JPEG, GIF na WebP kutoka `/wor
 
 Mratibu anaweza kuongeza vitufe, sehemu za maandishi, sehemu za picha, sehemu za faili au fomu ya swali fupi chini ya onyesho la kukagua. Vidhibiti hivi ni vya hiari, na msaidizi huchagua lebo zao. Kitufe hutuma kitambulisho chake cha kitendo; sehemu ya maandishi hutuma unachoandika. Jibu la jukwa pia humwambia msaidizi ni picha gani ulikuwa unatazama.
 
-**uwanja wa picha** hufungua kiteua picha asili au inakubali faili iliyodondoshwa ya PNG, JPEG, GIF au WebP. **uwanja wa faili** inakubali faili yoyote. Pia inaweza kukubali folda iliyodondoshwa: Deepsand inauliza ikiwa itaipa folda ufikiaji wa kusoma, ipe ufikiaji wa kusoma/kuandika, au inakili kwenye folda ya muda ya sandbox inayoingia. Faili au folda ndani ya `/workspace` au ruzuku inaitwa ambapo sanduku la mchanga tayari linaiona; kitu chochote kutoka mahali pengine kinakiliwa kwa `/tmp/deepsand-incoming` baada ya kuthibitisha. Njia za kisanduku cha mchanga pekee ndizo zinazorejeshwa kwa modeli, kamwe sio njia ya mwenyeji.
+**uwanja wa picha** hufungua kiteua picha asili au inakubali faili iliyodondoshwa ya PNG, JPEG, GIF au WebP. **uga wa faili** inakubali faili yoyote. Pia inaweza kukubali folda iliyodondoshwa: Deepsand inauliza ikiwa itaipa folda ufikiaji wa kusoma, ipe ufikiaji wa kusoma/kuandika, au inakili kwenye folda ya muda ya sandbox inayoingia. Faili au folda ndani ya `/workspace` au ruzuku inaitwa ambapo sanduku la mchanga tayari linaiona; kitu chochote kutoka mahali pengine kinakiliwa kwa `/tmp/deepsand-incoming` baada ya kuthibitisha. Faili kubwa hufuata sheria za terminal: zaidi ya 64 MiB huenda kwenye folda ya viambatisho vinavyoungwa mkono na diski katika hali ya kudumu ya kisanduku cha mchanga badala ya `/tmp` inayoungwa mkono na RAM, faili za MiB 128 au zaidi huomba uthibitisho wa ukubwa kwanza, na maswali ya nje na faili kubwa huunganishwa kwenye kidirisha kimoja yanapotumika. Viteua na baiti zilizobandikwa zimewekewa ukubwa wa 25 MB. Njia za kisanduku cha mchanga pekee ndizo zinazorejeshwa kwa modeli, kamwe sio njia ya mwenyeji.
 
 Muhtasari na picha za HTML pia zinaweza kubeba **fomu ya swali**: maoni moja ya hiari, au mfululizo mfupi wa maswali yaliyowasilishwa pamoja. Kila swali hupata lebo asilia na kishikilia nafasi cha hiari au uga wa mistari mingi nje ya onyesho la kukagua. Jibu linakuja na majibu mengine ya uwasilishaji; bado ni data ya modeli, sio uamuzi wa ruhusa.
 
@@ -84,13 +84,16 @@ Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa**:
 
 **Mipangilio → Kuanzisha** hudhibiti ikiwa Deepsand inaanza, kwa dirisha, au chinichini bila moja. Mwanzo wa mandharinyuma huweka ikoni ya trei inapatikana ili dirisha liweze kufunguliwa.
 
-## Rejesha miradi inapozinduliwa
+## Kuanzisha tena miradi na mazungumzo yanayoendelea
 
-**Mipangilio → Tabia → Rejesha miradi inapozinduliwa** ni mpangilio wa kimataifa, ambao umezimwa kwa chaguo-msingi. Huanzisha kila mradi uliokuwa ukiendeshwa wakati Deepsand ilipofungwa mara ya mwisho. Swichi ya **Katika uzinduzi** kwa kila mradi katika **Ruhusa** inabaki inapatikana kwa kuanzisha mradi huo tu; mpangilio wa kimataifa huongeza chaguo sawa la kuingia kwa kila mradi uliokuwa ukiendeshwa.
+Mipangilio miwili tofauti katika **Mipangilio → Tabia** inadhibiti kinachotokea mradi unapoanza:
 
-Wakati mradi unaanza tena na `--last`, Deepsand husubiri CLI kufikia kidokezo thabiti cha kutofanya kitu na kutuma `/continue`, kwa hivyo zamu iliyokatizwa itachukua bila wewe kuandika chochote. Haitumi `/continue` wakati hakuna mazungumzo ya awali, wakati jibu ibukizi lililorejeshwa tayari limewekwa kwenye foleni, au ruhusa au dirisha ibukizi la onyesho la kukagua linapoonekana kwanza: jibu la kidukizo ndilo linalorejesha zamu hiyo.
+- **Rejesha miradi inapozinduliwa** (zimezimwa kwa chaguo-msingi) huanza kila mradi uliokuwa ukiendeshwa wakati Deepsand ilipofungwa mara ya mwisho. Swichi ya **Katika uzinduzi** kwa kila mradi katika **Ruhusa** bado inapatikana kwa kuanzisha mradi huo pekee.
+- **Endelea kiotomatiki unapoanza** (imewashwa kwa chaguo-msingi) hutuma `/continue` mwanzo unapoanza tena mazungumzo ya awali na `--last`, iwe ulibonyeza **Kimbia** au mradi ulianza tena wakati wa uzinduzi.
 
-Ingizo lililoandikwa wakati `/continue` inawasilishwa linashikiliwa na kuwasilishwa baadaye. Wasifu kiotomatiki huanzisha visanduku vya mchanga na inaweza kutumia tokeni za kielelezo bila arifa mpya, kwa hivyo ni chaguo dhahiri; kizima ili urudi kwenye kuanzisha miradi tu unapobonyeza **Kimbia**.
+Kabla ya kutuma `/continue`, Deepsand husoma faharasa ya kipindi cha DeepCode kutoka kwa kiasi cha hali ya mradi na kuangalia hali ya mazungumzo `--last` itafunguliwa. Zamu ambazo hazijakamilika pekee - `processing`, `pending`, `interrupted` au `failed` - zinaendelea. Kipindi cha `completed` kimesalia peke yake kwa sababu kazi tayari imekamilika, na inasema kuwa ni ya jibu la mwendeshaji (`waiting_for_user`, `ask_permission`, `permission_denied`) hazipewi zamu ya sintetiki. Hali isiyoweza kusomeka huruka kuendelea kiotomatiki badala ya kubahatisha.
+
+Kipindi kipya hakipokei `/continue`. Hurukwa pia wakati jibu ibukizi lililorejeshwa likiwa tayari kwenye foleni au ruhusa au dirisha ibukizi la onyesho la kukagua linaonekana kwanza: jibu la kiibukizi ndilo linalorejesha zamu hiyo. Ingizo lililoandikwa wakati `/continue` inawasilishwa linashikiliwa na kuwasilishwa baadaye. Otomatiki kuendelea hutumia tokeni za kielelezo bila kidokezo kipya, kwa hivyo inaweza kuzimwa kimataifa au kubatilishwa kwa kila mradi katika **Ruhusa → Inapozinduliwa** (**Tumia mpangilio wa kimataifa**, **Endelea kila wakati**, au **Kamwe usiendelee kiotomatiki**).
 
 ## Masasisho na zana zilizoakibishwa
 
@@ -100,7 +103,7 @@ Deepsand huweka zana inazounda kwenye kache ili muundo unaofuata wa picha uweze 
 
 - Kiingilio kinajengwa upya baada ya wiki mbili.
 - Programu huuliza npm na crates.io wanachotoa kwa matoleo yaliyohifadhiwa muda mfupi baada ya kuanza na kila saa sita. **Angalia sasa** huendesha hundi sawa mara moja.
-- Ingizo la akiba ambalo si sahihi kwa muundo linatupwa, haliaminiki. DeepCode CLI huonyeshwa upya kando kabla ya kila kuanza.
+- Ingizo la akiba ambalo si sahihi kwa muundo linatupwa, haliaminiki. DeepCode CLI imebandikwa kwenye toleo lililojaribiwa la toleo na ni sehemu ya masahihisho ya wakati wa utekelezaji, kwa hivyo kubadilisha pini hujenga upya safu hiyo kwenye Run inayofuata.
 
 ## Hisa za Docker Desktop
 
@@ -110,9 +113,19 @@ Docker Desktop hurekodi kila folda inayotumiwa kama kufunga na haiondoi maingizo
 
 Hiki ni kitendo cha matengenezo, sio kitu Deepsand hufanya wakati wa matumizi ya kawaida. Kupogoa husimamisha kila kontena kwenye mashine huku Docker Desktop ikiwaka tena.
 
+## Wakati Docker Desktop inaacha kujibu
+
+Kabla ya kisanduku cha mchanga kuanza, Deepsand huendesha uchunguzi ulio na mipaka wa kusoma dhidi ya kila saraka ya seva pangishi ambayo inakaribia kuwekwa. Docker Desktop bado inaweza kujibu ndege yake ya udhibiti (`version`, `ps`, `create`) huku safu yake ya kushiriki faili ikiacha kutoa huduma ya simu ya `docker cp` nyuma ya uchunguzi huo. Uchunguzi husubiri sekunde 15, kisha huripoti muda wa kukimbia wa kontena kama haujibu badala ya kulaumu saraka, na ukanda wa hali na kisanduku cha hitilafu hutoa **Anzisha tena Docker Desktop** na ujaribu tena.
+
+Deepsand haiwanzishi tena Docker Desktop kiotomatiki, kwa sababu hiyo huisha kila kontena kwenye mashine. Pia huzuia usafishaji wa kontena usifanye wakati wa kuanza: kufagia yatima inayoanza na kufagia mara kwa mara kuruka wakati safari inaanza, na usafishaji tayari unakamilika kabla ya uchunguzi wa kupachika kuanza, kwa hivyo kufuta kontena lililopitwa na wakati hakuwezi kushindana na uchunguzi.
+
+## Onyo la utangamano la Windows
+
+Docker Desktop inahitaji Windows 10 22H2 (jenga 19044) au mpya zaidi. Kwenye muundo wa zamani wa Windows, au seva pangishi ikiwa na historia ya kuzimwa au hitilafu zisizotarajiwa, Deepsand inaonyesha onyo baada ya dirisha kufunguliwa. Kamwe haizuii mwanzo: **Endelea hata hivyo** inaiondoa kwa uzinduzi huo, na **Usionyeshe hii tena** inaizima katika **Mipangilio → Tabia → Onya wakati muundo huu wa Windows haukubaliwi na Docker Desktop**. Kuganda kwa seva pangishi kwenye jengo lisilotumika ni tatizo la mwenyeji; `deepsandctl doctor` huchapisha muundo wa Windows, rekodi za hivi majuzi za kuzima bila kutarajiwa na hitilafu ya mwisho ili iweze kutambuliwa baada ya kuwasha upya.
+
 ## Ufikiaji wa mbali
 
-**Mipangilio → Ufikiaji wa mbali** inaweza kutumika dirisha la Deepsand kwa kifaa kingine kupitia HTTP. Imezimwa kwa chaguo-msingi.
+**Mipangilio → Ufikiaji wa mbali** inaweza kutumikia dirisha la Deepsand kwa kifaa kingine kupitia HTTP. Imezimwa kwa chaguo-msingi.
 
 Inapowashwa, kila msikilizaji ana tokeni ya mpokeaji, kufungia nje baada ya majaribio yasiyofaulu ya mara kwa mara na maisha ya hiari katika kuwashwa tena. Zima maisha chaguomsingi isipokuwa unahitaji kipindi cha mbali cha muda mrefu: dirisha lililofunguliwa kwa mchana mmoja bado halipaswi kufunguliwa mwezi ujao.
 

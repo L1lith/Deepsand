@@ -1,6 +1,6 @@
 ---
 title: DeepSeek API 키 받기
-description: DeepSeek API 플랫폼에 가입하고 크레딧을 추가하고 키를 생성한 후 Deepsand에 안전하게 보관하세요.
+description: DeepSeek API 플랫폼에 가입하고 크레딧을 추가하고 키를 생성한 후 Deepsand에 안전하게 저장하세요.
 ---
 
 # DeepSeek API 키 받기
@@ -58,7 +58,7 @@ Deepsand는 설정 파일이 아닌 운영 체제의 키 저장소에 키를 저
 
 ## 이미 가지고 있는 키를 사용하세요
 
-API 키가 이미 있는 경우 DeepSeek 계정을 만들 필요가 없습니다.
+이미 API 키가 있는 경우 DeepSeek 계정을 만들 필요가 없습니다.
 
 - 모든 프로젝트에 사용하려면 **설정**를 열고 **API 키** 필드에 키를 입력한 후 저장하세요.
 - 다른 엔드포인트나 모델을 사용하려면 **설정** 또는 프로젝트 자체 자격 증명에서 기본 URL과 모델도 설정하세요.

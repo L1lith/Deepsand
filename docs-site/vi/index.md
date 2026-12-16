@@ -51,7 +51,7 @@ features:
   - title: Rời đi khi bạn có ý đó
     details: >-
       Menu nguồn có Quit to Desktop. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng các hộp cát để
-      không có bản sao ẩn nào còn sót lại.
+      không có bản sao ẩn nào bị bỏ lại.
 ---
 
 ## Nó trông như thế nào
@@ -66,7 +66,7 @@ Cửa sổ chính: các dự án của bạn ở bên trái, thiết bị đầu
 
 **Sẵn sàng để thử nó?** [Cài đặt Deepsand và tạo dự án đầu tiên của bạn](./guide/getting-started).
 
-**Bạn có thoải mái với Docker, thiết bị đầu cuối và mô hình mối đe dọa không?** Đi thẳng tới [Dưới mui xe](./guide/for-developers) để biết ranh giới kiến ​​trúc và bảo mật.
+**Bạn có thoải mái với Docker, thiết bị đầu cuối và mô hình mối đe dọa không?** Đi thẳng đến [Dưới mui xe](./guide/for-developers) để biết ranh giới kiến ​​trúc và bảo mật.
 
 **Bạn đang tìm kiếm bản xem trước, khay, bản cập nhật hoặc truy cập từ xa?** Xem [Tính năng máy tính để bàn](./guide/desktop).
 

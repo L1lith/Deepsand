@@ -815,6 +815,7 @@ mod tests {
                 present_html: false,
                 show_image: false,
                 resume_on_launch: false,
+                auto_continue_on_start: Default::default(),
                 was_running: false,
                 notes: String::new(),
                 reasoning_effort: Default::default(),

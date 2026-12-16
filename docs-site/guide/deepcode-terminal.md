@@ -69,12 +69,28 @@ A project may already have an `AGENTS.md`; check before using `/init` so you do 
 | `Ctrl+C` or `Ctrl+Shift+C` | Copy the terminal selection |
 | `Ctrl+T` | Interrupt the running model turn or process |
 | `Esc` | Interrupt the current model turn |
+| `Ctrl+F` | Open or close the terminal find bar |
+| `Ctrl+Delete` | Delete the word after the cursor |
+| `Ctrl+Backspace` | Delete the word before the cursor |
 | `Ctrl+V`, `Ctrl+Shift+V` or `Shift+Insert` | Paste text, an image or files |
+| `Up` / `Down` | Browse prompt history without losing an unsent draft |
 | `Ctrl+D` twice | Quit DeepCode |
 
 `Enter` sends. `Shift+Enter` and `Ctrl+J` insert a line break, and pasted multi-line text is normalised to line feeds so it keeps its lines instead of submitting once per line. This matters because a terminal cannot put Shift into the byte Enter sends; Deepsand translates the shortcut into the same newline path the CLI already understands.
 
 `Ctrl+C` copies the selection, and with no selection it does nothing: it is no longer the interrupt. Use `Ctrl+T` to interrupt a running turn or command; `Esc` still interrupts the current model turn as well. After interrupting, you can type another request; the sandbox is not restarted.
+
+`Ctrl+Delete` and `Ctrl+Backspace` delete whole words in the prompt and in free-text question answers. If you start typing a draft, press `Up` to look at history, and then press `Down` back past the newest entry, your unsent draft returns exactly as you typed it.
+
+## Searching the terminal
+
+Press `Ctrl+F` to open the find bar over the top-right corner of the terminal. It focuses the search field immediately and highlights every match in the terminal buffer while you type, with a counter showing the active match and total.
+
+- `Enter` moves to the next match and `Shift+Enter` to the previous one.
+- The arrow buttons do the same when the field is not focused.
+- `Esc` or the **×** button closes the find bar and clears the highlights.
+
+Opening the find bar remembers what had focus and closing returns focus there; if that element is gone, focus returns to the terminal. The bar floats over the terminal, so opening or closing it does not resize the pane or send a resize signal to the running process. Searching covers the terminal's scrollback buffer, not only what is currently on screen.
 
 ## Pasting files and screenshots
 
@@ -89,8 +105,10 @@ A project may already have an `AGENTS.md`; check before using `/init` so you do 
 Drag one or more files onto the terminal and their paths are inserted into the prompt as text; nothing is sent until you press `Enter`.
 
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
-- A file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
+- A small file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
+- A file larger than 64 MiB does not go into the RAM-backed `/tmp` temporary filesystem, where a very large upload could exhaust the container's memory. It goes to the sandbox's disk-backed attachments folder in its persistent state volume instead. Files of 128 MiB or larger also ask for confirmation and show their size before anything is copied; if a file is both large and from outside the project, one dialog asks both questions. Large files are never placed in your project folder.
 - A dropped folder opens a decision instead: **Give read access**, **Give read/write access**, **Copy it in**, or **Cancel**. A grant adds the folder to the project's permissions and may restart the sandbox so it can be mounted; a copy goes to `/tmp/deepsand-incoming` immediately. Symlinks and special files are skipped, and large folders are bounded.
+- Pasted or picked bytes (a clipboard image or a file chosen with the native picker) are capped at 25 MB; a larger pick is refused with a message before any bytes are copied.
 - **Cancel** returns to the same terminal or popup without attaching anything, and leaves any text already typed in place.
 - If one file cannot be attached, the others are still inserted and the reason is reported; a bad drop does not discard the good ones.
 - When Deepsand copies a text file in, it replaces known project secrets and the model key with `[SECRET REDACTED]`. A file already in the project is never rewritten; model requests are redacted separately as a backstop.
@@ -105,7 +123,7 @@ If an unanswered preview or permission request is open when the session stops, t
 
 ## Staying up to date
 
-The DeepCode CLI is installed inside the sandbox image, and the sandbox cannot update itself. Before each start Deepsand asks npm what the latest release is and, if the image has an older one, rebuilds that part of the image first — so the terminal never opens on a version that is already asking you to update. The answer is remembered for a quarter of an hour, so this is one request rather than one per run, and if npm cannot be reached the sandbox starts on the version it already has.
+The DeepCode CLI is installed inside the sandbox image, and the sandbox cannot update itself. Deepsand pins the CLI version for each release in `runtime/deepcode-version.txt`; the image records that pin and the image tag includes the runtime revision, so changing the pin rebuilds the CLI layer on the next Run. The terminal therefore opens on the version that release was tested with rather than following npm on every start.
 
 ## Sessions, models and undo
 

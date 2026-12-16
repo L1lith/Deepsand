@@ -75,13 +75,13 @@ Giữ thanh trượt trên **Cân bằng** cho hầu hết các tác vụ. Nó m
 3. Nếu hình ảnh bị thiếu, Deepsand sẽ xây dựng nó trước và hiển thị kết quả xây dựng trong tab Hoạt động.
 4. DeepCode CLI bắt đầu bên trong vùng chứa và xuất hiện trong thiết bị đầu cuối.
 
-Việc dừng hộp cát sẽ kết thúc vùng chứa. Bắt đầu lại nó sẽ tiếp tục phiên DeepCode trước đó khi có phiên này. **Cài đặt → Hành vi → Tiếp tục dự án khi khởi chạy** có thể bắt đầu các dự án đang chạy khi Deepsand đóng và gửi `/continue` cho một lượt bị gián đoạn.
+Việc dừng hộp cát sẽ kết thúc vùng chứa. Bắt đầu lại nó sẽ tiếp tục phiên DeepCode trước đó khi có phiên này. **Cài đặt → Hành vi → Tiếp tục dự án khi khởi chạy** (tắt theo mặc định) có thể bắt đầu các dự án đang chạy khi Deepsand đóng, trong khi **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi cuộc trò chuyện được tiếp tục vẫn còn công việc chưa hoàn thành. Một nhiệm vụ đã hoàn thành không được tiếp tục; mỗi dự án có thể ghi đè cài đặt tự động tiếp tục chung trong **Quyền → Khi khởi chạy**.
 
 ## Sử dụng thiết bị đầu cuối DeepCode
 
 Tab **Phần cuối** là phiên DeepCode CLI trực tiếp. Nhập yêu cầu và nhấn **Đi vào** hoặc sử dụng lệnh gạch chéo để điều khiển phiên. `/new` bắt đầu một cuộc trò chuyện mới, `/resume` tiếp tục cuộc trò chuyện trước đó, `/model` thay đổi mô hình và `/` mở menu lệnh. Công tắc **Đại lý / Vỏ** phía trên thiết bị đầu cuối có thể mở `bash` bình thường trong cùng một hộp cát mà không làm gián đoạn tác nhân.
 
-`Shift+Enter` hoặc `Ctrl+J` thêm ngắt dòng. `Ctrl+C` sao chép lựa chọn, trong khi `Ctrl+T` làm gián đoạn lượt chạy. Kéo tệp hoặc thư mục vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình và Deepsand sẽ chèn đường dẫn hộp cát cho bạn; thay vào đó, một thư mục đã bị loại bỏ có thể được cấp hoặc sao chép vào.
+`Shift+Enter` hoặc `Ctrl+J` thêm ngắt dòng. `Ctrl+C` sao chép lựa chọn, trong khi `Ctrl+T` làm gián đoạn lượt chạy. Nhấn `Ctrl+F` để tìm kiếm thiết bị đầu cuối, `Ctrl+Delete` hoặc `Ctrl+Backspace` để xóa một từ và `Up`/`Down` để duyệt lịch sử mà không làm mất bản nháp chưa gửi. Kéo tệp hoặc thư mục vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình và Deepsand sẽ chèn đường dẫn hộp cát cho bạn; Thay vào đó, một thư mục đã bị loại bỏ có thể được cấp hoặc sao chép và các tệp lớn sẽ được yêu cầu trước khi sao chép.
 
 Đọc [Sử dụng thiết bị đầu cuối DeepCode](./deepcode-terminal) để biết các lệnh chính, phím tắt và các bước khôi phục.
 

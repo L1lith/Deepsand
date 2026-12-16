@@ -120,6 +120,8 @@ Deepsand ba zai iya fara akwatin yashi ba tare da injin Docker ba. Idan an tsaya
 
 Wani lokaci Docker Desktop yana aiki amma injinsa ya daina amsawa. Sake kunna Deepsand baya gyara cewa; Docker Desktop kanta yana buƙatar sake kunnawa.
 
+Docker kuma yana iya amsa jirginsa mai sarrafa kansa (`version`, `ps`, `create`) yayin da layin raba fayil ɗin sa ya daina yin hidimar kiran `docker cp` a bayan binciken dutsen Deepsand. Binciken yana jira daƙiƙa 15 sannan ya ba da rahoton lokacin aiki na ganga kamar baya amsawa maimakon zargin littafin. Deepsand yana kiyaye tsabtace kwantena daga aiki yayin farawa yana kan ci gaba, don haka cire babban akwati ba zai iya tseren binciken ba kuma ya yanke Layer iri ɗaya.
+
 - **Yi amfani da sarrafa in-app lokacin da ya bayyana.** Idan Deepsand ya gano Docker Desktop, yana nuna **Sake kunna Docker Desktop…** a cikin matsayi ko faɗakarwa. Wannan ikon yana sake kunna injin Docker, gami da tsarin WSL da yake amfani da shi akan Windows, kuma yana jira har sai akwati ya sake farawa.
 - **Windows:** dama-danna Docker whale a cikin sanarwar kuma zaɓi **Sake kunnawa**. Idan wannan zaɓi ya ɓace, buɗe Docker Desktop, zaɓi **Shirya matsala**, sannan **Sake kunna Docker Desktop**.
 - **macOS:** danna Docker whale a cikin mashaya menu kuma zaɓi **Sake kunnawa**.
@@ -127,15 +129,20 @@ Wani lokaci Docker Desktop yana aiki amma injinsa ya daina amsawa. Sake kunna De
 
 Sake kunna Docker Desktop yana ƙare kowane akwati akan injin, gami da kwantena waɗanda basu da alaƙa da Deepsand. Deepsand yana ba da sake farawa amma baya yin ta ta atomatik. Duba [Takaddun matsala na Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) don takamaiman menu na dandamali.
 
+A kan Windows, Docker Desktop yana buƙatar Windows 10 22H2 (gina 19044) ko sabo. Idan Deepsand yayi kashedin cewa wannan ginin ba shi da tallafi ko kuma mai watsa shiri yana da tarihin rufewar ba zato ba tsammani, wannan matsala ce mai masaukin baki maimakon gazawar aikin; `deepsandctl doctor` yana buga ginin Windows, bayanan rufewar da ba a zata ba da bugcheck na ƙarshe. Gargadin baya toshe farawa kuma ana iya kashe shi a cikin **Saituna → Hali**.
+
 ### Ta yaya zan sa ayyuka su dawo lokacin da Deepsand ya buɗe?
 
-Kunna **Saituna → Hali → Ci gaba da ayyuka akan ƙaddamarwa**. Ayyukan da ke gudana lokacin da aka rufe Deepsand na ƙarshe an sake farawa. Lokacin da aikin ya sami tattaunawa a baya, Deepsand kuma yana aika `/continue` da zarar CLI ba ta da aiki, don haka jujjuyawar da aka katse ta ɗauka ba tare da gaggawa ba.
+Sauyawa biyu a cikin farawa sarrafawa na **Saituna → Hali**:
 
-Maɓalli na **A kan ƙaddamarwa** guda ɗaya a cikin **Izini** yana farawa waccan aikin kawai. Ba a aika `/continue` lokacin da ba a yi wata tattaunawa ta farko ba, lokacin da aka riga aka je layi na amsawar da aka dawo da ita, ko lokacin da izini ko buguwar samfoti ke jiran amsar ku. Ci gaba ta atomatik yana farawa akwatunan yashi kuma yana iya kashe alamun ƙira, don haka an kashe shi ta tsohuwa.
+- **Ci gaba da ayyukan yayin ƙaddamarwa** (kashe ta tsohuwa) yana fara ayyukan da ke gudana lokacin da Deepsand ya rufe. Canjin kowane aikin **A kan ƙaddamarwa** a cikin **Izini** yana farawa waccan aikin kawai.
+- **Ci gaba ta atomatik a farawa** (a kunne ta tsohuwa) yana aika `/continue` lokacin da kowane farawa ya dawo da tattaunawar da ta gabata tare da `--last`, don haka jujjuyawar da aka katse ta ɗauka ba tare da gaggawa ba.
+
+Kafin aika `/continue`, Deepsand yana karanta yanayin zaman DeepCode daga girman aikin. Yana ci gaba da juyowar da ba a gama ba (`processing`, `pending`, `interrupted` ko `failed`). Ana barin ɗawainiyar `completed` ita kaɗai, kuma zaman jiran amsar ku (`waiting_for_user`, `ask_permission`, `permission_denied`) ba a ba shi juyi na roba ba. Hakanan ana tsallake shi lokacin da ba a taɓa yin magana ta farko ba, lokacin da aka riga aka yi jerin gwano da aka mayar da martani, ko lokacin da izini ko fitowar samfoti ke jiran amsar ku. Kowane aikin zai iya ƙetare saitin ci gaba da kai tsaye na duniya a cikin **Izini → Lokacin ƙaddamarwa** (**Yi amfani da saitin duniya**, **Koyaushe ci gaba** ko **Kar a ci gaba da atomatik**). Ci gaba ta atomatik yana farawa akwatunan yashi kuma yana iya kashe alamun ƙira, don haka ana iya kashe saitin duniya.
 
 ### Zan iya amfani da Deepsand ba tare da shiga intanet ba?
 
-Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `none`, ƙarshen ƙarshen kawai ana iya kaiwa ta hanyar wakili na Deepsand. Shigar da fakitin da sauran hanyar sadarwar hanyar sadarwa ba za su gaza ba sai dai idan kun ƙyale rundunonin da suke buƙata.
+Samfurin yana buƙatar ƙarshen ƙarshensa. Tare da yanayin hanyar sadarwa na `none`, ƙarshen ƙarshen kawai ana iya kaiwa ta hanyar wakili na Deepsand. Shigar da fakitin da sauran damar hanyar sadarwa ba za su gaza ba sai dai idan kun ƙyale rundunonin da suke buƙata.
 
 ### Me yasa akwatin yashi ya tsaya ko Docker Desktop yayi barci?
 
@@ -152,9 +159,9 @@ Bayan mintuna biyar shiru Deepsand ya tsayar da akwatin yashi don ajiye CPU. Bay
 
 Sun bar mataimaki ya nuna wani abu a cikin taga Deepsand maimakon kwatanta shi kawai a cikin tashar tashar: madaidaicin shafi na izgili, hoton allo, ginshiƙi, ko carousel na hotuna. Nunin hoto yana kunne ta tsohuwa; An kashe samfotin HTML ta tsohuwa. Kowannensu yana da amsoshi uku a cikin **Kayan aiki → Agent dubawa**: **Default**, **An kunna** da **An kashe**. **Default** yana bin tsohowar al'ada ta duniya a cikin **Saituna → Sabbin gazawar aikin**, sannan Deepsand ta ginanniyar tsoho, kuma zaɓi na **An kunna** ko **An kashe** na aikin yayi nasara.
 
-Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma baya iya loda shafuka masu nisa ko fayiloli daga kwamfutarka. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
+Ana tsabtace samfotin HTML akan mai watsa shiri, baya gudanar da JavaScript, kuma ba zai iya loda shafuka masu nisa ko fayiloli daga kwamfutarka ba. Duban hoto yana karɓar PNG, JPEG, GIF da WebP daga aikin ko babban fayil ɗin da aka raba. Carousel na iya ɗaukar hotuna har 12, ana iya lilo da kibau, dige ko maɓallan kibiya.
 
-Mataimakin yana iya ƙara maɓalli, filayen rubutu, filayen hoto da filayen fayil, kuma kowane nau'in samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine nasa kalmomin mataimaki. Filayen hoto da fayil suna karɓar ɗan zaɓin ɗan ƙasa ko digo; babban fayil da aka sauke za a iya ba da damar karantawa ko karantawa/rubutu, ko kwafi cikin babban fayil mai shigowa na wucin gadi. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don ƙare aikin wakili na yanzu ko toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
+Mataimakin yana iya ƙara maɓalli, filayen rubutu, filayen hoto da filayen fayil, kuma kowane nau'in samfoti na iya ɗaukar gajeriyar hanyar tambaya: sharhi ɗaya na zaɓi ko jerin tambayoyin da aka gabatar tare. Ba na zaɓi ba ne, kuma tambarin su shine kalmomin mataimaki. Filayen hoto da fayil suna karɓar ɗan zaɓin ɗan ƙasa ko digo; babban fayil da aka sauke za a iya ba da damar karantawa ko karantawa/rubutu, ko kwafi cikin babban fayil mai shigowa na wucin gadi. Amsar samfoti ba izini ba ce: ba ta taɓa ba da babban fayil, wurin cibiyar sadarwa ko sirri. Yi amfani da menu na **…** don ƙare aikin wakili na yanzu ko toshe damar nuni don aikin; toshewa shine ƙarshe har sai kun kunna shi a cikin Kayan aiki. Duba [Fasalolin Desktop](./desktop) don cikakken kwarara.
 
 ### Me yasa maɓallai a cikin samfotin HTML ba sa yin komai?
 
@@ -179,15 +186,23 @@ Danna `Shift+Enter` ko `Ctrl+J` inda kake son hutu. `Enter` shi kadai ke aika sa
 
 Yana kwafin zaɓin tasha. Ba tare da zaɓe ba ya yin komai, kuma ba ya katsewa. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` kuma yana katse jujjuyawar ƙirar yanzu. `Ctrl+Shift+C` wata gajeriyar hanya ce ta kwafi.
 
-Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunna, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
+Katse juyi yana kuma janye duk wani buƙatun izini ko samfoti da aka jira a kunne, don haka buɗaɗɗen baya wuce tattaunawar da ta nemi ta.
+
+### Ta yaya zan bincika tashar?
+
+Danna `Ctrl+F`. Wurin nema yana buɗewa akan tashar tashar kuma yana ɗaukar mayar da hankali kan madannai; Buga yana haskaka kowane wasa a cikin gungurawa kuma yana nuna matsayi na yanzu da jimlar. `Enter` yana matsawa zuwa wasa na gaba, `Shift+Enter` zuwa na baya, kuma `Esc` ya rufe mashaya kuma ya mayar da hankali ga inda yake a da. Bude ko rufe mashaya baya canza girman tashar.
+
+`Ctrl+Delete` da `Ctrl+Backspace` suna share kalma ta gaba ko ta baya a cikin hanzari kuma cikin amsoshin tambayoyin rubutu kyauta. Idan ka danna `Up` don bincika tarihin gaggawa sannan kuma `Down` baya wuce sabon shigarwar, duk wani daftarin da ba a aika ba da kake bugawa yana dawowa.
 
 ### Zan iya amfani da harsashi na al'ada?
 
-Ee. Sama da tasha, canzawa daga **Wakili** zuwa **Shell**. Yanayin Shell yana buɗe `bash -l` azaman mai amfani da akwatin sandbox a cikin akwati guda ɗaya, tare da aikin a `/workspace` da tallafi iri ɗaya. Yana da amfani don bincika fayiloli ko gudanar da umarni ba tare da tambayar samfurin ba. Wakilin yana kiyaye nasa tsari da tattaunawa, kuma juyawa baya yana gyara tashar maimakon barin ta babu komai. Har yanzu harsashi yana cikin tushen karantawa kawai da iyakar izini, don haka ba zai iya shigar da fakiti ko isa ga wani abu da kwandon bai riga ya samu ba.
+Ee. Sama da tasha, canzawa daga **Wakili** zuwa **Shell**. Yanayin Shell yana buɗe `bash -l` azaman mai amfani da akwatin sandbox a cikin akwati guda ɗaya, tare da aikin a `/workspace` da tallafi iri ɗaya. Yana da amfani don bincika fayiloli ko gudanar da umarni ba tare da tambayar ƙirar ba. Wakilin yana kiyaye nasa tsari da tattaunawa, kuma juyawa baya yana gyara tashar maimakon barin ta babu komai. Har yanzu harsashi yana cikin tushen karantawa kawai da iyakar izini, don haka ba zai iya shigar da fakiti ko isa ga wani abu da kwandon bai riga ya samu ba.
 
 ### Ta yaya zan haɗa hoton allo ko fayil?
 
-Jawo ɗaya ko fiye fayiloli ko manyan fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**. Babban fayil da aka sauke yana buɗe zaɓi tsakanin tallafin karatu, tallafin karantawa/rubutu, kwafa a ciki, ko sokewa; sokewa yana barin rubutun gaggawa a wurin.
+Jawo ɗaya ko fiye fayiloli ko manyan fayiloli zuwa tashar tashar, ko liƙa hoton allo ko fayil tare da `Ctrl+V`. Deepsand yana shigar da hanyar akwatin sandbox cikin gaggawa azaman rubutu; duba shi kuma danna `Enter` don aikawa. Fayil ɗin da ke cikin aikin ko babban fayil ɗin da aka ba shi ana nusar da shi inda akwatin yashi ya riga ya gan shi. Ana kwafin ƙaramin fayil daga ko'ina cikin babban fayil mai shigowa ephemeral bayan kun tabbatar, kuma zaɓin **Kar ku sake gargadeni** yana cikin **Saituna → Hali**. Babban fayil da aka sauke yana buɗe zaɓi tsakanin tallafin karatu, tallafin karantawa/rubutu, kwafa a ciki, ko sokewa; sokewa yana barin rubutun gaggawa a wurin.
+
+Fayilolin da suka fi girma 64 MiB suna zuwa babban fayil ɗin haɗe-haɗe masu goyon bayan faifai a cikin ƙarar yanayin sa na dindindin maimakon `/tmp` mai samun RAM. Fayilolin 128 MiB ko mafi girma suna nuna girman su kuma nemi tabbaci kafin kwafi; Magana iri ɗaya tana ɗaukar tambayar aikin waje lokacin da duka biyun suka yi aiki. Fayilolin da aka liƙa ko zaɓaɓɓu an lissafta su akan 25 MB. An riga an ga babban fayil ɗin da aka sanya a cikin babban fayil ɗin aikin a `/workspace` kuma baya buƙatar kwafi kwata-kwata.
 
 ### Ta yaya zan bar Deepsand gaba daya?
 

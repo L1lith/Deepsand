@@ -18,7 +18,7 @@ hero:
       text: ¿Qué es Deepsand?
       link: ./guide/what-is-deepsand
 features:
-  - title: Trabaja en un proyecto real
+  - title: Trabajar en un proyecto real.
     details: >-
       Solicite una corrección de errores, una nueva función, pruebas o una explicación en inglés
       sencillo. DeepCode trabaja en el proyecto que elijas, con las herramientas que necesita.

@@ -67,7 +67,7 @@ Kuondoa mradi kutoka Deepsand hakufuti kiasi hicho. Kufuta data ya DeepCode ya m
 <summary><h2 class="faq-category-title">Mifano, funguo na siri</h2></summary>
 <div class="faq-category-body">
 
-### Vifunguo na siri za API zimehifadhiwa wapi?
+### Funguo na siri za API zimehifadhiwa wapi?
 
 Siri husimbwa kwa njia fiche zikiwa zimepumzika kwa ufunguo unaoshikiliwa na hifadhi ya vitufe vya mfumo wa uendeshaji, na hudungwa kwenye kisanduku cha mchanga kama vigeuzo vya mazingira tu inapoanza. Kiolesura kinaonyesha majina na urefu, kamwe si maadili yaliyohifadhiwa.
 
@@ -120,6 +120,8 @@ Deepsand haiwezi kuanzisha sanduku la mchanga bila injini ya Docker. Ikiwa Docke
 
 Wakati mwingine Docker Desktop bado inafanya kazi lakini injini yake imekoma kujibu. Kuanzisha tena Deepsand hakurekebisha hilo; Docker Desktop yenyewe inahitaji kuanzishwa upya.
 
+Docker pia inaweza kujibu ndege yake ya udhibiti (`version`, `ps`, `create`) huku safu yake ya kushiriki faili ikiacha kutoa huduma ya simu ya `docker cp` nyuma ya uchunguzi wa mlima wa Deepsand. Uchunguzi unasubiri sekunde 15 na kisha kuripoti wakati wa kukimbia wa kontena kama haujibu badala ya kulaumu saraka. Deepsand huzuia usafishaji wa kontena usifanye kazi wakati mwanzo unaendelea, kwa hivyo kuondoa kontena iliyochakaa hakuwezi kuendesha uchunguzi na kuweka safu sawa.
+
 - **Tumia kidhibiti cha ndani ya programu kinapoonekana.** Ikiwa Deepsand itatambua Docker Desktop, inaonyesha **Anzisha tena Docker Desktop...** katika ukanda wa hali au onyo la terminal. Udhibiti huo huwasha tena injini ya Docker, ikijumuisha mchakato wa WSL inaotumia kwenye Windows, na kusubiri hadi kontena lianze tena.
 - **Windows:** bofya kulia nyangumi Docker katika eneo la arifa na uchague **Anzisha upya**. Ikiwa chaguo hilo halipo, fungua Docker Desktop, chagua **Tatua**, kisha **Anzisha tena Docker Desktop**.
 - **macOS:** bofya nyangumi Docker kwenye upau wa menyu na uchague **Anzisha upya**.
@@ -127,15 +129,20 @@ Wakati mwingine Docker Desktop bado inafanya kazi lakini injini yake imekoma kuj
 
 Kuanzisha tena Docker Desktop humaliza kila kontena kwenye mashine, ikijumuisha kontena zisizohusiana na Deepsand. Deepsand inatoa kuanzisha upya lakini haifanyi moja kwa moja. Tazama [Hati za utatuzi wa Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) kwa menyu mahususi ya jukwaa.
 
+Kwenye Windows, Docker Desktop inahitaji Windows 10 22H2 (kujenga 19044) au mpya zaidi. Ikiwa Deepsand itaonya kuwa muundo huu hautumiki au kwamba seva pangishi ina historia ya kuzimwa bila kutarajiwa, hilo ni tatizo la mwenyeji badala ya kushindwa kwa mradi; `deepsandctl doctor` huchapisha muundo wa Windows, rekodi za hivi majuzi za kuzima bila kutarajiwa na ukaguzi wa mwisho wa hitilafu. Onyo halizuii mwanzo na linaweza kuzimwa katika **Mipangilio → Tabia**.
+
 ### Je, nitafanyaje miradi irudi wakati Deepsand inafunguliwa?
 
-Washa **Mipangilio → Tabia → Rejesha miradi inapozinduliwa**. Miradi iliyokuwa ikiendelea Deepsand ilipofungwa mara ya mwisho inaanzishwa tena. Mradi unapokuwa na mazungumzo ya awali, Deepsand pia hutuma `/continue` mara tu CLI inapofanya kazi, kwa hivyo zamu iliyokatizwa huchukua bila arifa.
+Swichi mbili katika uanzishaji wa udhibiti wa **Mipangilio → Tabia**:
 
-Swichi ya **Katika uzinduzi** kwa kila mradi katika **Ruhusa** huanzisha mradi huo pekee. `/continue` haitumiwi wakati hakuna mazungumzo ya awali, wakati jibu ibukizi lililorejeshwa tayari limewekwa kwenye foleni, au wakati ruhusa au dirisha ibukizi la onyesho la kukagua linasubiri jibu lako. Wasifu wa kiotomatiki huanzisha visanduku vya mchanga na huenda ukatumia tokeni za modeli, kwa hivyo umezimwa kwa chaguomsingi.
+- **Rejesha miradi inapozinduliwa** (zimezimwa kwa chaguo-msingi) huanza miradi ambayo ilikuwa ikiendeshwa wakati Deepsand ilipofungwa mara ya mwisho. Swichi ya **Katika uzinduzi** kwa kila mradi katika **Ruhusa** huanzisha mradi huo pekee.
+- **Endelea kiotomatiki unapoanza** (imewashwa kwa chaguo-msingi) hutuma `/continue` wakati mwanzo wowote unaporejelea mazungumzo ya awali na `--last`, kwa hivyo zamu iliyokatizwa huanza bila kuuliza.
+
+Kabla ya kutuma `/continue`, Deepsand inasoma hali ya kikao cha DeepCode kutoka kwa kiasi cha mradi. Inaendelea zamu ambayo haijakamilika (`processing`, `pending`, `interrupted` au `failed`). Jukumu la `completed` limesalia peke yake, na kipindi cha kusubiri jibu lako (`waiting_for_user`, `ask_permission`, `permission_denied`) hakipewi zamu ya sintetiki. Pia kurukwa wakati hakuna mazungumzo ya awali, wakati jibu ibukizi lililorejeshwa tayari limewekwa kwenye foleni, au wakati ruhusa au dirisha ibukizi la onyesho la kukagua linasubiri jibu lako. Kila mradi unaweza kubatilisha mpangilio wa kimataifa wa kuendelea kiotomatiki katika **Ruhusa → Inapozinduliwa** (**Tumia mpangilio wa kimataifa**, **Endelea kila wakati** au **Kamwe usiendelee kiotomatiki**). Kuendelea kiotomatiki huanzisha visanduku vya mchanga na huenda ikatumia tokeni za kielelezo, ili mpangilio wa kimataifa uweze kuzimwa.
 
 ### Je, ninaweza kutumia Deepsand bila ufikiaji wa mtandao?
 
-Mfano unahitaji mwisho wake. Kwa hali ya mtandao ya `none`, sehemu hiyo ya mwisho pekee ndiyo inaweza kufikiwa kupitia proksi ya Deepsand. Usakinishaji wa vifurushi na ufikiaji mwingine wa mtandao hautafaulu isipokuwa utaruhusu wapangishaji wanaohitaji.
+Mfano unahitaji mwisho wake. Ukiwa na hali ya mtandao ya `none`, mwisho huo pekee ndio unaoweza kufikiwa kupitia proksi ya Deepsand. Usakinishaji wa vifurushi na ufikiaji mwingine wa mtandao hautafaulu isipokuwa utaruhusu wapangishaji wanaohitaji.
 
 ### Kwa nini sanduku la mchanga lilisitishwa au Docker Desktop ililala?
 
@@ -181,17 +188,25 @@ Inakili uteuzi wa terminal. Bila uteuzi haifanyi chochote, na haikatishi kamwe. 
 
 Kukatiza zamu pia huondoa ombi lolote la ruhusa au ombi la kukagua zamu ambayo ilikuwa imewashwa, ili dirisha ibukizi lisionyeshe mazungumzo yaliyoiomba.
 
+### Je, ninatafutaje terminal?
+
+Bonyeza `Ctrl+F`. Upau wa kupata hufungua juu ya terminal na kuzingatia kibodi; kuandika huangazia kila mechi katika urudishaji nyuma na huonyesha nafasi ya sasa na jumla. `Enter` inasogea hadi kwenye mechi inayofuata, `Shift+Enter` hadi ile ya awali, na `Esc` inafunga upau na kurudisha umakini pale ilipokuwa hapo awali. Kufungua au kufunga bar hakubadilishi ukubwa wa terminal.
+
+`Ctrl+Delete` na `Ctrl+Backspace` hufuta neno linalofuata au lililotangulia katika haraka na katika majibu ya maswali ya maandishi bila malipo. Ukibonyeza `Up` ili kuvinjari historia ya arifa na kisha `Down` nyuma nyuma ya ingizo jipya zaidi, rasimu yoyote ambayo haijatumwa uliyokuwa ukiandika itarejeshwa.
+
 ### Ninaweza kutumia ganda la kawaida?
 
 Ndiyo. Juu ya terminal, badilisha kutoka **Wakala** hadi **Shell**. Hali ya Shell hufungua `bash -l` kama mtumiaji wa kisanduku cha mchanga kwenye kontena moja linaloendeshwa, mradi ukiwa `/workspace` na ruzuku sawa. Ni muhimu kwa kukagua faili au kuendesha amri bila kuuliza mfano. Wakala huweka mchakato na mazungumzo yake mwenyewe, na kubadili nyuma hupaka rangi upya badala ya kuiacha wazi. Ganda bado liko ndani ya mzizi wa kusoma pekee na mpaka wa ruhusa, kwa hivyo hauwezi kusakinisha vifurushi au kufikia chochote ambacho chombo hakina.
 
 ### Je, ninaambatishaje picha ya skrini au faili?
 
-Buruta faili moja au zaidi au folda kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye dodoso kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**. Folda iliyodondoshwa hufungua chaguo kati ya ruzuku ya kusoma, ruzuku ya kusoma/kuandika, kunakili ndani, au kughairi; kughairi huacha maandishi ya kidokezo mahali pake.
+Buruta faili moja au zaidi au folda kwenye terminal, au ubandike picha ya skrini au faili ukitumia `Ctrl+V`. Deepsand inaingiza njia ya kisanduku cha mchanga kwenye dodoso kama maandishi; ihakiki na ubonyeze `Enter` ili kutuma. Faili iliyo ndani ya mradi au folda iliyotolewa inarejelewa ambapo sanduku la mchanga tayari linaiona. Faili ndogo kutoka popote pengine inakiliwa kwenye folda ya muda mfupi inayoingia baada ya kuthibitisha, na chaguo la **Usinionye tena** liko katika **Mipangilio → Tabia**. Folda iliyodondoshwa hufungua chaguo kati ya ruzuku ya kusoma, ruzuku ya kusoma/kuandika, kunakili ndani, au kughairi; kughairi huacha maandishi ya kidokezo mahali pake.
+
+Faili kubwa zaidi ya 64 MiB huenda kwenye folda ya viambatisho vinavyoungwa mkono na diski ya sandbox katika hali yake inayoendelea badala ya `/tmp` inayoungwa mkono na RAM. Faili za 128 MiB au zaidi zinaonyesha ukubwa wao na kuomba uthibitisho kabla ya kunakili; mazungumzo sawa hushughulikia swali la mradi wa nje wakati zote zinatumika. Faili zilizobandikwa au zilizochaguliwa zimewekwa alama ya 25 MB. Faili kubwa sana iliyowekwa kwenye folda ya mradi tayari inaonekana kwenye `/workspace` na haihitaji nakala hata kidogo.
 
 ### Ninawezaje kuacha Deepsand kabisa?
 
-Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya masanduku ya mchanga kusimamishwa na tu wakati hakuna chombo kingine kinachoendesha, hivyo VM haibaki mkazi; **Mipangilio → Inafungwa → Acha Docker Desktop Deepsand inapojiondoa** huizima. **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa** badala yake.
+Tumia kitufe cha kuwasha/kuzima kilicho chini ya utepe wa kushoto na uchague **Acha kwa Kompyuta ya Mezani**. Inaondoa icon ya tray, inafunga dirisha na inasimamisha masanduku ya mchanga, hata wakati **karibu na tray** imewashwa. Menyu sawa ina **Punguza kwa Tray** na kitendo cha Docker ambacho huanza au kuanzisha upya Docker Desktop. Kuacha pia huacha Docker Desktop kwa chaguo-msingi, baada ya sanduku za mchanga kusimamishwa na tu wakati hakuna chombo kingine kinachoendesha, hivyo VM haibaki mkazi; **Mipangilio → Inafungwa → Acha Docker Desktop Deepsand inapojiondoa** huizima. **Acha na usimamishe masanduku ya mchanga** ya tray inafuata sheria hiyo hiyo. Kitufe cha kawaida cha kufunga kinafuata **Mipangilio → Kufungwa** badala yake.
 
 </div>
 </details>

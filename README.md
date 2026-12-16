@@ -59,11 +59,18 @@ A preview is data for the model, never a permission grant. Answering one cannot 
 
 Deepsand pauses an idle sandbox after five quiet minutes and stops Docker Desktop after thirty quiet minutes when every sandbox is already idle. A popup counts as activity while you are using it; an unanswered one is preserved and restored on the next Run rather than being lost with the session.
 
+## Resuming work
+
+**Settings → Behaviour** separates two decisions. **Resume projects on launch** (off by default) starts projects that were running when Deepsand last closed. **Continue automatically on start** (on by default) sends `/continue` when a start resumes an earlier conversation, whether you pressed Run or the project resumed on launch.
+
+Deepsand reads DeepCode's own session state before sending anything: an unfinished turn is continued, while a completed task, a session waiting for your answer, or an unreadable state is left alone. A restored popup answer already queued takes precedence, because that answer is the continuation. Each project can override auto-continue in **Permissions → On launch**.
+
 ## Terminal essentials
 
 - `Enter` sends. `Shift+Enter` or `Ctrl+J` inserts a newline, and pasted multi-line text keeps its line breaks.
 - `Ctrl+C` (or `Ctrl+Shift+C`) copies the terminal selection. `Ctrl+T` interrupts the running turn or command; `Esc` also interrupts the current model turn.
-- Drag files onto the terminal or paste a screenshot or file. Deepsand inserts the sandbox path as text; files from outside the permitted directories are copied to an ephemeral incoming folder after you confirm.
+- `Ctrl+F` opens a terminal find bar that highlights every match and shows the current position. `Ctrl+Delete` and `Ctrl+Backspace` delete the next or previous word. An unsent prompt draft is restored when you step back past the newest history entry with `Down`.
+- Drag files onto the terminal or paste a screenshot or file. Deepsand inserts the sandbox path as text. Files from outside the permitted directories are copied after you confirm; large files (over 128 MB) ask before copying and are stored in the sandbox's persistent attachments volume rather than its RAM-backed temporary folder, and pasted or picked payloads are capped at 25 MB.
 
 See [Using the DeepCode terminal](https://deepsand.webslc.com/guide/deepcode-terminal) for the full shortcut and attachment behaviour.
 

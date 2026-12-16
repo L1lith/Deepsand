@@ -16,6 +16,7 @@ import {
   networkModeLabel,
   policyMode,
   type AllowlistView,
+  type AutoContinueMode,
   type NetworkPolicy,
 } from "../lib/types";
 import { NetworkSlider } from "./NetworkSlider";
@@ -392,6 +393,41 @@ export function PermissionsPanel() {
                 {t("perm.startOnLaunch", { name: current().name })}
               </label>
               <span class="hint">{t("perm.resumeHint")}</span>
+              <div style={{ "margin-top": "0.8rem" }}>
+                <label class="small" for="project-auto-continue">
+                  {t("perm.autoContinue")}
+                </label>
+                <select
+                  id="project-auto-continue"
+                  class="tool-mode-select"
+                  style={{ "margin-top": "0.35rem" }}
+                  value={current().autoContinueOnStart}
+                  onChange={async (event) => {
+                    const next = event.currentTarget.value as AutoContinueMode;
+                    try {
+                      await api.updateProjectSettings({
+                        projectId: current().id,
+                        autoContinueOnStart: next,
+                      });
+                      await refreshProjects();
+                    } catch (error) {
+                      toast("error", t("perm.couldNotChangeSetting"), describeError(error));
+                    }
+                  }}
+                >
+                  <option value="default">
+                    {t("perm.autoContinueInherit", {
+                      state:
+                        (store.settings?.auto_continue_on_start ?? true)
+                          ? t("common.on")
+                          : t("common.off"),
+                    })}
+                  </option>
+                  <option value="enabled">{t("perm.autoContinueEnabled")}</option>
+                  <option value="disabled">{t("perm.autoContinueDisabled")}</option>
+                </select>
+                <span class="hint">{t("perm.autoContinueHint")}</span>
+              </div>
             </div>
 
             <div class="card">

@@ -74,12 +74,31 @@ pub struct AgentActivity {
     /// True while a prompt is being handled, compacting is running, or a background process
     /// the CLI knows about is alive. False means the prompt is waiting for the operator.
     pub busy: bool,
+    /// True only while a turn is being handled or compaction is running. Background processes
+    /// are excluded: the prompt is still usable while a dev server runs, and a replay waiting
+    /// for `busy` to clear would otherwise never arrive. Optional so an activity report from
+    /// an image built before this field existed still parses; those fall back to `busy`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_busy: Option<bool>,
     /// When this busy/idle state began. The host requires a full quiet period in this state,
     /// so a turn that just finished does not become eligible the instant it ends.
     pub since_ms: i64,
     /// When this report was written. The CLI refreshes it, so a stale report is not trusted.
     pub at_ms: i64,
     pub pid: Option<u32>,
+}
+
+impl AgentActivity {
+    /// Whether a turn is actually being handled. Older images do not report `turn_busy`, so
+    /// their answer can only be the broader `busy` flag.
+    pub fn turn_is_busy(&self) -> bool {
+        self.turn_busy.unwrap_or(self.busy)
+    }
+
+    /// A fresh report that says no turn is running: the prompt is free for a replay.
+    pub fn turn_idle_and_fresh(&self, now_ms: i64, max_age_ms: i64) -> bool {
+        !self.turn_is_busy() && now_ms.saturating_sub(self.at_ms) <= max_age_ms
+    }
 }
 
 impl Broker {
@@ -207,6 +226,33 @@ impl Broker {
         let mut sorted: Vec<String> = ids.into_iter().collect();
         sorted.sort();
         Self::write_state_list(&self.state_file(DEFERRED_FILE), &sorted)
+    }
+
+    /// Mark every request already in the spool as deferred.
+    ///
+    /// Called before a new CLI process starts. Any request file present at that moment belongs
+    /// to an earlier process whose MCP call is gone. A clean stop writes the sidecar itself,
+    /// but a crash or a killed app does not; without this mark the restored popup would be
+    /// answered with no replay turn, and the conversation would silently stop. Answered
+    /// requests are dropped by `scan` rather than marked.
+    pub fn mark_open_deferred(&self) -> Result<usize> {
+        let requests = self.scan();
+        if requests.is_empty() {
+            return Ok(0);
+        }
+        let mut ids = self.deferred_ids();
+        let before = ids.len();
+        for request in requests {
+            ids.insert(request.id);
+        }
+        let added = ids.len() - before;
+        if added == 0 {
+            return Ok(0);
+        }
+        let mut sorted: Vec<String> = ids.into_iter().collect();
+        sorted.sort();
+        Self::write_state_list(&self.state_file(DEFERRED_FILE), &sorted)?;
+        Ok(added)
     }
 
     pub fn clear_deferred(&self, id: &str) -> Result<()> {
@@ -889,6 +935,63 @@ mod tests {
     }
 
     #[test]
+    fn every_request_already_in_the_spool_is_deferred_when_a_new_cli_starts() {
+        let fixture = Fixture::new();
+        let id = "req_restored_1";
+        fixture.write_request(id, "network_access", None);
+
+        assert_eq!(
+            fixture.broker.mark_open_deferred().unwrap(),
+            1,
+            "a request without a sidecar mark is still from an earlier CLI process"
+        );
+        assert!(
+            fixture.broker.scan()[0].deferred,
+            "the next CLI's restored popup has to queue a replay when answered"
+        );
+        assert_eq!(
+            fixture.broker.mark_open_deferred().unwrap(),
+            0,
+            "marking the same restored request twice is a no-op"
+        );
+
+        // An answered request is not kept alive by the broad mark: scan drops it.
+        fixture
+            .broker
+            .answer(&PermissionResponse::deny(id, "no"))
+            .unwrap();
+        assert!(fixture.broker.scan().is_empty());
+        assert!(fixture.broker.deferred_ids().is_empty());
+    }
+
+    #[test]
+    fn an_activity_report_that_predates_turn_busy_falls_back_to_busy() {
+        let older: AgentActivity =
+            serde_json::from_str(r#"{"v":1,"busy":true,"sinceMs":1,"atMs":1000}"#).unwrap();
+        assert!(older.turn_is_busy());
+        assert!(!older.turn_idle_and_fresh(2000, 30_000));
+
+        // Background processes set busy, but not turnBusy: a replay prompt may still run.
+        let with_background: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":true,"turnBusy":false,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(with_background.busy);
+        assert!(!with_background.turn_is_busy());
+        assert!(with_background.turn_idle_and_fresh(2000, 30_000));
+        assert!(
+            !with_background.turn_idle_and_fresh(40_000, 30_000),
+            "a stale report is not readiness"
+        );
+
+        let handling: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":true,"turnBusy":true,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(handling.turn_is_busy());
+    }
+
+    #[test]
     fn replay_prompts_are_queued_and_taken_once() {
         let fixture = Fixture::new();
         assert!(!fixture.broker.has_replays());
@@ -1148,6 +1251,7 @@ mod tests {
             present_html: false,
             show_image: false,
             resume_on_launch: false,
+            auto_continue_on_start: Default::default(),
             was_running: false,
             notes: String::new(),
             reasoning_effort: Default::default(),
@@ -1201,6 +1305,7 @@ mod tests {
             present_html: false,
             show_image: false,
             resume_on_launch: false,
+            auto_continue_on_start: Default::default(),
             was_running: false,
             notes: String::new(),
             reasoning_effort: Default::default(),

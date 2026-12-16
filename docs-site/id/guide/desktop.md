@@ -1,9 +1,9 @@
 ---
 title: Fitur desktop
 description: >-
-  Pratinjau agen, bidang gambar dan file, menghentikan proses, melanjutkan proyek, berhenti
-  sepenuhnya, perilaku startup dan baki, pembaruan alat, pembagian Docker Desktop, dan akses jarak
-  jauh.
+  Pratinjau agen, bidang gambar dan file, menghentikan proyek yang dijalankan, melanjutkan dan
+  melanjutkan secara otomatis, berhenti sepenuhnya, perilaku startup dan baki, pembaruan alat,
+  pemulihan dan pembagian Docker Desktop, kompatibilitas Windows dan akses jarak jauh.
 ---
 
 # Fitur desktop
@@ -12,7 +12,7 @@ Halaman ini mencakup fitur-fitur yang berguna setelah Deepsand diinstal. Jika An
 
 ## Pratinjau agen
 
-Asisten dapat menampilkan halaman atau gambar di jendela Deepsand sendiri alih-alih menjelaskannya hanya di terminal. Konten dirender oleh host, bukan oleh sandbox.
+Asisten dapat menampilkan halaman atau gambar di jendela Deepsand alih-alih menjelaskannya hanya di terminal. Konten dirender oleh host, bukan oleh sandbox.
 
 **Tampilan gambar diaktifkan secara default** untuk proyek baru; **Pratinjau HTML disertakan**. Setiap kemampuan memiliki tiga jawaban di **Alat → Antarmuka agen**: **Bawaan**, **Diaktifkan** dan **Dengan disabilitas**:
 
@@ -31,9 +31,9 @@ Pratinjau gambar menerima file PNG, JPEG, GIF dan WebP dari `/workspace` atau fo
 
 ### Tombol, bidang teks, bidang gambar, dan bidang file
 
-Asisten dapat menambahkan tombol, kolom teks, kolom gambar, kolom file, atau formulir pertanyaan singkat di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang sedang Anda lihat.
+Asisten dapat menambahkan tombol, kolom teks, kolom gambar, kolom file, atau formulir pertanyaan singkat di bawah pratinjau. Kontrol ini bersifat opsional, dan asisten memilih labelnya. Sebuah tombol mengirimkan id tindakannya; bidang teks mengirimkan apa yang Anda ketik. Jawaban carousel juga memberi tahu asisten gambar mana yang Anda lihat.
 
-**bidang gambar** membuka pemilih gambar asli atau menerima file PNG, JPEG, GIF, atau WebP. **bidang berkas** menerima file apa pun. Keduanya juga dapat menerima folder yang dihapus: Deepsand menanyakan apakah akan memberikan akses baca pada folder, memberinya akses baca/tulis, atau menyalinnya ke folder masuk sementara kotak pasir. File atau folder di dalam `/workspace` atau hibah diberi nama sesuai dengan yang sudah dilihat oleh kotak pasir; apa pun dari tempat lain disalin ke `/tmp/deepsand-incoming` setelah Anda mengonfirmasi. Hanya jalur sandbox yang dikembalikan ke model, bukan jalur host.
+**bidang gambar** membuka pemilih gambar asli atau menerima file PNG, JPEG, GIF, atau WebP. **bidang berkas** menerima file apa pun. Keduanya juga dapat menerima folder yang dihapus: Deepsand menanyakan apakah akan memberikan akses baca pada folder, memberinya akses baca/tulis, atau menyalinnya ke folder masuk sementara kotak pasir. File atau folder di dalam `/workspace` atau hibah diberi nama sesuai dengan yang sudah dilihat oleh kotak pasir; apa pun dari tempat lain disalin ke `/tmp/deepsand-incoming` setelah Anda mengonfirmasi. File besar mengikuti aturan terminal: lebih dari 64 MiB mereka masuk ke folder lampiran yang didukung disk di volume status persisten kotak pasir alih-alih `/tmp` yang didukung RAM, file 128 MiB atau lebih besar meminta konfirmasi ukuran terlebih dahulu, dan pertanyaan luar dan file besar digabungkan menjadi satu dialog ketika keduanya berlaku. Picker dan byte yang ditempel dibatasi hingga 25 MB. Hanya jalur sandbox yang dikembalikan ke model, bukan jalur host.
 
 Pratinjau HTML dan gambar juga dapat membawa **bentuk pertanyaan**: satu komentar opsional, atau serangkaian pertanyaan singkat yang dikirimkan bersama. Setiap pertanyaan mendapat label asli dan bidang placeholder atau multibaris opsional di luar pratinjau. Jawabannya muncul bersama jawaban presentasi lainnya; ini masih berupa data untuk model, bukan keputusan izin.
 
@@ -84,13 +84,16 @@ Tombol tutup normal mengikuti **Pengaturan → Menutup**:
 
 **Pengaturan → Memulai** mengontrol apakah Deepsand dimulai, dengan jendela, atau di latar belakang tanpa jendela. Awal di latar belakang membuat ikon baki tetap tersedia sehingga jendela dapat dibuka.
 
-## Lanjutkan proyek saat diluncurkan
+## Melanjutkan proyek dan melanjutkan percakapan
 
-**Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan** adalah pengaturan global, dinonaktifkan secara default. Ini memulai setiap proyek yang berjalan saat Deepsand terakhir ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** tetap tersedia untuk memulai proyek tersebut saja; pengaturan global memperluas keikutsertaan yang sama untuk setiap proyek yang sedang berjalan.
+Dua pengaturan terpisah di **Pengaturan → Perilaku** mengontrol apa yang terjadi saat proyek dimulai:
 
-Saat proyek dilanjutkan dengan `--last`, Deepsand menunggu CLI mencapai perintah idle yang stabil dan mengirimkan `/continue`, sehingga giliran yang terputus akan diambil tanpa Anda mengetik apa pun. Itu tidak mengirimkan `/continue` ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau muncul pertama kali: jawaban popup adalah yang melanjutkan giliran itu.
+- **Lanjutkan proyek saat diluncurkan** (dinonaktifkan secara default) memulai setiap proyek yang berjalan saat Deepsand terakhir kali ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** tetap tersedia untuk memulai proyek tersebut saja.
+- **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika permulaan melanjutkan percakapan sebelumnya dengan `--last`, baik Anda menekan **Berlari** atau proyek dilanjutkan saat peluncuran.
 
-Input yang diketik saat `/continue` dikirimkan akan ditahan dan dikirimkan setelahnya. Resume otomatis memulai kotak pasir dan dapat menggunakan token model tanpa perintah baru, jadi ini merupakan pilihan yang jelas; matikan untuk kembali memulai proyek hanya ketika Anda menekan **Berlari**.
+Sebelum mengirim `/continue`, Deepsand membaca indeks sesi DeepCode sendiri dari volume status proyek dan memeriksa status percakapan yang akan dibuka `--last`. Hanya belokan yang belum selesai — `processing`, `pending`, `interrupted` atau `failed` — yang dilanjutkan. Sesi `completed` dibiarkan saja karena tugas sudah selesai, dan status milik jawaban operator (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberi giliran sintetik. Status yang tidak dapat dibaca melewatkan lanjutkan otomatis daripada menebak-nebak.
+
+Sesi baru tidak pernah menerima `/continue`. Itu juga dilewati ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean atau popup izin atau pratinjau muncul pertama kali: jawaban popup adalah yang melanjutkan giliran itu. Input yang diketik saat `/continue` dikirimkan akan ditahan dan dikirimkan setelahnya. Lanjutan otomatis menggunakan token model tanpa perintah baru, sehingga dapat dimatikan secara global atau diganti per proyek di **Izin → Saat diluncurkan** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**).
 
 ## Pembaruan dan alat yang di-cache
 
@@ -100,7 +103,7 @@ Deepsand menyimpan alat yang dibuatnya dalam cache sehingga pembuatan gambar ber
 
 - Entri dibuat ulang setelah dua minggu.
 - Aplikasi ini menanyakan npm dan crates.io apa yang mereka tawarkan untuk versi cache segera setelah startup dan setiap enam jam. **Periksa sekarang** segera menjalankan pemeriksaan yang sama.
-- Entri cache yang salah untuk build akan dibuang, tidak dipercaya. DeepCode CLI disegarkan secara terpisah sebelum setiap permulaan.
+- Entri cache yang salah untuk build akan dibuang, tidak dipercaya. DeepCode CLI disematkan ke versi uji rilis dan merupakan bagian dari revisi runtime, jadi mengubah pin akan membangun kembali lapisan tersebut pada Proses berikutnya.
 
 ## Saham Docker Desktop
 
@@ -109,6 +112,16 @@ Docker Desktop mencatat setiap folder yang digunakan sebagai pengikatan pengikat
 **Pengaturan → Berbagi Docker Desktop** menunjukkan berapa banyak share yang dikonfigurasi dan berapa banyak yang sudah tidak ada lagi. **Pangkas bagian yang sudah basi** menghentikan Docker Desktop, mencadangkan file pengaturannya, hanya menghapus share yang jalurnya hilang, memulai Docker Desktop lagi dan memverifikasi bahwa mesin menjawab. Jalur yang ada tidak pernah dihapus.
 
 Ini adalah tindakan pemeliharaan, bukan sesuatu yang dilakukan Deepsand selama penggunaan normal. Pemangkasan menghentikan setiap kontainer pada mesin saat Docker Desktop dimulai ulang.
+
+## Ketika Docker Desktop berhenti menjawab
+
+Sebelum sandbox dimulai, Deepsand menjalankan pemeriksaan baca terbatas terhadap setiap direktori host yang akan dipasang. Docker Desktop masih dapat menjawab bidang kontrolnya (`version`, `ps`, `create`) sementara lapisan berbagi file berhenti melayani panggilan `docker cp` di belakang probe tersebut. Penyelidikan menunggu 15 detik, kemudian melaporkan runtime kontainer sebagai tidak menjawab daripada menyalahkan direktori, dan strip status dan kotak kesalahan menawarkan **Mulai ulang Docker Desktop** dan coba lagi.
+
+Deepsand tidak memulai ulang Docker Desktop secara otomatis, karena hal itu mengakhiri setiap container di mesin. Hal ini juga membuat pembersihan kontainer tidak berjalan selama start: sapuan yatim piatu startup dan lompatan sapuan periodik saat start sedang dalam penerbangan, dan pembersihan yang sudah berlangsung selesai sebelum probe pemasangan dimulai, jadi menghapus kontainer yang sudah terpasang dengan pengikat tidak dapat memacu probe.
+
+## Peringatan kompatibilitas Windows
+
+Docker Desktop memerlukan Windows 10 22H2 (build 19044) atau lebih baru. Pada versi Windows yang lebih lama, atau ketika host memiliki riwayat pematian atau pemeriksaan bug yang tidak terduga, Deepsand menampilkan peringatan setelah jendela terbuka. Itu tidak pernah memblokir permulaan: **Lanjutkan saja** menolaknya untuk peluncuran itu, dan **Jangan tampilkan ini lagi** mematikannya di **Pengaturan → Perilaku → Peringatkan ketika build Windows ini tidak didukung oleh Docker Desktop**. Pembekuan host pada build yang tidak didukung adalah masalah host; `deepsandctl doctor` mencetak build Windows, catatan penghentian tak terduga terbaru, dan pemeriksaan bug terakhir sehingga dapat didiagnosis setelah reboot.
 
 ## Akses jarak jauh
 

@@ -560,7 +560,12 @@ fn clean_attachment_value(workspace: &str, key: &str, value: &str) -> Result<Str
         }
         let in_workspace = path.starts_with(&format!("{workspace}/"));
         let in_grant = path.starts_with("/grants/");
-        let incoming = path.starts_with("/tmp/deepsand-incoming/");
+        // The host's own attachment directories: the disposable /tmp incoming folder and the
+        // disk-backed attachments folder in the session volume. Both are where `attach_paths`
+        // and `attach_bytes` put a file the operator picked or dropped. Omitting the second
+        // made an uploaded image or file pass the copy and then fail the form with "not inside
+        // the workspace, a grant or its incoming folder".
+        let incoming = crate::attachments::is_attachment_path(path);
         if !in_workspace && !in_grant && !incoming {
             return Err(format!(
                 "'{key}' names '{path}', which is not inside this sandbox's workspace, a grant or its incoming folder."
@@ -1200,14 +1205,14 @@ mod tests {
         );
         let values = BTreeMap::from([(
             "shots".to_string(),
-            "  /workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png  "
+            "  /workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png\n/home/deepcode/.deepcode/attachments/uploaded.png  "
                 .to_string(),
         )]);
         let answer =
             validate_answer(&req, "submitted", Some("submit"), None, &values).unwrap();
         assert_eq!(
             answer.values["shots"],
-            "/workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png"
+            "/workspace/out/shot.png\n/grants/brand/logo.png\n/tmp/deepsand-incoming/pasted.png\n/home/deepcode/.deepcode/attachments/uploaded.png"
         );
         for bad in [
             "/etc/passwd",
@@ -1215,6 +1220,8 @@ mod tests {
             "https://example.com/shot.png",
             "/workspace/../etc/passwd",
             "/workspace/out/shot.png\n../outside.png",
+            "/home/deepcode/.deepcode/settings.json",
+            "/home/deepcode/.deepcode/attachments-evil/uploaded.png",
         ] {
             assert!(
                 validate_answer(
@@ -1238,13 +1245,13 @@ mod tests {
         );
         let values = BTreeMap::from([(
             "docs".to_string(),
-            "  /workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip  ".to_string(),
+            "  /workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip\n/home/deepcode/.deepcode/attachments/uploaded.pdf  ".to_string(),
         )]);
         let answer =
             validate_answer(&req, "submitted", Some("submit"), None, &values).unwrap();
         assert_eq!(
             answer.values["docs"],
-            "/workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip"
+            "/workspace/out/report.pdf\n/tmp/deepsand-incoming/logs.zip\n/home/deepcode/.deepcode/attachments/uploaded.pdf"
         );
         for bad in [
             "/etc/passwd",
@@ -1252,6 +1259,7 @@ mod tests {
             "https://example.com/report.pdf",
             "/workspace/../etc/passwd",
             "../outside.pdf",
+            "/home/deepcode/.deepcode/settings.json",
         ] {
             assert!(
                 validate_answer(

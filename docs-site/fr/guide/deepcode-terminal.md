@@ -71,12 +71,28 @@ Un projet peut déjà avoir un `AGENTS.md` ; vérifiez avant d'utiliser `/init`
 | `Ctrl+C` ou `Ctrl+Shift+C` | Copiez la sélection du terminal |
 | `Ctrl+T` | Interrompre le tour ou le processus du modèle en cours |
 | `Esc` | Interrompre le tour du modèle en cours |
+| `Ctrl+F` | Ouvrir ou fermer la barre de recherche du terminal |
+| `Ctrl+Delete` | Supprimez le mot après le curseur |
+| `Ctrl+Backspace` | Supprimez le mot avant le curseur |
 | `Ctrl+V`, `Ctrl+Shift+V` ou `Shift+Insert` | Coller du texte, une image ou des fichiers |
+| `Up` / `Down` | Parcourez l'historique des invites sans perdre un brouillon non envoyé |
 | `Ctrl+D` deux fois | Quitter DeepCode |
 
 `Enter` envoie. `Shift+Enter` et `Ctrl+J` insèrent un saut de ligne et le texte multiligne collé est normalisé en sauts de ligne afin qu'il conserve ses lignes au lieu de le soumettre une fois par ligne. Ceci est important car un terminal ne peut pas mettre Shift dans l'octet envoyé par Enter ; Deepsand traduit le raccourci dans le même chemin de nouvelle ligne que CLI comprend déjà.
 
 `Ctrl+C` copie la sélection, et sans sélection il ne fait rien : ce n'est plus l'interruption. Utilisez `Ctrl+T` pour interrompre un tour ou une commande en cours ; `Esc` interrompt également le tour du modèle en cours. Après l'interruption, vous pouvez saisir une autre demande ; le bac à sable n'est pas redémarré.
+
+`Ctrl+Delete` et `Ctrl+Backspace` suppriment des mots entiers dans l'invite et dans les réponses aux questions en texte libre. Si vous commencez à taper un brouillon, appuyez sur `Up` pour consulter l'historique, puis appuyez sur `Down` après l'entrée la plus récente, votre brouillon non envoyé revient exactement tel que vous l'avez tapé.
+
+## Recherche du terminal
+
+Appuyez sur `Ctrl+F` pour ouvrir la barre de recherche dans le coin supérieur droit du terminal. Il concentre immédiatement le champ de recherche et met en évidence chaque correspondance dans le tampon du terminal pendant que vous tapez, avec un compteur affichant la correspondance active et le total.
+
+- `Enter` passe au match suivant et `Shift+Enter` au précédent.
+- Les boutons fléchés font la même chose lorsque le champ n'est pas focalisé.
+- `Esc` ou le bouton **×** ferme la barre de recherche et efface les surbrillances.
+
+L'ouverture de la barre de recherche mémorise ce qui avait le focus et la fermeture y renvoie le focus ; si cet élément a disparu, le focus revient au terminal. La barre flotte au-dessus du terminal, donc son ouverture ou sa fermeture ne redimensionne pas le volet ni n'envoie de signal de redimensionnement au processus en cours d'exécution. La recherche couvre le tampon de défilement du terminal, pas seulement ce qui est actuellement à l'écran.
 
 ## Coller des fichiers et des captures d'écran
 
@@ -91,8 +107,10 @@ Un projet peut déjà avoir un `AGENTS.md` ; vérifiez avant d'utiliser `/init`
 Faites glisser un ou plusieurs fichiers sur le terminal et leurs chemins sont insérés dans l'invite sous forme de texte ; rien n'est envoyé tant que vous n'appuyez pas sur `Enter`.
 
 - Un fichier dans le dossier du projet, ou dans un répertoire que vous avez partagé avec le projet, est référencé là où le bac à sable le voit déjà (`/workspace/...` ou `/grants/...`). Rien n'est copié.
-- Un fichier provenant de n'importe où ailleurs est copié dans `/tmp/deepsand-incoming` à l'intérieur du bac à sable, et Deepsand le demande en premier. Ce dossier ne fait partie d'aucun référentiel, donc un fichier supprimé ne peut pas aboutir dans une validation et il disparaît lorsque le bac à sable est recréé. La boîte de dialogue comporte un commutateur **Ne me préviens plus**, qui correspond au même paramètre que **Paramètres → Comportement → Avertir avant de supprimer des fichiers depuis l'extérieur du projet**.
+- Un petit fichier provenant de n'importe où ailleurs est copié dans `/tmp/deepsand-incoming` à l'intérieur du bac à sable, et Deepsand le demande en premier. Ce dossier ne fait partie d'aucun référentiel, donc un fichier supprimé ne peut pas aboutir dans une validation et il disparaît lorsque le bac à sable est recréé. La boîte de dialogue comporte un commutateur **Ne me préviens plus**, qui correspond au même paramètre que **Paramètres → Comportement → Avertir avant de supprimer des fichiers depuis l'extérieur du projet**.
+- Un fichier de plus de 64 Mio ne va pas dans le système de fichiers temporaire `/tmp` sauvegardé en RAM, où un téléchargement très volumineux pourrait épuiser la mémoire du conteneur. Il va plutôt dans le dossier des pièces jointes sauvegardées sur disque du bac à sable dans son volume d'état persistant. Les fichiers de 128 Mio ou plus demandent également une confirmation et affichent leur taille avant que quoi que ce soit ne soit copié ; si un fichier est à la fois volumineux et provient de l'extérieur du projet, une boîte de dialogue pose les deux questions. Les fichiers volumineux ne sont jamais placés dans votre dossier de projet.
 - Un dossier supprimé ouvre une décision à la place : **Donner un accès en lecture**, **Donner un accès en lecture/écriture**, **Copiez-le dans** ou **Annuler**. Une subvention ajoute le dossier aux autorisations du projet et peut redémarrer le bac à sable afin qu'il puisse être monté ; une copie est immédiatement envoyée à `/tmp/deepsand-incoming`. Les liens symboliques et les fichiers spéciaux sont ignorés et les dossiers volumineux sont limités.
+- Les octets collés ou sélectionnés (une image du presse-papiers ou un fichier choisi avec le sélecteur natif) sont limités à 25 Mo ; un choix plus grand est refusé avec un message avant que les octets ne soient copiés.
 - **Annuler** revient au même terminal ou fenêtre contextuelle sans rien joindre et laisse tout texte déjà saisi en place.
 - Si un fichier ne peut pas être joint, les autres sont quand même insérés et la raison est signalée ; une mauvaise goutte n’écarte pas les bonnes.
 - Lorsque Deepsand copie un fichier texte, il remplace les secrets de projet connus et la clé de modèle par `[SECRET REDACTED]`. Un fichier déjà présent dans le projet n'est jamais réécrit ; les demandes de modèles sont rédigées séparément à titre de filet de sécurité.
@@ -107,7 +125,7 @@ Si un aperçu ou une demande d'autorisation sans réponse est ouvert lorsque la 
 
 ## Rester à jour
 
-Le DeepCode CLI est installé dans l'image du bac à sable et le bac à sable ne peut pas se mettre à jour. Avant chaque démarrage, Deepsand demande à npm quelle est la dernière version et, si l'image en possède une plus ancienne, reconstruit d'abord cette partie de l'image — afin que le terminal ne s'ouvre jamais sur une version qui vous demande déjà de mettre à jour. La réponse est mémorisée pendant un quart d'heure, il s'agit donc d'une requête plutôt que d'une par exécution, et si npm n'est pas joignable le sandbox démarre sur la version qu'il possède déjà.
+Le DeepCode CLI est installé dans l'image du bac à sable et le bac à sable ne peut pas se mettre à jour. Deepsand épingle la version CLI pour chaque version dans `runtime/deepcode-version.txt` ; l'image enregistre cette épingle et la balise d'image inclut la révision d'exécution, donc la modification de l'épingle reconstruit la couche CLI lors de l'exécution suivante. Le terminal s'ouvre donc sur la version avec laquelle la version a été testée plutôt que de suivre npm à chaque démarrage.
 
 ## Sessions, modèles et annulation
 

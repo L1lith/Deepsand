@@ -2,7 +2,7 @@
 title: Deepsand là gì?
 description: >-
   Hướng dẫn bằng ngôn ngữ đơn giản về những gì Deepsand làm, nó dành cho ai và tại sao nó an toàn
-  hơn việc cung cấp toàn bộ máy tính của bạn cho trợ lý AI.
+  hơn việc cung cấp cho trợ lý AI toàn bộ máy tính của bạn.
 ---
 
 # Deepsand là gì?
@@ -17,12 +17,12 @@ Hãy nghĩ về nó như một bàn làm việc trong một căn phòng khác. B
 - Thêm một tính năng vào một dự án hiện có.
 - Giải thích mã bạn kế thừa hoặc không nhận ra.
 - Viết bài kiểm tra, tài liệu hoặc bản thảo đầu tiên.
-- Khám phá kho lưu trữ xa lạ mà không cấp cho trợ lý quyền truy cập vào mọi thứ khác trên máy của bạn.
+- Khám phá kho lưu trữ lạ mà không cấp cho trợ lý quyền truy cập vào mọi thứ khác trên máy của bạn.
 - Xem lại trang, ảnh chụp màn hình hoặc tập hợp hình ảnh đã tạo và chọn nội dung cần thay đổi.
 
 Bạn không cần biết Docker hoạt động như thế nào và bạn không cần phải là nhà phát triển chuyên nghiệp để bắt đầu. Nếu bạn có thể chọn một thư mục và nhấn nút, bạn có thể sử dụng quy trình cơ bản.
 
-## Tại sao không chỉ sử dụng một cửa sổ trò chuyện?
+## Tại sao không sử dụng cửa sổ trò chuyện?
 
 Cửa sổ trò chuyện có thể đề xuất mã nhưng không thể chạy dự án của bạn, đọc các tệp xung quanh hoặc kiểm tra xem đề xuất của nó có thực sự hoạt động hay không.
 

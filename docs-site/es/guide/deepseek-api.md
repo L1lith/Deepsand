@@ -54,7 +54,7 @@ La clave normalmente se muestra sólo una vez. Trátelo como una contraseña: cu
 4. Pega la clave.
 5. Seleccione **Guardar clave**.
 
-Deepsand almacena la clave en el almacén de claves de su sistema operativo, no en su archivo de configuración. La ventana solo muestra los últimos cuatro caracteres después de guardar, por lo que puede confirmar que una clave está presente sin volver a exponerla.
+Deepsand almacena la clave en el almacén de claves de su sistema operativo, no en su archivo de configuración. La ventana solo muestra los últimos cuatro caracteres después de guardar, por lo que puede confirmar que hay una clave sin exponerla nuevamente.
 
 La clave para toda la aplicación se utiliza cuando ni la configuración del host DeepCode ni un proyecto proporcionan su propia clave. Una clave a nivel de proyecto todavía tiene prioridad.
 
@@ -68,12 +68,12 @@ Si ya tiene una clave API, no necesita crear una cuenta DeepSeek.
 
 El proveedor debe exponer un API al que DeepCode CLI pueda llamar. Si está utilizando un proveedor que no es de DeepSeek, ingrese su URL base y el nombre del modelo en lugar de los valores predeterminados de DeepSeek.
 
-## Si algo no funciona
+## 
 
 - **La clave es rechazada:** crea una nueva clave en la plataforma y reemplaza la almacenada.
-- **El saldo está vacío:** agrega crédito a la cuenta API. Una suscripción de chat no financia automáticamente el uso de API.
-- **El asistente no puede comunicarse con el proveedor:** verifique el modo de red y la lista de permitidos del proyecto. El punto final del modelo debe ser accesible.
-- **Quieres eliminar la clave:** abra **Ajustes** y seleccione **Quitar clave**.
+- **El saldo está vacío:** add credit to the API account. Una suscripción de chat no financia automáticamente el uso de API.
+- **El asistente no puede comunicarse con el proveedor:** verifique el modo de red y la lista de permitidos del proyecto. The model endpoint must be reachable.
+- 
 
 ## Páginas relacionadas
 

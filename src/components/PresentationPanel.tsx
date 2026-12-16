@@ -13,7 +13,11 @@
 
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import * as api from "../lib/api";
-import type { PresentationActionView, PresentationView } from "../lib/types";
+import type {
+  AttachmentLargeFile,
+  PresentationActionView,
+  PresentationView,
+} from "../lib/types";
 import {
   describeError,
   presentationFor,
@@ -68,10 +72,13 @@ function PresentationCard(props: { presentation: PresentationView }) {
   const [attachingField, setAttachingField] = createSignal<string | null>(null);
   /** The field under an OS drag, for the highlight. */
   const [dropField, setDropField] = createSignal<string | null>(null);
-  /** Files from outside the sandbox waiting for the operator's confirmation. */
+  /** Dropped files waiting for the operator's confirmation: outside the permitted directories,
+   *  large enough to warn about, or both. */
   const [outsideDrop, setOutsideDrop] = createSignal<{
     fieldId: string;
     paths: string[];
+    outside: string[];
+    large: AttachmentLargeFile[];
     remember: boolean;
   } | null>(null);
   /** A dropped folder waiting for the grant-versus-copy decision. */
@@ -288,22 +295,36 @@ function PresentationCard(props: { presentation: PresentationView }) {
       const view = await api.attachPaths(props.presentation.projectId, paths, false);
       let inserted = view.paths;
       let outside = view.outside;
+      let large = view.large;
       if (action.kind === "image") {
         // The picker's `accept` attribute cannot filter an OS path drop, so the file filter is
         // applied to the host's answer. Folders go through the grant/copy dialog below even for
         // an image field: the operator explicitly dropped one.
         const images = inserted.filter(isImagePath);
         const outsideImages = outside.filter(isImagePath);
-        if (images.length !== inserted.length || outsideImages.length !== outside.length) {
+        const largeImages = large.filter((file) => isImagePath(file.path));
+        if (
+          images.length !== inserted.length ||
+          outsideImages.length !== outside.length ||
+          largeImages.length !== large.length
+        ) {
           toast("warn", t("presentation.imageOnly"));
         }
         inserted = images;
         outside = outsideImages;
+        large = largeImages;
       }
       appendPaths(fieldId, inserted);
       reportAttachmentProblems(view.problems);
-      if (outside.length > 0) {
-        setOutsideDrop({ fieldId, paths: outside, remember: false });
+      if (outside.length > 0 || large.length > 0) {
+        const pending = Array.from(new Set([...outside, ...large.map((file) => file.path)]));
+        setOutsideDrop({
+          fieldId,
+          paths: pending,
+          outside,
+          large,
+          remember: false,
+        });
       }
       if (view.folders.length > 0) {
         setFolderDrop({ fieldId, paths: view.folders });
@@ -356,7 +377,7 @@ function PresentationCard(props: { presentation: PresentationView }) {
     }
   }
 
-  /** The operator said yes to copying a dropped file from outside the permitted directories. */
+  /** The operator confirmed the outside warning and/or the large-file warning. */
   async function confirmOutsideDrop() {
     const pending = outsideDrop();
     if (!pending) return;
@@ -367,9 +388,12 @@ function PresentationCard(props: { presentation: PresentationView }) {
         await api.setSettings({ ...settings, warn_on_outside_drops: false });
         await refreshSettings();
       }
+      // Both confirmations travel together: the dialog showed both questions and the operator
+      // answered both by pressing its one primary button.
       const view = await api.attachPaths(
         props.presentation.projectId,
         pending.paths,
+        true,
         true,
       );
       appendPaths(pending.fieldId, view.paths);
@@ -844,12 +868,13 @@ function PresentationCard(props: { presentation: PresentationView }) {
         </div>
       </section>
 
-      {/* The same warning the terminal uses for a file outside every permitted directory.
-          Nothing has been copied when this opens; declining costs nothing. */}
+      {/* The same confirmation the terminal uses for a dropped file outside every permitted
+          directory and for a file large enough to warn about. Nothing has been copied when
+          this opens; declining costs nothing. */}
       <Show when={outsideDrop()}>
         {(pending) => (
           <Modal
-            title={t("drop.title")}
+            title={pending().outside.length > 0 ? t("drop.title") : t("large.title")}
             subtitle={props.presentation.projectName}
             onClose={() => setOutsideDrop(null)}
             footer={
@@ -868,32 +893,59 @@ function PresentationCard(props: { presentation: PresentationView }) {
                 >
                   {attachingField() === pending().fieldId
                     ? t("common.applying")
-                    : t("drop.confirm")}
+                    : pending().outside.length > 0
+                      ? t("drop.confirm")
+                      : t("large.confirm")}
                 </button>
               </>
             }
           >
             <div class="stack">
-              <div class="callout callout-warn">{t("drop.risk")}</div>
-              <div class="field">
-                <label>{t("drop.files")}</label>
-                <For each={pending().paths}>
-                  {(path) => <div class="request-path mono">{path}</div>}
-                </For>
-              </div>
-              <label class="row-inline small">
-                <input
-                  type="checkbox"
-                  checked={pending().remember}
-                  onChange={(event) =>
-                    setOutsideDrop({ ...pending(), remember: event.currentTarget.checked })
-                  }
-                />
-                {t("drop.remember")}
-              </label>
-              <span class="hint">
-                {t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}
-              </span>
+              <Show when={pending().outside.length > 0}>
+                <div class="callout callout-warn">{t("drop.risk")}</div>
+                <div class="field">
+                  <label>{t("drop.files")}</label>
+                  <For each={pending().outside}>
+                    {(path) => <div class="request-path mono">{path}</div>}
+                  </For>
+                </div>
+              </Show>
+              <Show when={pending().large.length > 0}>
+                <div class="callout callout-warn">{t("large.body")}</div>
+                <div class="field">
+                  <label>{t("drop.files")}</label>
+                  <For each={pending().large}>
+                    {(file) => (
+                      <div class="request-path mono">
+                        {t("large.fileLine", {
+                          name: fileBaseName(file.path),
+                          size: Math.max(1, Math.round(file.sizeBytes / (1024 * 1024))),
+                        })}
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+              <Show when={pending().outside.length > 0}>
+                <label class="row-inline small">
+                  <input
+                    type="checkbox"
+                    checked={pending().remember}
+                    onChange={(event) =>
+                      setOutsideDrop({ ...pending(), remember: event.currentTarget.checked })
+                    }
+                  />
+                  {t("drop.remember")}
+                </label>
+                <Show when={pending().large.length === 0}>
+                  <span class="hint">
+                    {t("drop.tempHint", { path: "/tmp/deepsand-incoming" })}
+                  </span>
+                </Show>
+              </Show>
+              <Show when={pending().large.length > 0}>
+                <span class="hint">{t("large.detail")}</span>
+              </Show>
             </div>
           </Modal>
         )}

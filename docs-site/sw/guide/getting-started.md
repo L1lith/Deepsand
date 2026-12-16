@@ -75,13 +75,13 @@ Weka kitelezi kwenye **Imesawazishwa** kwa kazi nyingi. Inatoa matokeo mazuri bi
 3. Ikiwa picha haipo, Deepsand huiunda kwanza na kuonyesha matokeo ya ujenzi kwenye kichupo cha Shughuli.
 4. DeepCode CLI huanza ndani ya kontena na inaonekana kwenye terminal.
 
-Kusimamisha sanduku la mchanga kunamaliza chombo. Kuianzisha tena huanza tena kipindi cha DeepCode kilichopita wakati moja ipo. **Mipangilio → Tabia → Rejesha miradi inapozinduliwa** inaweza kuanzisha miradi iliyokuwa ikiendeshwa Deepsand ilipofungwa na kutuma `/continue` kwa zamu iliyokatizwa.
+Kusimamisha sanduku la mchanga kunamaliza chombo. Kuianzisha tena huanza tena kipindi cha DeepCode kilichopita wakati moja ipo. **Mipangilio → Tabia → Rejesha miradi inapozinduliwa** (zimezimwa kwa chaguo-msingi) inaweza kuanzisha miradi iliyokuwa ikiendeshwa Deepsand ilipofungwa, huku **Endelea kiotomatiki unapoanza** (ikiwa imewashwa kwa chaguo-msingi) inatuma `/continue` wakati mazungumzo yanayoendelea bado yana kazi ambayo haijakamilika. Kazi iliyokamilishwa haiendelezwi; kila mradi unaweza kubatilisha mpangilio wa kimataifa wa kuendelea kiotomatiki katika **Ruhusa → Inapozinduliwa**.
 
 ## Kwa kutumia terminal ya DeepCode
 
 Kichupo cha **Kituo** ni kipindi cha DeepCode CLI cha moja kwa moja. Andika ombi na ubonyeze **Ingiza**, au utumie amri ya kufyeka ili kudhibiti kipindi. `/new` inaanzisha mazungumzo mapya, `/resume` inaendelea na ya awali, `/model` inabadilisha modeli, na `/` inafungua menyu ya amri. Swichi ya **Wakala / Shell** juu ya terminal inaweza kufungua `bash` ya kawaida kwenye kisanduku cha mchanga sawa bila kukatiza wakala.
 
-`Shift+Enter` au `Ctrl+J` huongeza mapumziko ya mstari. `Ctrl+C` inakili uteuzi, wakati `Ctrl+T` inakatiza zamu ya kukimbia. Buruta faili au folda kwenye terminal au ubandike picha ya skrini na Deepsand inakuwekea njia ya kisanduku cha mchanga; folda iliyodondoshwa inaweza kutolewa au kunakiliwa badala yake.
+`Shift+Enter` au `Ctrl+J` huongeza mapumziko ya mstari. `Ctrl+C` inakili uteuzi, wakati `Ctrl+T` inakatiza zamu ya kukimbia. Bonyeza `Ctrl+F` ili kutafuta terminal, `Ctrl+Delete` au `Ctrl+Backspace` ili kufuta neno, na `Up`/`Down` ili kuvinjari historia bila kupoteza rasimu ambayo haijatumwa. Buruta faili au folda kwenye terminal au ubandike picha ya skrini na Deepsand inakuwekea njia ya kisanduku cha mchanga; folda iliyodondoshwa inaweza kutolewa au kunakiliwa badala yake, na faili kubwa huuliza kabla ya kunakili.
 
 Soma [Kwa kutumia terminal ya DeepCode](./deepcode-terminal) kwa amri kuu, mikato ya kibodi na hatua za kurejesha.
 
@@ -92,7 +92,7 @@ Wakati DeepCode inahitaji saraka, lengwa la mtandao, zana au nyenzo nyingine, De
 - **Ruhusu ufikiaji** inaruhusu ombi na kuanza tena kikao.
 - **Si sasa** inakataa wakati huu; mfano anaweza kuuliza tena baadaye.
 - **Usiulize tena** inaikataa, na Deepsand kisha inakataa njia hiyo (na kila kitu chini yake) au mwenyeji huyo (na vikoa vyake) yenyewe, sio kwa maneno tu. Kila kizuizi kimeorodheshwa katika Ruhusa, ambapo unaweza kukiinua tena.
-- Ruzuku ya saraka huunda tena kontena kwa kupachika mpya.
+- Ruzuku ya saraka huunda tena kontena na kipachiko kipya kilichoambatishwa.
 
 Muhtasari wa Mratibu hutumia wazo lile lile: ni maswali kwako, si ruzuku za ruhusa, na kisanduku cha mchanga hukaa kikiwa kimesitishwa huku kikiwa kimefunguliwa. Baada ya dakika tano za utulivu orodha ya mradi inaonyesha **bila kazi**; kuandika kwenye terminal kunaanza tena. Baada ya dakika thelathini za utulivu na kila sanduku la mchanga halifanyi kazi, Docker Desktop inaweza kuonyesha **Docker amelala**; Endesha au **Anzisha Docker Desktop** inaamsha.
 

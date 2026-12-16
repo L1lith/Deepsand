@@ -501,6 +501,7 @@ fn migrate(state: &mut StoreDocument) {
             present_html,
             show_image,
             resume_on_launch: false,
+            auto_continue_on_start: AutoContinueMode::default(),
             was_running: false,
             notes: String::new(),
             reasoning_effort: ReasoningEffort::default(),

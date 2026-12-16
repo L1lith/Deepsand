@@ -69,12 +69,28 @@ Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki
 | `Ctrl+C` tabi `Ctrl+Shift+C` | Daakọ aṣayan ebute |
 | `Ctrl+T` | Idilọwọ titan awoṣe nṣiṣẹ tabi ilana |
 | `Esc` | Idilọwọ awọn ti isiyi awoṣe Tan |
+| `Ctrl+F` | Ṣii tabi pa ebute wiwa bar |
+| `Ctrl+Delete` | Pa ọrọ rẹ lẹhin kọsọ |
+| `Ctrl+Backspace` | Pa ọrọ rẹ ṣaaju ki o to kọsọ |
 | `Ctrl+V`, `Ctrl+Shift+V` tabi `Shift+Insert` | Lẹẹmọ ọrọ, aworan tabi awọn faili |
+| `Up` / `Down` | Ṣawakiri itan kiakia laisi sisọnu iwe kikọ ti a ko firanṣẹ |
 | `Ctrl+D` lemeji | Jade DeepCode |
 
 `Enter` rán. `Shift+Enter` ati `Ctrl+J` fi opin si ila kan, ati awọn ọrọ ila-pupọ ti a fiweranṣẹ jẹ deede si awọn kikọ sii laini ki o tọju awọn ila rẹ dipo ki o fi silẹ ni ẹẹkan fun laini. Eleyi ọrọ nitori a ebute ko le fi Shift sinu baiti Tẹ fi; Deepsand tumọ ọna abuja si ọna ila tuntun kanna ti CLI ti loye tẹlẹ.
 
-`Ctrl+C` daakọ yiyan, ati pẹlu ko si aṣayan ko ṣe ohunkohun: ko si ohun to da gbigbi. Lo `Ctrl+T` lati da idaduro ṣiṣiṣẹ tabi pipaṣẹ; `Esc` tun ṣe idiwọ titan awoṣe lọwọlọwọ daradara. Lẹhin idilọwọ, o le tẹ ibeere miiran; apoti iyanrin ko tun bẹrẹ.
+`Ctrl+C` daakọ yiyan, ati pẹlu ko si yiyan o ṣe ohunkohun: ko si ohun to da gbigbi. Lo `Ctrl+T` lati da idaduro ṣiṣiṣẹ tabi pipaṣẹ; `Esc` tun da gbigbi titan awoṣe lọwọlọwọ bi daradara. Lẹhin idilọwọ, o le tẹ ibeere miiran; apoti iyanrin ko tun bẹrẹ.
+
+`Ctrl+Delete` ati `Ctrl+Backspace` pa gbogbo awọn ọrọ rẹ ni kiakia ati ni awọn idahun ibeere ọrọ-ọfẹ. Ti o ba bẹrẹ titẹ iwe kikọ kan, tẹ `Up` lati wo itan-akọọlẹ, lẹhinna tẹ `Down` sẹhin ti o kọja titẹsi tuntun, iwe afọwọṣe rẹ yoo pada ni deede bi o ti tẹ.
+
+## Wiwa ebute
+
+Tẹ `Ctrl+F` lati ṣii igi wiwa lori igun apa ọtun oke ti ebute naa. O dojukọ aaye wiwa lẹsẹkẹsẹ ati ṣe afihan gbogbo ere-kere ninu ifipamọ ebute lakoko ti o tẹ, pẹlu counter kan ti n ṣafihan ibaamu ti nṣiṣe lọwọ ati lapapọ.
+
+- `Enter` gbe lọ si ere-kere ti o tẹle ati `Shift+Enter` si iṣaaju.
+- Awọn bọtini itọka ṣe kanna nigbati aaye naa ko ni idojukọ.
+- `Esc` tabi bọtini **×** tilekun igi wiwa ati ki o ṣalaye awọn ifojusi.
+
+Šiši igi wiwa ranti ohun ti o ni idojukọ ati awọn ipadabọ ipadabọ idojukọ nibẹ; ti nkan yẹn ba lọ, idojukọ yoo pada si ebute naa. Pẹpẹ naa leefofo lori ebute naa, nitorinaa ṣiṣi tabi pipade ko ṣe iwọn pane tabi fi ami ifihan iwọn ranṣẹ si ilana ṣiṣe. Wiwa ni wiwa ifipamọ yi lọ ebute, kii ṣe ohun ti o wa loju iboju nikan.
 
 ## Lilọ awọn faili ati awọn sikirinisoti
 
@@ -89,8 +105,10 @@ Ise agbese kan le ti ni `AGENTS.md` tẹlẹ; ṣayẹwo ṣaaju lilo `/init` ki
 Fa ọkan tabi diẹ sii awọn faili sori ebute naa ati awọn ọna wọn ti fi sii sinu itọsi bi ọrọ; ohunkohun ti wa ni rán titi ti o ba tẹ `Enter`.
 
 - Faili ti o wa ninu folda ise agbese, tabi inu itọsọna ti o ti pin pẹlu iṣẹ akanṣe naa, ni a tọka si ibiti apoti iyanrin ti rii tẹlẹ (`/workspace/...` tabi `/grants/...`). Ko si ohun ti a daakọ.
-- Faili kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
+- Faili kekere kan lati ibikibi miiran ni a daakọ sinu `/tmp/deepsand-incoming` inu apoti iyanrin, ati Deepsand beere lọwọ akọkọ. folda yẹn kii ṣe apakan ti ibi ipamọ eyikeyi, nitorinaa faili ti o lọ silẹ ko le pari ni adehun, ati pe o padanu nigbati apoti iyanrin ba tun ṣe. Ifọrọwerọ naa ni iyipada **Maṣe kilo fun mi lẹẹkansi**, eyiti o jẹ eto kanna bi **Eto → Ihuwasi → Kilọ ṣaaju sisọ awọn faili silẹ lati ita iṣẹ naa**.
+- Faili ti o tobi ju 64 MiB ko lọ sinu eto faili igba diẹ ti o ni atilẹyin Ramu `/tmp`, nibiti ikojọpọ nla kan le mu iranti eiyan kuro. O lọ si folda awọn asomọ disiki ti o ṣe afẹyinti apoti iyanrin ni iwọn didun ipo itẹramọṣẹ dipo. Awọn faili ti 128 MiB tabi tobi tun beere fun ìmúdájú ati fi iwọn wọn han ṣaaju ki o to daakọ ohunkohun; ti faili ba tobi ati lati ita iṣẹ akanṣe, ibaraẹnisọrọ kan beere awọn ibeere mejeeji. Awọn faili nla ko ni gbe sinu folda iṣẹ akanṣe rẹ rara.
 - Fọọmu ti o lọ silẹ ṣii ipinnu dipo: **Fun kika wiwọle**, **Fun kika / kọ wiwọle**, **Daakọ rẹ sinu**, tabi **Fagilee**. Ẹbun kan ṣafikun folda si awọn igbanilaaye iṣẹ akanṣe ati pe o le tun apoti iyanrin bẹrẹ ki o le gbe; a daakọ lọ si `/tmp/deepsand-incoming` lẹsẹkẹsẹ. Awọn aami ati awọn faili pataki ti wa ni fo, ati awọn folda nla ti wa ni didi.
+- Lẹẹmọ tabi gbe awọn baiti (aworan agekuru kan tabi faili ti a yan pẹlu oluyan abinibi) ti wa ni capped ni 25 MB; a ti kọ yiyan nla pẹlu ifiranṣẹ ṣaaju ki o to daakọ eyikeyi awọn baiti.
 - **Fagilee** pada si ebute kanna tabi agbejade laisi so ohunkohun, o si fi eyikeyi ọrọ ti o ti tẹ tẹlẹ silẹ ni aye.
 - Ti faili kan ko ba le somọ, awọn miiran ti wa ni ṣi fi sii ati pe idi naa ni a royin; aburu buburu ko da awon ti o dara sile.
 - Nigbati Deepsand daakọ faili ọrọ sinu, o rọpo awọn aṣiri iṣẹ akanṣe ti a mọ ati bọtini awoṣe pẹlu `[SECRET REDACTED]`. Faili ti o wa tẹlẹ ninu iṣẹ naa ko tun kọ; Awọn ibeere awoṣe jẹ atunṣe lọtọ bi ẹhin ẹhin.
@@ -105,14 +123,14 @@ Ti awotẹlẹ ti ko dahun tabi ibeere igbanilaaye ba wa ni sisi nigbati igba ba
 
 ## Duro titi di oni
 
-DeepCode CLI ti fi sori ẹrọ inu aworan iyanrin, ati pe apoti iyanrin ko le ṣe imudojuiwọn ararẹ. Ṣaaju ki o to bẹrẹ kọọkan Deepsand beere npm kini itusilẹ tuntun jẹ ati, ti aworan naa ba ni agbalagba, tun ṣe apakan ti aworan naa ni akọkọ - nitorinaa ebute naa ko ṣii lori ẹya ti o n beere lọwọ rẹ lati ṣe imudojuiwọn. Idahun naa jẹ iranti fun mẹẹdogun wakati kan, nitorinaa eyi jẹ ibeere kan ju ọkan lọ fun ṣiṣe, ati pe ti npm ko ba le de ọdọ apoti iyanrin bẹrẹ lori ẹya ti o ti ni tẹlẹ.
+DeepCode CLI ti fi sori ẹrọ inu aworan iyanrin, ati pe apoti iyanrin ko le ṣe imudojuiwọn ararẹ. Deepsand pinni ẹya CLI fun idasilẹ kọọkan ni `runtime/deepcode-version.txt`; awọn igbasilẹ aworan ti o pin ati aami aworan pẹlu atunyẹwo akoko asiko, nitorinaa yiyipada pin tun ṣe Layer CLI lori Ṣiṣe atẹle. Nitorinaa ebute naa ṣii lori ẹya ti idasilẹ ti ni idanwo pẹlu kuku ju atẹle npm ni gbogbo ibẹrẹ.
 
-## Awọn akoko, awọn awoṣe ati ki o tunṣe
+## Awọn igba, awọn awoṣe ati ki o tunṣe
 
 - `/new` bẹrẹ pẹlu ibaraẹnisọrọ mimọ. Awọn faili ise agbese ko ni paarẹ.
 - `/resume` ati `/continue` mu ibaraẹnisọrọ iṣaaju pada.
 - `/model` yipada awoṣe, ipo ero ati igbiyanju ero fun igba naa. Akọsori akanṣe naa tun ni yiyan awoṣe ati esun ironu; **Iwontunwonsi** jẹ iduro aarin ati eto iṣeduro fun iṣẹ pupọ julọ.
-- `/undo` mu koodu pada, ibaraẹnisọrọ tabi awọn mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
+- `/undo` mu koodu pada, ibaraẹnisọrọ tabi mejeeji si aaye iṣaaju. O jẹ ọna ti o yara julọ lati ṣe afẹyinti kuro ninu iyipada ti o ko fẹ.
 
 Itan ibaraẹnisọrọ n gbe ni iwọn ipo Deepsand ti iṣẹ akanṣe, kii ṣe si ibi ipamọ rẹ.
 
@@ -127,12 +145,12 @@ Nigbati DeepCode ba beere fun itọsọna miiran, opin irin ajo nẹtiwọọki 
 - **Maṣe beere lẹẹkansi** kọ ọ, ati Deepsand lẹhinna kọ ọna naa (ati ohun gbogbo labẹ rẹ) tabi ogun naa (ati awọn subdomains) funrararẹ, kii ṣe ni awọn ọrọ nikan. Gbogbo bulọọki wa ni atokọ ni Awọn igbanilaaye, nibi ti o ti le gbe soke lẹẹkansi.
 - Ifọwọsi iwe-itọsọna kan tun ṣe eiyan pẹlu oke tuntun.
 
-Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju pinpin ilana ti o ni awọn faili ifura ninu.
+Ka [Bawo ni apoti iyanrin ṣe n ṣiṣẹ](./security) ṣaaju pinpin ilana ti o ni awọn faili ifarabalẹ ninu.
 
 ## Ti ebute ko ba bẹrẹ
 
 - **Aworan naa sonu:** Deepsand kọ o akọkọ. Wo **Iṣẹ-ṣiṣe** fun ilọsiwaju kikọ.
-- **Docker Desktop ko nṣiṣẹ tabi ti di:** bẹrẹ rẹ ki o duro de ẹrọ lati pari ibẹrẹ. Ti Docker Desktop ba nṣiṣẹ ṣugbọn ẹrọ rẹ ko dahun, tun bẹrẹ Docker Desktop. Lo iṣakoso **Tun Docker Desktop bẹrẹ…** in-app nigbati Deepsand fihan. Bibẹẹkọ, lori Windows-ọtun tẹ Docker whale ni agbegbe iwifunni ati yan **Tun bẹrẹ**; lori macOS lo aami igi akojọ aṣayan Docker; lori Linux ṣii akojọ aṣayan **Laasigbotitusita** ti Docker Desktop. Tun bẹrẹ Docker Desktop dopin gbogbo eiyan lori ẹrọ naa. Wo [Docker FAQ](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
+- **Docker Desktop ko nṣiṣẹ tabi ti di:** bẹrẹ rẹ ki o duro fun ẹrọ lati pari ibẹrẹ. Ti Docker Desktop ba nṣiṣẹ ṣugbọn ẹrọ rẹ ko dahun, tun bẹrẹ Docker Desktop. Lo iṣakoso **Tun Docker Desktop bẹrẹ…** in-app nigbati Deepsand fihan. Bibẹẹkọ, lori Windows tẹ-ọtun Docker whale ni agbegbe iwifunni ati yan **Tun bẹrẹ**; lori macOS lo aami igi akojọ aṣayan Docker; lori Linux ṣii akojọ aṣayan **Laasigbotitusita** ti Docker Desktop. Tun bẹrẹ Docker Desktop dopin gbogbo eiyan lori ẹrọ naa. Wo [Docker FAQ](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
 - **Bọtini API sonu tabi kọ:** ṣii **Eto** ati fi bọtini to wulo pamọ.
 - **DeepCode jade:** tẹ **Ṣiṣe** lẹẹkansi. Igba iṣaaju le tun bẹrẹ pẹlu `/resume`.
 

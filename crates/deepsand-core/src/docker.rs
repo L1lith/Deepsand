@@ -184,6 +184,23 @@ pub fn engine_restart_plan(windows: bool) -> Vec<EngineRestartStep> {
     }
 }
 
+/// The recovery plan for a machine, given whether the engine's own WSL distro actually exists.
+///
+/// `docker desktop restart` reuses a running WSL distro, which is why a WSL-backed engine is
+/// stopped and its distro ended before it is started. A machine with **no** docker distro --
+/// Docker Desktop's Hyper-V/LinuxKit backend, or macOS -- has nothing to terminate, and
+/// splitting the restart into a stop and a start is worse than Docker's own sequencing: the
+/// start can run before the previous backend has finished stopping. Measured on this machine,
+/// that produced a start with no reason, a four-minute gap, and a restart that never completed.
+/// One command that owns both halves is the correct plan there.
+pub fn engine_recovery_plan(windows: bool, distro: Option<&str>) -> Vec<EngineRestartStep> {
+    if windows && distro.is_some() {
+        engine_restart_plan(true)
+    } else {
+        vec![EngineRestartStep::RestartDockerDesktop]
+    }
+}
+
 /// The one step that starts a Docker Desktop which is not running.
 ///
 /// Deliberately *not* the recovery plan. A start has nothing to stop, and ending the WSL
@@ -496,7 +513,11 @@ impl Docker {
         // read -- and, for a file it is meant to work on, edit -- what was dropped in. A root
         // `cat` would create a root-owned file, and the old trailing `|| true` also hid a write
         // that had failed outright, which is worse than either.
-        let mut command = std::process::Command::new(self.program());
+        //
+        // `self.command()` is what keeps this from flashing a console window on Windows: a
+        // GUI app spawning the console-mode docker CLI without `CREATE_NO_WINDOW` opens one
+        // for every upload. It also sets stdin to null, which the piped() below replaces.
+        let mut command = self.command();
         command.args(self.fmt(&copy_exec_args(container, dir, name)));
         command
             .stdin(std::process::Stdio::piped())
@@ -593,11 +614,16 @@ impl Docker {
     /// per step, for the log and for the operator's error box.
     pub fn restart_engine(&self) -> Vec<String> {
         // The distro is looked up rather than assumed: Docker Desktop on Windows is not always
-        // WSL-backed -- it can run in its own LinuxKit VM, where there is no distro at all --
-        // and a machine with no docker distro must not be told its WSL terminate failed.
+        // WSL-backed -- it can run in its own LinuxKit/Hyper-V VM, where there is no distro at
+        // all -- and a machine with no docker distro must not be told its WSL terminate failed.
         let distro = if cfg!(windows) { docker_wsl_distro() } else { None };
-        engine_restart_plan(cfg!(windows))
-            .into_iter()
+        let plan = engine_recovery_plan(cfg!(windows), distro.as_deref());
+        tracing::info!(
+            steps = plan.len(),
+            distro = distro.as_deref().unwrap_or("(none)"),
+            "restarting Docker's engine"
+        );
+        plan.into_iter()
             .map(|step| self.run_restart_step(step, distro.as_deref()))
             .collect()
     }
@@ -670,13 +696,30 @@ impl Docker {
         attempts: usize,
         leash: std::time::Duration,
     ) -> std::result::Result<(), String> {
-        let candidate = if self.image_present(image) {
-            image.to_string()
+        // A missing *tag* is not a missing engine. A first Run has no image yet and is about to
+        // build one, so the probe falls back to any local runtime image -- and when there is
+        // none, to the engine's own answer. The old version turned "no image" into a failure,
+        // which made a healthy Docker look broken on exactly the path that was going to build
+        // the image, and turned a failed image listing into the same sentence as an empty one.
+        let named_present = self.image_present_within(image, leash);
+        let locals = if named_present {
+            Ok(Vec::new())
         } else {
-            self.local_runtime_images()
-                .into_iter()
-                .next()
-                .ok_or_else(|| "no runtime image exists to start a test container from".to_string())?
+            self.local_runtime_images_within(leash)
+        };
+        let candidate = match Self::probe_target(named_present, image, locals)? {
+            Some(candidate) => candidate,
+            None => {
+                return if self.engine_answers_within(leash) {
+                    Ok(())
+                } else {
+                    Err(
+                        "the Docker engine did not answer, and there is no local runtime image \
+                         to start a test container from"
+                            .to_string(),
+                    )
+                };
+            }
         };
 
         let args = self.fmt(&["run", "--network=none", "--entrypoint=/bin/true", &candidate]);
@@ -691,6 +734,37 @@ impl Docker {
             );
         }
         Err(last)
+    }
+
+    /// The image a runtime probe should run, or `None` when there is no image to try.
+    ///
+    /// A caller with a tagged image that exists uses it. Otherwise any local runtime image is a
+    /// vehicle for the probe. An empty list means "there is nothing to run yet", which is not a
+    /// verdict about the engine; a failed listing is an error and is reported as one instead of
+    /// being flattened into "no images".
+    fn probe_target(
+        named_present: bool,
+        named: &str,
+        locals: std::result::Result<Vec<String>, String>,
+    ) -> std::result::Result<Option<String>, String> {
+        if named_present {
+            return Ok(Some(named.to_string()));
+        }
+        Ok(locals?.into_iter().next())
+    }
+
+    /// Whether the engine answers at all, without starting a container.
+    ///
+    /// `version --format '{{.Server.Version}}'` is server-only: with no daemon the CLI prints
+    /// nothing and exits non-zero, which `try_run_within` turns into `None`. This is the fallback
+    /// for the one case a container probe cannot speak to -- no local image exists yet -- and it
+    /// is the honest answer there: the engine is up, and the next step is to build an image.
+    fn engine_answers_within(&self, leash: std::time::Duration) -> bool {
+        self.try_run_within(
+            &self.fmt(&["version", "--format", "{{.Server.Version}}"]),
+            leash,
+        )
+        .is_some_and(|version| !version.trim().is_empty())
     }
 
     fn fmt(&self, args: &[&str]) -> Vec<String> {
@@ -773,22 +847,12 @@ impl Docker {
                     && self
                         .try_run_within(&self.fmt(&["--version"]), leash)
                         .is_none();
-                status.desktop = desktop_running || memory_failure;
-                // No server answer with a working client is the neutral offline state, whether
-                // Docker Desktop's UI happens to be open or not. A Run tries to start the
-                // engine; if that start fails or the daemon stays silent, that is where the
-                // unexpected-failure error and restart control belong. A remembered wedge is
-                // handled separately by the app and is never treated as this neutral state.
-                status.stopped = !memory_failure && !client_missing;
-                status.detail = if memory_failure {
-                    OUT_OF_MEMORY_DETAIL.to_string()
-                } else if client_missing {
-                    "the docker command could not be run; is Docker installed and on PATH?"
-                        .to_string()
-                } else {
-                    STOPPED_DETAIL.to_string()
-                };
-                return status;
+                return offline_status(
+                    status.client_version.clone(),
+                    desktop_running,
+                    memory_failure,
+                    client_missing,
+                );
             }
         }
 
@@ -1365,6 +1429,43 @@ impl Docker {
             .is_some_and(|out| out.contains("sessions-index.json"))
     }
 
+    /// Read the project's DeepCode `sessions-index.json` from its state volume.
+    ///
+    /// The volume is mounted read-only in a throwaway container with the same restrictions as
+    /// `volume_has_session_index`; `/bin/cat` reads one fixed path and no shell is involved.
+    /// DeepCode derives the project directory from its `/workspace` root, which is `-workspace`.
+    /// An absent volume or absent file is `Ok(None)`; a daemon that could not answer is an
+    /// error, because "could not read" must not look like "no unfinished session".
+    pub fn volume_session_index(&self, volume: &str, image: &str) -> Result<Option<String>> {
+        if !self.volume_exists_within(volume, Self::START_LEASH) {
+            return Ok(None);
+        }
+        let mut args = self.fmt(&[
+            "run",
+            "--rm",
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--user=0:0",
+            "--entrypoint=/bin/cat",
+            "-v",
+        ]);
+        args.push(format!("{volume}:/deepsand-probe:ro"));
+        args.push(image.to_string());
+        args.push("/deepsand-probe/projects/-workspace/sessions-index.json".to_string());
+        match self.run_within(&args, Self::START_LEASH) {
+            Ok(text) if text.contains('\0') => Err(SandboxError::Docker {
+                command: format!("{} volume_session_index {volume}", self.program.display()),
+                stderr: "the session index came back with NUL bytes; treating the read as failed"
+                    .to_string(),
+            }),
+            Ok(text) => Ok(Some(text)),
+            Err(err) if err.to_string().contains("No such file or directory") => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
     /// Verify that a host directory really can be bind-mounted *and read*.
     ///
     /// This exists because the failure mode is silent and deeply confusing.
@@ -1458,9 +1559,13 @@ impl Docker {
             read
         };
 
+        // A listing that failed leaves only the named image to try. That is enough: the probe's
+        // question is about the directory, and a daemon that cannot list images will fail on the
+        // named one too, which the attempt below turns into the sentence it deserves.
         let candidates: Vec<String> = std::iter::once(image.to_string())
             .chain(
                 self.local_runtime_images()
+                    .unwrap_or_default()
                     .into_iter()
                     .filter(|tag| tag != image)
                     .take(1),
@@ -1561,17 +1666,35 @@ impl Docker {
     ///
     /// The sharing probe can run on any of them; a plan whose image has not been built yet must
     /// not turn "image missing" into "the mount is unreadable".
-    fn local_runtime_images(&self) -> Vec<String> {
-        let mut found: Vec<(String, String)> = self
-            .try_run(&self.fmt(&["images", "--format", "{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}"]))
-            .unwrap_or_default()
+    ///
+    /// A failed listing is an `Err`, not an empty list. The two used to be the same value, and
+    /// that is how a wedged daemon was reported as "no runtime image exists to start a test
+    /// container from" -- a sentence about a missing image that sent the operator looking in the
+    /// wrong place. "I could not ask" and "there are none" must not look the same before a
+    /// decision is made.
+    fn local_runtime_images(&self) -> std::result::Result<Vec<String>, String> {
+        self.local_runtime_images_within(Self::COMMAND_TIMEOUT)
+    }
+
+    /// The same listing with the caller's leash, for a path that must not outwait its caller.
+    fn local_runtime_images_within(
+        &self,
+        leash: std::time::Duration,
+    ) -> std::result::Result<Vec<String>, String> {
+        let listing = self
+            .try_run_within(
+                &self.fmt(&["images", "--format", "{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}"]),
+                leash,
+            )
+            .ok_or_else(|| "the Docker engine did not answer while listing local images".to_string())?;
+        let mut found: Vec<(String, String)> = listing
             .lines()
             .filter_map(|line| line.split_once('\t'))
             .filter(|(_, tag)| tag.starts_with("deepsand/runtime:"))
             .map(|(when, tag)| (when.to_string(), tag.to_string()))
             .collect();
         found.sort_by(|a, b| b.0.cmp(&a.0));
-        found.into_iter().map(|(_, tag)| tag).collect()
+        Ok(found.into_iter().map(|(_, tag)| tag).collect())
     }
 
     /// Create the per-project bridge network used by the restricted egress mode.
@@ -1678,15 +1801,22 @@ impl Docker {
         Some(summary)
     }
 
-    /// Force-remove a container by name. Safe to call when it does not exist.
+    /// Force-remove a container by name, returning whether it is actually gone.
     ///
     /// Thaws first, always, including for a container this process never froze: a leftover from
     /// a crash can be frozen too, and every removal path goes through here. Each step is bounded
     /// by `REMOVAL_LEASH` rather than the command timeout, because this runs on the Stop
     /// button's thread and a removal that is refused now is residue the sweep removes later.
-    pub fn remove_container(&self, name: &str) {
-        for args in container_teardown_args(name) {
-            let _ = self.try_run_within(&args, REMOVAL_LEASH);
+    ///
+    /// The old signature returned nothing and callers reported success unconditionally. On a
+    /// wedged daemon every `docker rm` timed out while the log said "removed", so the sweep kept
+    /// reporting cleanup that had not happened. The boolean is now the command's own outcome.
+    pub fn remove_container(&self, name: &str) -> bool {
+        let _ = self.try_run_within(&self.fmt(&["unpause", name]), REMOVAL_LEASH);
+        let args = self.fmt(&["rm", "-f", "-v", name]);
+        match self.run_within(&args, REMOVAL_LEASH) {
+            Ok(_) => true,
+            Err(err) => container_already_gone(&err.to_string()),
         }
     }
 
@@ -1823,7 +1953,11 @@ impl Docker {
         let mut removed = Vec::new();
         for container in self.container_inventory(runtime_image).unwrap_or_default() {
             if !keep(&container) {
-                self.remove_container(&container.name);
+                if !self.remove_container(&container.name) {
+                    // A daemon that stopped answering will not answer the next removal either.
+                    // Stop here rather than spending a leash per container in the inventory.
+                    break;
+                }
                 removed.push(container.name);
             }
         }
@@ -2283,6 +2417,15 @@ pub fn container_teardown_args(name: &str) -> Vec<Vec<String>> {
     ]
 }
 
+/// Does a failed `docker rm` mean the container is already gone?
+///
+/// A named removal can race another sweep or the container's own `--rm`. That is success, not
+/// a stuck daemon; a timeout or any other error is not.
+fn container_already_gone(detail: &str) -> bool {
+    let detail = detail.to_ascii_lowercase();
+    detail.contains("no such container") || detail.contains("no such object")
+}
+
 /// What to do about the freeze: freeze, thaw, or nothing.
 ///
 /// `None` is the answer that matters. The broker that notices a request polls every 400 ms and
@@ -2316,13 +2459,6 @@ pub const IDLE_SLEEP_DETAIL: &str =
     "Docker Desktop is stopped to save resources. It starts again when a project runs or from \
      the application menu.";
 
-/// The neutral detail for a Docker Desktop that is not running. The window does not show this as
-/// an error; the next Run starts it. It exists because the status must still say *why* it is
-/// unavailable to callers that print it, and an empty answer is indistinguishable from a failed
-/// probe.
-pub const STOPPED_DETAIL: &str =
-    "Docker Desktop is stopped. It starts automatically when a project runs.";
-
 /// What to tell the operator when the daemon does not answer.
 ///
 /// The daemon and the Docker Desktop application are not the same thing. The window can be up
@@ -2337,6 +2473,39 @@ pub fn unreachable_detail(desktop_running: bool) -> &'static str {
     } else {
         "Docker Desktop is not running. Start it and try again."
     }
+}
+
+/// The status for a Docker CLI that answered but whose engine did not.
+///
+/// This is its own function so the decision can be tested without a daemon, and so the probe
+/// and its tests cannot drift apart. Two things are deliberately separate:
+///
+///   * `stopped` is the neutral offline state: a Run tries to start the engine, and a start that
+///     fails is what makes it a remembered wedge. It does **not** depend on whether the Docker
+///     Desktop UI happens to be open.
+///   * `detail` is the sentence the operator reads when the state is not neutral, and it must
+///     name the part that is not answering. A running Docker Desktop with a silent daemon is
+///     told to restart; a Desktop that is not running is told to start. The two used to share a
+///     generic "stopped" sentence, which is how a running-but-wedged Desktop came to be reported
+///     as stopped and then "started" for three minutes.
+fn offline_status(
+    client_version: String,
+    desktop_running: bool,
+    memory_failure: bool,
+    client_missing: bool,
+) -> DockerStatus {
+    let mut status = DockerStatus::default();
+    status.client_version = client_version;
+    status.desktop = desktop_running || memory_failure;
+    status.stopped = !memory_failure && !client_missing;
+    status.detail = if memory_failure {
+        OUT_OF_MEMORY_DETAIL.to_string()
+    } else if client_missing {
+        "the docker command could not be run; is Docker installed and on PATH?".to_string()
+    } else {
+        unreachable_detail(desktop_running).to_string()
+    };
+    status
 }
 
 /// What to tell the operator when the daemon does not answer and Docker Desktop's own log says
@@ -2934,6 +3103,97 @@ mod unreachable_tests {
     fn the_two_messages_are_different() {
         assert_ne!(unreachable_detail(true), unreachable_detail(false));
     }
+
+    /// The regression this suite is here for: the probe answered "stopped" with a generic
+    /// sentence even while every Docker Desktop process was running and only the daemon was
+    /// silent. The status must keep the neutral `stopped` flag (a Run starts it), but the
+    /// sentence has to name the daemon and the action.
+    #[test]
+    fn a_running_desktop_whose_daemon_is_silent_is_not_reported_as_stopped() {
+        let status = offline_status("29.8.2".to_string(), true, false, false);
+        assert!(status.stopped, "the no-answer state stays the neutral offline state");
+        assert!(status.desktop, "the restart control needs the Desktop flag");
+        assert_eq!(status.client_version, "29.8.2");
+        assert_eq!(
+            status.detail,
+            unreachable_detail(true),
+            "the probe has to use the running-Desktop sentence, not a generic one"
+        );
+        assert!(status.detail.contains("daemon is not answering"), "{}", status.detail);
+    }
+
+    /// A Desktop that is not running is the other sentence, and it is the one that tells the
+    /// operator to start it. The neutral flag is the same; only what to do differs.
+    #[test]
+    fn a_desktop_that_is_not_running_keeps_the_start_sentence() {
+        let status = offline_status("29.8.2".to_string(), false, false, false);
+        assert!(status.stopped);
+        assert!(!status.desktop);
+        assert_eq!(status.detail, unreachable_detail(false));
+        assert!(status.detail.contains("Start it"), "{}", status.detail);
+    }
+
+    /// An absence of the docker command is an error, not the neutral stopped state: there is
+    /// nothing to start and nothing to ask.
+    #[test]
+    fn a_missing_client_is_not_the_neutral_stopped_state() {
+        let status = offline_status(String::new(), false, false, true);
+        assert!(!status.stopped);
+        assert!(status.detail.contains("docker command could not be run"), "{}", status.detail);
+        assert_ne!(status.detail, unreachable_detail(false));
+    }
+
+    /// A known out-of-memory start failure outranks both sentences, and names the action that
+    /// works instead of asking for a restart that will fail the same way.
+    #[test]
+    fn a_known_memory_failure_says_so_instead_of_asking_for_a_start() {
+        let status = offline_status("29.8.2".to_string(), false, true, false);
+        assert!(!status.stopped);
+        assert!(status.desktop);
+        assert_eq!(status.detail, OUT_OF_MEMORY_DETAIL);
+    }
+}
+
+/// The choice of image for a runtime probe. A missing tag is not a missing engine, and "could
+/// not list" is not "there are none"; both distinctions are what made a healthy first Run look
+/// like a broken daemon.
+#[cfg(test)]
+mod probe_target_tests {
+    use super::*;
+
+    #[test]
+    fn a_present_named_image_is_used_without_listing_anything() {
+        let target = Docker::probe_target(true, "deepsand/runtime:app", Ok(Vec::new())).unwrap();
+        assert_eq!(target.as_deref(), Some("deepsand/runtime:app"));
+    }
+
+    #[test]
+    fn a_missing_named_image_falls_back_to_a_local_runtime_image() {
+        let target = Docker::probe_target(
+            false,
+            "deepsand/runtime:app",
+            Ok(vec!["deepsand/runtime:base".to_string()]),
+        )
+        .unwrap();
+        assert_eq!(target.as_deref(), Some("deepsand/runtime:base"));
+    }
+
+    #[test]
+    fn no_image_at_all_is_engine_only_and_not_a_failure() {
+        let target = Docker::probe_target(false, "deepsand/runtime:app", Ok(Vec::new())).unwrap();
+        assert_eq!(target, None, "the caller asks the engine directly instead");
+    }
+
+    #[test]
+    fn a_listing_that_failed_is_reported_rather_than_read_as_no_images() {
+        let failed = Docker::probe_target(
+            false,
+            "deepsand/runtime:app",
+            Err("the Docker engine did not answer while listing local images".to_string()),
+        );
+        let err = failed.expect_err("a failed listing is not an empty one");
+        assert!(err.contains("did not answer"), "{err}");
+    }
 }
 
 /// The output filter, tested on the case it exists for: the 32 KiB of NULs a dying daemon
@@ -3463,6 +3723,20 @@ mod probe_args_tests {
             "cleanup is not what is being measured"
         );
     }
+
+    /// A sweep that cannot answer the daemon must not claim removal; only a container that
+    /// another path already removed counts as gone.
+    #[test]
+    fn a_failed_removal_is_only_success_when_the_container_is_already_gone() {
+        assert!(container_already_gone(
+            "Error response from daemon: No such container: deepsand-probe"
+        ));
+        assert!(container_already_gone("Error: No such object: abc"));
+        assert!(!container_already_gone(""));
+        assert!(!container_already_gone(
+            "docker rm timed out after 15s waiting for the daemon"
+        ));
+    }
 }
 
 #[cfg(test)]
@@ -3510,6 +3784,42 @@ mod engine_restart_tests {
     fn a_platform_without_wsl_just_restarts_docker_desktop() {
         assert_eq!(
             engine_restart_plan(false),
+            vec![EngineRestartStep::RestartDockerDesktop]
+        );
+    }
+
+    /// A Windows machine whose engine is not WSL-backed (Docker Desktop's Hyper-V/LinuxKit
+    /// backend) has no distro to terminate, so it gets Docker's own one-command restart. A
+    /// stop and a separate start can race: the start runs before the previous backend has
+    /// finished stopping, produces "no reason was given", and leaves a restart that never
+    /// completes.
+    #[test]
+    fn a_windows_machine_with_no_docker_distro_uses_one_restart() {
+        assert_eq!(
+            engine_recovery_plan(true, None),
+            vec![EngineRestartStep::RestartDockerDesktop]
+        );
+    }
+
+    /// The WSL-backed plan is unchanged: stop, end the distro, start. That distro is the part
+    /// `docker desktop restart` would reuse.
+    #[test]
+    fn a_wsl_backed_windows_engine_keeps_the_stop_terminate_start_plan() {
+        assert_eq!(
+            engine_recovery_plan(true, Some("docker-desktop")),
+            engine_restart_plan(true)
+        );
+    }
+
+    /// macOS and Linux restart in one step, with no distro question at all.
+    #[test]
+    fn a_non_windows_platform_restarts_in_one_step_whatever_the_distro() {
+        assert_eq!(
+            engine_recovery_plan(false, None),
+            vec![EngineRestartStep::RestartDockerDesktop]
+        );
+        assert_eq!(
+            engine_recovery_plan(false, Some("docker-desktop")),
             vec![EngineRestartStep::RestartDockerDesktop]
         );
     }

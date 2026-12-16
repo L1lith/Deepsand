@@ -117,6 +117,7 @@ mod tests {
         AgentActivity {
             v: 1,
             busy,
+            turn_busy: None,
             since_ms,
             at_ms,
             pid: None,

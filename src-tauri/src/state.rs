@@ -91,6 +91,8 @@ pub struct ProjectView {
     pub notes: String,
     /// Whether this project starts itself when Deepsand starts.
     pub resume_on_launch: bool,
+    /// This project's override for automatic `/continue` when it starts from a conversation.
+    pub auto_continue_on_start: AutoContinueMode,
     /// Where this project's standing instructions come from. The window shows it as a three-way
     /// control; what the model is actually told is decided once, in the core, by
     /// `settings::resolve_user_prompt`.
@@ -161,6 +163,7 @@ impl ProjectView {
             deepcode_mode: project.deepcode_mode,
             allowed_roots: project.allowed_roots.clone(),
             resume_on_launch: project.resume_on_launch,
+            auto_continue_on_start: project.auto_continue_on_start,
             user_prompt_mode: project.user_prompt_mode,
             user_prompt: project.user_prompt.clone(),
             notes: project.notes.clone(),
@@ -556,6 +559,19 @@ pub struct AttachmentView {
     /// automatically: the window asks whether to add read/read-write access or copy it in.
     /// Nothing has been done to these paths when they are returned.
     pub folders: Vec<String>,
+    /// Dropped files large enough that the operator should confirm before the host streams
+    /// them in. Nothing has been copied for these when they are returned; the window shows
+    /// how large they are and calls again with confirmation.
+    pub large: Vec<AttachmentLargeFile>,
+}
+
+/// One dropped file waiting on the operator's confirmation because of its size.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttachmentLargeFile {
+    /// Host path, so the window can show which file this is and return it for confirmation.
+    pub path: String,
+    pub size_bytes: u64,
 }
 
 /// A project's model setting, as the header's dropdown needs it.
@@ -899,6 +915,13 @@ pub struct AppState {
     /// up -- so without this two overlapping starts would both proceed and the second
     /// would fail on the container name.
     pub starting: Mutex<std::collections::HashSet<String>>,
+    /// Serialises container deletion against the start path's sharing probe.
+    ///
+    /// On Docker Desktop's bind-mount layer, removing a bind-mounted container while the
+    /// probe runs `docker create`/`docker cp` can wedge file sharing. The sweep takes this
+    /// gate and re-checks `any_starting`; the probe takes it around `check_host_sharing`,
+    /// so a sweep already in progress finishes before the probe begins instead of racing it.
+    pub cleanup_gate: Mutex<()>,
     /// Whether the last container-start attempt found the daemon reachable but its container
     /// runtime not answering. `docker version` can succeed while `docker run` hangs, and this
     /// is how the status strip can say so without running a container on every poll.
@@ -979,6 +1002,7 @@ impl AppState {
             proxies: Mutex::new(HashMap::new()),
             remote_servers: Mutex::new(HashMap::new()),
             starting: Mutex::new(std::collections::HashSet::new()),
+            cleanup_gate: Mutex::new(()),
             frozen: Mutex::new(std::collections::HashSet::new()),
             idle_paused: Mutex::new(HashSet::new()),
             last_user_input: Mutex::new(HashMap::new()),
@@ -1041,6 +1065,24 @@ impl AppState {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .contains(project_id)
+    }
+
+    /// Whether any project is mid-start. A successful build fills the tools cache with another
+    /// host-bind-mounted container; on Docker Desktop that can wedge the file-sharing layer
+    /// underneath the start that is probing its mounts at the same moment, so the fill waits.
+    pub fn any_starting(&self) -> bool {
+        !self.starting
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_empty()
+    }
+
+    /// The gate that keeps container deletion and the sharing probe from overlapping.
+    ///
+    /// Callers hold the returned guard across their Docker work. The lock is not re-entrant,
+    /// so a caller must not acquire it while already holding it.
+    pub fn cleanup_gate(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.cleanup_gate.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     /// Hold a terminal's output for a session that has not registered yet.

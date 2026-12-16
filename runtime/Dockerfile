@@ -955,6 +955,14 @@ ENV PATH="/home/deepcode/.deepcode/bin:/home/deepcode/.cargo/bin:/home/deepcode/
 # where 242 MB of a measured 264 MB of image data lived after the messages were already
 # excluded from requests. A bundle whose shape this does not recognise fails the build.
 # See bin/patch-deepcode-session-images.mjs.
+#
+# The eighth patch is the prompt input's draft and word-delete behaviour. An unsent draft is
+# kept in a ref across history navigation so pressing Down past the newest entry restores what
+# was typed even when the keys arrive in one render tick; Ctrl+Delete (CSI 3;5~ / 27;5;3~) is
+# parsed as delete+ctrl and removes the next word instead of one letter, and Ctrl+Backspace
+# removes the previous word, in both the prompt and the free-text question answer. A bundle
+# whose module shape this does not recognise fails the build. See
+# bin/patch-deepcode-prompt-input.mjs.
 # ---------------------------------------------------------------------------
 ARG DEEPCODE_REFRESH=0
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
@@ -989,7 +997,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-redact-model.mjs --check; \
     node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --apply; \
-    node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --check
+    node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --check
 
 LABEL deepsand.tools="$INSTALL_TOOLS"
 # The packages the operator granted, which are already in APT_PACKAGES but not distinguishable
@@ -997,7 +1008,7 @@ LABEL deepsand.tools="$INSTALL_TOOLS"
 # "approved, it will be installed" can check whether this image is the one with it in.
 LABEL deepsand.packages="$PROJECT_PACKAGES"
 LABEL deepsand.deepcode.refresh="$DEEPCODE_REFRESH"
-LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction"
+LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete"
 # What was actually asked for, so the host can tell whether this image's CLI is still current
 # without starting a container to ask it. The host passes the version it resolved from npm and
 # compares it with this label on every start; when they differ it rebuilds this layer first.

@@ -71,12 +71,28 @@ Wataƙila wani aikin yana da `AGENTS.md`; duba kafin amfani da `/init` don kada 
 | `Ctrl+C` ko `Ctrl+Shift+C` | Kwafi zaɓin tasha |
 | `Ctrl+T` | Katse jujjuyawar ƙira ko tsari |
 | `Esc` | Katse jujjuyawar ƙirar yanzu |
+| `Ctrl+F` | Buɗe ko rufe tashar nemo mashaya |
+| `Ctrl+Delete` | Share kalmar bayan siginan kwamfuta |
+| `Ctrl+Backspace` | Share kalmar a gaban siginan kwamfuta |
 | `Ctrl+V`, `Ctrl+Shift+V` ko `Shift+Insert` | Manna rubutu, hoto ko fayiloli |
+| `Up` / `Down` | Bincika tarihin gaggawa ba tare da rasa daftarin da ba a aika ba |
 | `Ctrl+D` sau biyu | Bar DeepCode |
 
-`Enter` ya aika. `Shift+Enter` da `Ctrl+J` sun saka hutun layi, kuma liƙa rubutun layuka da yawa an daidaita shi zuwa ciyarwar layi don haka yana kiyaye layinsa maimakon ƙaddamarwa sau ɗaya a kowane layi. Wannan yana da mahimmanci saboda tashar tashar ba zata iya sanya Shift cikin byte Enter ba; Deepsand yana fassara gajeriyar hanyar zuwa sabon layin da CLI ya riga ya fahimta.
+`Enter` ya aika. `Shift+Enter` da `Ctrl+J` sun saka hutun layi, kuma liƙa rubutun layuka da yawa an daidaita shi zuwa ciyarwar layi don haka yana kiyaye layinsa maimakon ƙaddamar da sau ɗaya akan kowane layi. Wannan yana da mahimmanci saboda tashar tashar ba zata iya sanya Shift cikin byte Enter ba; Deepsand yana fassara gajeriyar hanyar zuwa sabon layin da CLI ya riga ya fahimta.
 
-`Ctrl+C` yana kwafin zaɓin, kuma ba tare da zaɓin ba, ba ya yin komai: ba shine katsewa ba. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` har yanzu yana katse jujjuyawar samfurin na yanzu shima. Bayan katsewa, zaku iya rubuta wani buƙatun; Ba a sake kunna akwatin yashi ba.
+`Ctrl+C` yana kwafin zaɓin, kuma ba tare da zaɓin ba, ba ya yin komai: ba shine katsewa ba. Yi amfani da `Ctrl+T` don katse juyawa ko umarni mai gudana; `Esc` har yanzu yana katse jujjuyawar ƙirar yanzu kuma. Bayan katsewa, zaku iya rubuta wani buƙatun; Ba a sake kunna akwatin yashi ba.
+
+`Ctrl+Delete` da `Ctrl+Backspace` suna goge gabaɗayan kalmomi a cikin gaggawar kuma a cikin amsoshin tambayoyin rubutu kyauta. Idan ka fara buga daftarin aiki, danna `Up` don duba tarihi, sannan ka danna `Down` baya bayan sabuwar shigarwa, daftarin da ba a aika ba zai dawo daidai kamar yadda ka buga shi.
+
+## Neman tashar tashar
+
+Latsa `Ctrl+F` don buɗe sandar nema a saman kusurwar dama-dama na tasha. Yana mayar da hankali kan filin bincike nan da nan kuma yana haskaka kowane wasa a cikin ma'ajin tasha yayin da kake bugawa, tare da ma'ajin da ke nuna wasan mai aiki da jimillar.
+
+- `Enter` yana matsawa zuwa wasa na gaba kuma `Shift+Enter` zuwa na baya.
+- Maɓallan kibiya suna yin daidai lokacin da filin ba a mai da hankali ba.
+- `Esc` ko maɓallin **×** yana rufe mashigin nema kuma yana share manyan abubuwan.
+
+Buɗe mashaya nemo yana tunawa da abin da ke da mayar da hankali da dawo da mayar da hankali a can; idan wannan kashi ya tafi, mayar da hankali zai koma tashar tashar. Bar yana yawo a kan tashar tashar, don haka buɗewa ko rufe shi baya canza girman aikin ko aika sigina mai girma zuwa tsarin aiki. Bincike yana rufe madaidaicin gungurawa ta tashar, ba kawai abin da ke kan allo ba.
 
 ## Manna fayiloli da hotunan kariyar kwamfuta
 
@@ -91,8 +107,10 @@ Wataƙila wani aikin yana da `AGENTS.md`; duba kafin amfani da `/init` don kada 
 Jawo ɗaya ko fiye fayiloli zuwa tashar tashar kuma ana shigar da hanyoyin su cikin hanzari azaman rubutu; ba a aika kome ba sai kun danna `Enter`.
 
 - Fayil ɗin da ke cikin babban fayil ɗin aikin, ko cikin kundin adireshi da kuka raba tare da aikin, ana nufin inda akwatin yashi ya riga ya gan shi (`/workspace/...` ko `/grants/...`). Babu wani abu da aka kwafi.
-- Ana kwafin fayil daga ko'ina zuwa `/tmp/deepsand-incoming` a cikin akwatin yashi, kuma Deepsand ya fara tambaya. Wannan babban fayil ɗin baya cikin kowane ma'ajiya, don haka fayil ɗin da aka sauke ba zai iya ƙarewa cikin alƙawarin ba, kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwatin yashi. Maganar tana da maɓallin **Kar ku sake gargadeni**, wanda shine saiti ɗaya da **Saituna → Halayyar → Gargaɗi kafin zubar da fayiloli daga wajen aikin**.
+- Ana kwafin ƙaramin fayil daga ko'ina zuwa cikin `/tmp/deepsand-incoming` a cikin akwatin yashi, kuma Deepsand ya fara tambaya. Wannan babban fayil ɗin baya cikin kowane ma'ajiya, don haka fayil ɗin da aka sauke ba zai iya ƙarewa cikin alƙawarin ba, kuma yana ɓacewa lokacin da aka sake ƙirƙirar akwatin yashi. Maganar tana da maɓallin **Kar ku sake gargadeni**, wanda shine saiti ɗaya da **Saituna → Halayyar → Gargaɗi kafin zubar da fayiloli daga wajen aikin**.
+- Fayil mafi girma fiye da 64 MiB baya shiga cikin tsarin fayil na wucin gadi na `/tmp` mai goyan bayan RAM, inda babban kaya zai iya ƙare ƙwaƙwalwar ajiyar kwantena. Yana zuwa babban fayil ɗin haɗe-haɗe mai goyan bayan faifai sandbox a cikin ƙarar yanayin sa na dindindin maimakon. Fayilolin 128 MiB ko mafi girma kuma suna neman tabbaci kuma suna nuna girmansu kafin a kwafi wani abu; idan fayil yana da girma kuma daga wajen aikin, magana ɗaya yana yin tambayoyi biyu. Ba a taɓa sanya manyan fayiloli a cikin babban fayil ɗin aikinku ba.
 - Babban fayil da aka sauke yana buɗe yanke shawara maimakon: **Bada damar karatu**, **Bada damar karantawa/rubutu**, **Kwafi shi a ciki**, ko **Soke**. Tallafin yana ƙara babban fayil ɗin zuwa izinin aikin kuma yana iya sake kunna akwatin yashi don a iya hawa shi; kwafin yana zuwa `/tmp/deepsand-incoming` nan take. An tsallake alamomin alamomi da fayiloli na musamman, kuma manyan manyan fayiloli suna da iyaka.
+- Manna ko zaɓaɓɓun bytes (hoton allo ko fayil ɗin da aka zaɓa tare da mai ɗaukar ɗan ƙasa) an rufe shi a 25 MB; An ƙi babban zaɓi tare da saƙo kafin a kwafi kowane bytes.
 - **Soke** yana komawa wuri ɗaya ko bugu ɗaya ba tare da haɗa komai ba, kuma yana barin kowane rubutu da aka riga aka buga a wurin.
 - Idan fayil ɗaya ba za a iya haɗa shi ba, sauran ana saka su kuma an ba da rahoton dalilin; mugun digo ba ya watsar da masu kyau.
 - Lokacin da Deepsand ke kwafin fayil ɗin rubutu a ciki, yana maye gurbin sanannun sirrin aikin da maɓallin ƙirar tare da `[SECRET REDACTED]`. Ba a taɓa sake rubuta fayil ɗin da ke cikin aikin ba; Ana sake gyara buƙatun ƙira daban a matsayin tasha.
@@ -107,14 +125,14 @@ Idan preview ko neman izini ba a amsa ba yana buɗe lokacin da zaman ya tsaya, a
 
 ## Ci gaba da sabuntawa
 
-An shigar da DeepCode CLI a cikin hoton yashi, kuma akwatin yashi ba zai iya sabunta kansa ba. Kafin kowane farawa Deepsand ya tambayi npm menene sabon sakin kuma, idan hoton yana da tsoho, yana sake gina wannan ɓangaren hoton da farko - don haka tashar ba ta buɗe akan sigar da ta riga ta nemi sabuntawa. Ana tunawa da amsar na kwata na awa daya, don haka wannan buƙatu ɗaya ce maimakon ɗaya a kowace gudu, kuma idan npm ba za a iya isa ga akwatin yashi yana farawa akan sigar da ta rigaya yake da ita ba.
+An shigar da DeepCode CLI a cikin hoton yashi, kuma akwatin yashi ba zai iya sabunta kansa ba. Deepsand yana sanya nau'in CLI don kowane saki a cikin `runtime/deepcode-version.txt`; hoton yana rikodin fil ɗin da alamar hoton ya haɗa da bita na lokacin aiki, don haka canza fil ɗin yana sake gina layin CLI akan Gudu na gaba. Don haka tashar tashar tana buɗewa akan sigar da aka gwada sakin maimakon bin npm akan kowane farawa.
 
 ## Zama, samfuri kuma gyara
 
 - `/new` yana farawa tare da tattaunawa mai tsafta. Ba a share fayilolin aikin ba.
 - `/resume` da `/continue` sun dawo da tattaunawa ta farko.
-- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin ƙira da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
-- `/undo` yana mayar da lamba, tattaunawar ko duka biyu zuwa wani batu na baya. Ita ce hanya mafi sauri don ficewa daga canjin da ba ku so.
+- `/model` yana canza samfurin, yanayin tunani da ƙoƙarin tunani don zaman. Har ila yau, taken aikin yana da zaɓin samfuri da maɗaurin tunani; **Daidaitacce** ita ce tasha ta tsakiya kuma saitin da aka ba da shawarar don yawancin aiki.
+- `/undo` yana mayar da lamba, tattaunawar ko duka biyun zuwa wani batu na baya. Ita ce hanya mafi sauri don ficewa daga canjin da ba ku so.
 
 Tarihin taɗi yana rayuwa a cikin ƙarar jihar Deepsand na aikin, ba cikin ma'ajiyar ku ba.
 

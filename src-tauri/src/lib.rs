@@ -162,6 +162,15 @@ pub fn run() {
     init_logging(&data_dir_path);
     tracing::info!(version = version(), data_dir = %data_dir, pid = std::process::id(), "deepsand starting");
 
+    // Read the host's own compatibility/stability record off the first-paint path: the two
+    // console queries are cheap but not free, and a freeze on an unsupported Windows build must
+    // leave a warning in this log even when the window never gets far enough to show one.
+    std::thread::spawn(|| {
+        for warning in deepsand_core::host_health::HostHealth::read().warnings() {
+            tracing::warn!(target: "host", "{warning}");
+        }
+    });
+
     // Before the builder, because `tauri_plugin_single_instance` hands a launch to whatever
     // process already exists and exits. Handed to a process with no window and a stuck UI
     // thread, the launch disappears entirely -- no window, no error. Clearing such a process
@@ -232,20 +241,19 @@ pub fn run() {
             // `was_running` was written when the app last ended, for whatever was running then.
             {
                 let handle = app.handle().clone();
-                let (wanted, auto_continue): (Vec<String>, bool) = {
+                let wanted: Vec<String> = {
                     let state = tauri::Manager::state::<AppState>(app);
                     let store = state.store.lock().unwrap_or_else(|p| p.into_inner());
-                    let auto_continue = store.settings().auto_resume_on_launch;
-                    let wanted = store
+                    let resume_on_launch = store.settings().auto_resume_on_launch;
+                    store
                         .projects()
                         .iter()
-                        .filter(|project| project.wants_resume_on_launch(auto_continue))
+                        .filter(|project| project.wants_resume_on_launch(resume_on_launch))
                         .map(|project| project.id.clone())
-                        .collect();
-                    (wanted, auto_continue)
+                        .collect()
                 };
                 if !wanted.is_empty() {
-                    tracing::info!(?wanted, auto_continue, "starting the projects marked to resume");
+                    tracing::info!(?wanted, "starting the projects marked to resume");
                     std::thread::spawn(move || {
                         for _ in 0..30 {
                             let ready = {
@@ -259,6 +267,9 @@ pub fn run() {
                         }
                         for project_id in wanted {
                             let state = tauri::Manager::state::<AppState>(&handle);
+                            // `start_session_impl` queues `/continue` itself when the project
+                            // resumes a conversation and the resolved auto-continue setting
+                            // allows it, so launch resume and an ordinary Run cannot disagree.
                             let outcome = tauri::async_runtime::block_on(commands::start_session_impl(
                                 &handle,
                                 &state,
@@ -267,24 +278,7 @@ pub fn run() {
                                 false,
                             ));
                             match outcome {
-                                Ok(status) => {
-                                    tracing::info!(project = %project_id, "resumed");
-                                    // `/continue` is only meaningful when the CLI resumed an
-                                    // earlier conversation. A fresh session, or one with a
-                                    // restored popup answer already queued, must not receive it:
-                                    // the deferred answer itself is what resumes that turn.
-                                    let resumed_conversation = status
-                                        .command_line
-                                        .as_deref()
-                                        .is_some_and(|line| line.contains("--last"));
-                                    if auto_continue
-                                        && resumed_conversation
-                                        && !state.broker(&project_id).has_replays()
-                                        && commands::queue_auto_continue(&handle, &state, &project_id)
-                                    {
-                                        tracing::info!(project = %project_id, "queued /continue for the resumed project");
-                                    }
-                                }
+                                Ok(_) => tracing::info!(project = %project_id, "resumed"),
                                 Err(err) => {
                                     tracing::warn!(project = %project_id, %err, "could not resume")
                                 }
@@ -317,14 +311,30 @@ pub fn run() {
                     // on this machine that is 180-600 ms per invocation. Nothing can Run
                     // before the operator has a window, and Run reclaims the name anyway.
                     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-                    let state = tauri::Manager::state::<AppState>(&handle);
-                    if let Ok(removed) = commands::cleanup_orphans_impl(&state) {
-                        if !removed.is_empty() {
-                            tracing::info!(
-                                count = removed.len(),
-                                "cleared sandbox containers left over from a previous run"
+                    // Never delete containers while a start is in flight. The start's sharing
+                    // probe is a `docker cp` through Docker Desktop's bind-mount layer, and
+                    // removing a stale bind-mounted container at the same moment wedged that
+                    // layer on this machine and made the probe time out -- which left another
+                    // stale probe behind, so the next launch repeated it. One tick later is
+                    // harmless; overlapping the start is not.
+                    let sweep = handle.clone();
+                    let removed = tauri::async_runtime::spawn_blocking(move || {
+                        let state = tauri::Manager::state::<AppState>(&sweep);
+                        if state.is_shutting_down() || state.any_starting() {
+                            tracing::debug!(
+                                "startup orphan cleanup skipped: a sandbox start is in flight"
                             );
+                            return Vec::new();
                         }
+                        commands::cleanup_orphans_impl(&state).unwrap_or_default()
+                    })
+                    .await
+                    .unwrap_or_default();
+                    if !removed.is_empty() {
+                        tracing::info!(
+                            count = removed.len(),
+                            "cleared sandbox containers left over from a previous run"
+                        );
                     }
                 });
             }
@@ -381,6 +391,15 @@ pub fn run() {
                         let removed = tauri::async_runtime::spawn_blocking(move || {
                             let state = tauri::Manager::state::<AppState>(&sweep);
                             if state.is_shutting_down() {
+                                return Vec::new();
+                            }
+                            if state.any_starting() {
+                                // Removing a bind-mounted container while a start's sharing
+                                // probe is reading the mount can wedge Docker Desktop's file
+                                // sharing layer. Wait for the next tick.
+                                tracing::debug!(
+                                    "container sweep skipped: a sandbox start is in flight"
+                                );
                                 return Vec::new();
                             }
                             match commands::remove_abandoned_containers_impl(&state) {
@@ -573,6 +592,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::docker_status,
+            commands::host_health,
             commands::log_ui_event,
             commands::log_file_path,
             commands::list_projects,

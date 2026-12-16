@@ -25,6 +25,7 @@ import {
   startDocker,
   selectProject,
   selectedProject,
+  startFailureHandledByBuildEvent,
   sessionOperation,
   store,
   toast,
@@ -41,6 +42,7 @@ import { RestartDockerControl } from "./components/RestartDocker";
 import { LinkContextMenu } from "./components/LinkMenu";
 import { LanguageOnboarding } from "./components/LanguagePicker";
 import {
+  HostWarningDialog,
   NewProjectDialog,
   PermissionDialog,
   ProjectSettingsDialog,
@@ -111,6 +113,17 @@ export default function App() {
   const [showNewProject, setShowNewProject] = createSignal(false);
   const [showSettings, setShowSettings] = createSignal(false);
   const [showProjectSettings, setShowProjectSettings] = createSignal(false);
+  /**
+   * The host-compatibility warning: `store.hostHealth` is fetched after the first paint, so
+   * this starts false and becomes true when the answer says the Windows build is below Docker
+   * Desktop's minimum. "Don't show this again" is stored in settings; closing with Continue
+   * only dismisses it for this launch.
+   */
+  const [hostWarningClosed, setHostWarningClosed] = createSignal(false);
+  const showHostWarning = () =>
+    !hostWarningClosed() &&
+    store.settings?.warn_on_unsupported_windows !== false &&
+    store.hostHealth?.dockerDesktopSupported === false;
   /** The project being dragged, and the row it is over, so the drop shows before it lands. */
   const [dragId, setDragId] = createSignal<string | null>(null);
   /** The row under the pointer, and which side the dragged project would land on it. */
@@ -333,6 +346,7 @@ export default function App() {
           setTab("terminal");
         }
       } catch (error) {
+        if (startFailureHandledByBuildEvent(error)) return;
         const body = describeError(error);
         toast(
           "error",
@@ -921,6 +935,12 @@ export default function App() {
 
       <Show when={showNewProject()}>
         <NewProjectDialog onClose={() => setShowNewProject(false)} />
+      </Show>
+
+      {/* The host warning is a courtesy, not a gate: the project can still run. It waits for
+          `hostHealth`, which is fetched after the first paint, so it does not delay the window. */}
+      <Show when={showHostWarning()}>
+        <HostWarningDialog onClose={() => setHostWarningClosed(true)} />
       </Show>
 
       <Show when={showSettings() && store.settings}>

@@ -803,7 +803,7 @@
     "faq": "Tambayoyin da ake yawan yi",
     "downloadDetected": "Tsarin da aka gano:",
     "downloadYourSystem": "tsarin ku",
-    "downloadNotRight": "Ba daidai ba? Zaɓi wani tsarin da ke ƙasa.",
+    "downloadNotRight": "Ba daidai ba? Zaɓi wani tsarin a ƙasa.",
     "downloadWindows": "Saukewa: Windows",
     "downloadMacos": "Saukewa: macOS",
     "downloadLinux": "Saukewa: Linux",
@@ -883,7 +883,7 @@
     "downloadRpm": "Fedora / RPM package",
     "downloadRpmArm": "Fedora / RPM package · ARM64",
     "outlineTitle": "Lori iwe yi",
-    "lastUpdated": "kẹhin imudojuiwọn",
+    "lastUpdated": "Imudojuiwọn to kẹhin",
     "prev": "Oju-iwe ti tẹlẹ",
     "next": "Oju-iwe ti o tẹle",
     "darkModeSwitchLabel": "Ifarahan",
@@ -896,7 +896,7 @@
     "footerMessage": "Deepsand iwe."
   },
   "am": {
-    "siteDescription": "Deepsand ምን እንደሚሰራ፣ ፋይሎችዎን እንዴት ሚስጥራዊ እንደሚያደርጋቸው እና እንዴት እንደሚጀመር ይወቁ።",
+    "siteDescription": "Deepsand ምን እንደሚሰራ፣ ፋይሎችዎን እንዴት ሚስጥራዊ እንደሚያደርጋቸው እና እንዴት መጀመር እንደሚችሉ ይወቁ።",
     "navDownload": "አውርድ",
     "navWhatIs": "Deepsand ምንድን ነው?",
     "navApiKey": "የAPI ቁልፍ ያግኙ",

@@ -116,9 +116,11 @@ Không. DeepSeek là mặc định vì đây là mô hình và điểm cuối m�
 
 ### Điều gì xảy ra nếu Docker Desktop không chạy hoặc ngừng phản hồi?
 
-Deepsand không thể khởi động hộp cát nếu không có động cơ Docker. Nếu Docker Desktop bị dừng, nhấn **Chạy** sẽ khởi động nó và đợi động cơ; dải trạng thái cho biết nó đang bắt đầu thay vì yêu cầu bạn tự khởi động daemon. Deepsand kiểm tra lại khi cửa sổ lấy lại tiêu điểm.
+Deepsand không thể khởi động hộp cát nếu không có động cơ Docker. Nếu Docker Desktop bị dừng, nhấn **Chạy** sẽ khởi động nó và chờ động cơ; dải trạng thái cho biết nó đang bắt đầu thay vì yêu cầu bạn tự khởi động daemon. Deepsand kiểm tra lại khi cửa sổ lấy lại tiêu điểm.
 
 Đôi khi Docker Desktop vẫn chạy nhưng động cơ của nó đã ngừng phản hồi. Khởi động lại Deepsand không khắc phục được điều đó; Bản thân Docker Desktop cần được khởi động lại.
+
+Docker cũng có thể trả lời mặt phẳng điều khiển của nó (`version`, `ps`, `create`) trong khi lớp chia sẻ tệp của nó dừng phục vụ lệnh gọi `docker cp` phía sau đầu dò gắn kết của Deepsand. Đầu dò đợi 15 giây rồi báo cáo thời gian chạy vùng chứa là không trả lời thay vì đổ lỗi cho thư mục. Deepsand giúp quá trình dọn dẹp vùng chứa không diễn ra trong khi quá trình khởi động đang diễn ra, do đó, việc loại bỏ vùng chứa cũ không thể chạy đua đầu dò và nêm cùng một lớp.
 
 - **Sử dụng điều khiển trong ứng dụng khi nó xuất hiện.** Nếu Deepsand phát hiện Docker Desktop, nó hiển thị **Khởi động lại Docker Desktop…** trong dải trạng thái hoặc cảnh báo đầu cuối. Điều khiển đó khởi động lại công cụ Docker, bao gồm cả quy trình WSL mà nó sử dụng trên Windows và đợi cho đến khi vùng chứa có thể khởi động lại.
 - **Windows:** nhấp chuột phải vào cá voi Docker trong vùng thông báo và chọn **Khởi động lại**. Nếu tùy chọn đó bị thiếu, hãy mở Docker Desktop, chọn **Khắc phục sự cố**, sau đó chọn **Khởi động lại Docker Desktop**.
@@ -127,11 +129,16 @@ Deepsand không thể khởi động hộp cát nếu không có động cơ Doc
 
 Việc khởi động lại Docker Desktop sẽ kết thúc mọi vùng chứa trên máy, bao gồm cả các vùng chứa không liên quan đến Deepsand. Deepsand cung cấp tính năng khởi động lại nhưng không tự động thực hiện. Xem [Tài liệu khắc phục sự cố của Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) để biết menu dành riêng cho nền tảng.
 
+Trên Windows, Docker Desktop yêu cầu Windows 10 22H2 (bản dựng 19044) hoặc mới hơn. Nếu Deepsand cảnh báo rằng bản dựng này không được hỗ trợ hoặc máy chủ có lịch sử tắt đột ngột, thì đó là sự cố máy chủ chứ không phải lỗi dự án; `deepsandctl doctor` in bản dựng Windows, các bản ghi tắt máy đột xuất gần đây và lần kiểm tra lỗi cuối cùng. Cảnh báo không bao giờ chặn quá trình khởi động và có thể tắt trong **Cài đặt → Hành vi**.
+
 ### Làm cách nào để khiến các dự án quay trở lại khi Deepsand mở?
 
-Bật **Cài đặt → Hành vi → Tiếp tục dự án khi khởi chạy**. Các dự án đang chạy khi Deepsand đóng lần cuối sẽ được bắt đầu lại. Khi dự án có cuộc trò chuyện trước đó, Deepsand cũng gửi `/continue` khi CLI ở chế độ rảnh, do đó, một lượt bị gián đoạn sẽ xuất hiện mà không có lời nhắc.
+Hai công tắc khi khởi động điều khiển **Cài đặt → Hành vi**:
 
-Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** chỉ bắt đầu dự án đó. `/continue` không được gửi khi không có cuộc trò chuyện nào trước đó, khi câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc khi cửa sổ bật lên xem trước quyền hoặc bản xem trước đang chờ câu trả lời của bạn. Tự động tiếp tục khởi động hộp cát và có thể sử dụng mã thông báo mô hình, vì vậy tính năng này bị tắt theo mặc định.
+- **Tiếp tục các dự án khi ra mắt** (tắt theo mặc định) bắt đầu các dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** chỉ khởi động dự án đó.
+- **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi có bất kỳ hoạt động bắt đầu nào tiếp tục cuộc trò chuyện trước đó với `--last`, do đó, một lượt bị gián đoạn sẽ tiếp tục mà không có lời nhắc.
+
+Trước khi gửi `/continue`, Deepsand đọc trạng thái phiên riêng của DeepCode từ khối lượng dự án. Nó chỉ tiếp tục một lượt chưa hoàn thành (`processing`, `pending`, `interrupted` hoặc `failed`). Nhiệm vụ `completed` được giữ nguyên và phiên chờ câu trả lời của bạn (`waiting_for_user`, `ask_permission`, `permission_denied`) không được cung cấp lượt tổng hợp. Nó cũng bị bỏ qua khi không có cuộc trò chuyện nào trước đó, khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc khi một cửa sổ bật lên xem trước quyền hoặc bản xem trước đang chờ câu trả lời của bạn. Mỗi dự án có thể ghi đè cài đặt tự động tiếp tục chung trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**). Tự động tiếp tục khởi động hộp cát và có thể sử dụng mã thông báo mô hình, do đó có thể tắt cài đặt chung.
 
 ### Tôi có thể sử dụng Deepsand mà không cần truy cập internet không?
 
@@ -150,7 +157,7 @@ Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm 
 
 ### Xem trước HTML và hiển thị hình ảnh là gì?
 
-Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Hiển thị hình ảnh được bật theo mặc định; Chế độ xem trước HTML bị tắt theo mặc định. Mỗi câu có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**. **Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó mặc định tích hợp của Deepsand và lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng.
+Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Hiển thị hình ảnh được bật theo mặc định; Theo mặc định, tính năng xem trước HTML bị tắt. Mỗi câu có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**. **Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó mặc định tích hợp của Deepsand và lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng.
 
 Bản xem trước HTML được làm sạch trên máy chủ, không chạy JavaScript và không thể tải các trang hoặc tệp từ xa từ máy tính của bạn. Bản xem trước hình ảnh chấp nhận PNG, JPEG, GIF và WebP từ dự án hoặc thư mục dùng chung. Băng chuyền có thể chứa tối đa 12 hình ảnh, có thể duyệt bằng mũi tên, dấu chấm hoặc phím mũi tên.
 
@@ -162,7 +169,7 @@ Chúng là một phần của trang tĩnh, không phải trang điều khiển t
 
 ### Điều gì xảy ra với bản xem trước mở hoặc yêu cầu cấp phép khi Deepsand đóng?
 
-Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó và Deepsand gửi câu trả lời được xếp hàng đợi khi CLI không hoạt động, do đó công việc không bị mất khi quá trình đã dừng. Đầu vào được nhập trong quá trình gửi sẽ được giữ lại và gửi sau đó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động; câu trả lời đã là sự tiếp tục.
+Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó và Deepsand gửi câu trả lời được xếp hàng đợi khi CLI không hoạt động, do đó công việc không bị mất khi quá trình đã dừng. Đầu vào được nhập trong quá trình gửi sẽ được giữ lại và gửi sau đó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động; câu trả lời đã là phần tiếp theo.
 
 </div>
 </details>
@@ -181,17 +188,25 @@ Nó sao chép lựa chọn thiết bị đầu cuối. Không có lựa chọn, 
 
 Việc làm gián đoạn một lượt cũng sẽ rút lại mọi yêu cầu cấp quyền hoặc bản xem trước mà lượt đó đang chờ, do đó, cửa sổ bật lên không tồn tại lâu hơn cuộc trò chuyện đã yêu cầu điều đó.
 
+### Làm cách nào để tìm kiếm thiết bị đầu cuối?
+
+Nhấn `Ctrl+F`. Thanh tìm kiếm mở ra trên thiết bị đầu cuối và lấy tiêu điểm bàn phím; gõ đánh dấu mọi kết quả phù hợp trong cuộn lùi và hiển thị vị trí và tổng số hiện tại. `Enter` chuyển sang trận đấu tiếp theo, `Shift+Enter` đến trận đấu trước đó và `Esc` đóng thanh và đưa tiêu điểm về vị trí trước đó. Việc mở hoặc đóng thanh không thay đổi kích thước thiết bị đầu cuối.
+
+`Ctrl+Delete` và `Ctrl+Backspace` xóa từ tiếp theo hoặc từ trước đó trong lời nhắc và trong câu trả lời câu hỏi văn bản tự do. Nếu bạn nhấn `Up` để duyệt lịch sử lời nhắc và sau đó nhấn `Down` quay lại mục nhập mới nhất, mọi bản nháp chưa gửi mà bạn đang nhập sẽ được khôi phục.
+
 ### Tôi có thể sử dụng vỏ bình thường không?
 
 Đúng. Phía trên thiết bị đầu cuối, chuyển từ **Đại lý** sang **Vỏ bọc**. Chế độ Shell mở `bash -l` với tư cách là người dùng hộp cát trong cùng một vùng chứa đang chạy, với dự án ở `/workspace` và các khoản tài trợ tương tự. Nó rất hữu ích để kiểm tra các tập tin hoặc chạy lệnh mà không cần hỏi mô hình. Tác nhân giữ quy trình và cuộc trò chuyện của riêng mình, đồng thời chuyển ngược lại để sơn lại thiết bị đầu cuối thay vì để trống. Shell vẫn nằm trong ranh giới quyền và quyền gốc chỉ đọc, vì vậy nó không thể cài đặt các gói hoặc tiếp cận bất cứ thứ gì mà vùng chứa chưa có.
 
 ### Làm cách nào để đính kèm ảnh chụp màn hình hoặc tệp?
 
-Kéo một hoặc nhiều tệp hoặc thư mục vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình hoặc tệp bằng `Ctrl+V`. Deepsand chèn đường dẫn hộp cát vào dấu nhắc dưới dạng văn bản; xem lại và nhấn `Enter` để gửi. Một tệp bên trong dự án hoặc một thư mục được cấp sẽ được tham chiếu ở nơi hộp cát đã nhìn thấy nó. Một tệp từ bất kỳ nơi nào khác sẽ được sao chép vào một thư mục tạm thời đến sau khi bạn xác nhận và lựa chọn **Đừng cảnh báo tôi nữa** nằm trong **Cài đặt → Hành vi**. Một thư mục bị loại bỏ sẽ mở ra lựa chọn giữa cấp phép đọc, cấp phép đọc/ghi, sao chép vào hoặc hủy; việc hủy bỏ sẽ giữ nguyên văn bản của lời nhắc.
+Kéo một hoặc nhiều tệp hoặc thư mục vào thiết bị đầu cuối hoặc dán ảnh chụp màn hình hoặc tệp bằng `Ctrl+V`. Deepsand chèn đường dẫn hộp cát vào dấu nhắc dưới dạng văn bản; xem lại và nhấn `Enter` để gửi. Một tệp bên trong dự án hoặc một thư mục được cấp sẽ được tham chiếu ở nơi hộp cát đã nhìn thấy nó. Một tệp nhỏ từ bất kỳ nơi nào khác sẽ được sao chép vào thư mục tạm thời đến sau khi bạn xác nhận và lựa chọn **Đừng cảnh báo tôi nữa** nằm trong **Cài đặt → Hành vi**. Một thư mục bị loại bỏ sẽ mở ra lựa chọn giữa cấp phép đọc, cấp phép đọc/ghi, sao chép vào hoặc hủy; việc hủy bỏ sẽ giữ nguyên văn bản của lời nhắc.
+
+Các tệp lớn hơn 64 MiB sẽ chuyển đến thư mục tệp đính kèm được hỗ trợ bằng đĩa của hộp cát ở ổ đĩa trạng thái liên tục thay vì `/tmp` được hỗ trợ bởi RAM. Các tệp từ 128 MiB trở lên hiển thị kích thước của chúng và yêu cầu xác nhận trước khi sao chép; cùng một hộp thoại xử lý câu hỏi bên ngoài dự án khi áp dụng cả hai. Các tệp được dán hoặc chọn được giới hạn ở mức 25 MB. Một tệp rất lớn được đặt trong thư mục dự án đã hiển thị tại `/workspace` và không cần sao chép gì cả.
 
 ### Làm cách nào để thoát hoàn toàn Deepsand?
 
-Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng và chỉ khi không có vùng chứa nào khác đang chạy, do đó VM không tồn tại thường trú; **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt nó đi. **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự. Thay vào đó, nút đóng bình thường tuân theo **Cài đặt → Đóng**.
+Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng và chỉ khi không có vùng chứa nào khác đang chạy, do đó VM không ở lại thường trú; **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt nó đi. **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự. Thay vào đó, nút đóng thông thường tuân theo **Cài đặt → Đóng**.
 
 </div>
 </details>

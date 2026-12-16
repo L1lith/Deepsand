@@ -36,6 +36,7 @@ npm run app:dev         # app with hot reload
 | `npm run test:mentions-patch` | the mention-index patch's claims: applying it twice, refusing a shape it does not know, and — running the scanner out of the file being patched — real source found, `.github` found, a vendored `.toolchain` and a hidden symlink not. Also run at image build time (after the apply, because it measures the result) |
 | `npm run test:footer-patch` | the busy-footer patch's claims: applying it twice, refusing a shape it does not know, and — compiling the patched function from the text that will be written — a 40-line command comes out as one line. Also run at image build time |
 | `npm run test:activity-patch` | the activity-report patch's claims: the injected effect writes a valid idle/busy report to a temporary directory, applying it twice is a no-op, and an unrecognised bundle is refused. Also run at image build time |
+| `npm run test:prompt-input-patch` | the prompt-input patch's claims: the patched history hook restores an unsent draft across Up and Down even in one render tick, Ctrl+Delete parses as delete+ctrl for xterm's `3;5~` and modifyOtherKeys forms, and the prompt and question branches use word deletion. Also run at image build time |
 | `npm test` | every suite above, in order |
 | `npm run build` | `tsc --noEmit` + `vite build` (frontend typecheck) |
 | `npm run runtime:build` | build and tag the sandbox image |
@@ -115,6 +116,11 @@ These are load-bearing. Breaking one is how this project gets a CVE.
    with `ps`. A test asserts no value-shaped `--env` pair can appear in a plan.
 7. **Credentials and generated config go to Deepsand's data directory, never into
    the user's project.** Project directories get committed, published and synced.
+   The generated config directory is narrowed to the current account with an
+   **inheritable** ACE on Windows. A non-inheritable grant looks fine on the first
+   write and then leaves every child directory with an empty DACL, so the next start
+   fails in `create_dir_all` with `Access is denied`; `settings::restrict` takes the
+   directory flag for exactly this reason.
 8. **The profile that gets applied must be provably the profile the image carries.**
    The daemon resolves `--security-opt=seccomp=` on the *host*, so the image's copy
    is only ever read by an auditor. The Dockerfile writes the profile's digest beside
@@ -509,18 +515,28 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `START_LEASH` (15 s) instead of `COMMAND_TIMEOUT`: a start that cannot talk to Docker must fail
   and release the lock, not sit in front of the operator for two minutes.
 
-* **Resume on launch has a global answer and a per-project answer.**
-  `AppSettings::auto_resume_on_launch` starts every project whose `was_running` is set, and sends
-  `/continue` through the replay flusher once the resumed CLI is idle. The per-project
-  `resume_on_launch` remains the narrower opt-in: it starts the sandbox, but without the global
-  setting it does not spend a model turn on `/continue`. Startup therefore uses
-  `was_running && (global || project.resume_on_launch)`. `/continue` is only queued when the
-  start's `command_line` contains `--last` (there is a conversation to continue),
-  `broker.has_replays()` is false, and no pending popup holds the sandbox; the pending check is
+* **Starting a project and continuing its conversation are two settings.**
+  `AppSettings::auto_resume_on_launch` (with the per-project `resume_on_launch`) decides whether
+  a project that was running when Deepsand closed is started on launch: startup uses
+  `was_running && (global || project.resume_on_launch)`. Whether a start continues the previous
+  conversation is `AppSettings::auto_continue_on_start`, **on by default**, with a per-project
+  `auto_continue_on_start` (`default` / `enabled` / `disabled`) override; no project setting can
+  make a fresh session send `/continue`, and the start path resolves both answers. Any start
+  that resumes a conversation (`--last`) queues `/continue` through the same replay flusher, so
+  a manual Run no longer waits for the operator to type it. `/continue` is only queued when
+  `broker.has_replays()` is false and no pending popup holds the sandbox; the pending check is
   repeated at delivery, because a popup can arrive between queueing and the prompt. A restored
   popup is itself the continuation, and `/continue` typed behind it would land in a busy or
-  frozen turn. `queue_auto_continue` uses the same replay path, so the text/Enter split,
-  stable-idle wait and input hold apply to it too; it is not a second writer.
+  frozen turn. Before queueing, the start path reads DeepCode's own `sessions-index.json` from
+  the state volume (`Docker::volume_session_index`, a read-only `/bin/cat` throwaway container)
+  and applies `deepcode_state::status_allows_auto_continue` to the entry `--last` will resume
+  (the greatest `updateTime`). Only `processing`, `pending`, `interrupted` and `failed` are
+  continued: `completed` means the task finished and gets no synthetic turn, while
+  `waiting_for_user`, `ask_permission` and `permission_denied` belong to an operator answer; an
+  unreadable index skips auto-continue rather than guessing. `queue_auto_continue` uses the same
+  replay path, so the text/Enter split, stable-idle wait and input hold apply to it too; it is
+  not a second writer. The startup loop no longer sends its own `/continue`: it calls
+  `start_session_impl`, so launch resume and an ordinary Run cannot disagree about the answer.
 
 * **Anything signed with the API key happens in the app, never in the window.** The model list
   is fetched in `src-tauri` with the project's resolved credentials, and the frontend receives
@@ -588,6 +604,12 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   emptied *only* when a build that used it failed for a reason that is about the build -- a
   daemon that went away is neither the cache's fault nor the build's, and emptying on one of
   those would throw away minutes of compiling for nothing.
+  **The fill does not run beside a start.** A Run waiting for a build resumes as soon as the
+  image appears, while the build thread still has the cache fill to do. Filling it starts
+  another container with a host bind mount; on Docker Desktop that raced the Run's mount probe
+  (`docker create` + `docker cp`) and wedged the file-sharing layer: the first Run after a
+  rebuild failed the probe at 15s and the fill at 120s, each looking like Docker was broken.
+  The fill now waits (bounded) for any in-flight start to finish before running.
   **"There is a cache" means the marker and only the marker.** The app creates the entry's `bin/`
   and `node_modules/` before every build, because a build context has to exist, so a build that
   tests for those directories is testing something that is always true. That is exactly what the
@@ -749,6 +771,35 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   A refused start because the sharing probe went silent is exactly this case -- the directory is
   not the problem, Docker Desktop is. Retrying the mount would only teach the operator to press a
   button that cannot work.
+  **Readiness is not an image, and a restart is not a stop plus a start.** `await_runtime` used to
+  fail with "no runtime image exists to start a test container from" when there was no local image
+  at all -- which is the ordinary state of a first Run, and also what a failed `docker images`
+  call produced -- so a healthy engine was reported as broken on the path that was about to build
+  the image. It now falls back to the engine's own server answer when there is nothing to run, and
+  a failed listing is reported as a failed listing rather than as an empty one. The recovery plan
+  is chosen from what the machine actually has: a WSL-backed engine is stopped, its
+  `docker-desktop` distro ended, and started again, but a Hyper-V/LinuxKit Desktop has no distro
+  to end and gets **one** `docker desktop restart`. Splitting it there let the start run before
+  the previous backend had finished stopping, which is a restart that reports no reason and never
+  completes. A start that stays silent is stored in `runtime_wedged` like any other unexpected
+  failure, so the window offers the restart instead of another Run that waits the same deadline.
+* **Docker Desktop has a Windows build floor, and a host freeze is not a sandbox failure.** The
+  current requirement is Windows 10 22H2 (build 19044) or newer, or Windows 11. This checkout was
+  developed on Windows 10 Enterprise LTSC 1809 (build 17763), where Docker Desktop is unsupported
+  and the Hyper-V backend produced dozens of hard host freezes (Kernel-Power 41 with no bugcheck,
+  and one `0x101` CLOCK_WATCHDOG_TIMEOUT). `host_health.rs` reads the build, the recent Event 41
+  records and the last WER bugcheck; `deepsandctl doctor` prints them and the app logs the warnings
+  at startup. `host_health` is fetched **after** the first paint (`app_info` must not wait for two
+  console utilities), and the window shows `HostWarningDialog` when the build is below the floor.
+  It is a warning, never a gate: the project can still start. **Don't show this again** writes
+  `AppSettings::warn_on_unsupported_windows` (default on, also a Settings checkbox); **Continue
+  anyway** dismisses only that launch. An unreadable build number is not a verdict -- a failed
+  registry query is not evidence of an unsupported host. Do not try to fix this with a sandbox
+  memory limit or a container setting: the freeze is below the container. Move the host to a
+  supported Windows build (LTSC 2021/2024 if LTSC was chosen for stability), update or remove
+  third-party network filter drivers (VirtualBox's `VBoxNetLwf` logs internal-driver errors at
+  every boot here), and check CPU/BIOS/RAM stability. Keep Docker Desktop stopped when Deepsand is
+  not using it; an idle Hyper-V VM is still a VM.
 * **A stale Docker Desktop share is Docker Desktop's cache, not a grant.** On Windows with the
   Hyper-V backend, Docker Desktop records every bind-mount source in `FilesharingDirectories` in
   `%APPDATA%\Docker\settings-store.json` and never removes an entry when the path disappears.
@@ -774,6 +825,18 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   gone**, and it is older than `CONTAINER_GRACE_MS` (two minutes). Those protections are what
   make a periodic sweep safe -- a start creates its container before the session is registered,
   and a sharing probe creates one for a few seconds.
+
+  **A sweep must never run during a start, and a removal must report what actually happened.**
+  The sharing probe is `docker create` + `docker cp` through Docker Desktop's bind-mount layer.
+  Removing a stale bind-mounted container at the same moment wedged that layer here: the probe
+  timed out, left its own container behind, and the next launch removed that one during the
+  next probe -- a loop. Startup orphan cleanup and the sixty-second sweep both skip while
+  `AppState::any_starting()` holds `begin_start`; cleanup also takes `AppState::cleanup_gate`
+  before re-checking, and the start path holds that gate around `check_host_sharing`, so a
+  cleanup already under way finishes before the probe starts instead of racing it.
+  `Docker::remove_container` returns whether the container is actually gone (only "No such
+  container/object" counts a failed `rm` as gone), and a failed removal stops the sweep instead
+  of spending a leash per container and logs a warning rather than claiming "removed".
 
   **A container is not abandoned because *this* process has no session for it.**
   `deepsandctl run` starts sandboxes, and so does a second instance with its own data directory;
@@ -851,11 +914,29 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     nothing. The dialog's "don't warn me again" writes the global `warn_on_outside_drops`
     setting, which Settings also shows -- a decision made once must be findable later, not only
     reachable by triggering the dialog again.
-  * Once confirmed a file goes to `/tmp/deepsand-incoming`, on the container's tmpfs: outside
-    every mount, so it can never be swept into a `git add -A` of a permitted repository, and gone
-    when the container is recreated, because these are inputs to a conversation rather than
-    project files. `write_file_into_container` chowns what it writes to uid 1000, so the agent can
-    read (and, for a file it is meant to work on, edit) it.
+  * Once confirmed a small file goes to `/tmp/deepsand-incoming`, on the container's tmpfs:
+    outside every mount, so it can never be swept into a `git add -A` of a permitted repository,
+    and gone when the container is recreated, because these are inputs to a conversation rather
+    than project files. **A file larger than `TMPFS_ATTACHMENT_MAX_BYTES` (64 MiB) must not go
+    there**: `/tmp` is RAM, sized to a fraction of the container's memory, and a 1.4 GB HDRI
+    written to it OOM-kills the container and can take Docker Desktop's VM down with it. Those
+    files go to `/home/deepcode/.deepcode/attachments` in the disk-backed session volume instead
+    (`attachments::dropped_file_dir` is the single rule). A dropped file at or above
+    `LARGE_ATTACHMENT_WARN_BYTES` (128 MiB) is also returned in `AttachmentView::large` and the
+    window confirms its size before anything is copied; a file that is both outside and large
+    is confirmed in the same dialog once, and the two confirmations travel together.
+    `write_file_into_container` streams the bytes through `docker exec` as uid 1000 (the old
+    root `cat` could not write the uid-1000-owned directory), and uses `Docker::command()` so
+    the Windows GUI app does not flash a console window for every upload. `attach_paths` and
+    `attach_bytes` are async (`spawn_blocking`) because a large copy would otherwise hold the
+    UI thread.
+  * **A presentation holds the sandbox paused, so an attachment copy must thaw it.** A paused
+    container refuses `docker exec`, which is why uploading into an HTML or image field failed
+    before it began (`put_attachment` and `attach_paths` now share `with_thawed_container` with
+    the folder copy: unpause for the host work, then pause again immediately). The presentation
+    answer validator also allows both host attachment directories -- `/tmp/deepsand-incoming/`
+    and `/home/deepcode/.deepcode/attachments/` -- because the bytes-upload path writes to the
+    latter; omitting it made a picked image or file copy successfully and then fail the form.
   * A **directory** from outside is returned in `AttachmentView::folders`, and nothing is copied
     or granted until the operator chooses. `FolderDropDialog` is a portal above every popup (200,
     over a fullscreen presentation's 130 and a permission dialog's 50), so it temporarily
@@ -872,8 +953,9 @@ These are load-bearing. Breaking one is how this project gets a CVE.
     A copy while a popup holds the sandbox thaws it only for this host work, because `docker exec`
     refuses a paused container; the agent's turn is still blocked on the unanswered popup, and
     the container is re-paused before the folder dialog closes.
-  Pasted *bytes* (a clipboard image) have no host path, so they still go to
-  `~/.deepcode/attachments`. Everything is size-capped on both sides. One path failing is
+  Pasted *bytes* (a clipboard image or a file-picker upload) have no host path, so they still go
+  to `~/.deepcode/attachments` (and are capped at 25 MB; the picker refuses a larger file with a
+  message before any bytes travel). Everything is size-capped on both sides. One path failing is
   reported without losing the others: attaching three and dropping all three because the fourth
   could not be read is worse than three and a reason. The paste path is captured on the terminal's
   host element before xterm's own listener, because text paste already works and only a
@@ -915,6 +997,16 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   command line says which call failed (including the ones the window swallows), and the fatal
   path has no box to carry anything. If you add a surface that shows an error, put it through
   `toast` or log it yourself -- the log is the only place a message survives the window.
+
+  **One failure, one box.** A foreground start's rejection is shown by its caller, so
+  `start_session_requested` emits `SESSION_STATUS` without an `error`; only background starts
+  (auto-restart, resume-on-launch, grant restart) carry one for the window to show.
+  `start_session_impl` is the background entry point and `start_session_impl_with(...,
+  report_failure: false)` the foreground one. A build failure is announced once by `BUILD_DONE`
+  with the build's detail: the backend omits the redundant start error on the event, and callers
+  check `startFailureHandledByBuildEvent` before raising their own box. `toast` also refuses an
+  exact duplicate error already on screen as a backstop. The command logger still records the
+  failed call separately -- that is the log line, not a second box.
 * **An error box is not dismissed by a click.** A click is how a person starts selecting the
   text, and being gone by then is why messages could not be copied. Errors therefore stay
   until they are closed, show their body whole, and have a Copy button; the others still
@@ -1190,12 +1282,14 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   for replay before the session is stopped. The report comes from
   `runtime/bin/patch-deepcode-activity.mjs`, which
   adds an effect to the CLI's `App` and writes
-  `/deepsand/ipc/requests/activity/agent.json` with `busy`, `sinceMs` and a heartbeat `atMs`.
-  A missing, stale or busy report means **do not pause** a prompt -- pausing a running turn
-  costs the turn, while leaving an idle container alone only costs CPU. The report is a
-  resource hint, never an authorisation: the sandbox can write it, and it decides no
-  permission, mount or network rule. The file is under a directory in the already-writable
-  request mount, so no second writable mount is added.
+  `/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, `sinceMs` and a
+  heartbeat `atMs`. `busy` includes background processes; `turnBusy` excludes them, because a
+  replay prompt waits for the prompt to be free rather than for every dev server to exit. A
+  missing, stale or busy report means **do not pause** a prompt -- pausing a running turn costs
+  the turn, while leaving an idle container alone only costs CPU. The report is a resource
+  hint, never an authorisation: the sandbox can write it, and it decides no permission, mount
+  or network rule. The file is under a directory in the already-writable request mount, so no
+  second writable mount is added.
 
   Waking is part of the same contract. `wake_idle_sandbox` runs under a per-project input gate
   *before* the write, so the first keystroke is delivered to a running process and two
@@ -1214,13 +1308,22 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   Deepsand instance, an orphan -- keeps the VM alive. A waiting popup is **not** a guard.
   `stop_broker` writes its id to the host-only deferred sidecar before forgetting the in-memory
   pending set; the request file itself stays in the spool, because only answering or closing
-  removes one. The next Run resumes the last conversation, the broker re-announces the request
-  as `deferred`, and the popup says it was restored. Answering it writes the normal response
-  and queues a replay prompt. The app waits for a fresh activity report that has stayed
-  non-busy for 500 ms, then sends `deepsand_check_request <id>` as a user turn, so the decision
-  reaches the same conversation. **Text and Enter are separate PTY writes**, with a short delay:
-  the CLI's input parser treats one chunk containing both as a return-with-text key and submits
-  the *existing* buffer, which is how the message appeared in the prompt but was never sent.
+  removes one. A crash or a killed app never runs `stop_broker`, so `spawn_session` also calls
+  `Broker::mark_open_deferred` **before the new CLI process exists**: anything already in the
+  spool predates this process and its MCP call is gone, so the operator's answer must become a
+  replay turn rather than being written and forgotten. The next Run resumes the last
+  conversation, the broker re-announces the request as `deferred`, and the popup says it was
+  restored. Answering it writes the normal response and queues a replay prompt. The app waits
+  for a fresh activity report that has `turnBusy` false for 500 ms and for no popup to hold the
+  sandbox, then sends `deepsand_check_request <id>` as a user turn, so the decision reaches the
+  same conversation. **Text and Enter are separate PTY writes**, with a short delay: the CLI's
+  input parser treats one chunk containing both as a return-with-text key and submits the
+  *existing* buffer, which is how the message appeared in the prompt but was never sent. After
+  submitting, the flusher waits for `turnBusy` to become true; if it does not, one more Enter
+  and then a Ctrl+U clear plus one clean resend are attempted so a cold-start coalescing race
+  cannot strand the text in the prompt. A real running turn is waited for (bounded), not
+  mistaken for "busy because a dev server is up", and a second restored popup holds all
+  replays until it is answered.
   While a replay is queued or being submitted, `write_to_session_impl` holds operator input in
   `AppState::replay_input` as the original chunks (64 KiB cap); concatenating them would recreate
   that same text-plus-Enter chunk. After the replay Enter, the held chunks are written in order,
@@ -1271,6 +1374,17 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   shell is the exception to the key remapping:** in Shell mode `Ctrl+C` sends `0x03` and
   `Ctrl+Shift+C` copies, because a regular terminal whose Ctrl+C cannot interrupt a command is
   not a regular terminal. The agent mode keeps the copy behaviour above.
+  `Ctrl+Delete` and `Ctrl+Backspace` delete a word by sending Alt+D / Ctrl+W, because ConPTY
+  does not reliably carry Ctrl on Delete into the container; `patch-deepcode-prompt-input.mjs`
+  also teaches the CLI to parse CSI `3;5~` and modifyOtherKeys forms for terminals that do.
+  `Ctrl+F` toggles the terminal find bar (`SearchAddon`, absolutely positioned so it never
+  resizes the PTY): opening remembers the focused element and moves focus to the search input,
+  closing restores that element if it is still connected and otherwise focuses the terminal.
+  A window-level keydown router aims typed characters at the terminal when focus is not in a
+  text input (and no dialog/presentation owns the keyboard); a key aimed at another text
+  input is left alone, so the search bar, settings fields and presentation fields keep it.
+  The DeepCode prompt-input patch keeps an unsent draft across history navigation in refs so
+  Up then Down restores it even within one render tick.
 * **The free shell is the same sandbox, not a second one.** `start_free_shell` is a
   `docker exec -i -t -u 1000:1000 -w /workspace <container> bash -l`, added by
   `docker::free_shell_args`; it adds no mount and no privilege, and it cannot become root.

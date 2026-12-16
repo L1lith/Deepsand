@@ -110,6 +110,37 @@ pub async fn docker_status(app: AppHandle) -> CmdResult<DockerStatus> {
     .map_err(|err| format!("the docker check could not be completed: {err}"))?
 }
 
+/// The host's own compatibility and stability record, for the launch warning.
+///
+/// Separate from `app_info` because it spawns two console utilities (`reg` and `wevtutil`),
+/// and the first paint must not wait for them. The window paints and then asks for this, the
+/// same way it asks for `docker_status`.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HostHealthView {
+    pub windows_build: Option<u32>,
+    /// `None` when the build could not be read, which is not a verdict.
+    pub docker_desktop_supported: Option<bool>,
+    pub minimum_windows_build: u32,
+    pub unexpected_shutdowns: usize,
+    pub last_bugcheck: Option<String>,
+}
+
+#[tauri::command]
+pub async fn host_health() -> CmdResult<HostHealthView> {
+    let health =
+        tauri::async_runtime::spawn_blocking(deepsand_core::host_health::HostHealth::read)
+            .await
+            .map_err(|err| format!("the host health check could not be completed: {err}"))?;
+    Ok(HostHealthView {
+        windows_build: health.windows_build,
+        docker_desktop_supported: health.docker_desktop_supported(),
+        minimum_windows_build: deepsand_core::host_health::DOCKER_DESKTOP_MIN_WINDOWS_BUILD,
+        unexpected_shutdowns: health.unexpected_boots.len(),
+        last_bugcheck: health.last_bugcheck,
+    })
+}
+
 /// What the window is told while a wedge is remembered.
 ///
 /// The words matter twice over: this is the sentence in the callout, and `available: false` is what
@@ -446,7 +477,7 @@ pub fn rename_project_impl(
 }
 
 #[tauri::command]
-pub fn update_project_settings(state: State<'_, AppState>, project_id: String, network: Option<NetworkPolicy>, limits: Option<ResourceLimits>, deepcode_mode: Option<DeepCodeMode>, notes: Option<String>, credentials: Option<Credentials>, resume_on_launch: Option<bool>, user_prompt_mode: Option<UserPromptMode>, user_prompt: Option<String>) -> CmdResult<ProjectView> {
+pub fn update_project_settings(state: State<'_, AppState>, project_id: String, network: Option<NetworkPolicy>, limits: Option<ResourceLimits>, deepcode_mode: Option<DeepCodeMode>, notes: Option<String>, credentials: Option<Credentials>, resume_on_launch: Option<bool>, auto_continue_on_start: Option<AutoContinueMode>, user_prompt_mode: Option<UserPromptMode>, user_prompt: Option<String>) -> CmdResult<ProjectView> {
     update_project_settings_impl(
         &state,
         project_id,
@@ -456,12 +487,13 @@ pub fn update_project_settings(state: State<'_, AppState>, project_id: String, n
         notes,
         credentials,
         resume_on_launch,
+        auto_continue_on_start,
         user_prompt_mode,
         user_prompt,
     )
 }
 
-pub fn update_project_settings_impl(state: &AppState, project_id: String, network: Option<NetworkPolicy>, limits: Option<ResourceLimits>, deepcode_mode: Option<DeepCodeMode>, notes: Option<String>, credentials: Option<Credentials>, resume_on_launch: Option<bool>, user_prompt_mode: Option<UserPromptMode>, user_prompt: Option<String>) -> CmdResult<ProjectView> {
+pub fn update_project_settings_impl(state: &AppState, project_id: String, network: Option<NetworkPolicy>, limits: Option<ResourceLimits>, deepcode_mode: Option<DeepCodeMode>, notes: Option<String>, credentials: Option<Credentials>, resume_on_launch: Option<bool>, auto_continue_on_start: Option<AutoContinueMode>, user_prompt_mode: Option<UserPromptMode>, user_prompt: Option<String>) -> CmdResult<ProjectView> {
 
     let mut store = store(&state);
     {
@@ -474,6 +506,9 @@ pub fn update_project_settings_impl(state: &AppState, project_id: String, networ
         }
         if let Some(resume) = resume_on_launch {
             project.resume_on_launch = resume;
+        }
+        if let Some(mode) = auto_continue_on_start {
+            project.auto_continue_on_start = mode;
         }
         if let Some(mode) = deepcode_mode {
             project.deepcode_mode = mode;
@@ -1986,7 +2021,16 @@ pub async fn start_session_requested(
     without_tools: bool,
 ) -> CmdResult<SessionStatus> {
     state.clear_early_exits(&project_id);
-    start_session_impl(app, state, project_id, resume, without_tools).await
+    start_session_impl_with(app, state, project_id, resume, without_tools, false).await
+}
+
+/// Whether a failed start is just the tail of an image build failure whose detail the build
+/// thread already announced through `BUILD_DONE`. A second error box would say the same
+/// thing with less information.
+fn start_failure_is_build_failure(err: &str) -> bool {
+    err.starts_with("the runtime image for this project")
+        && (err.contains("could not be built") || err.contains("was not built"))
+        && !err.contains("still being built")
 }
 
 /// Start a session, telling the window first and last.
@@ -1996,12 +2040,27 @@ pub async fn start_session_requested(
 /// `begin_start` held the project while every Run button looked idle, and a second click got
 /// "already starting" with no explanation. The window re-reads `ProjectView::starting` on this
 /// event, and a background failure carries its detail so it is not only a log line.
+///
+/// `report_failure` is false for a foreground caller: it receives the rejection as a command
+/// result and is the one that shows the error box. Including the same text in the event too
+/// was how every failed Run produced two identical error boxes at once.
 pub async fn start_session_impl(
     app: &AppHandle,
     state: &AppState,
     project_id: String,
     resume: Option<bool>,
     without_tools: bool,
+) -> CmdResult<SessionStatus> {
+    start_session_impl_with(app, state, project_id, resume, without_tools, true).await
+}
+
+async fn start_session_impl_with(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    resume: Option<bool>,
+    without_tools: bool,
+    report_failure: bool,
 ) -> CmdResult<SessionStatus> {
     let _ = app.emit(
         events::SESSION_STATUS,
@@ -2028,6 +2087,15 @@ pub async fn start_session_impl(
         Err(err) if err.contains("already starting") => {
             serde_json::json!({ "projectId": project_id, "status": "starting" })
         }
+        // The build already produced `BUILD_DONE` with its full detail; this is only the
+        // start path noticing the image never arrived.
+        Err(err) if start_failure_is_build_failure(err) => {
+            serde_json::json!({ "projectId": project_id, "status": "stopped" })
+        }
+        // The caller owns this failure and will show one error box for it.
+        Err(_) if !report_failure => {
+            serde_json::json!({ "projectId": project_id, "status": "stopped" })
+        }
         Err(err) => serde_json::json!({
             "projectId": project_id,
             "status": "stopped",
@@ -2045,7 +2113,6 @@ async fn start_session_impl_inner(
     resume: Option<bool>,
     without_tools: bool,
 ) -> CmdResult<SessionStatus> {
-
     // Serialise starts. Two overlapping ones would each stop the other's half-built
     // container and then both run, and the second would fail on the container name.
     let mut _start_guard = if without_tools {
@@ -2399,6 +2466,72 @@ if !docker.image_present_within(&launch.image, Docker::START_LEASH) {
     tracing::info!("start: deciding whether to resume");
 let wants_resume = resume.unwrap_or(true);
     let can_resume = wants_resume && docker.volume_has_session_index(&launch.volume, &launch.image);
+    // Decide before the new CLI starts whether `/continue` is wanted. The DeepCode session
+    // index says whether the conversation `--last` will open is unfinished: a completed task
+    // must not spend a model turn being told to continue, and a waiting state belongs to an
+    // operator answer. An unreadable state skips the automatic turn rather than guessing.
+    let auto_continue_allowed = if can_resume {
+        let global_auto_continue = store(&state).settings().auto_continue_on_start;
+        if !launch.project.auto_continues_on_start(global_auto_continue) {
+            false
+        } else {
+            match docker.volume_session_index(&launch.volume, &launch.image) {
+                Ok(Some(index)) => match deepsand_core::deepcode_state::latest_session_status(&index)
+                {
+                    Ok(Some(status)) => {
+                        let allowed =
+                            deepsand_core::deepcode_state::status_allows_auto_continue(&status);
+                        if allowed {
+                            tracing::info!(
+                                project = %project_id,
+                                %status,
+                                "the resumed DeepCode session is unfinished; /continue will be queued"
+                            );
+                        } else {
+                            tracing::info!(
+                                project = %project_id,
+                                %status,
+                                "the resumed DeepCode session is complete or waiting on the operator; skipping automatic /continue"
+                            );
+                        }
+                        allowed
+                    }
+                    Ok(None) => {
+                        tracing::info!(
+                            project = %project_id,
+                            "no DeepCode session status was found; skipping automatic /continue"
+                        );
+                        false
+                    }
+                    Err(err) => {
+                        tracing::warn!(
+                            project = %project_id,
+                            error = %err,
+                            "could not read the DeepCode session state; skipping automatic /continue"
+                        );
+                        false
+                    }
+                },
+                Ok(None) => {
+                    tracing::info!(
+                        project = %project_id,
+                        "no DeepCode session index was found; skipping automatic /continue"
+                    );
+                    false
+                }
+                Err(err) => {
+                    tracing::warn!(
+                        project = %project_id,
+                        error = %err,
+                        "could not read the DeepCode session state; skipping automatic /continue"
+                    );
+                    false
+                }
+            }
+        }
+    } else {
+        false
+    };
 
     // Restricted egress: the allowlisting proxy has to exist BEFORE the plan is
     // built, because a restricted plan without a proxy is refused outright. This is
@@ -2511,6 +2644,10 @@ let mut restricted_proxy: Option<(deepsand_core::policy::ProxyEndpoint, String)>
     // apparently empty workspace, with no credentials and no sandbox description,
     // and nothing would say why. Refusing here, with the explanation, is far
     // kinder than starting a sandbox that silently cannot work.
+    // Container deletion and the sharing probe are serialised by `cleanup_gate`: a sweep
+    // already removing a bind-mounted container finishes before the probe starts, and a sweep
+    // that begins while this start holds `begin_start` sees `any_starting()` and skips.
+    let _probe_gate = state.cleanup_gate();
     for mount in plan.mounts.iter().filter(|m| {
         !m.volume
             && (m.kind.must_be_read_only()
@@ -2538,6 +2675,7 @@ let mut restricted_proxy: Option<(deepsand_core::policy::ProxyEndpoint, String)>
             ));
         }
     }
+    drop(_probe_gate);
 
         tracing::info!("start: mounts verified; checking credentials");
 if resolved.api_key.is_none() {
@@ -2584,7 +2722,11 @@ if resolved.api_key.is_none() {
     if waiting {
         let _ = app.emit(events::BUILD_WAIT, serde_json::json!({ "image": null }));
     }
-    waited?;
+    if let Err(err) = waited {
+        return Err(format!(
+            "the runtime image for this project was not built, so the sandbox cannot start: {err}"
+        ));
+    }
     let life = Arc::new(SessionLife::default());
     let started_at = Instant::now();
     let session = start_container(
@@ -2687,6 +2829,17 @@ if resolved.api_key.is_none() {
         // from the moment the resumed session is running, before the operator can type.
         state.begin_replay_input(&project_id);
         spawn_replay_flush(app.clone(), project_id.clone());
+    } else if auto_continue_allowed {
+        // A start that resumed an earlier conversation normally means "continue the work",
+        // unless the DeepCode state showed the task already complete or waiting on the
+        // operator. A restored popup or an already-queued answer still wins, and
+        // `queue_auto_continue` refuses in both cases.
+        if queue_auto_continue(app, state, &project_id) {
+            tracing::info!(
+                project = %project_id,
+                "queued /continue for the started project"
+            );
+        }
     }
 
     let _ = app.emit(
@@ -2769,7 +2922,26 @@ fn spawn_session(
         // A new CLI process starts its own idle clock, and the report left by the previous one
         // (or by a previous run of this project) must not make it look quiet before it paints.
         state.note_user_input(project_id);
-        state.broker(project_id).clear_activity();
+        let broker = state.broker(project_id);
+        broker.clear_activity();
+        // Anything already in the request spool predates this CLI process, so its MCP call is
+        // gone whatever happened to the previous process. A clean stop writes the deferred
+        // sidecar, but a crash or a killed app does not; marking them here is what guarantees
+        // the operator's answer to a restored popup becomes a replay turn instead of being
+        // written and forgotten.
+        match broker.mark_open_deferred() {
+            Ok(count) if count > 0 => tracing::info!(
+                project = %project_id,
+                count,
+                "marked restored requests for replay"
+            ),
+            Ok(_) => {}
+            Err(err) => tracing::warn!(
+                project = %project_id,
+                error = %err,
+                "could not mark restored requests for replay"
+            ),
+        }
     }
     let output_app = app.clone();
     let output_project = project_id.to_string();
@@ -4060,12 +4232,14 @@ fn queue_deferred_replay(
     spawn_replay_flush(app.clone(), project_id.to_string());
 }
 
-/// Queue `/continue` for a project that was resumed on application launch.
+/// Queue `/continue` for a start that resumed an earlier conversation.
 ///
-/// It uses the same replay flusher as a restored popup answer, so it waits for a stable idle
-/// prompt, submits text and Enter separately, and holds operator input until it has gone. A
-/// project with a restored answer already queued does not get this: that answer's replay is
-/// the turn continuation, and adding `/continue` behind it would type into a busy turn.
+/// Called by `start_session_impl` after resolving the global auto-continue setting and the
+/// project's override, so an ordinary Run and launch resume share one rule. It uses the same
+/// replay flusher as a restored popup answer, so it waits for a stable idle prompt, submits
+/// text and Enter separately, and holds operator input until it has gone. A project with a
+/// restored answer already queued does not get this: that answer's replay is the turn
+/// continuation, and adding `/continue` behind it would type into a busy turn.
 pub fn queue_auto_continue(app: &AppHandle, state: &AppState, project_id: &str) -> bool {
     let broker = state.broker(project_id);
     if broker.has_replays() {
@@ -4097,6 +4271,72 @@ pub fn queue_auto_continue(app: &AppHandle, state: &AppState, project_id: &str) 
 /// report is what keeps the prompt out of the old session that is about to be replaced. The
 /// fallback is deliberate: an older image has no activity report, and a prompt that arrives
 /// a little early is still read by the TUI's input buffer.
+/// Whether a popup currently owns this sandbox's conversation.
+fn replay_popup_holds(state: &AppState, project_id: &str) -> bool {
+    state
+        .pending_requests()
+        .iter()
+        .any(|request| request.project == project_id && request.kind.holds_sandbox())
+}
+
+/// Send one replay prompt as text, then Enter after a real gap.
+///
+/// A single chunk containing both is read by the CLI as return-with-text and submits the old
+/// buffer while leaving the text in the prompt. Returns whether Enter was accepted; a failure
+/// to write the text itself is an error the caller requeues, while a failed Enter already has
+/// the text in the prompt and must not paste it again.
+fn send_replay_prompt(state: &AppState, project_id: &str, prompt: &str) -> CmdResult<bool> {
+    write_to_session_internal(state, project_id.to_string(), prompt.to_string())?;
+    std::thread::sleep(Duration::from_millis(120));
+    let mut enter_sent = false;
+    for attempt in 0..2 {
+        match write_to_session_internal(state, project_id.to_string(), "\r".to_string()) {
+            Ok(()) => {
+                enter_sent = true;
+                break;
+            }
+            Err(err) if attempt == 0 => {
+                tracing::warn!(project = %project_id, error = %err, "replay Enter failed; retrying once");
+                std::thread::sleep(Duration::from_millis(150));
+            }
+            Err(err) => {
+                tracing::warn!(
+                    project = %project_id,
+                    error = %err,
+                    "a replay prompt was pasted but its Enter could not be delivered"
+                );
+            }
+        }
+    }
+    Ok(enter_sent)
+}
+
+/// Wait for the activity report to show that submitting the prompt started a turn.
+///
+/// `busy` includes background processes (a dev server keeps it true), so this uses the
+/// narrower `turnBusy` when the image reports it. An older image has no `turnBusy`, in which
+/// case `turn_is_busy` falls back to `busy`.
+fn wait_for_replay_turn_start(
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+    timeout: Duration,
+) -> bool {
+    let began = Instant::now();
+    loop {
+        if !state.is_running(project_id) {
+            return false;
+        }
+        if broker.read_activity().is_some_and(|activity| activity.turn_is_busy()) {
+            return true;
+        }
+        if began.elapsed() >= timeout {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 fn spawn_replay_flush(app: AppHandle, project_id: String) {
     let _ = std::thread::Builder::new()
         .name(format!("deepsand-replay-{project_id}"))
@@ -4110,45 +4350,79 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
                 if state.is_shutting_down() {
                     return;
                 }
-                if state.is_running(&project_id) {
-                    let broker = state.broker(&project_id);
-                    // One idle sample is not enough: the resumed CLI can write an initial
-                    // idle frame while it is still mounting, and submitting then is the case
-                    // where the prompt text appeared but the CLI ignored the Enter. Require a
-                    // fresh report that has stayed idle for a full settle period.
-                    // The activity patch heartbeats every 15s; accept two beats as fresh.
-                    let idle = broker.read_activity().is_some_and(|activity| {
-                        !activity.busy
-                            && now_ms().saturating_sub(activity.at_ms) <= 30_000
-                    });
-                    if idle {
-                        let since = *idle_since.get_or_insert_with(Instant::now);
-                        if since.elapsed() >= Duration::from_millis(500) {
-                            break;
-                        }
-                    } else {
-                        idle_since = None;
+                if !state.is_running(&project_id) {
+                    idle_since = None;
+                    // If the session is gone (stopped, restarted for a grant, or waiting for
+                    // the next Run), leave the replay queued rather than spinning forever.
+                    if started.elapsed() >= Duration::from_secs(90) {
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(250));
+                    continue;
+                }
+                // A popup owns the conversation and may freeze the sandbox. Deliver nothing
+                // until every popup is answered; its answer may queue a replay of its own.
+                if replay_popup_holds(&state, &project_id) {
+                    idle_since = None;
+                    if started.elapsed() >= Duration::from_secs(30 * 60) {
+                        tracing::info!(
+                            project = %project_id,
+                            "a popup stayed open; leaving the replay prompt queued"
+                        );
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(250));
+                    continue;
+                }
+
+                let broker = state.broker(&project_id);
+                let activity = broker.read_activity();
+                // One idle sample is not enough: the resumed CLI can write an initial idle
+                // frame while it is still mounting, and submitting then is the case where the
+                // prompt text appeared but the CLI ignored the Enter. Require a fresh report
+                // that has stayed idle for a full settle period. The activity patch heartbeats
+                // every 15s; accept two beats as fresh.
+                if activity
+                    .as_ref()
+                    .is_some_and(|activity| activity.turn_idle_and_fresh(now_ms(), 30_000))
+                {
+                    let since = *idle_since.get_or_insert_with(Instant::now);
+                    if since.elapsed() >= Duration::from_millis(500) {
+                        break;
                     }
                 } else {
                     idle_since = None;
                 }
+
                 if started.elapsed() >= Duration::from_secs(90) {
-                    if !state.is_running(&project_id) {
-                        return;
+                    match activity.as_ref() {
+                        // An older image has no activity report; writing then is better than
+                        // losing the answer.
+                        None => break,
+                        // A real turn is running. Keep watching for it to end rather than
+                        // abandoning the queued answer at the fallback deadline.
+                        Some(activity)
+                            if activity.turn_busy.is_some() && activity.turn_is_busy() =>
+                        {
+                            if started.elapsed() >= Duration::from_secs(30 * 60) {
+                                tracing::info!(
+                                    project = %project_id,
+                                    "the sandbox stayed busy; leaving its replay prompt queued"
+                                );
+                                return;
+                            }
+                        }
+                        // The old activity shape cannot tell a turn from a background process.
+                        // Leaving the prompt queued is the same conservative answer as before.
+                        Some(activity) if activity.turn_busy.is_none() && activity.busy => {
+                            tracing::info!(
+                                project = %project_id,
+                                "the resumed sandbox is busy; leaving its replay prompt queued"
+                            );
+                            return;
+                        }
+                        Some(_) => break,
                     }
-                    // An older image may have no activity report; writing then is better than
-                    // losing the answer. A fresh report that still says "busy" means a turn is
-                    // running, so leave the prompt queued for the next time the CLI is idle
-                    // rather than typing into the middle of it.
-                    if state
-                        .broker(&project_id)
-                        .read_activity()
-                        .is_some_and(|activity| activity.busy)
-                    {
-                        tracing::info!("the resumed sandbox is busy; leaving its replay prompt queued");
-                        return;
-                    }
-                    break;
                 }
                 std::thread::sleep(Duration::from_millis(250));
             }
@@ -4166,75 +4440,113 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
             }
             state.begin_replay_input(&project_id);
 
+            let mut remaining = prompts.into_iter();
             let mut failed: Option<(String, String)> = None;
-            for prompt in prompts {
-                // A popup that appeared between queueing `/continue` and reaching the prompt
-                // owns the conversation now. Drop this automatic prompt rather than typing into
-                // a frozen sandbox; the operator's answer will resume the turn instead.
-                if prompt == "/continue"
-                    && state.pending_requests().iter().any(|request| {
-                        request.project == project_id && request.kind.holds_sandbox()
-                    })
-                {
-                    tracing::info!(
-                        project = %project_id,
-                        "a popup is waiting; skipping automatic /continue"
-                    );
-                    continue;
-                }
-                // Text and Enter deliberately go in separate writes. The CLI's input parser
-                // treats one chunk containing both as a return key with text attached and
-                // submits the existing buffer without inserting the chunk; waiting lets the
-                // text land in the buffer first, then the Enter submits it.
-                if let Err(err) =
-                    write_to_session_internal(&state, project_id.clone(), prompt.clone())
-                {
-                    failed = Some((prompt, err));
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(80));
-                for attempt in 0..2 {
-                    match write_to_session_internal(
-                        &state,
-                        project_id.clone(),
-                        "\r".to_string(),
-                    ) {
-                        Ok(()) => break,
-                        Err(err) if attempt == 0 => {
-                            tracing::warn!(project = %project_id, error = %err, "replay Enter failed; retrying once");
-                            std::thread::sleep(Duration::from_millis(120));
-                        }
-                        Err(err) => {
-                            // The text is already in the prompt. Do not requeue the whole
-                            // prompt, which would paste it a second time; release the held
-                            // input so the operator can submit it by hand.
-                            tracing::warn!(project = %project_id, error = %err, "a replay prompt was pasted but its Enter could not be delivered");
-                            break;
-                        }
+            while let Some(prompt) = remaining.next() {
+                // A popup that appeared between queueing and reaching the prompt owns the
+                // conversation now. `/continue` is dropped -- the operator's answer resumes the
+                // turn instead -- while a restored answer stays queued for after the popup.
+                if replay_popup_holds(&state, &project_id) {
+                    if prompt == "/continue" {
+                        tracing::info!(
+                            project = %project_id,
+                            "a popup is waiting; skipping automatic /continue"
+                        );
+                        continue;
                     }
+                    let _ = broker.queue_replay(&prompt);
+                    for rest in remaining.by_ref() {
+                        let _ = broker.queue_replay(&rest);
+                    }
+                    drop(flush_guard);
+                    spawn_replay_flush(app.clone(), project_id);
+                    return;
                 }
-                std::thread::sleep(Duration::from_millis(180));
-                // A prompt that submitted starts a turn, so the next fresh activity report is
-                // busy. If it is still idle, the Enter did not take (or was ignored while the
-                // prompt was still mounting); one more Enter on the now-empty buffer is
-                // harmless when the first did work and submits the text when it did not.
-                if broker
-                    .read_activity()
-                    .is_some_and(|activity| !activity.busy)
-                {
-                    std::thread::sleep(Duration::from_millis(120));
+                let enter_sent = match send_replay_prompt(&state, &project_id, &prompt) {
+                    Ok(sent) => sent,
+                    Err(err) => {
+                        failed = Some((prompt, err));
+                        break;
+                    }
+                };
+                let activity_known = broker.read_activity().is_some();
+                let mut submitted = enter_sent
+                    && wait_for_replay_turn_start(
+                        &state,
+                        &broker,
+                        &project_id,
+                        Duration::from_millis(2500),
+                    );
+                if !submitted && enter_sent {
+                    // A prompt that submitted starts a turn, so the activity report turns busy.
+                    // If it is still idle, the Enter did not take (or was ignored while Ink was
+                    // still mounting): one more Enter on the now-empty buffer is harmless when
+                    // the first did work and submits the text when it did not.
+                    std::thread::sleep(Duration::from_millis(180));
                     let _ = write_to_session_internal(
                         &state,
                         project_id.clone(),
                         "\r".to_string(),
                     );
-                    std::thread::sleep(Duration::from_millis(120));
+                    submitted = wait_for_replay_turn_start(
+                        &state,
+                        &broker,
+                        &project_id,
+                        Duration::from_millis(1500),
+                    );
                 }
+                if !submitted
+                    && enter_sent
+                    && activity_known
+                    && broker
+                        .read_activity()
+                        .is_some_and(|activity| !activity.turn_is_busy())
+                {
+                    // Text and Enter can still be coalesced into one read while a cold-start
+                    // CLI is busy rendering; the parser then submits the old buffer and leaves
+                    // the text sitting in the prompt. Ctrl+U clears that line, and one clean
+                    // resend puts the prompt into the conversation instead of stranding it.
+                    tracing::warn!(
+                        project = %project_id,
+                        "the replay prompt was not submitted; clearing and retrying it once"
+                    );
+                    let _ = write_to_session_internal(
+                        &state,
+                        project_id.clone(),
+                        "\u{15}".to_string(),
+                    );
+                    std::thread::sleep(Duration::from_millis(100));
+                    match send_replay_prompt(&state, &project_id, &prompt) {
+                        Ok(true) => {
+                            submitted = wait_for_replay_turn_start(
+                                &state,
+                                &broker,
+                                &project_id,
+                                Duration::from_millis(2500),
+                            );
+                        }
+                        Ok(false) => {}
+                        Err(err) => {
+                            failed = Some((prompt, err));
+                            break;
+                        }
+                    }
+                }
+                if !submitted && enter_sent && activity_known {
+                    tracing::warn!(
+                        project = %project_id,
+                        "a replay prompt could not be confirmed as submitted"
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(180));
             }
 
             if let Some((prompt, err)) = failed {
                 tracing::warn!(project = %project_id, error = %err, "a replay prompt could not be delivered");
                 let _ = broker.queue_replay(&prompt);
+                for rest in remaining.by_ref() {
+                    let _ = broker.queue_replay(&rest);
+                }
                 drop(flush_guard);
                 if state.is_running(&project_id) {
                     // The session was there but the write was refused. A later attempt is
@@ -4921,7 +5233,9 @@ async fn restart_after_grant(app: AppHandle, project_id: String) {
     tokio::time::sleep(Duration::from_millis(2500)).await;
     let state = app.state::<AppState>();
     state.stop_session_internal(&project_id);
-    let _ = start_session(app.clone(), state, project_id, Some(true), None).await;
+    // A grant-triggered restart is a background start: its failure has no caller waiting to
+    // show it, so it keeps the SESSION_STATUS error event.
+    let _ = start_session_impl(&app, &state, project_id, Some(true), false).await;
 }
 
 /// Hold the project's sandbox still while an operator decision is open or the agent has been
@@ -6103,11 +6417,9 @@ pub async fn cancel_build(app: AppHandle, image: Option<String>) -> CmdResult<Ve
 /* Attachments                                                               */
 /* ------------------------------------------------------------------------- */
 
-/// Where things pasted or dropped into the terminal land inside the sandbox.
-///
-/// The sandbox's own state directory rather than the workspace: a screenshot is not part of the
-/// repository, the agent can read this path, and it survives with the session volume.
-const ATTACHMENTS_DIR: &str = "/home/deepcode/.deepcode/attachments";
+/// The two host attachment directories live in `deepsand_core::attachments`, shared with the
+/// presentation validator so a file the host placed can always be named in an answer.
+use deepsand_core::attachments::{dropped_file_dir, warns_about_size, ATTACHMENTS_DIR, INCOMING_DIR};
 
 /// The largest attachment. These bytes travel through the app's memory and then through
 /// `docker exec`'s stdin, so a dropped disk image should be a message rather than a hang.
@@ -6132,19 +6444,39 @@ const MAX_FOLDER_ENTRIES: usize = 20_000;
 const MAX_FOLDER_DEPTH: usize = 64;
 const FOLDER_COPY_TIMEOUT: Duration = Duration::from_secs(600);
 
-/// Where a file dropped from **outside** the project's permitted directories is put.
+/// Run host→container work while a decision freeze may be holding the container.
 ///
-/// Deliberately not the workspace and deliberately not the state volume:
-///
-/// * Not the workspace, because a permitted directory is usually a git repository, and a file
-///   dragged in for one question must not be swept into the next `git add -A`.
-/// * Not the state volume, because these files are inputs to a conversation rather than part
-///   of the project; `/tmp` is a tmpfs here, so they go away with the container instead of
-///   quietly accumulating.
-///
-/// It is writable and readable in every mode: `/tmp` is mounted as a tmpfs by the plan, and
-/// the write runs through `docker exec` as root.
-const ATTACHMENT_DROP_DIR: &str = "/tmp/deepsand-incoming";
+/// A presentation or permission dialog pauses the container, and a paused container refuses
+/// `docker exec` outright -- so an upload from an HTML or image field failed before it began.
+/// Copying an operator-chosen attachment is host work, not an answer to the pending decision,
+/// so the sandbox is thawed for the operation and put back immediately afterwards. The frozen
+/// flag is left as it was unless pausing back fails, in which case the watcher can try again.
+fn with_thawed_container<T>(
+    state: &AppState,
+    project_id: &str,
+    container: &str,
+    docker: &Docker,
+    work: impl FnOnce() -> CmdResult<T>,
+) -> CmdResult<T> {
+    let thawed = if state.is_frozen(project_id) {
+        if !docker.unpause_container_within(container, Docker::START_LEASH) {
+            return Err(
+                "the sandbox is held by an open popup and did not resume, so the file could \
+                 not be copied in."
+                    .to_string(),
+            );
+        }
+        true
+    } else {
+        false
+    };
+    let result = work();
+    if thawed && !docker.pause_container(container) {
+        state.clear_frozen(project_id);
+        tracing::warn!("an attachment finished but the sandbox could not be paused again");
+    }
+    result
+}
 
 /// A safe name for an attachment, prefixed so two pastes never collide.
 ///
@@ -6228,35 +6560,55 @@ fn put_attachment(
         "{ATTACHMENTS_DIR}/{}",
         attachment_name(suggested, deepsand_core::now_ms().max(0) as u64)
     );
-    docker
-        .make_dirs_in_container(container, ATTACHMENTS_DIR)
-        .map_err(|err| format!("could not prepare the sandbox's attachments directory: {err}"))?;
-    docker
-        .write_into_container(container, &path, bytes)
-        .map_err(|err| format!("could not write {suggested} into the sandbox: {err}"))?;
-    // A write that says it worked is still a claim. The agent is about to be handed this path,
-    // and a path to nothing is worse than a refusal that names the problem.
-    if !docker.container_has_file(container, &path).map_err(fail)? {
-        return Err(format!(
-            "{suggested} was written but the sandbox cannot read {path} back, so it was not              attached. Paste it again if the sandbox was restarted."
-        ));
-    }
-    Ok(path)
+    // A presentation holds the sandbox paused while it waits for an answer; a paused container
+    // refuses `docker exec`, so copying the operator's chosen file is done with the container
+    // thawed for this one host operation and paused again immediately afterwards.
+    with_thawed_container(state, project_id, container, &docker, || {
+        docker
+            .make_dirs_in_container(container, ATTACHMENTS_DIR)
+            .map_err(|err| format!("could not prepare the sandbox's attachments directory: {err}"))?;
+        docker
+            .write_into_container(container, &path, bytes)
+            .map_err(|err| format!("could not write {suggested} into the sandbox: {err}"))?;
+        // A write that says it worked is still a claim. The agent is about to be handed this
+        // path, and a path to nothing is worse than a refusal that names the problem.
+        if !docker.container_has_file(container, &path).map_err(fail)? {
+            return Err(format!(
+                "{suggested} was written but the sandbox cannot read {path} back, so it was not              attached. Paste it again if the sandbox was restarted."
+            ));
+        }
+        Ok(path)
+    })
 }
 
 /// Attach paths from a drop.
 ///
 /// A path the sandbox can already see -- inside the workspace *or inside a grant* -- is named
 /// where the sandbox sees it, and nothing is copied. A file from outside is outside the
-/// project's permitted directories: it is copied into a disposable directory, and only after
-/// the operator has said yes (unless they have turned the warning off). A **directory** from
-/// outside is not copied or granted here at all: it is returned in `AttachmentView::folders`,
-/// and the window asks whether to grant access or copy the tree in.
+/// project's permitted directories: it is copied in, and only after the operator has said yes
+/// to the outside warning (unless they have turned that off) and, for a large file, to the
+/// size warning. A **directory** from outside is not copied or granted here at all: it is
+/// returned in `AttachmentView::folders`, and the window asks whether to grant access or copy
+/// the tree in.
+///
+/// The four-argument form is kept as the default entry point (large files are unconfirmed, so
+/// the first call reports them). The command uses the confirmed form.
 pub fn attach_paths_impl(
     state: &AppState,
     project_id: &str,
     paths: Vec<String>,
     confirmed_outside: bool,
+) -> CmdResult<AttachmentView> {
+    attach_paths_confirmed_impl(state, project_id, paths, confirmed_outside, false)
+}
+
+/// Attach paths with both the outside and the large-file confirmations.
+pub fn attach_paths_confirmed_impl(
+    state: &AppState,
+    project_id: &str,
+    paths: Vec<String>,
+    confirmed_outside: bool,
+    confirmed_large: bool,
 ) -> CmdResult<AttachmentView> {
     let (project, grants, warn) = {
         let guard = store(state);
@@ -6267,119 +6619,155 @@ pub fn attach_paths_impl(
         (project, grants, warn)
     };
     let container = attachment_container(state, project_id)?;
+    let docker = state.docker().map_err(fail)?;
 
     let mut view = AttachmentView {
         paths: Vec::new(),
         problems: Vec::new(),
         outside: Vec::new(),
         folders: Vec::new(),
+        large: Vec::new(),
     };
 
-    for raw in paths {
-        // Canonical first: a symlink or a `..` must not be able to name something outside a
-        // permitted directory and be treated as if it were inside one.
-        let Ok(canonical) = std::fs::canonicalize(&raw) else {
-            view.problems.push(format!("{raw} could not be read"));
-            continue;
-        };
+    with_thawed_container(state, project_id, &container, &docker, || {
+        for raw in paths {
+            // Canonical first: a symlink or a `..` must not be able to name something outside a
+            // permitted directory and be treated as if it were inside one.
+            let Ok(canonical) = std::fs::canonicalize(&raw) else {
+                view.problems.push(format!("{raw} could not be read"));
+                continue;
+            };
 
-        // A file the sandbox already sees -- in the workspace or under a grant -- needs no
-        // copy at all: the path it needs is the mount path. This is the same rule for both,
-        // because from the sandbox's point of view a grant is just another mount.
-        if let Some(sandbox_path) = deepsand_core::attachments::in_sandbox_path(
-            &canonical,
-            Path::new(&project.root_dir),
-            &grants,
-        ) {
-            view.paths.push(sandbox_path);
-            continue;
-        }
-
-        let meta = match std::fs::metadata(&canonical) {
-            Ok(meta) => meta,
-            Err(err) => {
-                view.problems.push(format!("{raw} could not be read: {err}"));
+            // A file the sandbox already sees -- in the workspace or under a grant -- needs no
+            // copy at all: the path it needs is the mount path. This is the same rule for both,
+            // because from the sandbox's point of view a grant is just another mount.
+            if let Some(sandbox_path) = deepsand_core::attachments::in_sandbox_path(
+                &canonical,
+                Path::new(&project.root_dir),
+                &grants,
+            ) {
+                view.paths.push(sandbox_path);
                 continue;
             }
-        };
-        let name = canonical
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_else(|| "file".to_string());
 
-        if meta.is_dir() {
-            // A folder has two possible answers -- a mount, or a copy -- and they mean
-            // different things. Return it untouched; the window asks which one the operator
-            // wants before anything is written or granted.
-            view.folders.push(canonical.to_string_lossy().to_string());
-            continue;
-        }
-        // Streamed from its path, rather than read into memory and sent with `docker cp` as it
-        // used to be. Reading it in put a ceiling on it that had nothing to do with what the
-        // sandbox can hold, and copying it asked the daemon to be able to see the drive it is
-        // on, which is what a file from outside the project directory trips over.
-        if meta.len() > MAX_DROPPED_BYTES {
-            view.problems.push(format!(
-                "{} is {} MB, and the limit for a dropped file is {} MB.",
-                name,
-                meta.len() / (1024 * 1024),
-                MAX_DROPPED_BYTES / (1024 * 1024)
-            ));
-            continue;
-        }
+            let meta = match std::fs::metadata(&canonical) {
+                Ok(meta) => meta,
+                Err(err) => {
+                    view.problems.push(format!("{raw} could not be read: {err}"));
+                    continue;
+                }
+            };
+            let name = canonical
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_else(|| "file".to_string());
 
-        // Outside every permitted directory. The window shows what that means and asks; the
-        // list is returned before anything is copied, so a refusal costs nothing.
-        if warn && !confirmed_outside {
-            view.outside.push(canonical.to_string_lossy().to_string());
-            continue;
-        }
+            if meta.is_dir() {
+                // A folder has two possible answers -- a mount, or a copy -- and they mean
+                // different things. Return it untouched; the window asks which one the operator
+                // wants before anything is written or granted.
+                view.folders.push(canonical.to_string_lossy().to_string());
+                continue;
+            }
+            // Streamed from its path, rather than read into memory and sent with `docker cp` as
+            // it used to be. Reading it in put a ceiling on it that had nothing to do with what
+            // the sandbox can hold, and copying it asked the daemon to be able to see the drive
+            // it is on, which is what a file from outside the project directory trips over.
+            if meta.len() > MAX_DROPPED_BYTES {
+                view.problems.push(format!(
+                    "{} is {} MB, and the limit for a dropped file is {} MB.",
+                    name,
+                    meta.len() / (1024 * 1024),
+                    MAX_DROPPED_BYTES / (1024 * 1024)
+                ));
+                continue;
+            }
 
-        // Into the disposable directory, never the workspace: a dropped file is not part of
-        // the repository, and a `git add -A` after a screenshot should not pick it up.
-        let dest = attachment_name(&name, deepsand_core::now_ms().max(0) as u64);
-        let inside = format!("{ATTACHMENT_DROP_DIR}/{dest}");
-        let docker = state.docker().map_err(fail)?;
-        // A text file small enough to hold in memory is inspected before it is copied. Larger
-        // files keep the streaming path untouched; the model-request redactor still covers a
-        // secret the agent reads out of one and sends.
-        let redacted = if meta.len() <= MAX_REDACT_ATTACHMENT_BYTES {
-            std::fs::read(&canonical)
-                .ok()
-                .and_then(|bytes| redact_attachment(state, project_id, &name, &bytes))
-        } else {
-            None
-        };
-        let written = if let Some(bytes) = redacted {
-            docker
-                .make_dirs_in_container(&container, ATTACHMENT_DROP_DIR)
-                .and_then(|()| docker.write_into_container(&container, &inside, &bytes))
-        } else {
-            docker.write_file_into_container(&container, ATTACHMENT_DROP_DIR, &dest, &canonical)
-        };
-        match written {
-            Ok(()) => match docker.container_has_file(&container, &inside) {
-                Ok(true) => view.paths.push(inside),
-                Ok(false) => view.problems.push(format!(
-                    "{name} was copied but the sandbox cannot see {inside}, so it was not attached.                      Paste or drop it again if the sandbox was restarted."
-                )),
+            // Both questions are collected before anything is copied. The window shows what
+            // each means and calls again with the confirmations, so a refusal costs nothing
+            // and a large file outside the project asks once instead of twice.
+            let needs_outside = warn && !confirmed_outside;
+            let needs_large = warns_about_size(meta.len()) && !confirmed_large;
+            if needs_outside {
+                view.outside.push(canonical.to_string_lossy().to_string());
+            }
+            if needs_large {
+                view.large.push(AttachmentLargeFile {
+                    path: canonical.to_string_lossy().to_string(),
+                    size_bytes: meta.len(),
+                });
+            }
+            if needs_outside || needs_large {
+                continue;
+            }
+
+            // Never the workspace: a dropped file is not part of the repository, and a
+            // `git add -A` after a screenshot should not pick it up. Large files go to the
+            // disk-backed state volume because `/tmp` is a RAM-limited tmpfs and a 1.4 GB
+            // file there can take the container (and the VM) down with an OOM kill.
+            let dir = dropped_file_dir(meta.len());
+            let dest = attachment_name(&name, deepsand_core::now_ms().max(0) as u64);
+            let inside = format!("{dir}/{dest}");
+            // A text file small enough to hold in memory is inspected before it is copied.
+            // Larger files keep the streaming path untouched; the model-request redactor still
+            // covers a secret the agent reads out of one and sends.
+            let redacted = if meta.len() <= MAX_REDACT_ATTACHMENT_BYTES {
+                std::fs::read(&canonical)
+                    .ok()
+                    .and_then(|bytes| redact_attachment(state, project_id, &name, &bytes))
+            } else {
+                None
+            };
+            let written = if let Some(bytes) = redacted {
+                docker
+                    .make_dirs_in_container(&container, dir)
+                    .and_then(|()| docker.write_into_container(&container, &inside, &bytes))
+            } else {
+                docker.write_file_into_container(&container, dir, &dest, &canonical)
+            };
+            match written {
+                Ok(()) => match docker.container_has_file(&container, &inside) {
+                    Ok(true) => view.paths.push(inside),
+                    Ok(false) => view.problems.push(format!(
+                        "{name} was copied but the sandbox cannot see {inside}, so it was not attached.                      Paste or drop it again if the sandbox was restarted."
+                    )),
+                    Err(err) => view.problems.push(err.to_string()),
+                },
                 Err(err) => view.problems.push(err.to_string()),
-            },
-            Err(err) => view.problems.push(err.to_string()),
+            }
         }
-    }
+        Ok(())
+    })?;
 
     Ok(view)
 }
 
+/// Copy dropped files into the sandbox.
+///
+/// Async because a dropped file can be gigabytes and streaming it would otherwise hold the
+/// window's UI thread for the whole copy.
 #[tauri::command]
-pub fn attach_paths(
-    state: State<'_, AppState>,
+pub async fn attach_paths(
+    app: AppHandle,
     project_id: String,
     paths: Vec<String>,
     confirmed_outside: bool,
+    confirmed_large: Option<bool>,
 ) -> CmdResult<AttachmentView> {
-    attach_paths_impl(&state, &project_id, paths, confirmed_outside)
+    let handle = app.clone();
+    let confirmed_large = confirmed_large.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        attach_paths_confirmed_impl(
+            &state,
+            &project_id,
+            paths,
+            confirmed_outside,
+            confirmed_large,
+        )
+    })
+    .await
+    .map_err(|err| format!("the attachment could not be completed: {err}"))?
 }
 
 /// Attach bytes with no path of their own: what a pasted image or file gives the window.
@@ -6401,6 +6789,7 @@ pub fn attach_bytes_impl(
         // A pasted image has no host path, so it is never "outside" anything.
         outside: Vec::new(),
         folders: Vec::new(),
+        large: Vec::new(),
     };
     match put_attachment(state, project_id, &container, &name, &bytes) {
         Ok(path) => view.paths.push(path),
@@ -6410,13 +6799,19 @@ pub fn attach_bytes_impl(
 }
 
 #[tauri::command]
-pub fn attach_bytes(
-    state: State<'_, AppState>,
+pub async fn attach_bytes(
+    app: AppHandle,
     project_id: String,
     name: String,
     base64_data: String,
 ) -> CmdResult<AttachmentView> {
-    attach_bytes_impl(&state, &project_id, name, base64_data)
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        attach_bytes_impl(&state, &project_id, name, base64_data)
+    })
+    .await
+    .map_err(|err| format!("the attachment could not be completed: {err}"))?
 }
 
 /// What a folder staging pass counted, and what it had to leave behind.
@@ -6527,7 +6922,7 @@ pub fn copy_folder_impl(
         .unwrap_or_else(|| "folder".to_string());
     let stamp = deepsand_core::now_ms().max(0) as u64;
     let dest = attachment_name(&name, stamp);
-    let inside = format!("{ATTACHMENT_DROP_DIR}/{dest}");
+    let inside = format!("{INCOMING_DIR}/{dest}");
     let staging = std::env::temp_dir().join(format!(
         "deepsand-folder-{}-{}",
         std::process::id(),
@@ -6539,6 +6934,9 @@ pub fn copy_folder_impl(
         problems: Vec::new(),
         outside: Vec::new(),
         folders: Vec::new(),
+        // A folder has its own grant-versus-copy dialog, so it never needs the large-file
+        // confirmation this list drives for single dropped files.
+        large: Vec::new(),
     };
     let outcome: CmdResult<usize> = (|| {
         std::fs::create_dir_all(&staging).map_err(|err| {
@@ -6960,6 +7358,14 @@ fn set_clipboard(text: &str) -> std::result::Result<(), String> {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
+        // A GUI app must not flash a console window for the clip helper either; the same
+        // mistake as the docker spawn on the upload path.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt as _;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
         let Ok(mut child) = command.spawn() else {
             continue;
         };
@@ -7718,6 +8124,23 @@ pub fn build_runtime_image_impl(
         // emptying on one of those would throw away minutes of compiling for nothing.
         match &result {
             Ok(()) => {
+                // A Run waiting for this build resumes as soon as the image exists, while this
+                // thread still has to fill the tools cache. Filling it starts another container
+                // with a host bind mount; on Docker Desktop that raced the Run's mount probe
+                // (`docker create` + `docker cp`) and wedged the file-sharing layer: the probe
+                // timed out at 15s and the fill at 120s on the first Run after a build. Let the
+                // in-flight start finish its probe and sandbox creation first. Bounded, and a
+                // background build with no start waiting fills immediately.
+                let state = tauri::Manager::state::<AppState>(&app_handle);
+                if state.any_starting() {
+                    let line = "deepsand: the tools cache will be filled after the sandbox finishes starting";
+                    write(line);
+                    let _ = app_handle.emit(events::BUILD_LOG, serde_json::json!({ "line": line }));
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
+                    while state.any_starting() && std::time::Instant::now() < deadline {
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                    }
+                }
                 let line = if fill_tool_cache(&docker, &image, &tool_cache) {
                     "deepsand: the tools cache was filled from this build"
                 } else {
@@ -8144,6 +8567,13 @@ pub fn restart_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
     docker
         .await_runtime(&image, deepsand_core::docker::ENGINE_RECOVERY_DEADLINE)
         .map_err(|err| {
+            // A restart that still cannot start a container is the definition of a wedge. Keep
+            // the verdict so the window's restart control stays in front of the operator and a
+            // plain Run does not spend the whole deadline trying to start a daemon that a start
+            // cannot reach.
+            state
+                .runtime_wedged
+                .store(true, std::sync::atomic::Ordering::SeqCst);
             format!(
                 "Docker's container runtime did not answer after the restart: {err}. Docker Desktop \
                  can take a minute to come up; if it is still starting, try again in a moment."
@@ -8199,6 +8629,13 @@ pub fn start_docker_runtime_impl(state: &AppState) -> CmdResult<()> {
     docker
         .await_runtime(&image, deepsand_core::docker::ENGINE_RECOVERY_DEADLINE)
         .map_err(|err| {
+            // A start that leaves the engine silent is not the neutral stopped state any more:
+            // it is a daemon that was found unwell. Remembering that is what makes the status
+            // strip say "the runtime is not answering" and put the restart control in front of
+            // the operator, instead of offering another Run that would wait the same deadline.
+            state
+                .runtime_wedged
+                .store(true, std::sync::atomic::Ordering::SeqCst);
             format!(
                 "Docker Desktop did not answer after it was started: {err}. Docker Desktop can \
                  take a minute to come up; if it is still starting, try again in a moment."
@@ -8305,6 +8742,21 @@ pub fn shutdown_cleanup(state: &AppState) {
 }
 
 pub fn cleanup_orphans_impl(state: &AppState) -> CmdResult<Vec<String>> {
+    // Take the cleanup gate before checking `any_starting`: a start waiting to probe waits
+    // for a cleanup already in progress, and a start that already holds the gate makes this
+    // check true so nothing is deleted underneath its probe. On exit there is no probe to
+    // protect and the shutdown budget is short, so cleanup proceeds without waiting.
+    let _gate = if state.is_shutting_down() {
+        None
+    } else {
+        Some(state.cleanup_gate())
+    };
+    // A start knows which containers it is creating and is running the sharing probe; removing
+    // containers underneath it is how Docker Desktop's bind-mount layer wedged here.
+    if !state.is_shutting_down() && state.any_starting() {
+        tracing::debug!("orphan cleanup skipped: a sandbox start is in flight");
+        return Ok(Vec::new());
+    }
     let docker = state.docker().map_err(fail)?;
     let live = state.live_container_names();
     let running = crate::owners::running_deepsand_pids();
@@ -8472,13 +8924,31 @@ pub fn list_containers_impl(state: &AppState) -> CmdResult<Vec<ContainerView>> {
 /// This never removes a container a live session owns or one inside the grace period, because
 /// the decision is [`container_views`]' and it has already been made there.
 pub fn remove_abandoned_containers_impl(state: &AppState) -> CmdResult<Vec<String>> {
+    // Serialised against the start path's sharing probe: wait for a cleanup already running,
+    // then re-check whether a start owns the gate.
+    let _gate = state.cleanup_gate();
+    // An in-flight start is using the sharing probe (create + cp + rm through Docker Desktop's
+    // bind-mount layer); deleting bind-mounted containers at the same time can wedge it.
+    if state.any_starting() {
+        tracing::debug!("abandoned-container cleanup skipped: a sandbox start is in flight");
+        return Ok(Vec::new());
+    }
     let docker = state.docker().map_err(fail)?;
     let mut removed = Vec::new();
     for view in container_views(state)? {
         let Some(reason) = view.abandoned_reason.clone() else {
             continue;
         };
-        docker.remove_container(&view.name);
+        if !docker.remove_container(&view.name) {
+            // A failed removal means the daemon did not answer; trying the next container would
+            // just spend another leash. Report nothing removed rather than claiming cleanup.
+            tracing::warn!(
+                container = %view.name,
+                reason = %reason,
+                "could not remove an abandoned sandbox container; leaving it for a later sweep"
+            );
+            break;
+        }
         tracing::info!(container = %view.name, reason = %reason, "removed an abandoned sandbox container");
         removed.push(view.name);
     }
@@ -9363,13 +9833,19 @@ mod early_input_tests {
     fn the_start_state_is_visible_for_as_long_as_the_backend_holds_it() {
         let state = state("deepsand-start-state-test");
         assert!(!state.is_starting("p"));
+        assert!(!state.any_starting());
         let guard = state.begin_start("p").expect("a start");
         assert!(state.is_starting("p"));
+        assert!(
+            state.any_starting(),
+            "a build filling the tools cache has to see that a start is in flight"
+        );
         drop(guard);
         assert!(
             !state.is_starting("p"),
             "the guard drop has to clear the state the buttons read"
         );
+        assert!(!state.any_starting());
     }
 
     /// Holding is only for a start. A write with no session and no start still has nowhere to
@@ -9443,5 +9919,157 @@ mod early_input_tests {
             64 * 1024,
             "the replay hold is for a moment's typing, not an unbounded transcript"
         );
+    }
+}
+
+#[cfg(test)]
+mod auto_continue_tests {
+    use super::*;
+    use deepsand_core::model::{AppSettings, AutoContinueMode};
+
+    /// The project override is a stored tri-state, not a copy of the current global answer:
+    /// disabled beats a global on, enabled beats a global off, and default follows the global.
+    #[test]
+    fn a_projects_auto_continue_override_is_stored_and_resolved_against_the_global_default() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-auto-continue-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workspace = dir.parent().unwrap().join(format!(
+            "deepsand-auto-continue-ws-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&workspace).unwrap();
+        let state = AppState::new(Store::fallback(dir.clone()), None);
+        let project = state
+            .store
+            .lock()
+            .unwrap()
+            .create_project("P", &workspace.to_string_lossy())
+            .expect("a project");
+
+        let disabled = update_project_settings_impl(
+            &state,
+            project.id.clone(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(AutoContinueMode::Disabled),
+            None,
+            None,
+        )
+        .expect("project settings update");
+        assert_eq!(disabled.auto_continue_on_start, AutoContinueMode::Disabled);
+        assert!(AppSettings::default().auto_continue_on_start);
+        assert!(!state
+            .store
+            .lock()
+            .unwrap()
+            .project(&project.id)
+            .unwrap()
+            .auto_continues_on_start(true));
+
+        let enabled = update_project_settings_impl(
+            &state,
+            project.id.clone(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(AutoContinueMode::Enabled),
+            None,
+            None,
+        )
+        .expect("project settings update");
+        assert_eq!(enabled.auto_continue_on_start, AutoContinueMode::Enabled);
+        assert!(state
+            .store
+            .lock()
+            .unwrap()
+            .project(&project.id)
+            .unwrap()
+            .auto_continues_on_start(false));
+
+        let inherited = update_project_settings_impl(
+            &state,
+            project.id.clone(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(AutoContinueMode::Default),
+            None,
+            None,
+        )
+        .expect("project settings update");
+        assert_eq!(inherited.auto_continue_on_start, AutoContinueMode::Default);
+        assert!(state
+            .store
+            .lock()
+            .unwrap()
+            .project(&project.id)
+            .unwrap()
+            .auto_continues_on_start(true));
+
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(workspace);
+    }
+}
+
+#[cfg(test)]
+mod start_error_reporting_tests {
+    use super::*;
+
+    /// A build failure is announced by BUILD_DONE with the build's own detail; the start's
+    /// trailing "image was not built" is the same failure and must not become a second box.
+    /// A timeout that is still building, or a mount failure, is a different failure.
+    #[test]
+    fn a_build_failure_is_not_announced_twice_as_a_start_failure() {
+        assert!(start_failure_is_build_failure(
+            "the runtime image for this project could not be built, so the sandbox cannot start: no pin"
+        ));
+        assert!(start_failure_is_build_failure(
+            "the runtime image for this project was not built, so the sandbox cannot start: image is not built and nothing is building it"
+        ));
+        assert!(!start_failure_is_build_failure(
+            "the runtime image for this project was not built, so the sandbox cannot start: image was still being built after thirty minutes"
+        ));
+        assert!(!start_failure_is_build_failure(
+            "The Workspace directory C:/x cannot be read by a container."
+        ));
+    }
+}
+
+#[cfg(test)]
+mod cleanup_guard_tests {
+    use super::*;
+
+    fn state(name: &str) -> AppState {
+        AppState::new(Store::fallback(std::env::temp_dir().join(name)), None)
+    }
+
+    /// Deleting bind-mounted containers while a start's sharing probe is running wedged
+    /// Docker Desktop's file sharing layer here and left another stale probe behind. Both
+    /// cleanup entry points must stand down while any start holds `begin_start`.
+    #[test]
+    fn cleanup_never_removes_containers_while_a_start_is_in_flight() {
+        let state = state("deepsand-cleanup-guard-test");
+        let guard = state.begin_start("p").expect("a start");
+        assert!(
+            cleanup_orphans_impl(&state).unwrap().is_empty(),
+            "startup/exit orphan cleanup must skip an active start"
+        );
+        assert!(
+            remove_abandoned_containers_impl(&state).unwrap().is_empty(),
+            "the periodic sweep must skip an active start"
+        );
+        drop(guard);
     }
 }

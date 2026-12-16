@@ -1,9 +1,10 @@
 ---
 title: Fonctionnalités du bureau
 description: >-
-  Aperçus des agents, champs d'image et de fichier, fin d'une exécution, reprise de projets,
-  fermeture complète, comportement au démarrage et dans la barre d'état, mises à jour des outils,
-  partages Docker Desktop et accès à distance.
+  Aperçus des agents, champs d'image et de fichier, fin d'une exécution, reprise et poursuite
+  automatique des projets, fermeture complète, comportement de démarrage et de barre d'état, mises à
+  jour des outils, récupération et partages Docker Desktop, compatibilité Windows et accès à
+  distance.
 ---
 
 # Fonctionnalités du bureau
@@ -33,7 +34,7 @@ Un aperçu d'image accepte les fichiers PNG, JPEG, GIF et WebP de `/workspace` o
 
 L'assistant peut ajouter des boutons, des champs de texte, des champs d'image, des champs de fichier ou un court formulaire de question sous un aperçu. Ces contrôles sont facultatifs et l'assistant choisit leurs étiquettes. Un bouton envoie son identifiant d'action ; un champ de texte envoie ce que vous tapez. Une réponse carrousel indique également à l’assistant quelle image vous regardiez.
 
-Un **champ d'image** ouvre le sélecteur d'images natif ou accepte un fichier PNG, JPEG, GIF ou WebP déposé. Un **champ de fichier** accepte n'importe quel fichier. L'un ou l'autre peut également accepter un dossier supprimé : Deepsand demande s'il faut accorder au dossier un accès en lecture, lui accorder un accès en lecture/écriture ou le copier dans le dossier entrant temporaire du bac à sable. Un fichier ou un dossier dans `/workspace` ou une subvention est nommé là où le bac à sable le voit déjà ; tout ce qui vient d'ailleurs est copié dans `/tmp/deepsand-incoming` après votre confirmation. Seuls les chemins sandbox sont renvoyés au modèle, jamais un chemin hôte.
+Un **champ d'image** ouvre le sélecteur d'images natif ou accepte un fichier PNG, JPEG, GIF ou WebP déposé. Un **champ de fichier** accepte n'importe quel fichier. L'un ou l'autre peut également accepter un dossier supprimé : Deepsand demande s'il faut accorder au dossier un accès en lecture, lui accorder un accès en lecture/écriture ou le copier dans le dossier entrant temporaire du bac à sable. Un fichier ou un dossier dans `/workspace` ou une subvention est nommé là où le bac à sable le voit déjà ; tout ce qui vient d'ailleurs est copié dans `/tmp/deepsand-incoming` après votre confirmation. Les fichiers volumineux suivent les règles du terminal : au-delà de 64 Mio, ils sont placés dans le dossier des pièces jointes sauvegardées sur disque dans le volume d'état persistant du bac à sable au lieu du `/tmp` sauvegardé par RAM, les fichiers de 128 Mio ou plus demandent d'abord une confirmation de taille, et les questions externes et celles sur les fichiers volumineux sont combinées dans une seule boîte de dialogue lorsque les deux s'appliquent. Les sélecteurs et les octets collés sont limités à 25 Mo. Seuls les chemins sandbox sont renvoyés au modèle, jamais un chemin hôte.
 
 Les aperçus HTML et les images peuvent également comporter un **formulaire de questions** : un commentaire facultatif ou une courte série de questions soumises ensemble. Chaque question reçoit une étiquette native et un espace réservé ou un champ multiligne facultatif en dehors de l’aperçu. La réponse arrive avec le reste de la réponse de présentation ; il s'agit toujours de données pour le modèle, pas d'une décision d'autorisation.
 
@@ -51,7 +52,7 @@ Utilisez le bouton aux quatre coins pour étendre un aperçu à toute la fenêtr
 
 **Fermer** ferme la fenêtre contextuelle et laisse le modèle continuer avec le résultat. **Terminer l'exécution de l'agent** arrête le tour en cours à la place : Deepsand ferme la requête, dégèle le bac à sable si le popup le tenait et envoie la même interruption Esc que le terminal. Le projet et son conteneur continuent de fonctionner. Le blocage désactive la capacité d'affichage du projet, et cela est définitif jusqu'à ce que vous la réactiviez dans **Outils**.
 
-Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé pour la dernière fois.
+Deepsand mémorise le plein écran séparément pour les aperçus HTML et les images, de sorte que l'aperçu suivant du même type s'ouvre comme vous l'avez laissé en dernier.
 
 ### Popups restaurés
 
@@ -73,7 +74,7 @@ La fenêtre affiche l'état à trois endroits :
 
 ## Quitter vers le bureau et la barre d'état
 
-Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Réduire dans le plateau**, une action Docker qui affiche **Démarrer Docker Desktop** lorsqu'il est en veille et **Redémarrer Docker Desktop** lorsqu'il est en cours d'exécution, et **Quitter vers le bureau**. Quitter est une véritable sortie : il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
+Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Réduire dans le bac**, une action Docker qui affiche **Démarrer Docker Desktop** lorsqu'il est en veille et **Redémarrer Docker Desktop** lorsqu'il est en cours d'exécution, et **Quitter vers le bureau**. Quitter est une véritable sortie : il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
 
 Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés, de sorte que la machine virtuelle de Docker ne reste pas résidente. Docker Desktop n'est arrêté que lorsqu'aucun autre conteneur ne l'utilise, car son arrêt met fin à tous les conteneurs de la machine. **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** désactive cette fonction ; le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle.
 
@@ -84,13 +85,16 @@ Le bouton de fermeture normal suit **Paramètres → Fermeture** :
 
 **Paramètres → Démarrage** contrôle si Deepsand démarre, avec une fenêtre ou en arrière-plan sans. Un démarrage en arrière-plan maintient l'icône de la barre d'état disponible afin que la fenêtre puisse être ouverte.
 
-## Reprendre les projets au lancement
+## Reprise des projets et poursuite des conversations
 
-**Paramètres → Comportement → Reprendre les projets au lancement** est un paramètre global, désactivé par défaut. Il démarre tous les projets en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** reste disponible pour démarrer uniquement ce projet ; le paramètre global étend le même opt-in à chaque projet en cours d'exécution.
+Deux paramètres distincts dans **Paramètres → Comportement** contrôlent ce qui se passe lorsqu'un projet démarre :
 
-Lorsqu'un projet reprend avec `--last`, Deepsand attend que le CLI atteigne une invite d'inactivité stable et envoie `/continue`, de sorte qu'un tour interrompu reprend sans que vous tapiez quoi que ce soit. Il n'envoie pas `/continue` lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu apparaît en premier : la réponse de la fenêtre contextuelle est ce qui reprend ce tour.
+- **Reprendre les projets au lancement** (désactivé par défaut) démarre tous les projets en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** reste disponible pour démarrer uniquement ce projet.
+- **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'un démarrage reprend une conversation antérieure avec `--last`, que vous ayez appuyé sur **Courir** ou que le projet ait repris au lancement.
 
-Les entrées saisies pendant la soumission de `/continue` sont conservées et transmises par la suite. La reprise automatique démarre les bacs à sable et peut dépenser des jetons de modèle sans nouvelle invite, il s'agit donc d'un choix explicite ; désactivez-le pour revenir au démarrage des projets uniquement lorsque vous appuyez sur **Courir**.
+Avant d'envoyer `/continue`, Deepsand lit le propre index de session de DeepCode à partir du volume d'état du projet et vérifie l'état de la conversation que `--last` ouvrira. Seuls les tours inachevés — `processing`, `pending`, `interrupted` ou `failed` — sont continués. Une session `completed` est laissée seule car la tâche est déjà terminée et les états appartenant à une réponse d'un opérateur (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoivent pas de tour synthétique. Un état illisible ignore la poursuite automatique plutôt que de deviner.
+
+Une nouvelle session ne reçoit jamais `/continue`. Elle est également ignorée lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou qu'une fenêtre contextuelle d'autorisation ou d'aperçu apparaît en premier : la réponse de la fenêtre contextuelle est ce qui reprend ce tour. Les entrées saisies pendant la soumission de `/continue` sont conservées et transmises par la suite. La poursuite automatique dépense les jetons de modèle sans nouvelle invite, elle peut donc être désactivée globalement ou remplacée par projet dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**).
 
 ## Mises à jour et outils en cache
 
@@ -100,7 +104,7 @@ Deepsand conserve les outils qu'il crée dans un cache afin que la prochaine gé
 
 - Une entrée est reconstruite au bout de deux semaines.
 - L'application demande à npm et à crates.io ce qu'ils proposent pour les versions mises en cache peu de temps après le démarrage et toutes les six heures. **Vérifiez maintenant** exécute immédiatement la même vérification.
-- Une entrée de cache incorrecte pour la construction est ignorée et n'est pas approuvée. Le DeepCode CLI est actualisé séparément avant chaque démarrage.
+- Une entrée de cache incorrecte pour la construction est ignorée et n'est pas approuvée. Le DeepCode CLI est épinglé à la version testée de la version et fait partie de la révision d'exécution, donc la modification de la broche reconstruit cette couche lors de la prochaine exécution.
 
 ## Actions Docker Desktop
 
@@ -109,6 +113,16 @@ Docker Desktop enregistre chaque dossier utilisé comme montage de liaison et ne
 **Paramètres → Partages Docker Desktop** indique combien de partages sont configurés et combien n'existent plus. **Élaguer les actions périmées** arrête Docker Desktop, sauvegarde son fichier de paramètres, supprime uniquement les partages dont les chemins sont manquants, redémarre Docker Desktop et vérifie que le moteur répond. Les chemins existants ne sont jamais supprimés.
 
 Il s'agit d'une action de maintenance et non de quelque chose que Deepsand effectue lors d'une utilisation normale. L'élagage arrête tous les conteneurs de la machine pendant le redémarrage de Docker Desktop.
+
+## Lorsque Docker Desktop ne répond plus
+
+Avant le démarrage d'un bac à sable, Deepsand exécute une sonde de lecture limitée sur chaque répertoire hôte qu'il est sur le point de monter. Docker Desktop peut toujours répondre à son plan de contrôle (`version`, `ps`, `create`) tandis que sa couche de partage de fichiers cesse de traiter l'appel `docker cp` derrière cette sonde. La sonde attend 15 secondes, puis signale que le runtime du conteneur ne répond pas plutôt que de blâmer le répertoire, et la bande d'état et la boîte d'erreur proposent **Redémarrer Docker Desktop** et réessayez.
+
+Deepsand ne redémarre pas automatiquement Docker Desktop, car cela met fin à chaque conteneur sur la machine. Cela empêche également le nettoyage du conteneur de s'exécuter pendant un démarrage : le balayage orphelin de démarrage et le saut de balayage périodique pendant qu'un démarrage est en cours, et un nettoyage déjà en cours se termine avant le début de la sonde de montage, donc la suppression d'un conteneur obsolète monté en liaison ne peut pas accélérer la sonde.
+
+## Avertissement de compatibilité Windows
+
+Docker Desktop nécessite Windows 10 22H2 (build 19044) ou une version plus récente. Sur une ancienne version de Windows, ou lorsque l'hôte a un historique d'arrêts inattendus ou de vérifications de bogues, Deepsand affiche un avertissement après l'ouverture de la fenêtre. Il ne bloque jamais un démarrage : **Continuer quand même** le rejette pour ce lancement et **Ne montre plus ça** le désactive dans **Paramètres → Comportement → Avertir lorsque cette version Windows n'est pas prise en charge par Docker Desktop**. Un gel de l'hôte sur une version non prise en charge est un problème d'hôte ; `deepsandctl doctor` imprime la version Windows, les récents enregistrements d'arrêt inattendu et la dernière vérification de bug afin qu'il puisse être diagnostiqué après un redémarrage.
 
 ## Accès à distance
 

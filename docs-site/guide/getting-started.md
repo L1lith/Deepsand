@@ -75,13 +75,13 @@ Keep the slider on **Balanced** for most tasks. It gives good results without pa
 3. If the image is missing, Deepsand builds it first and shows the build output in the Activity tab.
 4. The DeepCode CLI starts inside the container and appears in the terminal.
 
-Stopping the sandbox ends the container. Starting it again resumes the previous DeepCode session when one exists. **Settings → Behaviour → Resume projects on launch** can start projects that were running when Deepsand closed and send `/continue` for an interrupted turn.
+Stopping the sandbox ends the container. Starting it again resumes the previous DeepCode session when one exists. **Settings → Behaviour → Resume projects on launch** (off by default) can start projects that were running when Deepsand closed, while **Continue automatically on start** (on by default) sends `/continue` when a resumed conversation still has unfinished work. A completed task is not continued; each project can override the global auto-continue setting in **Permissions → On launch**.
 
 ## Using the DeepCode terminal
 
 The **Terminal** tab is the live DeepCode CLI session. Type a request and press **Enter**, or use a slash command to control the session. `/new` starts a fresh conversation, `/resume` continues an earlier one, `/model` changes the model, and `/` opens the command menu. The **Agent / Shell** switch above the terminal can open a normal `bash` in the same sandbox without interrupting the agent.
 
-`Shift+Enter` or `Ctrl+J` adds a line break. `Ctrl+C` copies the selection, while `Ctrl+T` interrupts the running turn. Drag files or folders onto the terminal or paste a screenshot and Deepsand inserts the sandbox path for you; a dropped folder can be granted or copied in instead.
+`Shift+Enter` or `Ctrl+J` adds a line break. `Ctrl+C` copies the selection, while `Ctrl+T` interrupts the running turn. Press `Ctrl+F` to search the terminal, `Ctrl+Delete` or `Ctrl+Backspace` to delete a word, and `Up`/`Down` to browse history without losing an unsent draft. Drag files or folders onto the terminal or paste a screenshot and Deepsand inserts the sandbox path for you; a dropped folder can be granted or copied in instead, and large files ask before copying.
 
 Read [Using the DeepCode terminal](./deepcode-terminal) for the main commands, keyboard shortcuts and recovery steps.
 

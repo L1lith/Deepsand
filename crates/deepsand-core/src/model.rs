@@ -420,6 +420,30 @@ impl ToolMode {
     }
 }
 
+/// The per-project answer for automatically sending `/continue` when a project starts.
+///
+/// `Default` inherits the global `AppSettings::auto_continue_on_start`; a project can opt in
+/// or out regardless of the global answer. Like `ToolMode`, it is stored as a lowercase string,
+/// but this is a separate setting: tool defaults must not change conversation behaviour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AutoContinueMode {
+    Enabled,
+    Disabled,
+    #[default]
+    Default,
+}
+
+impl AutoContinueMode {
+    pub fn resolve(self, global: bool) -> bool {
+        match self {
+            AutoContinueMode::Enabled => true,
+            AutoContinueMode::Disabled => false,
+            AutoContinueMode::Default => global,
+        }
+    }
+}
+
 /// Pseudo tool ids for the two agent-interface capabilities.
 pub const PRESENT_HTML_TOOL: &str = "present_html";
 pub const SHOW_IMAGE_TOOL: &str = "show_image";
@@ -546,6 +570,11 @@ pub struct Project {
     /// not come back because it once ran.
     #[serde(default)]
     pub resume_on_launch: bool,
+    /// Whether starting this project from an earlier conversation sends `/continue`
+    /// automatically. `Default` inherits the global setting; `Enabled` or `Disabled` overrides
+    /// it for this project.
+    #[serde(default)]
+    pub auto_continue_on_start: AutoContinueMode,
     /// Whether this project's session was live the last time the app ended.
     ///
     /// Written on shutdown, for every project, so that a project stopped by hand is remembered as
@@ -589,6 +618,11 @@ impl Project {
     /// the per-project setting remains the narrower answer.
     pub fn wants_resume_on_launch(&self, global: bool) -> bool {
         self.was_running && (global || self.resume_on_launch)
+    }
+
+    /// Whether a start that resumes an earlier conversation should send `/continue` itself.
+    pub fn auto_continues_on_start(&self, global: bool) -> bool {
+        self.auto_continue_on_start.resolve(global)
     }
 
     /// This project's answer for one tool, before global and app defaults are applied.
@@ -938,16 +972,24 @@ pub struct AppSettings {
     /// Restart the sandbox automatically when a new grant is approved.
     #[serde(default = "yes")]
     pub auto_restart_on_grant: bool,
-    /// Resume every project that was running when the app last closed, and send `/continue`
-    /// once the resumed CLI is at its prompt.
+    /// Resume every project that was running when the app last closed.
     ///
     /// Global rather than per project: this is the operator saying "bring my work back when I
     /// open Deepsand", not a property of one sandbox. The per-project `resume_on_launch` flag
-    /// remains the narrower opt-in; either one starts the sandbox, and the global setting also
-    /// resumes the interrupted turn. Off by default, because a sandbox is a resource and
-    /// continuing a turn spends model tokens without a fresh prompt.
+    /// remains the narrower opt-in; either one starts the sandbox. What the resumed
+    /// conversation does next is the separate `auto_continue_on_start` setting. Off by
+    /// default, because a sandbox is a resource and starting one on its own is something an
+    /// operator asks for rather than something they discover.
     #[serde(default)]
     pub auto_resume_on_launch: bool,
+    /// Send `/continue` automatically when a project starts from an earlier conversation.
+    ///
+    /// On by default: resuming a project normally means continuing the work, and typing
+    /// `/continue` every time is a step with no decision in it. A fresh project with no
+    /// earlier session is unaffected, and a project's own `auto_continue_on_start` can
+    /// override this global answer.
+    #[serde(default = "yes")]
+    pub auto_continue_on_start: bool,
     /// Show a desktop notification when DeepCode asks for something.
     #[serde(default = "yes")]
     pub notify_on_request: bool,
@@ -962,6 +1004,13 @@ pub struct AppSettings {
     /// same wherever it lands.
     #[serde(default = "yes")]
     pub warn_on_outside_drops: bool,
+    /// Warn on launch when the Windows build is below Docker Desktop's minimum.
+    ///
+    /// On by default. The launch warning's **Don't show this again** writes this to `false`,
+    /// and Settings can put it back. The warning never blocks a start: it exists so a host
+    /// freeze is not mistaken for a project failure, not to refuse to run.
+    #[serde(default = "yes")]
+    pub warn_on_unsupported_windows: bool,
     /// Default API base URL when neither the project nor the host config sets one.
     #[serde(default = "default_base_url")]
     pub default_base_url: String,
@@ -1125,8 +1174,10 @@ impl Default for AppSettings {
             egress_allowlist: default_egress_allowlist(),
             auto_restart_on_grant: true,
             auto_resume_on_launch: false,
+            auto_continue_on_start: true,
             notify_on_request: true,
             warn_on_outside_drops: true,
+            warn_on_unsupported_windows: true,
             default_base_url: default_base_url(),
             default_model: default_model(),
             data_dir: None,
@@ -1947,6 +1998,23 @@ mod drop_warning_tests {
         .expect("a settings document with the field");
         assert!(!settings.warn_on_outside_drops);
     }
+
+    /// The unsupported-Windows warning is on for an existing state file and off only when
+    /// the operator chose that. A missing field must not mean silent, and a stored `false`
+    /// must not be forgotten on the next launch.
+    #[test]
+    fn the_unsupported_windows_warning_defaults_on_and_remembers_off() {
+        let older: AppSettings = serde_json::from_str(r#"{"image":"deepsand/runtime:0.1.0"}"#)
+            .expect("a settings document without the field");
+        assert!(older.warn_on_unsupported_windows);
+        assert!(AppSettings::default().warn_on_unsupported_windows);
+
+        let off: AppSettings = serde_json::from_str(
+            r#"{"image":"deepsand/runtime:0.1.0","warn_on_unsupported_windows":false}"#,
+        )
+        .expect("a settings document with the field");
+        assert!(!off.warn_on_unsupported_windows);
+    }
 }
 
 #[cfg(test)]
@@ -2028,6 +2096,33 @@ mod startup_mode_tests {
         let on: AppSettings =
             serde_json::from_str(r#"{"auto_resume_on_launch": true}"#).unwrap();
         assert!(on.auto_resume_on_launch);
+    }
+
+    /// Continuing a resumed conversation is on by default, and an explicit file answer wins.
+    #[test]
+    fn auto_continue_defaults_on_and_parses_from_an_older_settings_file() {
+        let old: AppSettings = serde_json::from_str("{}").unwrap();
+        assert!(old.auto_continue_on_start);
+        let off: AppSettings =
+            serde_json::from_str(r#"{"auto_continue_on_start": false}"#).unwrap();
+        assert!(!off.auto_continue_on_start);
+    }
+
+    /// A project can inherit, force on, or force off the global auto-continue answer.
+    #[test]
+    fn a_projects_auto_continue_override_resolves_against_the_global_default() {
+        let mut project: Project = serde_json::from_str(
+            r#"{"id":"p","name":"P","slug":"p","root_dir":"/tmp/p","created_at_ms":0}"#,
+        )
+        .expect("a minimal project document");
+        assert_eq!(project.auto_continue_on_start, AutoContinueMode::Default);
+        assert!(project.auto_continues_on_start(true));
+        assert!(!project.auto_continues_on_start(false));
+
+        project.auto_continue_on_start = AutoContinueMode::Disabled;
+        assert!(!project.auto_continues_on_start(true));
+        project.auto_continue_on_start = AutoContinueMode::Enabled;
+        assert!(project.auto_continues_on_start(false));
     }
 
     /// A mode nobody recognises is an error rather than a silent "off": this controls whether

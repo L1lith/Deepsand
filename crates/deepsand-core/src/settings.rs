@@ -643,6 +643,14 @@ pub fn write_project_config(
     std::fs::create_dir_all(config_dir)?;
     std::fs::create_dir_all(state_dir)?;
 
+    // Lock the directory down **before** creating anything inside it. On Windows this used to
+    // run at the end and grant a non-inheritable ACE, so a child directory created by a later
+    // start inherited an empty DACL: `create_dir_all` on the operator skill then failed with
+    // "Access is denied", which names nothing and happens only on the second write. An
+    // inheritable ACE set here gives every child (and every file) the current account's full
+    // control, and repairs a directory an older build left in that state.
+    restrict(config_dir, 0o700, true);
+
     write_json(&config_dir.join("settings.json"), settings_json)?;
     std::fs::write(config_dir.join("AGENTS.md"), agents_md)?;
     write_json(&state_dir.join("sandbox.json"), sandbox)?;
@@ -652,9 +660,14 @@ pub fn write_project_config(
     // write and not a nicety: the entrypoint copies this into the sandbox's home volume, which
     // outlives the setting, so a skill left behind here would go on instructing every later session
     // with a prompt the operator has since turned off. This directory is Deepsand's own output.
-    let skill_dir = config_dir.join("skills").join(OPERATOR_SKILL_NAME);
+    let skills_root = config_dir.join("skills");
+    // Repair first: an older build could leave this directory with an empty DACL, in which case
+    // `create_dir_all` inside it fails before there is any chance to fix it.
+    restrict(&skills_root, 0o700, true);
+    let skill_dir = skills_root.join(OPERATOR_SKILL_NAME);
     match operator_skill {
         Some(md) => {
+            restrict(&skill_dir, 0o700, true);
             std::fs::create_dir_all(&skill_dir)?;
             std::fs::write(skill_dir.join("SKILL.md"), md)?;
         }
@@ -667,8 +680,7 @@ pub fn write_project_config(
     // own ~/.deepcode/settings.json does. It lives in Deepsand's private data
     // directory and never in the user's project, and is locked down further
     // here so other local accounts cannot read it.
-    restrict(config_dir, 0o700);
-    restrict(&config_dir.join("settings.json"), 0o600);
+    restrict(&config_dir.join("settings.json"), 0o600, false);
     Ok(())
 }
 
@@ -680,10 +692,17 @@ pub fn write_project_config(
 /// files were in fact readable well beyond the current user. This removes inheritance and
 /// grants the current account explicitly, so the result does not depend on what the
 /// parent happened to inherit.
-fn restrict(path: &Path, mode: u32) {
+///
+/// `is_directory` decides whether the ACE is **inheritable**. A non-inheritable grant on a
+/// directory is a trap: a child created later inherits nothing and ends up with an empty
+/// DACL, so the second write to the config tree fails with "Access is denied". Directory
+/// grants therefore carry `(OI)(CI)`, and file grants do not (icacls rejects the flags on a
+/// file).
+fn restrict(path: &Path, mode: u32, is_directory: bool) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        let _ = is_directory;
         if let Ok(meta) = std::fs::metadata(path) {
             let mut perms = meta.permissions();
             perms.set_mode(mode);
@@ -696,16 +715,22 @@ fn restrict(path: &Path, mode: u32) {
         // `/inheritance:r` drops the inherited entries; `/grant:r` replaces this
         // account's entry rather than adding to it. The current user keeps full control,
         // so this cannot lock the app out of its own file, and anything the account does
-        // not already have is removed.
+        // not already have is removed. A directory's grant is inheritable, so children
+        // created afterwards do not start from an empty DACL.
         let who = std::env::var("USERNAME").unwrap_or_default();
         if !who.is_empty() {
             use std::os::windows::process::CommandExt as _;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let grant = if is_directory {
+                format!("{who}:(OI)(CI)F")
+            } else {
+                format!("{who}:F")
+            };
             let _ = Command::new("icacls")
                 .arg(path)
                 .arg("/inheritance:r")
                 .arg("/grant:r")
-                .arg(format!("{who}:F"))
+                .arg(grant)
                 .creation_flags(CREATE_NO_WINDOW)
                 .output();
         }
@@ -714,7 +739,7 @@ fn restrict(path: &Path, mode: u32) {
 
     #[cfg(not(any(unix, windows)))]
     {
-        let _ = (path, mode);
+        let _ = (path, mode, is_directory);
     }
 }
 
@@ -1236,5 +1261,31 @@ mod mcp_server_tests {
             other["mcpServers"].get("mcp-reverse").is_none(),
             "a project that did not select mcp-reverse must not start its server"
         );
+    }
+}
+
+/// The Windows ACL that keeps the generated configuration private is also what lets the
+/// *second* write put a child inside it. A non-inheritable grant on the directory gives a
+/// later child an empty DACL, and the symptom is the least helpful one possible: "Access is
+/// denied" from `create_dir_all`, on a start that worked the first time.
+#[cfg(all(test, windows))]
+mod acl_tests {
+    use super::*;
+
+    #[test]
+    fn a_locked_down_config_directory_still_lets_a_later_write_create_children() {
+        let dir = std::env::temp_dir().join(format!("deepsand-acl-{}", crate::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // The second write finds the directory already restricted and then creates the
+        // skill beneath it. With a non-inheritable ACE this is exactly where it failed.
+        restrict(&dir, 0o700, true);
+        let skill = dir.join("skills").join(OPERATOR_SKILL_NAME);
+        std::fs::create_dir_all(&skill)
+            .expect("a child created after restrict must inherit the account's access");
+        std::fs::write(skill.join("SKILL.md"), "instructions").unwrap();
+        assert!(skill.join("SKILL.md").exists());
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

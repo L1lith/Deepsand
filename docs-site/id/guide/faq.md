@@ -120,18 +120,25 @@ Deepsand tidak dapat memulai sandbox tanpa mesin Docker. Jika Docker Desktop dih
 
 Terkadang Docker Desktop masih berjalan tetapi mesinnya berhenti merespons. Memulai ulang Deepsand tidak memperbaikinya; Docker Desktop sendiri perlu di-restart.
 
+Docker juga dapat menjawab bidang kontrolnya (`version`, `ps`, `create`) sementara lapisan berbagi file berhenti melayani panggilan `docker cp` di belakang probe pemasangan Deepsand. Penyelidikan menunggu 15 detik dan kemudian melaporkan runtime kontainer sebagai tidak menjawab daripada menyalahkan direktori. Deepsand mencegah pembersihan kontainer berjalan saat permulaan sedang berlangsung, sehingga menghapus kontainer yang sudah usang tidak dapat mempercepat probe dan mengganjal lapisan yang sama.
+
 - **Gunakan kontrol dalam aplikasi saat muncul.** Jika Deepsand mendeteksi Docker Desktop, **Mulai ulang Docker Desktop…** ditampilkan di strip status atau peringatan terminal. Kontrol tersebut memulai ulang mesin Docker, termasuk proses WSL yang digunakan pada Windows, dan menunggu hingga kontainer dapat dimulai kembali.
-- **Windows:** klik kanan paus Docker di area notifikasi dan pilih **Mulai ulang**. Jika opsi tersebut tidak ada, buka Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**.
+- **Windows:** klik kanan paus Docker di area notifikasi dan pilih **Mulai ulang**. Jika opsi itu tidak ada, buka Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**.
 - **macOS:** klik paus Docker di bilah menu dan pilih **Mulai ulang**.
 - **Linux:** buka menu Docker Desktop, pilih **Memecahkan masalah**, lalu **Mulai ulang Docker Desktop**. Jika Anda menggunakan Docker Engine dan bukan Docker Desktop, mulai ulang layanannya, misalnya `sudo systemctl restart docker`.
 
 Memulai ulang Docker Desktop mengakhiri setiap kontainer di mesin, termasuk kontainer yang tidak terkait dengan Deepsand. Deepsand menawarkan restart tetapi tidak melakukannya secara otomatis. Lihat [Dokumentasi pemecahan masalah Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) untuk menu khusus platform.
 
+Di Windows, Docker Desktop memerlukan Windows 10 22H2 (build 19044) atau lebih baru. Jika Deepsand memperingatkan bahwa build ini tidak didukung atau host memiliki riwayat penghentian yang tidak terduga, itu adalah masalah host dan bukan kegagalan proyek; `deepsandctl doctor` mencetak build Windows, catatan penghentian tak terduga terbaru, dan pemeriksaan bug terakhir. Peringatan tidak pernah menghalangi permulaan dan dapat dimatikan di **Pengaturan → Perilaku**.
+
 ### Bagaimana cara membuat proyek kembali ketika Deepsand dibuka?
 
-Nyalakan **Pengaturan → Perilaku → Lanjutkan proyek saat diluncurkan**. Proyek yang berjalan saat Deepsand terakhir ditutup akan dimulai kembali. Ketika proyek memiliki percakapan sebelumnya, Deepsand juga mengirimkan `/continue` setelah CLI menganggur, sehingga giliran terputus diambil tanpa perintah.
+Dua sakelar di startup kontrol **Pengaturan → Perilaku**:
 
-Sakelar **Saat diluncurkan** per proyek di **Izin** hanya memulai proyek itu. `/continue` tidak dikirim ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau menunggu jawaban Anda. Resume otomatis memulai kotak pasir dan mungkin menggunakan token model, sehingga dinonaktifkan secara default.
+- **Lanjutkan proyek saat diluncurkan** (dinonaktifkan secara default) memulai proyek yang berjalan saat Deepsand terakhir kali ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** hanya memulai proyek itu.
+- **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika permulaan mana pun melanjutkan percakapan sebelumnya dengan `--last`, sehingga giliran yang terputus akan diambil tanpa perintah.
+
+Sebelum mengirim `/continue`, Deepsand membaca status sesi DeepCode sendiri dari volume proyek. Ini hanya melanjutkan belokan yang belum selesai (`processing`, `pending`, `interrupted` atau `failed`). Tugas `completed` dibiarkan saja, dan sesi menunggu jawaban Anda (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberikan giliran sintetis. Itu juga dilewati ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau menunggu jawaban Anda. Setiap proyek dapat mengganti pengaturan lanjutkan otomatis global di **Izin → Saat diluncurkan** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**). Lanjutan otomatis memulai kotak pasir dan mungkin menggunakan token model, sehingga pengaturan global dapat dinonaktifkan.
 
 ### Bisakah saya menggunakan Deepsand tanpa akses internet?
 
@@ -160,7 +167,7 @@ Asisten dapat menambahkan tombol, bidang teks, bidang gambar, dan bidang file, d
 
 Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript dinonaktifkan dengan sengaja, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol yang dirender oleh host, bidang teks, atau formulir pertanyaan di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
 
-### Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
+### Apa yang terjadi pada pratinjau terbuka atau permintaan izin saat Deepsand ditutup?
 
 Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan memasukkan keputusan kembali ke dalam percakapan yang dilanjutkan, dan Deepsand mengirimkan jawaban yang diantri setelah CLI menganggur, sehingga pekerjaan tidak hilang dengan proses yang dihentikan. Input yang diketik pada saat penyerahan ditahan dan dikirimkan sesudahnya. Jawaban popup yang dipulihkan tidak diikuti oleh `/continue` otomatis; jawabannya sudah lanjutannya.
 
@@ -168,7 +175,7 @@ Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir
 </details>
 
 <details id="terminal-and-quitting" class="faq-category">
-<summary><h2 class="faq-category-title">Terminal dan berhenti</h2></summary>
+<summary><h2 class="faq-category-title">Terminal dan keluar</h2></summary>
 <div class="faq-category-body">
 
 ### Bagaimana cara menambahkan baris baru ke prompt?
@@ -181,13 +188,21 @@ Ini menyalin pilihan terminal. Tanpa adanya pilihan, ia tidak melakukan apa pun,
 
 Mengganggu giliran juga membatalkan permintaan izin atau pratinjau apa pun yang menunggu giliran, sehingga popup tidak bertahan lebih lama dari percakapan yang memintanya.
 
+### Bagaimana cara mencari di terminal?
+
+Tekan `Ctrl+F`. Bilah pencarian terbuka di terminal dan mengambil fokus keyboard; mengetik menyoroti setiap kecocokan di scrollback dan menunjukkan posisi saat ini dan total. `Enter` berpindah ke pertandingan berikutnya, `Shift+Enter` ke pertandingan sebelumnya, dan `Esc` menutup bilah dan mengembalikan fokus ke posisi sebelumnya. Membuka atau menutup bilah tidak mengubah ukuran terminal.
+
+`Ctrl+Delete` dan `Ctrl+Backspace` menghapus kata berikutnya atau sebelumnya pada prompt dan jawaban pertanyaan teks bebas. Jika Anda menekan `Up` untuk menelusuri riwayat prompt dan kemudian `Down` kembali melewati entri terbaru, setiap draf yang belum terkirim yang Anda ketikkan akan dipulihkan.
+
 ### Bisakah saya menggunakan cangkang biasa?
 
 Ya. Di atas terminal, beralih dari **Agen** ke **Kerang**. Mode shell membuka `bash -l` sebagai pengguna sandbox di container berjalan yang sama, dengan proyek di `/workspace` dan hibah yang sama. Berguna untuk memeriksa file atau menjalankan perintah tanpa menanyakan modelnya. Agen mempertahankan proses dan percakapannya sendiri, dan beralih kembali akan mengecat ulang terminal alih-alih membiarkannya kosong. Shell masih berada di dalam batas root dan izin read-only, sehingga tidak dapat menginstal paket atau menjangkau apa pun yang belum dimiliki oleh container.
 
 ### Bagaimana cara melampirkan tangkapan layar atau file?
 
-Seret satu atau lebih file atau folder ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**. Folder yang dijatuhkan membuka pilihan antara izin baca, izin baca/tulis, menyalinnya, atau membatalkan; membatalkan akan membiarkan teks perintah tetap di tempatnya.
+Seret satu atau lebih file atau folder ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File kecil dari mana pun disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**. Folder yang dijatuhkan membuka pilihan antara izin baca, izin baca/tulis, menyalinnya, atau membatalkan; membatalkan akan membiarkan teks perintah tetap di tempatnya.
+
+File yang lebih besar dari 64 MiB masuk ke folder lampiran yang didukung disk sandbox dalam volume status persistennya, bukan `/tmp` yang didukung RAM. File berukuran 128 MiB atau lebih besar menunjukkan ukurannya dan meminta konfirmasi sebelum disalin; dialog yang sama menangani pertanyaan proyek luar ketika keduanya berlaku. File yang ditempel atau diambil dibatasi hingga 25 MB. File berukuran sangat besar yang ditempatkan di folder proyek sudah terlihat di `/workspace` dan tidak memerlukan salinan sama sekali.
 
 ### Bagaimana cara saya keluar sepenuhnya dari Deepsand?
 

@@ -60,8 +60,13 @@ const BUSY_ANCHOR =
  *
  * `since` is captured when the effect runs, which is when the active state changes: the
  * host's full quiet period starts at the end of a turn, not at the start of the next check.
+ *
+ * Two flags, because they answer two questions. `busy` includes background processes, so the
+ * host does not idle-pause a sandbox whose dev server is serving. `turnBusy` excludes them,
+ * because the prompt is still free while a background process runs and a replay prompt waiting
+ * for `busy` to clear would never arrive.
  */
-const ACTIVITY_EFFECT = (busy) => {
+const ACTIVITY_EFFECT = (busy, turnBusy) => {
   const dir = process.env.DEEPSAND_ACTIVITY_DIR || "/deepsand/ipc/requests/activity";
   const file = __deepsandActivityJoin(dir, "agent.json");
   const since = Date.now();
@@ -71,7 +76,7 @@ const ACTIVITY_EFFECT = (busy) => {
       const staging = file + ".partial";
       __deepsandActivityWrite(
         staging,
-        JSON.stringify({ v: 1, busy, sinceMs: since, atMs: Date.now(), pid: process.pid }),
+        JSON.stringify({ v: 1, busy, turnBusy, sinceMs: since, atMs: Date.now(), pid: process.pid }),
       );
       __deepsandActivityRename(staging, file);
     } catch {
@@ -156,7 +161,7 @@ function insertImports(source) {
 function effectCall(importName) {
   return `  /* ${EFFECT_MARKER}. The host pauses a sandbox after five quiet minutes; this is the
      signal that the prompt is waiting rather than in the middle of a silent turn. */
-  (0, ${importName}.useEffect)(() => (${ACTIVITY_EFFECT.toString()})(busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0)), [busy, compacting, runningProcesses]);`;
+  (0, ${importName}.useEffect)(() => (${ACTIVITY_EFFECT.toString()})(busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0), busy || compacting), [busy, compacting, runningProcesses]);`;
 }
 
 function syntaxCheck(source, file) {
@@ -189,6 +194,9 @@ function applyFile(file) {
     if (!hasEffect || !hasImports) {
       refuse(`${file}: the activity patch is only half present; refusing to guess`);
     }
+    if (!source.includes("busy, turnBusy, sinceMs")) {
+      refuse(`${file}: the activity patch predates turnBusy; rebuild the image rather than patching over it`);
+    }
     return false;
   }
 
@@ -213,6 +221,9 @@ function checkFile(file) {
   if (!source.includes(IMPORT_MARKER)) {
     refuse(`${file}: the activity imports are not there`);
   }
+  if (!source.includes("busy, turnBusy, sinceMs")) {
+    refuse(`${file}: the activity report does not carry turnBusy`);
+  }
   const matches = [...source.matchAll(new RegExp(BUSY_ANCHOR.source, "g"))];
   if (matches.length !== 1) {
     refuse(`${file}: the runningProcesses anchor is missing or repeated`);
@@ -232,19 +243,29 @@ function selfTest() {
   const previous = process.env.DEEPSAND_ACTIVITY_DIR;
   process.env.DEEPSAND_ACTIVITY_DIR = dir;
   try {
-    const idle = ACTIVITY_EFFECT(false);
+    const idle = ACTIVITY_EFFECT(false, false);
     const file = join(dir, "agent.json");
     let report = JSON.parse(readFileSync(file, "utf8"));
     if (report.busy !== false) refuse("an idle effect did not report idle");
+    if (report.turnBusy !== false) refuse("an idle effect did not report no turn");
     if (!Number.isInteger(report.sinceMs) || !Number.isInteger(report.atMs)) {
       refuse("the report is missing its clocks");
     }
     if (report.sinceMs > report.atMs) refuse("the state began after the report was written");
     idle();
 
-    const busy = ACTIVITY_EFFECT(true);
+    const background = ACTIVITY_EFFECT(true, false);
+    const backgroundReport = JSON.parse(readFileSync(file, "utf8"));
+    if (backgroundReport.busy !== true) refuse("a background process did not keep the sandbox busy");
+    if (backgroundReport.turnBusy !== false) {
+      refuse("a background process was mistaken for an agent turn");
+    }
+    background();
+
+    const busy = ACTIVITY_EFFECT(true, true);
     const busyReport = JSON.parse(readFileSync(file, "utf8"));
     if (busyReport.busy !== true) refuse("a busy effect did not report busy");
+    if (busyReport.turnBusy !== true) refuse("a running turn did not report turnBusy");
     busy();
 
     const fixture = join(dir, "bundle.mjs");

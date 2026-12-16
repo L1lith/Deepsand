@@ -219,6 +219,48 @@ fn report_memory() {
     }
 }
 
+/// What the host itself says about supporting Docker Desktop, and whether it has a history of
+/// hanging. Printed by `doctor` because it is the one place an operator looks when the machine
+/// stops responding, and because a host freeze is not a project failure.
+fn report_host_health() {
+    let health = deepsand_core::host_health::HostHealth::read();
+
+    match health.windows_build {
+        Some(build) => {
+            let verdict = match health.docker_desktop_supported() {
+                Some(true) => "supported by Docker Desktop".to_string(),
+                Some(false) => format!(
+                    "UNSUPPORTED by Docker Desktop (needs build {} / Windows 10 22H2 or newer)",
+                    deepsand_core::host_health::DOCKER_DESKTOP_MIN_WINDOWS_BUILD
+                ),
+                None => "support not judged".to_string(),
+            };
+            println!("host OS        : Windows build {build} ({verdict})");
+        }
+        None => println!("host OS        : not reported (the Windows build could not be read)"),
+    }
+
+    if !health.unexpected_boots.is_empty() {
+        let count = if health.unexpected_boots.len()
+            >= deepsand_core::host_health::UNEXPECTED_SHUTDOWN_QUERY_LIMIT
+        {
+            format!("at least {}", health.unexpected_boots.len())
+        } else {
+            health.unexpected_boots.len().to_string()
+        };
+        println!(
+            "host freezes   : {count} recent unexpected-shutdown record(s); newest boot after one at {}",
+            health.unexpected_boots[0]
+        );
+    }
+    if let Some(bugcheck) = &health.last_bugcheck {
+        println!("last bugcheck  : {bugcheck}");
+    }
+    for warning in health.warnings() {
+        println!("host warning   : {warning}");
+    }
+}
+
 fn cmd_doctor(data_dir: &Path) -> Result<()> {
     println!("deepsandctl {}", env!("CARGO_PKG_VERSION"));
     println!("data directory : {}", data_dir.display());
@@ -229,6 +271,9 @@ fn cmd_doctor(data_dir: &Path) -> Result<()> {
     // Before the probe: this is the half of "Docker will not start" that survives the daemon
     // being absent, and it is what the window's message is derived from.
     report_memory();
+    // And the host's own compatibility/stability record, because a machine that freezes is
+    // not a project that failed. This is the diagnosis a force-reboot destroys everywhere else.
+    report_host_health();
 
     let docker_status = match Docker::locate() {
         Ok(docker) => docker.probe(store.settings().image.as_str()),
@@ -669,6 +714,13 @@ fn emit(text: &str) {
 /// Assemble a plan for a project, writing the generated configuration first so
 /// the mounts the plan names actually exist.
 fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> Result<policy::RunPlan> {
+    // Give a bare OS error a step to belong to. "Access is denied. (os error 5)" names nothing
+    // an operator can act on, and the same error can come from creating a directory, writing
+    // generated configuration or reading the image's digest.
+    fn step<T>(what: &str, result: Result<T>) -> Result<T> {
+        result.map_err(|err| SandboxError::Other(anyhow::anyhow!("could not {what}: {err}")))
+    }
+
     // The image this project runs, computed the one way it is computed anywhere: the base
     // tag in settings is a stem, and the tools and the runtime revision are appended to it.
     // The probe, the profile check and the plan all have to name the same tag, or `plan`
@@ -697,9 +749,9 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
         (docker.probe(&project_image), Some(docker))
     };
 
-    store.ensure_project_dirs(&project.id)?;
+    step("create the project's directories", store.ensure_project_dirs(&project.id))?;
     let broker = Broker::new(store.data_dir(), &project.id);
-    broker.ensure()?;
+    step("create the broker's directories", broker.ensure())?;
 
     let grants = store.active_grants(&project.id);
     let host = credentials::read_host_config();
@@ -735,14 +787,17 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
     let settings_json =
         container_settings::build_deepcode_settings(project, &grants, &resolved, store.settings(), 0);
 
-    container_settings::write_project_config(
-        &store.config_dir(&project.id),
-        &store.state_dir(&project.id),
-        &settings_json,
-        &container_settings::build_agents_md(project, &grants, &project.network, &resolved, store.settings()),
-        &sandbox,
-        &grants_snapshot,
-        container_settings::operator_skill(project, store.settings()).as_deref(),
+    step(
+        "write the generated configuration",
+        container_settings::write_project_config(
+            &store.config_dir(&project.id),
+            &store.state_dir(&project.id),
+            &settings_json,
+            &container_settings::build_agents_md(project, &grants, &project.network, &resolved, store.settings()),
+            &sandbox,
+            &grants_snapshot,
+            container_settings::operator_skill(project, store.settings()).as_deref(),
+        ),
     )?;
 
     let seccomp = seccomp_path(store);
@@ -760,24 +815,27 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
     let required_hosts: Vec<String> = deepsand_core::allowlist::host_from_url(&resolved.base_url)
         .into_iter()
         .collect();
-    policy::plan_run(&PlanInput {
-        project,
-        grants: &grants,
-        app: &project_settings,
-        docker_status: &docker_status,
-        data_dir: store.data_dir(),
-        guards: store.guards(),
-        seccomp_host_path: seccomp.as_deref(),
-        proxy: None,
-        network_gateway: None,
-        required_hosts: &required_hosts,
-        secrets_env_file: None,
-        model_endpoints: &model_addrs,
-        // 0 waits for the operator; the image patch removes the prompt tools' MCP cap.
-        mcp_wait_ms: 0,
-        resume,
-        owner_pid: std::process::id(),
-    })
+    step(
+        "build the docker run plan",
+        policy::plan_run(&PlanInput {
+            project,
+            grants: &grants,
+            app: &project_settings,
+            docker_status: &docker_status,
+            data_dir: store.data_dir(),
+            guards: store.guards(),
+            seccomp_host_path: seccomp.as_deref(),
+            proxy: None,
+            network_gateway: None,
+            required_hosts: &required_hosts,
+            secrets_env_file: None,
+            model_endpoints: &model_addrs,
+            // 0 waits for the operator; the image patch removes the prompt tools' MCP cap.
+            mcp_wait_ms: 0,
+            resume,
+            owner_pid: std::process::id(),
+        }),
+    )
 }
 
 /// Locate the hardened seccomp profile, if this installation has one.

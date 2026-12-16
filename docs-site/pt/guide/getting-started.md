@@ -75,13 +75,13 @@ Mantenha o controle deslizante **Equilibrado** para a maioria das tarefas. Ofere
 3. Se a imagem estiver faltando, Deepsand a criará primeiro e mostrará a saída da compilação na guia Atividade.
 4. O DeepCode CLI começa dentro do contêiner e aparece no terminal.
 
-Parar a sandbox encerra o contêiner. Iniciá-lo novamente retoma a sessão DeepCode anterior, quando existir uma. **Configurações → Comportamento → Retomar projetos no lançamento** pode iniciar projetos que estavam em execução quando Deepsand foi fechado e enviar `/continue` para um turno interrompido.
+Parar a sandbox encerra o contêiner. Iniciá-lo novamente retoma a sessão DeepCode anterior, quando existir uma. **Configurações → Comportamento → Retomar projetos no lançamento** (desativado por padrão) pode iniciar projetos que estavam em execução quando Deepsand foi fechado, enquanto **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando uma conversa retomada ainda tem trabalho inacabado. Uma tarefa concluída não continua; cada projeto pode substituir a configuração global de continuação automática em **Permissões → No lançamento**.
 
 ## Usando o terminal DeepCode
 
 A guia **terminal** é a sessão DeepCode CLI ao vivo. Digite uma solicitação e pressione **Digitar** ou use um comando de barra para controlar a sessão. `/new` inicia uma nova conversa, `/resume` continua uma anterior, `/model` altera o modelo e `/` abre o menu de comando. O switch **Agente / Concha** acima do terminal pode abrir um `bash` normal na mesma sandbox sem interromper o agente.
 
-`Shift+Enter` ou `Ctrl+J` adiciona uma quebra de linha. `Ctrl+C` copia a seleção, enquanto `Ctrl+T` interrompe o turno em execução. Arraste arquivos ou pastas para o terminal ou cole uma captura de tela e Deepsand insere o caminho da sandbox para você; uma pasta descartada pode ser concedida ou copiada.
+`Shift+Enter` ou `Ctrl+J` adiciona uma quebra de linha. `Ctrl+C` copia a seleção, enquanto `Ctrl+T` interrompe o turno em execução. Pressione `Ctrl+F` para pesquisar no terminal, `Ctrl+Delete` ou `Ctrl+Backspace` para excluir uma palavra e `Up`/`Down` para navegar no histórico sem perder um rascunho não enviado. Arraste arquivos ou pastas para o terminal ou cole uma captura de tela e Deepsand insere o caminho da sandbox para você; uma pasta descartada pode ser concedida ou copiada, e arquivos grandes são solicitados antes de serem copiados.
 
 Leia [Usando o terminal DeepCode](./deepcode-terminal) para os comandos principais, atalhos de teclado e etapas de recuperação.
 
@@ -94,9 +94,9 @@ Quando DeepCode precisa de um diretório, um destino de rede, uma ferramenta ou 
 - **Não pergunte novamente** recusa, e Deepsand então recusa esse caminho (e tudo abaixo dele) ou o próprio host (e seus subdomínios), não apenas em palavras. Cada bloco está listado em Permissões, onde você pode retirá-lo.
 - Uma concessão de diretório recria o contêiner com a nova montagem anexada.
 
-As visualizações do assistente usam a mesma ideia: são perguntas para você, não concessões de permissão, e o sandbox permanece pausado enquanto um está aberto. Após cinco minutos de silêncio, a lista de projetos mostra **parado**; digitar no terminal o retoma. Após trinta minutos de silêncio com cada sandbox ocioso, Docker Desktop pode mostrar **Docker dormindo**; Execute ou **Iniciar Docker Desktop** o ativa.
+As visualizações do assistente usam a mesma ideia: são perguntas para você, não concessões de permissão, e o sandbox permanece pausado enquanto um está aberto. Após cinco minutos de silêncio, a lista de projetos mostra **parado**; digitar no terminal o retoma. Após trinta minutos tranquilos com cada sandbox ocioso, Docker Desktop pode mostrar **Docker dormindo**; Execute ou **Iniciar Docker Desktop** o ativa.
 
-Se uma solicitação ou visualização não respondida estiver aberta quando a sessão for interrompida ou o aplicativo for fechado, Deepsand a restaura na próxima execução e realimenta sua resposta na conversa retomada. A resposta na fila é enviada quando o CLI está ocioso e a entrada digitada aguarda até terminar.
+Se uma solicitação ou visualização não respondida estiver aberta quando a sessão for interrompida ou o aplicativo for fechado, Deepsand a restaura na próxima execução e alimenta sua resposta na conversa retomada. A resposta na fila é enviada quando o CLI está ocioso e a entrada digitada aguarda até terminar.
 
 Leia [Como funciona a caixa de areia](./security) antes de conceder acesso a um diretório que contém arquivos confidenciais.
 
