@@ -72,6 +72,7 @@ npm run app:dev         # app with hot reload
 | `src-tauri/src/remote_server.rs` | HTTP translation of the command surface. Binds loopback, bearer token. |
 | `src-tauri/src/update.rs` | Self-updates: the check, the download, the restart. Our own commands, not the plugin's JS bindings. |
 | `.github/workflows/release.yml` | Cross-platform release builds and the update manifest. Publishes a **draft**. |
+| `.github/workflows/prune-releases.yml` | Strips the assets from every `app-v*` release except the latest (and any newer in-flight draft/prerelease), keeping release entries and tags so the release list stays readable. Runs on `release: published` and manually. |
 | `.github/workflows/docs.yml` | Builds the VitePress site and deploys the `deepsand-docs` Cloudflare Worker on pushes to `master`. |
 | `docs-site/` | User documentation. English Markdown is the source; 16 translated locale trees are generated. |
 | `docs-site/wrangler.jsonc` | Cloudflare Worker static-asset configuration and the `deepsand.webslc.com` custom domain. |

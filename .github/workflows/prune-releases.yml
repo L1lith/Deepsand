@@ -1,0 +1,128 @@
+# Remove the downloadable files from every release except the latest one, so
+# release storage does not grow without bound.
+#
+# Unlike a release deleter, this workflow keeps the release entries themselves
+# (and their tags): the release list and its notes stay readable, but older
+# releases no longer offer downloads. Only the assets are deleted.
+#
+# Deepsand-specific rules:
+#
+#   * Releases are created by `.github/workflows/release.yml` with an `app-v`
+#     tag prefix. Only those are considered; any other release in this
+#     repository is left completely alone.
+#   * The latest release keeps all of its assets, `latest.json` included -- the
+#     updater endpoint in `src-tauri/tauri.conf.json` resolves to
+#     `releases/latest/download/latest.json`, so stripping it would break
+#     self-updates.
+#   * A draft newer than the latest release is left untouched while the release
+#     workflow is still uploading into it.
+#
+# Runs automatically whenever a release is published, and can be dispatched
+# manually.
+name: prune-releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prune-releases
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete assets of releases older than the latest one
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const all = await github.paginate(github.rest.repos.listReleases, {
+              owner,
+              repo,
+              per_page: 100,
+            });
+            // Only Deepsand's own app releases (`app-v<version>` tags).
+            const releases = all.filter(
+              (release) => release.tag_name && release.tag_name.startsWith("app-v")
+            );
+            if (releases.length === 0) {
+              core.info("No Deepsand releases to prune.");
+              return;
+            }
+
+            let keep = null;
+            try {
+              const latest = await github.rest.repos.getLatestRelease({ owner, repo });
+              if (releases.some((release) => release.id === latest.data.id)) {
+                keep = latest.data;
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            if (!keep) {
+              const published = releases.filter((release) => !release.draft && !release.prerelease);
+              const pool = published.length > 0 ? published : releases;
+              keep = pool
+                .slice()
+                .sort((left, right) =>
+                  new Date(right.published_at || right.created_at)
+                  - new Date(left.published_at || left.created_at)
+                )[0];
+            }
+
+            const keepDate = new Date(keep.published_at || keep.created_at);
+            core.info(`Keeping assets of release ${keep.tag_name} (${keep.id}).`);
+
+            let releasesEmptied = 0;
+            let assetsDeleted = 0;
+            for (const release of releases) {
+              if (release.id === keep.id) continue;
+              // Leave a newer draft alone: the release workflow may still be uploading.
+              if (release.draft && new Date(release.created_at) > keepDate) {
+                core.info(`Keeping newer draft ${release.tag_name} (${release.id}).`);
+                continue;
+              }
+              // A newer prerelease is not what `getLatestRelease` returns, but its files
+              // are still the newest ones somebody may be using. Do not strip them.
+              if (
+                release.prerelease
+                && new Date(release.published_at || release.created_at) > keepDate
+              ) {
+                core.info(`Keeping newer prerelease ${release.tag_name} (${release.id}).`);
+                continue;
+              }
+
+              const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
+                owner,
+                repo,
+                release_id: release.id,
+                per_page: 100,
+              });
+              if (assets.length === 0) {
+                core.info(`Release ${release.tag_name} (${release.id}) has no assets; nothing to delete.`);
+                continue;
+              }
+              core.info(
+                `Deleting ${assets.length} asset(s) from release ${release.tag_name} (${release.id}, draft=${release.draft}).`
+              );
+              for (const asset of assets) {
+                core.info(`  - ${asset.name} (${asset.id})`);
+                await github.rest.repos.deleteReleaseAsset({
+                  owner,
+                  repo,
+                  asset_id: asset.id,
+                });
+                assetsDeleted += 1;
+              }
+              releasesEmptied += 1;
+            }
+            core.info(
+              `Release cleanup complete: deleted ${assetsDeleted} asset(s) from ${releasesEmptied} release(s); release entries and tags were kept.`
+            );
