@@ -87,6 +87,12 @@ Use a flash model for most tasks. Deepsand defaults to `deepseek-v4-flash`, whic
 
 Switch models from the project header or with `/model` in the DeepCode terminal. If you are trying Deepsand for the first time, start with flash and only move to pro when you have a task that needs it.
 
+### What is the peak-pricing badge in the header?
+
+When a project uses DeepSeek's own API endpoint (`api.deepseek.com`), the header shows **DeepSeek surge pricing** during DeepSeek's peak windows and **DeepSeek off-peak** otherwise. The peak windows are 01:00–04:00 UTC and 06:00–10:00 UTC on weekdays; weekends and Chinese public holidays are off-peak, though the Chinese holiday calendar is not tracked. Projects using another provider's base URL do not show the badge.
+
+Hover over the badge for a day-by-day chart of the hours in your local time zone, or click to pin it. Times use 12-hour AM/PM form, minutes are shown only when non-zero, and a bright marker on today's row shows the current time. See [Desktop features](./desktop#deepseek-pricing-indicator).
+
 ### What does the thinking slider do?
 
 The thinking slider is next to the model selector in the project header. It controls how much reasoning the model does before it answers.
@@ -136,9 +142,9 @@ On Windows, Docker Desktop requires Windows 10 22H2 (build 19044) or newer. If D
 Two switches in **Settings → Behaviour** control startup:
 
 - **Resume projects on launch** (off by default) starts projects that were running when Deepsand last closed. The per-project **On launch** switch in **Permissions** starts only that project.
-- **Continue automatically on start** (on by default) sends `/continue` when any start resumes an earlier conversation with `--last`, so an interrupted turn picks up without a prompt.
+- **Continue automatically on start** (on by default) sends `/continue` when any start resumes an earlier conversation with `--last`, so unfinished work can pick up without a prompt.
 
-Before sending `/continue`, Deepsand reads DeepCode's own session state from the project volume. It continues only an unfinished turn (`processing`, `pending`, `interrupted` or `failed`). A `completed` task is left alone, and a session waiting for your answer (`waiting_for_user`, `ask_permission`, `permission_denied`) is not given a synthetic turn. It is also skipped when there is no earlier conversation, when a restored popup answer is already queued, or when a permission or preview popup is waiting for your answer. Each project can override the global auto-continue setting in **Permissions → On launch** (**Use global setting**, **Always continue** or **Never auto-continue**). Automatic continue starts sandboxes and may spend model tokens, so the global setting can be turned off.
+Before sending `/continue`, Deepsand reads DeepCode's own session state from the project volume. It continues only an unfinished turn (`processing`, `pending` or `failed`). A `completed` task is left alone, `interrupted` records a deliberate stop, and a session waiting for your answer (`waiting_for_user`, `ask_permission`, `permission_denied`) is not given a synthetic turn. It is also skipped when there is no earlier conversation, when you stopped the last run yourself (`Ctrl+T`, `Esc`, **Stop**, or **Terminate agent run**), when a restored popup answer is already queued, when the session is sitting on a restored GUI prompt, or when a permission or preview popup is waiting for your answer. Deepsand waits until the resumed CLI has loaded its prompt input before submitting `/continue` or a queued answer, and holds typed input until that submission finishes. Each project can override the global auto-continue setting in **Permissions → On launch** (**Use global setting**, **Always continue** or **Never auto-continue**). Automatic continue starts sandboxes and may spend model tokens, so the global setting can be turned off.
 
 ### Can I use Deepsand without internet access?
 
@@ -169,7 +175,7 @@ They are part of a static page, not live controls. JavaScript is disabled delibe
 
 ### What happens to an open preview or permission request when Deepsand closes?
 
-Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation, and Deepsand submits the queued answer once the CLI is idle, so the work is not lost with the stopped process. Input typed during the submission is held and delivered afterward. A restored popup answer is not followed by an automatic `/continue`; the answer is already the continuation.
+Deepsand caches it. On the next Run it resumes the last conversation and reopens the popup with a **Restored from an earlier session** note. Answering it feeds the decision back into that resumed conversation; the old in-container tool call is never re-executed, so the popup does not reopen after you answer it. Deepsand waits until the resumed CLI reports that its prompt input is ready, then submits the queued answer and retries if the first submit is coalesced, so the work is not lost with the stopped process. Input typed during the submission is held and delivered afterward. A restored popup answer is not followed by an automatic `/continue`; the answer is already the continuation.
 
 </div>
 </details>

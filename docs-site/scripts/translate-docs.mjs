@@ -231,7 +231,7 @@ const PROTECTED = [
 function protect(value) {
   const tokens = [];
   let text = value.replace(/`[^`]*`/g, (whole) => {
-    const token = `ZQXC${tokens.length}ZQX`;
+    const token = `@@C${tokens.length}@@`;
     tokens.push([token, whole]);
     return token;
   });
@@ -245,14 +245,14 @@ function protect(value) {
   // used a tag with a closing half before. `assertTagsSurvived` below now fails the run
   // instead of writing pages that cannot render.
   text = text.replace(/<\/?[A-Za-z][^>]*>/g, (whole) => {
-    const token = `ZQXT${tokens.length}ZQX`;
+    const token = `@@T${tokens.length}@@`;
     tokens.push([token, whole]);
     return token;
   });
   for (const term of PROTECTED) {
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     text = text.replace(new RegExp(`\\b${escaped}\\b`, "g"), () => {
-      const token = `ZQXB${tokens.length}ZQX`;
+      const token = `@@B${tokens.length}@@`;
       tokens.push([token, term]);
       return token;
     });
@@ -263,7 +263,7 @@ function protect(value) {
 function extractLinks(value) {
   const links = [];
   const text = value.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (whole, label, url) => {
-    const token = `ZQXL${links.length}ZQX`;
+    const token = `@@L${links.length}@@`;
     links.push({ token, label, url });
     return token;
   });
@@ -273,7 +273,7 @@ function extractLinks(value) {
 function extractEmphasis(value) {
   const emphasis = [];
   const text = value.replace(/\*\*([^*]+)\*\*/g, (whole, label) => {
-    const token = `ZQE${emphasis.length}ZQX`;
+    const token = `@@E${emphasis.length}@@`;
     emphasis.push({ token, label });
     return token;
   });
@@ -289,13 +289,17 @@ function restore(value, tokens) {
 }
 
 function repairTokens(value) {
-  return value.replace(/ZQX\s*(C|U|B|L|E|T)\s*(\d+)\s*ZQX/gi, (_, type, index) => {
-    return `ZQX${type.toUpperCase()}${index}ZQX`;
-  });
+  return value
+    // Engine output can include zero-width spaces inside a placeholder; they
+    // survive as invisible corruption and stop an exact token replacement.
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+    .replace(/@@\s*([CTBLEU])\s*(\d+)\s*@@/gi, (_, type, index) => {
+      return `@@${type.toUpperCase()}${index}@@`;
+    });
 }
 
 function cleanRestored(value) {
-  return repairTokens(value).replace(/ZQX[CUBLET]\d+ZQX/g, "").trim();
+  return repairTokens(value).replace(/@@[CTBLEU]\d+@@/gi, "").trim();
 }
 
 /**
@@ -352,30 +356,192 @@ function setFrontmatterPath(root, dotted, value, where) {
   node[key] = value;
 }
 
-async function requestBatch(values, target, attempt = 0) {
+const TRANSLATE_ATTEMPTS = 5;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const TOKEN_RE = /@@[CTBLEU]\d+@@/gi;
+const tokensIn = (value) =>
+  (String(value).match(TOKEN_RE) ?? []).map((token) => token.toUpperCase());
+const MAX_BATCH_CHARS = 160;
+const MAX_BATCH_TOKENS = 1;
+
+/**
+ * Long lines and runs of several placeholders are where the endpoint starts mangling tokens.
+ * Split at sentence boundaries first, then at clause punctuation when a sentence still carries
+ * more than one placeholder. Most clauses then hold at most one placeholder.
+ */
+function splitTranslationChunks(value) {
+  if (value.length <= MAX_BATCH_CHARS && tokensIn(value).length <= MAX_BATCH_TOKENS) {
+    return [value];
+  }
+  const sentences = value.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const chunks = [];
+  for (const sentence of sentences) {
+    if (sentence.length <= MAX_BATCH_CHARS && tokensIn(sentence).length <= MAX_BATCH_TOKENS) {
+      chunks.push(sentence);
+      continue;
+    }
+    const clauses = sentence.split(/(?<=[,;:])\s+/).filter(Boolean);
+    chunks.push(...(clauses.length > 1 ? clauses : [sentence]));
+  }
+  return chunks.length > 0 ? chunks : [value];
+}
+
+
+function tokenIntegrityOk(source, translated) {
+  const expected = tokensIn(source);
+  const expectedSet = new Set(expected);
+  const actual = tokensIn(translated);
+  const missing = expected.some((token) => !actual.includes(token));
+  const unexpected = actual.some((token) => !expectedSet.has(token));
+  const stripped = translated.replace(/@@[CTBLEU]\d+@@/gi, "");
+  const malformed = /@@?[CTBLEU]\d+(?:@@?)?/i.test(stripped);
+  return !(missing || unexpected || malformed);
+}
+
+async function requestRaw(values, target, attempt = 0) {
   const params = new URLSearchParams({ client: "dict-chrome-ex", sl: "en", tl: target });
   for (const value of values) params.append("q", value);
   const response = await fetch(`https://clients5.google.com/translate_a/t?${params}`, {
     headers: { "user-agent": "Mozilla/5.0 Deepsand docs translation" },
   });
   if (!response.ok) {
-    if (attempt < 4) {
-      await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
-      return requestBatch(values, target, attempt + 1);
+    if (attempt < TRANSLATE_ATTEMPTS) {
+      await pause(1000 * (attempt + 1));
+      return requestRaw(values, target, attempt + 1);
     }
     throw new Error(`translation failed for ${target}: HTTP ${response.status}`);
   }
-  const payload = await response.json();
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    if (attempt < TRANSLATE_ATTEMPTS) {
+      await pause(1000 * (attempt + 1));
+      return requestRaw(values, target, attempt + 1);
+    }
+    throw new Error(`translation returned invalid JSON for ${target}`);
+  }
   if (!Array.isArray(payload) || payload.length !== values.length) {
+    if (attempt < TRANSLATE_ATTEMPTS) {
+      await pause(1000 * (attempt + 1));
+      return requestRaw(values, target, attempt + 1);
+    }
     throw new Error(`translation shape changed for ${target}`);
   }
-  return payload.map((value) => repairTokens(String(value).trim()));
+  const translated = payload.map((value) => repairTokens(String(value).trim()));
+  // The endpoint rate-limits by returning HTTP 200 with empty strings. Writing those made
+  // pages with blank bold labels and missing sections; retry the batch instead of accepting it.
+  const emptied = values.findIndex(
+    (value, index) => String(value).trim() !== "" && translated[index] === "",
+  );
+  if (emptied !== -1) {
+    if (attempt < TRANSLATE_ATTEMPTS) {
+      await pause(1000 * (attempt + 1));
+      return requestRaw(values, target, attempt + 1);
+    }
+    throw new Error(
+      `translation returned an empty value for ${target}: ${JSON.stringify(values[emptied])}`,
+    );
+  }
+  return translated;
+}
+
+/**
+ * Last-resort translation that never shows a placeholder to the engine: keep each token in
+ * place and translate only the plain-text gaps between them. Used only for a target that
+ * keeps mangling a placeholder even after a retry; grammar can be less fluent, but code
+ * spans, links and product names stay exact.
+ */
+async function translateTokenSplit(value, target) {
+  const parts = value.split(/(@@[CTBLEU]\d+@@)/gi);
+  const output = [];
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^@@[CTBLEU]\d+@@$/i.test(part)) {
+      output.push(part);
+      continue;
+    }
+    const core = part.trim();
+    if (!core || !/[A-Za-z]/.test(core)) {
+      output.push(part);
+      continue;
+    }
+    const start = part.indexOf(core);
+    const lead = part.slice(0, start);
+    const trail = part.slice(start + core.length);
+    const [translated] = await requestRaw([core], target);
+    output.push(`${lead}${translated}${trail}`);
+    await pause(40);
+  }
+  return output.join("");
+}
+
+async function requestBatch(values, target) {
+  const translated = await requestRaw(values, target);
+  for (let index = 0; index < values.length; index += 1) {
+    if (tokenIntegrityOk(values[index], translated[index])) continue;
+    // One retry alone with its full context, then a token-free split as the safe fallback.
+    const [retried] = await requestRaw([values[index]], target);
+    if (tokenIntegrityOk(values[index], retried)) {
+      translated[index] = retried;
+      continue;
+    }
+    translated[index] = await translateTokenSplit(values[index], target);
+    if (!tokenIntegrityOk(values[index], translated[index])) {
+      throw new Error(
+        `translation corrupted a protected token for ${target}: ${JSON.stringify(translated[index])}`,
+      );
+    }
+  }
+  return translated;
 }
 
 async function translate(values, target) {
-  const result = [];
-  for (let start = 0; start < values.length; start += 10) {
-    result.push(...(await requestBatch(values.slice(start, start + 10), target)));
+  const result = new Array(values.length);
+  const splitPieces = new Map();
+  const batches = [];
+  const individual = [];
+  const assign = (valueIndex, pieceIndex, text) => {
+    const pieces = splitPieces.get(valueIndex);
+    if (pieces) pieces[pieceIndex] = text;
+    else result[valueIndex] = text;
+  };
+  for (let valueIndex = 0; valueIndex < values.length; valueIndex += 1) {
+    const chunks = splitTranslationChunks(values[valueIndex]);
+    if (chunks.length > 1) {
+      splitPieces.set(valueIndex, new Array(chunks.length).fill(""));
+    }
+    chunks.forEach((chunk, pieceIndex) => {
+      if (!chunk.trim()) {
+        assign(valueIndex, pieceIndex, chunk);
+        return;
+      }
+      const item = { valueIndex, pieceIndex, value: chunk };
+      if (chunk.length > MAX_BATCH_CHARS || tokensIn(chunk).length > MAX_BATCH_TOKENS) {
+        individual.push(item);
+      } else {
+        batches.push(item);
+      }
+    });
+  }
+  for (const item of individual) {
+    const [translated] = await requestBatch([item.value], target);
+    assign(item.valueIndex, item.pieceIndex, translated);
+    await pause(80);
+  }
+  for (let start = 0; start < batches.length; start += 10) {
+    if (start > 0) await pause(200);
+    const batch = batches.slice(start, start + 10);
+    const translated = await requestBatch(
+      batch.map((item) => item.value),
+      target,
+    );
+    batch.forEach((item, offset) => {
+      assign(item.valueIndex, item.pieceIndex, translated[offset]);
+    });
+  }
+  for (const [valueIndex, pieces] of splitPieces) {
+    result[valueIndex] = pieces.join(" ");
   }
   return result;
 }
@@ -619,8 +785,11 @@ function validate(page, code) {
   if ((page.match(/^```/gm) ?? []).length % 2 !== 0) {
     throw new Error(`${code}: unbalanced code fences`);
   }
-  if (/ZQX[CUBLET]\d+ZQX/.test(page)) {
-    console.error(`${code}: token survived in ${page.match(/.*ZQX[CUBLET]\d+ZQX.*/)?.[0]}`);
+  const remaining = page.match(/@@[CTBLEU]\d+@@/gi) ?? [];
+  const stripped = page.replace(/@@[CTBLEU]\d+@@/gi, "");
+  const malformed = stripped.match(/@@?[CTBLEU]\d+(?:@@?)?/i);
+  if (remaining.length > 0 || malformed) {
+    console.error(`${code}: token fragment survived in ${remaining[0] ?? malformed[0]}`);
     throw new Error(`${code}: untranslated token remained`);
   }
 }
@@ -644,6 +813,26 @@ function assertMarkupSurvived(source, translated, code) {
       `${code}: markup changed during translation, so the page would not render. ` +
         `Expected ${JSON.stringify(from[at] ?? "(no tag)")} at tag ${at + 1} of ${from.length}, ` +
         `found ${JSON.stringify(to[at] ?? "(nothing)")} (${to.length} tags).`,
+    );
+  }
+}
+
+/**
+ * The endpoint sometimes answers HTTP 200 with empty strings under rate limiting. An empty
+ * translation removes a line's content without touching markup, so assertMarkupSurvived
+ * cannot see it; a page that silently loses paragraphs is as broken as one that cannot render.
+ */
+function assertLinesSurvived(source, translated, code) {
+  // Frontmatter is re-serialized and may wrap differently per language; compare only the body.
+  const from = splitFrontmatter(source).body.split("\n");
+  const to = splitFrontmatter(translated).body.split("\n");
+  if (from.length !== to.length) {
+    throw new Error(`${code}: translation changed the body line count (${from.length} -> ${to.length})`);
+  }
+  const emptyAt = from.findIndex((line, index) => line.trim() !== "" && to[index].trim() === "");
+  if (emptyAt !== -1) {
+    throw new Error(
+      `${code}: body line ${emptyAt + 1} translated to nothing: ${JSON.stringify(from[emptyAt])}`,
     );
   }
 }
@@ -767,6 +956,7 @@ for (const language of selectedLanguages) {
     const source = fs.readFileSync(path.join(siteRoot, relative), "utf8");
     const translated = await translatePage(source, language, relative);
     assertMarkupSurvived(source, translated.source, `${language.code}/${relative}`);
+    assertLinesSurvived(source, translated.source, `${language.code}/${relative}`);
     validate(translated.source, `${language.code}/${relative}`);
     const destination = path.join(siteRoot, language.code, relative);
     fs.mkdirSync(path.dirname(destination), { recursive: true });

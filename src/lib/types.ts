@@ -254,6 +254,27 @@ export interface EffortView {
   appliedLive: boolean;
 }
 
+/** One recurring UTC window during which DeepSeek charges peak (surge) rates. */
+export interface DeepSeekPeakWindow {
+  /** Minutes after UTC midnight, inclusive. */
+  startMinuteUtc: number;
+  /** Minutes after UTC midnight, exclusive. */
+  endMinuteUtc: number;
+}
+
+/**
+ * DeepSeek's surge-pricing schedule for one project.
+ *
+ * `isDeepSeek` is true only when the project's resolved model API is DeepSeek's own host;
+ * a DeepSeek model served through another provider follows that provider's rate card.
+ */
+export interface DeepSeekPricingView {
+  projectId: string;
+  isDeepSeek: boolean;
+  /** Recurring peak windows in UTC, Monday through Friday. Empty when not DeepSeek. */
+  peakWindowsUtc: DeepSeekPeakWindow[];
+}
+
 export interface AllowlistView {
   projectId: string;
   /** The project's network mode. None of this applies unless the mode is allowlisted. */

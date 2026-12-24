@@ -18,7 +18,7 @@ Escolha uma categoria para abri-la. Cada seção pode ser fechada novamente.
 <a class="faq-topic" href="#models-keys-and-secrets">
 <span class="faq-topic-number">02</span>
 <span class="faq-topic-title">Modelos, chaves e segredos</span>
-<span class="faq-topic-copy">Escolher um modelo, pagar menos, pensar no esforço e manter as credenciais fora das solicitações de modelo.</span>
+<span class="faq-topic-copy">Escolher um modelo, pagar menos, pensar no esforço e manter credenciais fora das solicitações de modelo.</span>
 </a>
 <a class="faq-topic" href="#running-projects-and-docker">
 <span class="faq-topic-number">03</span>
@@ -69,7 +69,7 @@ A remoção de um projeto de Deepsand não exclui esse volume. Limpar os dados D
 
 ### Onde as chaves e segredos API são armazenados?
 
-Os segredos são criptografados em repouso com uma chave mantida pelo keystore do sistema operacional e são injetados na sandbox como variáveis ​​de ambiente somente quando ela é iniciada. A interface mostra nomes e comprimentos, nunca os valores armazenados.
+Os segredos são criptografados em repouso com uma chave mantida pelo keystore do sistema operacional e são injetados na sandbox como variáveis de ambiente somente quando ela é iniciada. A interface mostra nomes e comprimentos, nunca os valores armazenados.
 
 As credenciais também podem ser herdadas da configuração do host DeepCode. Eles não são copiados para a pasta do projeto.
 
@@ -87,6 +87,12 @@ Use um modelo flash para a maioria das tarefas. O padrão Deepsand é `deepseek-
 
 Alterne os modelos do cabeçalho do projeto ou com `/model` no terminal DeepCode. Se você estiver experimentando o Deepsand pela primeira vez, comece com o flash e só passe para o profissional quando tiver uma tarefa que precise dele.
 
+### Qual é o selo de preço máximo no cabeçalho?
+
+Quando um projeto usa o próprio endpoint API do DeepSeek (`api.deepseek.com`), o cabeçalho mostra **Preços dinâmicos do DeepSeek** durante as janelas de pico do DeepSeek e **DeepSeek fora do pico** caso contrário. As janelas de pico são das 01h00 às 04h00 UTC e das 06h00 às 10h00 UTC durante a semana; fins de semana e feriados chineses não são de pico, embora o calendário de feriados chinês não seja rastreado. Projetos que usam URL base de outro provedor não mostram o selo.
+
+Passe o mouse sobre o selo para obter um gráfico diário das horas em seu fuso horário local ou clique para fixá-lo. Os horários usam o formato AM/PM de 12 horas, os minutos são mostrados apenas quando diferentes de zero e um marcador brilhante na linha de hoje mostra a hora atual. Consulte [Recursos da área de trabalho](./desktop#deepseek-pricing-indicator).
+
 ### O que o controle deslizante de pensamento faz?
 
 O controle deslizante de pensamento está próximo ao seletor de modelo no cabeçalho do projeto. Ele controla quanto raciocínio o modelo faz antes de responder.
@@ -99,7 +105,7 @@ O controle deslizante de pensamento está próximo ao seletor de modelo no cabe�
 | **Profundo** | Pense o máximo que o modelo puder. Mais lento e mais caro. |
 | **Padrão** | Adiar para o host `settings.json`; se não disser nada, DeepCode volta para Balanceado. |
 
-Mantenha o controle deslizante **Equilibrado** para a maioria das tarefas. É a configuração intermediária e dá bons resultados sem pagar pelo raciocínio mais lento e caro em cada solicitação. Mude para **Profundo** apenas para problemas realmente difíceis e use **Desligado** ou **Rápido** para edições pequenas e previsíveis.
+Mantenha o controle deslizante **Equilibrado** para a maioria das tarefas. É a configuração intermediária e dá bons resultados sem pagar pelo raciocínio mais lento e caro em cada solicitação. Mude para **Profundo** apenas para problemas genuinamente difíceis e use **Desligado** ou **Rápido** para edições pequenas e previsíveis.
 
 ### Deepsand funciona apenas com DeepSeek?
 
@@ -135,16 +141,16 @@ No Windows, Docker Desktop requer Windows 10 22H2 (compilação 19044) ou mais r
 
 Dois interruptores na inicialização do controle **Configurações → Comportamento**:
 
-- **Retomar projetos no lançamento** (desativado por padrão) inicia projetos que estavam em execução quando Deepsand foi fechado pela última vez. O switch **No lançamento** por projeto em **Permissões** inicia apenas esse projeto.
-- **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando qualquer início retoma uma conversa anterior com `--last`, portanto, uma curva interrompida é iniciada sem aviso.
+- **Retomar projetos no lançamento** (desativado por padrão) inicia projetos que estavam em execução quando Deepsand foi fechado pela última vez. A opção **No lançamento** por projeto em **Permissões** inicia apenas esse projeto.
+- **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando qualquer inicialização retoma uma conversa anterior com `--last`, para que o trabalho inacabado possa ser retomado sem aviso prévio.
 
-Antes de enviar `/continue`, Deepsand lê o próprio estado da sessão DeepCode do volume do projeto. Continua apenas um turno inacabado (`processing`, `pending`, `interrupted` ou `failed`). Uma tarefa `completed` é deixada sozinha e uma sessão aguardando sua resposta (`waiting_for_user`, `ask_permission`, `permission_denied`) não recebe um turno sintético. Ele também é ignorado quando não há conversa anterior, quando uma resposta pop-up restaurada já está na fila ou quando um pop-up de permissão ou visualização está aguardando sua resposta. Cada projeto pode substituir a configuração global de continuação automática em **Permissões → No lançamento** (**Usar configuração global**, **Continuar sempre** ou **Nunca continue automaticamente**). A continuação automática inicia sandboxes e pode gastar tokens de modelo, portanto a configuração global pode ser desativada.
+Antes de enviar `/continue`, Deepsand lê o próprio estado da sessão de DeepCode no volume do projeto. Continua apenas um turno inacabado (`processing`, `pending` ou `failed`). Uma tarefa `completed` é deixada sozinha, `interrupted` registra uma parada deliberada e uma sessão aguardando sua resposta (`waiting_for_user`, `ask_permission`, `permission_denied`) não recebe um turno sintético. Ele também é ignorado quando não há conversa anterior, quando você mesmo interrompeu a última execução (`Ctrl+T`, `Esc`, **Parar** ou **Encerrar execução do agente**), quando uma resposta pop-up restaurada já está na fila, quando a sessão está em um prompt de GUI restaurado ou quando um pop-up de permissão ou visualização está aguardando sua resposta. Deepsand espera até que o CLI retomado tenha carregado sua entrada de prompt antes de enviar `/continue` ou uma resposta na fila e retém a entrada digitada até que o envio termine. Cada projeto pode substituir a configuração global de continuação automática em **Permissões → No lançamento** (**Usar configuração global**, **Continuar sempre** ou **Nunca continue automaticamente**). A continuação automática inicia sandboxes e pode gastar tokens de modelo, portanto a configuração global pode ser desativada.
 
 ### Posso usar Deepsand sem acesso à internet?
 
 O modelo precisa de seu ponto final. Com o modo de rede `none`, somente esse terminal pode ser acessado por meio do proxy Deepsand. As instalações de pacotes e outros acessos à rede falharão, a menos que você permita os hosts necessários.
 
-### Por que o sandbox pausou ou Docker Desktop entrou no modo de espera?
+### Por que o sandbox pausou ou Docker Desktop entrou no modo de suspensão?
 
 Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. Após trinta minutos de silêncio, quando cada sandbox já está pausado, ele para o Docker Desktop para liberar a memória da VM. Interagir com um pop-up conta como atividade, portanto, ler ou preencher um pop-up não aciona o cronômetro de inatividade. A lista de projetos mostra **parado** ou **mantido**, e o status Docker mostra **Docker dormindo** com um botão Iniciar; a próxima execução o ativa automaticamente.
 
@@ -159,7 +165,7 @@ Após cinco minutos de silêncio, Deepsand pausa o sandbox para economizar CPU. 
 
 Eles permitem que o assistente mostre algo na janela Deepsand em vez de descrevê-lo apenas no terminal: uma maquete de página estática, uma captura de tela, um gráfico ou um carrossel de imagens. A exibição de imagens está ativada por padrão; As visualizações HTML estão desativadas por padrão. Cada um tem três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**. **Padrão** segue seu padrão global personalizado em **Configurações → Novos padrões de projeto**, depois o padrão integrado de Deepsand e a escolha **Habilitado** ou **Desabilitado** do próprio projeto vence.
 
-Uma visualização HTML é higienizada no host, não executa JavaScript e não pode carregar páginas ou arquivos remotos do seu computador. Uma visualização de imagem aceita PNG, JPEG, GIF e WebP do projeto ou de uma pasta compartilhada. Um carrossel pode conter até 12 imagens, navegáveis ​​com setas, pontos ou teclas de seta.
+Uma visualização HTML é higienizada no host, não executa JavaScript e não pode carregar páginas ou arquivos remotos do seu computador. Uma visualização de imagem aceita PNG, JPEG, GIF e WebP do projeto ou de uma pasta compartilhada. Um carrossel pode conter até 12 imagens, navegáveis com setas, pontos ou teclas de seta.
 
 O assistente pode adicionar botões, campos de texto, campos de imagem e campos de arquivo, e qualquer tipo de visualização pode conter um pequeno formulário de pergunta: um comentário opcional ou uma série de perguntas enviadas juntas. Eles são opcionais e seus rótulos são do próprio assistente. Os campos de imagem e arquivo aceitam um seletor nativo ou um drop; uma pasta descartada pode receber acesso de leitura ou leitura/gravação ou ser copiada para a pasta de entrada temporária do sandbox. Uma resposta de visualização não é uma permissão: ela nunca concede uma pasta, destino de rede ou segredo. Use o menu **…** para encerrar a execução do agente atual ou bloquear um recurso de exibição para o projeto; o bloqueio é definitivo até que você o ative novamente em Ferramentas. Consulte [Recursos da área de trabalho](./desktop) para ver o fluxo completo.
 
@@ -169,7 +175,7 @@ Eles fazem parte de uma página estática, não de controles ativos. O JavaScrip
 
 ### O que acontece com uma visualização aberta ou solicitação de permissão quando Deepsand fecha?
 
-Deepsand o armazena em cache. Na próxima execução ele retoma a última conversa e reabre o pop-up com uma nota **Restaurado de uma sessão anterior**. Responder realimenta a decisão na conversa retomada e Deepsand envia a resposta na fila assim que o CLI estiver ocioso, para que o trabalho não seja perdido com o processo interrompido. A entrada digitada durante o envio é retida e entregue posteriormente. Uma resposta pop-up restaurada não é seguida por um `/continue` automático; a resposta já é a continuação.
+Deepsand o armazena em cache. Na próxima execução, ele retoma a última conversa e reabre o pop-up com uma nota **Restaurado de uma sessão anterior**. Respondê-la realimenta a decisão na conversa retomada; a chamada antiga da ferramenta no contêiner nunca é executada novamente, portanto, o pop-up não reabre após você atendê-lo. Deepsand espera até que o CLI retomado relate que sua entrada de prompt está pronta, então envia a resposta na fila e tenta novamente se o primeiro envio for unido, para que o trabalho não seja perdido com o processo interrompido. A entrada digitada durante o envio é retida e entregue posteriormente. Uma resposta pop-up restaurada não é seguida por um `/continue` automático; a resposta já é a continuação.
 
 </div>
 </details>
@@ -206,7 +212,7 @@ Arquivos maiores que 64 MiB vão para a pasta de anexos com suporte de disco da 
 
 ### Como faço para sair do Deepsand completamente?
 
-Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. Sair também encerra Docker Desktop por padrão, depois que os sandboxes são interrompidos e somente quando nenhum outro contêiner está em execução, para que a VM não permaneça residente; **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desliga. O **Saia e pare os sandboxes** da bandeja segue a mesma regra. O botão fechar normal segue **Configurações → Fechando**.
+Use o botão liga / desliga na parte inferior da barra lateral esquerda e escolha **Sair para a área de trabalho**. Ele remove o ícone da bandeja, fecha a janela e interrompe os sandboxes, mesmo quando o **perto da bandeja** está ativado. O mesmo menu possui **Minimizar para bandeja** e uma ação Docker que inicia ou reinicia Docker Desktop. Sair também encerra Docker Desktop por padrão, depois que os sandboxes forem interrompidos e somente quando nenhum outro contêiner estiver em execução, para que a VM não permaneça residente; **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desliga. O **Saia e pare os sandboxes** da bandeja segue a mesma regra. O botão fechar normal segue **Configurações → Fechando**.
 
 </div>
 </details>

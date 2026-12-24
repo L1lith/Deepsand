@@ -68,6 +68,12 @@ Se você já possui uma chave API, não precisa criar uma conta DeepSeek.
 
 O provedor deve expor um API que o DeepCode CLI possa chamar. Se você estiver usando um provedor que não seja do DeepSeek, insira o URL base e o nome do modelo em vez dos padrões do DeepSeek.
 
+## Preços de pico e fora de pico
+
+As taxas oficiais de pico ("surto") das contas API da DeepSeek durante duas janelas da semana: **01h00-04h00 UTC** e **06h00 às 10h00 UTC**, de segunda a sexta-feira. Todos os outros horários, além dos fins de semana e feriados chineses, estão fora do horário de pico.
+
+Quando um projeto é resolvido para o próprio endpoint do DeepSeek, Deepsand mostra um emblema **Preços dinâmicos do DeepSeek** ou **DeepSeek fora do pico** no cabeçalho. Passe o mouse sobre ele para ver os horários de pico de cada dia em seu fuso horário local ou clique para fixar o gráfico. O gráfico usa horários AM/PM de 12 horas com um marcador móvel para a hora atual. Projetos que usam URL base de outro provedor não recebem o selo. O calendário de feriados chineses não é rastreado, portanto o indicador segue as janelas dos dias da semana e não as exceções de feriados. Consulte [Recursos da área de trabalho](./desktop#deepseek-pricing-indicator) para obter o comportamento completo da exibição.
+
 ## Se algo não funcionar
 
 - **A chave é rejeitada:** cria uma nova chave na plataforma e substitui a armazenada.

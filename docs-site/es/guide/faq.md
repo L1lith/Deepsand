@@ -48,7 +48,7 @@ Elija una categoría para abrirla. Cada sección se puede cerrar nuevamente.
 
 ### ¿DeepCode ve mi directorio personal?
 
-No. El sandbox ve el directorio del proyecto en `/workspace` y los directorios que usted otorga explícitamente. El resto del sistema de archivos del host no está montado.
+No. La zona de pruebas ve el directorio del proyecto en `/workspace` y los directorios que usted otorga explícitamente. El resto del sistema de archivos del host no está montado.
 
 ### ¿Qué sucede cuando apruebo una solicitud de directorio?
 
@@ -83,9 +83,15 @@ Sí. Un proyecto puede heredar la configuración del host o anular el modelo, la
 
 ### ¿Qué modelo debo utilizar para mantener bajos los costos?
 
-Utilice un modelo flash para la mayoría de las tareas. Deepsand tiene como valor predeterminado `deepseek-v4-flash`, que es la opción más económica para la codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
+Utilice un modelo flash para la mayoría de las tareas. Deepsand por defecto es `deepseek-v4-flash`, que es la opción más económica para codificación, explicaciones y ediciones diarias. Reserve `deepseek-v4-pro` para trabajos donde el flash claramente tiene problemas o necesita su capacidad adicional, porque el modelo profesional cuesta más ejecutarlo.
 
 Cambie de modelo desde la cabecera del proyecto o con `/model` en el terminal DeepCode. Si está probando Deepsand por primera vez, comience con flash y solo pase a pro cuando tenga una tarea que lo necesite.
+
+### ¿Qué es la insignia de precio máximo en el encabezado?
+
+Cuando un proyecto utiliza el punto final API propio de DeepSeek (`api.deepseek.com`), el encabezado muestra **Precios de aumento de DeepSeek** durante las ventanas pico de DeepSeek y **DeepSeek fuera de las horas pico** en caso contrario. Las ventanas de mayor actividad son de 01:00 a 04:00 UTC y de 06:00 a 10:00 UTC de lunes a viernes; los fines de semana y los días festivos chinos no son pico, aunque no se realiza un seguimiento del calendario de días festivos chinos. Los proyectos que utilizan la URL base de otro proveedor no muestran la insignia.
+
+Pase el cursor sobre la insignia para ver un gráfico diario de las horas en su zona horaria local o haga clic para fijarla. Los tiempos usan el formato AM/PM de 12 horas, los minutos se muestran solo cuando no son cero y un marcador brillante en la fila de hoy muestra la hora actual. Ver [Funciones de escritorio](./desktop#deepseek-pricing-indicator).
 
 ### ¿Qué hace el control deslizante de pensamiento?
 
@@ -99,13 +105,13 @@ El control deslizante de pensamiento está al lado del selector de modelo en el 
 | **Profundo** | Piense lo más que pueda el modelo. El más lento y el más caro. |
 | **Por defecto** | Aplazar al anfitrión `settings.json`; si no dice nada, DeepCode vuelve a Equilibrado. |
 
-Mantenga el control deslizante en **Equilibrado** para la mayoría de las tareas. Es la configuración intermedia y da buenos resultados sin tener que pagar por el razonamiento más lento y costoso en cada solicitud. Pase a **Profundo** sólo para problemas realmente difíciles y utilice **Apagado** o **Rápido** para ediciones pequeñas y predecibles.
+Mantenga el control deslizante en **Equilibrado** para la mayoría de las tareas. Es la configuración intermedia y da buenos resultados sin tener que pagar por el razonamiento más lento y costoso en cada solicitud. Pase a **Profundo** solo para problemas realmente difíciles y use **Apagado** o **Rápido** para ediciones pequeñas y predecibles.
 
 ### ¿Deepsand solo funciona con DeepSeek?
 
 No. DeepSeek es el valor predeterminado porque es el modelo y el punto final con el que se envía Deepsand, pero Deepsand configura el DeepCode CLI con un nombre de modelo, una URL base y una clave API. Puede apuntarlo a otro proveedor que exponga un API al que CLI pueda llamar, comúnmente un punto final compatible con OpenAI.
 
-Establezca la URL base y el modelo del proveedor en **Ajustes**, o en las credenciales propias de un proyecto, y almacene la clave API de ese proveedor en el mismo lugar. La política de red del sandbox también debe permitir el punto final del proveedor.
+Establezca la URL base y el modelo del proveedor en **Ajustes**, o en las propias credenciales de un proyecto, y almacene la clave API de ese proveedor en el mismo lugar. La política de red del sandbox también debe permitir el punto final del proveedor.
 
 </div>
 </details>
@@ -116,7 +122,7 @@ Establezca la URL base y el modelo del proveedor en **Ajustes**, o en las creden
 
 ### ¿Qué pasa si Docker Desktop no se está ejecutando o ha dejado de responder?
 
-Deepsand no puede iniciar un sandbox sin el motor Docker. Si Docker Desktop está parado, al presionar **Correr** se arranca y se espera el motor; la barra de estado dice que se está iniciando en lugar de pedirle que inicie el demonio usted mismo. Deepsand vuelve a comprobar cuando la ventana recupera el foco.
+Deepsand no puede iniciar un sandbox sin el motor Docker. Si Docker Desktop está parado, al presionar **Correr** se arranca y espera el motor; la barra de estado dice que se está iniciando en lugar de pedirle que inicie el demonio usted mismo. Deepsand vuelve a comprobar cuando la ventana recupera el foco.
 
 A veces, Docker Desktop sigue funcionando pero su motor ha dejado de responder. Reiniciar Deepsand no soluciona eso; Es necesario reiniciar Docker Desktop.
 
@@ -127,7 +133,7 @@ Docker también puede responder a su plano de control (`version`, `ps`, `create`
 - **macOS:** haga clic en la ballena Docker en la barra de menú y elija **Reanudar**.
 - **Linux:** abra el menú Docker Desktop, seleccione **Solucionar problemas** y luego **Reiniciar Docker Desktop**. Si usa Docker Engine en lugar de Docker Desktop, reinicie su servicio, por ejemplo `sudo systemctl restart docker`.
 
-Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para ver el menú específico de la plataforma.
+Al reiniciar Docker Desktop, se finalizan todos los contenedores de la máquina, incluidos los contenedores no relacionados con Deepsand. Deepsand ofrece el reinicio pero no lo hace automáticamente. Consulte [Documentación de solución de problemas de Docker](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) para conocer el menú específico de la plataforma.
 
 En Windows, Docker Desktop requiere Windows 10 22H2 (compilación 19044) o más reciente. Si Deepsand advierte que esta compilación no es compatible o que el host tiene un historial de apagados inesperados, se trata de un problema del host y no de un fallo del proyecto; `deepsandctl doctor` imprime la compilación Windows, los registros recientes de cierres inesperados y la última comprobación de errores. La advertencia nunca bloquea un inicio y se puede desactivar en **Configuración → Comportamiento**.
 
@@ -136,9 +142,9 @@ En Windows, Docker Desktop requiere Windows 10 22H2 (compilación 19044) o más 
 Dos interruptores en **Configuración → Comportamiento** controlan el inicio:
 
 - **Reanudar proyectos en el lanzamiento** (desactivado de forma predeterminada) inicia proyectos que se estaban ejecutando cuando Deepsand se cerró por última vez. El modificador **En lanzamiento** por proyecto en **Permisos** inicia solo ese proyecto.
-- **Continuar automáticamente al iniciar** (activado de forma predeterminada) envía `/continue` cuando cualquier inicio reanuda una conversación anterior con `--last`, por lo que un turno interrumpido se reanuda sin aviso.
+- **Continuar automáticamente al iniciar** (activado de forma predeterminada) envía `/continue` cuando cualquier inicio reanuda una conversación anterior con `--last`, por lo que el trabajo inacabado puede continuar sin un aviso.
 
-Antes de enviar `/continue`, Deepsand lee el propio estado de sesión de DeepCode del volumen del proyecto. Continúa sólo un turno inacabado (`processing`, `pending`, `interrupted` o `failed`). Una tarea `completed` se deja sola y una sesión que espera su respuesta (`waiting_for_user`, `ask_permission`, `permission_denied`) no recibe un turno sintético. También se omite cuando no hay una conversación anterior, cuando una respuesta emergente restaurada ya está en cola o cuando una ventana emergente de permiso o vista previa está esperando su respuesta. Cada proyecto puede anular la configuración global de continuación automática en **Permisos → Al iniciar** (**Usar configuración global**, **Continuar siempre** o **Nunca continuar automáticamente**). La continuación automática inicia entornos sandbox y puede gastar tokens de modelo, por lo que la configuración global se puede desactivar.
+Antes de enviar `/continue`, Deepsand lee el propio estado de sesión de DeepCode del volumen del proyecto. Continúa sólo un turno inacabado (`processing`, `pending` o `failed`). Una tarea `completed` se deja sola, `interrupted` registra una parada deliberada y una sesión que espera su respuesta (`waiting_for_user`, `ask_permission`, `permission_denied`) no recibe un turno sintético. También se omite cuando no hay una conversación anterior, cuando usted mismo detuvo la última ejecución (`Ctrl+T`, `Esc`, **Detener** o **Terminar la ejecución del agente**), cuando una respuesta emergente restaurada ya está en cola, cuando la sesión se encuentra en un mensaje de GUI restaurado o cuando una ventana emergente de permiso o vista previa está esperando su respuesta. Deepsand espera hasta que el CLI reanudado haya cargado su entrada de solicitud antes de enviar `/continue` o una respuesta en cola, y retiene la entrada escrita hasta que finaliza el envío. Cada proyecto puede anular la configuración global de continuación automática en **Permisos → Al iniciar** (**Usar configuración global**, **Continuar siempre** o **Nunca continuar automáticamente**). La continuación automática inicia entornos sandbox y puede gastar tokens de modelo, por lo que la configuración global se puede desactivar.
 
 ### ¿Puedo usar Deepsand sin acceso a Internet?
 
@@ -169,7 +175,7 @@ Son parte de una página estática, no de controles en vivo. JavaScript está de
 
 ### ¿Qué sucede con una vista previa abierta o una solicitud de permiso cuando se cierra Deepsand?
 
-Deepsand lo almacena en caché. En la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con una nota **Restaurado desde una sesión anterior**. Responderlo retroalimenta la decisión en esa conversación reanudada, y Deepsand envía la respuesta en cola una vez que CLI está inactivo, para que el trabajo no se pierda con el proceso detenido. Los datos ingresados ​​durante el envío se retienen y se entregan posteriormente. Una respuesta emergente restaurada no va seguida de un `/continue` automático; la respuesta ya es la continuación.
+Deepsand lo almacena en caché. En la siguiente ejecución, reanuda la última conversación y vuelve a abrir la ventana emergente con una nota **Restaurado desde una sesión anterior**. Responderlo retroalimenta la decisión en esa conversación reanudada; la antigua llamada a la herramienta en el contenedor nunca se vuelve a ejecutar, por lo que la ventana emergente no se vuelve a abrir después de responderla. Deepsand espera hasta que el CLI reanudado informe que su entrada de solicitud está lista, luego envía la respuesta en cola y vuelve a intentarlo si el primer envío se fusiona, de modo que el trabajo no se pierda con el proceso detenido. Los datos ingresados durante el envío se retienen y se entregan posteriormente. Una respuesta emergente restaurada no va seguida de un `/continue` automático; la respuesta ya es la continuación.
 
 </div>
 </details>
@@ -196,7 +202,7 @@ Presione `Ctrl+F`. Se abre una barra de búsqueda sobre la terminal y se enfoca 
 
 ### ¿Puedo usar un caparazón normal?
 
-Sí. Encima del terminal, cambie de **Agente** a **Caparazón**. El modo Shell abre `bash -l` como usuario de sandbox en el mismo contenedor en ejecución, con el proyecto en `/workspace` y las mismas concesiones. Es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo. El agente mantiene su propio proceso y conversación, y al volver a pintar el terminal en lugar de dejarlo en blanco. El shell todavía está dentro del límite de permisos y raíz de solo lectura, por lo que no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
+Sí. Encima del terminal, cambie de **Agente** a **Caparazón**. El modo Shell abre `bash -l` como usuario de sandbox en el mismo contenedor en ejecución, con el proyecto en `/workspace` y las mismas concesiones. Es útil para inspeccionar archivos o ejecutar un comando sin preguntarle al modelo. El agente mantiene su propio proceso y conversación, y al volver a pintar se vuelve a pintar el terminal en lugar de dejarlo en blanco. El shell todavía está dentro del límite de permisos y raíz de solo lectura, por lo que no puede instalar paquetes ni acceder a nada que el contenedor no tenga ya.
 
 ### ¿Cómo adjunto una captura de pantalla o un archivo?
 

@@ -87,6 +87,12 @@ Gunakan model flash untuk sebagian besar tugas. Deepsand defaultnya adalah `deep
 
 Ganti model dari header proyek atau dengan `/model` di terminal DeepCode. Jika Anda mencoba Deepsand untuk pertama kalinya, mulailah dengan flash dan hanya beralih ke pro ketika Anda memiliki tugas yang memerlukannya.
 
+### Apa yang dimaksud dengan lencana harga puncak di header?
+
+Ketika sebuah proyek menggunakan titik akhir API milik DeepSeek (`api.deepseek.com`), header menampilkan **Harga lonjakan DeepSeek** selama jendela puncak DeepSeek dan **DeepSeek di luar jam sibuk** sebaliknya. Periode puncak adalah pukul 01:00–04:00 UTC dan 06:00–10:00 UTC pada hari kerja; akhir pekan dan hari libur nasional Tiongkok berada di luar jam sibuk, meskipun kalender hari libur Tiongkok tidak dilacak. Proyek yang menggunakan URL dasar penyedia lain tidak menampilkan lencana.
+
+Arahkan kursor ke lencana untuk melihat grafik jam harian di zona waktu lokal Anda, atau klik untuk memasang pin pada lencana tersebut. Waktu menggunakan formulir AM/PM 12 jam, menit hanya ditampilkan jika bukan nol, dan penanda terang pada baris hari ini menunjukkan waktu saat ini. Lihat [Fitur desktop](./desktop#deepseek-pricing-indicator).
+
 ### Apa yang dilakukan penggeser berpikir?
 
 Penggeser berpikir berada di sebelah pemilih model di header proyek. Ini mengontrol seberapa banyak alasan yang dilakukan model sebelum memberikan jawaban.
@@ -136,9 +142,9 @@ Di Windows, Docker Desktop memerlukan Windows 10 22H2 (build 19044) atau lebih b
 Dua sakelar di startup kontrol **Pengaturan → Perilaku**:
 
 - **Lanjutkan proyek saat diluncurkan** (dinonaktifkan secara default) memulai proyek yang berjalan saat Deepsand terakhir kali ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** hanya memulai proyek itu.
-- **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika permulaan mana pun melanjutkan percakapan sebelumnya dengan `--last`, sehingga giliran yang terputus akan diambil tanpa perintah.
+- **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika permulaan mana pun melanjutkan percakapan sebelumnya dengan `--last`, sehingga pekerjaan yang belum selesai dapat dilanjutkan tanpa perintah.
 
-Sebelum mengirim `/continue`, Deepsand membaca status sesi DeepCode sendiri dari volume proyek. Ini hanya melanjutkan belokan yang belum selesai (`processing`, `pending`, `interrupted` atau `failed`). Tugas `completed` dibiarkan saja, dan sesi menunggu jawaban Anda (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberikan giliran sintetis. Itu juga dilewati ketika tidak ada percakapan sebelumnya, ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean, atau ketika popup izin atau pratinjau menunggu jawaban Anda. Setiap proyek dapat mengganti pengaturan lanjutkan otomatis global di **Izin → Saat diluncurkan** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**). Lanjutan otomatis memulai kotak pasir dan mungkin menggunakan token model, sehingga pengaturan global dapat dinonaktifkan.
+Sebelum mengirim `/continue`, Deepsand membaca status sesi DeepCode sendiri dari volume proyek. Ini hanya melanjutkan belokan yang belum selesai (`processing`, `pending` atau `failed`). Tugas `completed` dibiarkan saja, `interrupted` mencatat penghentian yang disengaja, dan sesi menunggu jawaban Anda (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberi giliran sintetis. Itu juga dilewati ketika tidak ada percakapan sebelumnya, ketika Anda sendiri yang menghentikan proses terakhir (`Ctrl+T`, `Esc`, **Berhenti**, atau **Hentikan proses agen**), ketika jawaban popup yang dipulihkan sudah ada dalam antrean, ketika sesi berada pada prompt GUI yang dipulihkan, atau ketika popup izin atau pratinjau menunggu jawaban Anda. Deepsand menunggu hingga CLI yang dilanjutkan memuat masukan cepatnya sebelum mengirimkan `/continue` atau jawaban antrean, dan menahan masukan yang diketik hingga penyerahan tersebut selesai. Setiap proyek dapat mengganti pengaturan lanjutkan otomatis global di **Izin → Saat peluncuran** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**). Lanjutan otomatis memulai kotak pasir dan mungkin menggunakan token model, sehingga pengaturan global dapat dinonaktifkan.
 
 ### Bisakah saya menggunakan Deepsand tanpa akses internet?
 
@@ -167,15 +173,15 @@ Asisten dapat menambahkan tombol, bidang teks, bidang gambar, dan bidang file, d
 
 Mereka adalah bagian dari halaman statis, bukan kontrol langsung. JavaScript dinonaktifkan dengan sengaja, sehingga agen tidak dapat menjalankan kode di jendela istimewa Deepsand. Jika asisten menginginkan suatu pilihan, ia harus menambahkan tombol yang dirender oleh host, bidang teks, atau formulir pertanyaan di bawah pratinjau; itulah kontrol yang mengirimkan jawaban.
 
-### Apa yang terjadi pada pratinjau terbuka atau permintaan izin saat Deepsand ditutup?
+### Apa yang terjadi pada pratinjau terbuka atau permintaan izin ketika Deepsand ditutup?
 
-Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan memasukkan keputusan kembali ke dalam percakapan yang dilanjutkan, dan Deepsand mengirimkan jawaban yang diantri setelah CLI menganggur, sehingga pekerjaan tidak hilang dengan proses yang dihentikan. Input yang diketik pada saat penyerahan ditahan dan dikirimkan sesudahnya. Jawaban popup yang dipulihkan tidak diikuti oleh `/continue` otomatis; jawabannya sudah lanjutannya.
+Deepsand menyimpannya dalam cache. Pada Jalankan berikutnya, percakapan terakhir akan dilanjutkan dan membuka kembali popup dengan catatan **Dipulihkan dari sesi sebelumnya**. Menjawabnya akan mengembalikan keputusan tersebut ke dalam percakapan yang dilanjutkan; panggilan alat dalam wadah yang lama tidak pernah dijalankan ulang, sehingga popup tidak dibuka kembali setelah Anda menjawabnya. Deepsand menunggu hingga CLI yang dilanjutkan melaporkan bahwa input cepatnya sudah siap, lalu mengirimkan jawaban yang diantri dan mencoba lagi jika pengiriman pertama digabungkan, sehingga pekerjaan tidak hilang saat proses dihentikan. Input yang diketik pada saat penyerahan ditahan dan dikirimkan sesudahnya. Jawaban popup yang dipulihkan tidak diikuti oleh `/continue` otomatis; jawabannya sudah lanjutannya.
 
 </div>
 </details>
 
 <details id="terminal-and-quitting" class="faq-category">
-<summary><h2 class="faq-category-title">Terminal dan keluar</h2></summary>
+<summary><h2 class="faq-category-title">Terminal dan berhenti</h2></summary>
 <div class="faq-category-body">
 
 ### Bagaimana cara menambahkan baris baru ke prompt?
@@ -200,7 +206,7 @@ Ya. Di atas terminal, beralih dari **Agen** ke **Kerang**. Mode shell membuka `b
 
 ### Bagaimana cara melampirkan tangkapan layar atau file?
 
-Seret satu atau lebih file atau folder ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File kecil dari mana pun disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**. Folder yang dijatuhkan membuka pilihan antara izin baca, izin baca/tulis, menyalinnya, atau membatalkan; membatalkan akan membiarkan teks perintah tetap di tempatnya.
+Seret satu atau lebih file atau folder ke terminal, atau tempel tangkapan layar atau file dengan `Ctrl+V`. Deepsand menyisipkan jalur kotak pasir ke dalam prompt sebagai teks; tinjau dan tekan `Enter` untuk mengirim. File di dalam proyek atau folder tertentu direferensikan di tempat yang sudah dilihat oleh kotak pasir. File kecil dari tempat lain disalin ke folder masuk sementara setelah Anda mengonfirmasi, dan pilihan **Jangan peringatkan aku lagi** ada di **Pengaturan → Perilaku**. Folder yang dijatuhkan membuka pilihan antara izin baca, izin baca/tulis, menyalinnya, atau membatalkan; membatalkan akan membiarkan teks perintah tetap di tempatnya.
 
 File yang lebih besar dari 64 MiB masuk ke folder lampiran yang didukung disk sandbox dalam volume status persistennya, bukan `/tmp` yang didukung RAM. File berukuran 128 MiB atau lebih besar menunjukkan ukurannya dan meminta konfirmasi sebelum disalin; dialog yang sama menangani pertanyaan proyek luar ketika keduanya berlaku. File yang ditempel atau diambil dibatasi hingga 25 MB. File berukuran sangat besar yang ditempatkan di folder proyek sudah terlihat di `/workspace` dan tidak memerlukan salinan sama sekali.
 

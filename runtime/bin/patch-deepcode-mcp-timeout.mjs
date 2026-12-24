@@ -9,12 +9,17 @@
  * a second turn and races the answer whenever the sandbox has been frozen while the
  * operator looked at the popup.
  *
- * This patch changes two things, narrowly:
+ * This patch changes three things, narrowly:
  *
  *   * `executeMcpTool` gives the Deepsand prompt tools `timeoutMs = 0`; every other
  *     MCP tool keeps `MCP_CALL_TOOL_TIMEOUT_MS`.
  *   * `sendRequest` treats `0` as "no timer". The call stays pending until the bridge
  *     answers, the turn is cancelled, or the process ends.
+ *   * `getTrailingPendingToolCallMessage` does not re-queue a Deepsand prompt tool call
+ *     left pending in a resumed session. The request became a restored popup and its
+ *     answer is collected with `deepsand_check_request`; executing the old call again
+ *     would simply reopen the same dialog. It is treated as an interrupted tool call,
+ *     which the OpenAI converter already renders as a synthetic tool result.
  *
  * The bridge has the matching half: with `DEEPSAND_WAIT_MS=0` it waits for the
  * answer, and a `notifications/cancelled` withdraws the request. Both halves are
@@ -49,6 +54,7 @@ import { tmpdir } from "node:os";
 const HELPER_MARKER = "deepsand: prompt tools wait for the operator";
 const CALL_MARKER = "deepsand: prompt tool timeout";
 const TIMER_MARKER = "deepsand: no MCP timer for a prompt tool";
+const RESUME_MARKER = "deepsand: do not replay a prompt tool on resume";
 
 const PROMPT_TOOL_NAMES = [
   "deepsand_present_html",
@@ -109,6 +115,28 @@ const PATCHED_TIMER = [
   "              );",
   "            }, timeoutMs)",
   "          : null;",
+].join("\n");
+
+const UPSTREAM_PENDING = [
+  "  getTrailingPendingToolCallMessage(messages) {",
+  "    const batch = getCurrentToolCallBatch(messages);",
+  "    return batch.message && batch.pending.length ? { message: batch.message, toolCalls: batch.pending } : { message: null, toolCalls: [] };",
+  "  }",
+].join("\n");
+
+const PATCHED_PENDING = [
+  "  getTrailingPendingToolCallMessage(messages) {",
+  "    const batch = getCurrentToolCallBatch(messages);",
+  `    /* ${RESUME_MARKER}: a prompt tool left pending when the previous process ended already`,
+  "       became a restored popup. Running it again would reopen the same dialog -- the saved",
+  "       response and the replay prompt carry the answer instead. */",
+  "    const pending = batch.pending.filter((call) => {",
+  '      const fn = call && typeof call === "object" ? call.function : null;',
+  '      const name = fn && typeof fn.name === "string" ? fn.name : "";',
+  "      return !deepsandIsPromptTool(name);",
+  "    });",
+  "    return batch.message && pending.length ? { message: batch.message, toolCalls: pending } : { message: null, toolCalls: [] };",
+  "  }",
 ].join("\n");
 
 function fail(message) {
@@ -189,12 +217,14 @@ function inspect(source) {
   const hasHelper = source.includes(HELPER_MARKER);
   const hasCall = source.includes(CALL_MARKER);
   const hasTimer = source.includes(TIMER_MARKER);
+  const hasResume = source.includes(RESUME_MARKER);
   return {
     hasHelper,
     hasCall,
     hasTimer,
-    any: hasHelper || hasCall || hasTimer,
-    all: hasHelper && hasCall && hasTimer,
+    hasResume,
+    any: hasHelper || hasCall || hasTimer || hasResume,
+    all: hasHelper && hasCall && hasTimer && hasResume,
   };
 }
 
@@ -233,10 +263,16 @@ function apply(source) {
   if (occurrences(source, UPSTREAM_TIMER) !== 1) {
     refuse(`expected one MCP request timer, found ${occurrences(source, UPSTREAM_TIMER)}`);
   }
+  if (occurrences(source, UPSTREAM_PENDING) !== 1) {
+    refuse(
+      `expected one getTrailingPendingToolCallMessage method, found ${occurrences(source, UPSTREAM_PENDING)}`,
+    );
+  }
 
   let next = source.replace(declaration, `${declaration}\n${PROMPT_HELPER}`);
   next = next.replace(UPSTREAM_CALL, PATCHED_CALL);
   next = next.replace(UPSTREAM_TIMER, PATCHED_TIMER);
+  next = next.replace(UPSTREAM_PENDING, PATCHED_PENDING);
   syntaxCheck(next, "MCP manager");
   return { source: next, changed: true };
 }
@@ -254,6 +290,12 @@ function verify(source, file) {
   }
   if (source.includes(UPSTREAM_CALL) || source.includes(UPSTREAM_TIMER)) {
     refuse(`${file}: an upstream timeout path survived the patch`);
+  }
+  if (source.includes(UPSTREAM_PENDING)) {
+    refuse(`${file}: pending prompt tools are still re-executed on resume`);
+  }
+  if (!source.includes("return !deepsandIsPromptTool(name);")) {
+    refuse(`${file}: the pending-tool filter is missing`);
   }
 }
 
@@ -295,6 +337,9 @@ function fixture() {
     "      this.pendingRequests.set(id, { resolve, reject });",
     "    });",
     "  }",
+    "}",
+    "class OpenAIMessageConverter {",
+    UPSTREAM_PENDING,
     "}",
   ].join("\n");
 }
@@ -339,10 +384,57 @@ function selfTest() {
     assert(!helper(name), `${name} must keep the normal MCP budget`);
   }
 
-  // A bundle whose call or timer shape has changed is one nobody has checked.
+  // Resuming a session must not re-execute a pending prompt tool call: that is what
+  // reopened the restored popup after the operator had already answered it.
+  const converter = new Function(
+    "getCurrentToolCallBatch",
+    "deepsandIsPromptTool",
+    `return { ${PATCHED_PENDING} };`,
+  )(
+    () => ({
+      message: { id: "assistant" },
+      pending: [
+        { id: "call_prompt", function: { name: "mcp__deepsand__deepsand_present_html" } },
+        { id: "call_other", function: { name: "mcp__deepsand__deepsand_check_request" } },
+      ],
+    }),
+    helper,
+  );
+  const pendingOnlyPrompt = new Function(
+    "getCurrentToolCallBatch",
+    "deepsandIsPromptTool",
+    `return { ${PATCHED_PENDING} };`,
+  )(
+    () => ({
+      message: { id: "assistant" },
+      pending: [
+        { id: "call_prompt", function: { name: "mcp__deepsand__deepsand_request_resource" } },
+      ],
+    }),
+    helper,
+  );
+  const kept = converter.getTrailingPendingToolCallMessage([]);
+  assert(
+    kept.toolCalls.length === 1 && kept.toolCalls[0].id === "call_other",
+    "only the non-prompt pending tool call may be re-executed",
+  );
+  const none = pendingOnlyPrompt.getTrailingPendingToolCallMessage([]);
+  assert(
+    none.toolCalls.length === 0 && none.message === null,
+    "a pending prompt tool call is treated as interrupted, not re-run",
+  );
+
+  // A bundle whose call, timer or pending-tool shape has changed is one nobody has checked.
   for (const [label, broken] of [
     ["an unknown executeMcpTool call", fixture().replace("timeoutMs, signal)", "timeoutMs, hook)")],
     ["an unknown request timer", fixture().replace("}, timeoutMs);", "}, timeoutMs + 1);")],
+    [
+      "an unknown pending-tool method",
+      fixture().replace(
+        "return batch.message && batch.pending.length ? { message: batch.message, toolCalls: batch.pending } : { message: null, toolCalls: [] };",
+        "return { message: batch.message, toolCalls: batch.pending };",
+      ),
+    ],
     ["a half-patched bundle", fixture().replace("var MCP_CALL_TOOL_TIMEOUT_MS = 6e4;", `${HELPER_MARKER}\nvar MCP_CALL_TOOL_TIMEOUT_MS = 6e4;`)],
   ]) {
     let brokenRefused = false;

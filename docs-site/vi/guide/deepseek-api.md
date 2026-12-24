@@ -66,6 +66,12 @@ Nếu bạn đã có khóa API, bạn không cần tạo tài khoản DeepSeek.
 
 Nhà cung cấp phải hiển thị API mà DeepCode CLI có thể gọi. Nếu bạn đang sử dụng nhà cung cấp không phải của DeepSeek, hãy nhập URL cơ sở và tên mẫu của nhà cung cấp đó thay vì mặc định của DeepSeek.
 
+## Giá cao điểm và thấp điểm
+
+Tỷ lệ hóa đơn API chính thức của DeepSeek đạt mức cao nhất ("tăng") trong hai khoảng thời gian các ngày trong tuần: **01:00–04:00 UTC** và **06:00–10:00 UTC**, từ Thứ Hai đến Thứ Sáu. Tất cả các giờ khác, cộng với cuối tuần và ngày lễ của Trung Quốc, đều là giờ thấp điểm.
+
+Khi một dự án phân giải thành điểm cuối của chính DeepSeek, Deepsand sẽ hiển thị huy hiệu **Giá tăng đột biến của DeepSeek** hoặc **DeepSeek ngoài giờ cao điểm** trong tiêu đề. Di chuột qua đó để xem giờ cao điểm mỗi ngày theo múi giờ địa phương của bạn hoặc nhấp để ghim biểu đồ. Biểu đồ sử dụng thời gian AM/PM 12 giờ với điểm đánh dấu di chuyển cho thời điểm hiện tại. Các dự án sử dụng URL cơ sở của nhà cung cấp khác sẽ không nhận được huy hiệu. Lịch nghỉ lễ của Trung Quốc không được theo dõi, vì vậy chỉ báo tuân theo khung thời gian các ngày trong tuần thay vì ngoại lệ ngày lễ. Xem [Tính năng máy tính để bàn](./desktop#deepseek-pricing-indicator) để biết cách hiển thị đầy đủ.
+
 ## Nếu một cái gì đó không hoạt động
 
 - **Chìa khóa bị từ chối:** tạo khóa mới trên nền tảng và thay thế khóa đã lưu trữ.

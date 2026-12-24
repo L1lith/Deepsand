@@ -118,6 +118,7 @@ mod tests {
             v: 1,
             busy,
             turn_busy: None,
+            prompt_ready: None,
             since_ms,
             at_ms,
             pid: None,

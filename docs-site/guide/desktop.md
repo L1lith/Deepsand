@@ -54,7 +54,7 @@ Deepsand remembers fullscreen separately for HTML previews and images, so the ne
 
 An unanswered permission request or preview is not thrown away when the session stops, the app closes, or Docker Desktop goes to sleep. The host caches the request; on the next Run it resumes the last conversation and reopens the popup with **“Restored from an earlier session. Your answer will resume the conversation.”**
 
-Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call cannot be replayed, but the decision is delivered to the model rather than lost with the stopped process. When the resumed CLI reaches a stable idle prompt, Deepsand submits the queued message itself; typed input waits until that submission finishes instead of joining it. A restored popup answer is not followed by an automatic `/continue`, because the answer is already the continuation.
+Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call is never re-executed, so the same dialog cannot reopen after you answer it; the decision is delivered to the model rather than lost with the stopped process. Once the resumed CLI reports that its session has loaded and its prompt input is ready, Deepsand submits the queued message itself and retries if the first submit is coalesced. Typed input waits until that submission finishes instead of joining it. A restored popup answer is not followed by an automatic `/continue`, because the answer is already the continuation.
 
 ## Idle time and statuses
 
@@ -88,9 +88,20 @@ Two separate settings in **Settings → Behaviour** control what happens when a 
 - **Resume projects on launch** (off by default) starts every project that was running when Deepsand last closed. The per-project **On launch** switch in **Permissions** remains available for starting only that project.
 - **Continue automatically on start** (on by default) sends `/continue` when a start resumes an earlier conversation with `--last`, whether you pressed **Run** or the project resumed on launch.
 
-Before sending `/continue`, Deepsand reads DeepCode's own session index from the project's state volume and checks the status of the conversation `--last` will open. Only unfinished turns — `processing`, `pending`, `interrupted` or `failed` — are continued. A `completed` session is left alone because the task already finished, and states that belong to an operator answer (`waiting_for_user`, `ask_permission`, `permission_denied`) are not given a synthetic turn. An unreadable state skips auto-continue rather than guessing.
+Before sending `/continue`, Deepsand reads DeepCode's own session index from the project's state volume and checks the status of the conversation `--last` will open. Only unfinished turns — `processing`, `pending` or `failed` — are continued. A `completed` session is left alone because the task already finished, `interrupted` records a deliberate stop, and states that belong to an operator answer (`waiting_for_user`, `ask_permission`, `permission_denied`) are not given a synthetic turn. An unreadable state skips auto-continue rather than guessing.
 
-A fresh session never receives `/continue`. It is also skipped when a restored popup answer is already queued or a permission or preview popup appears first: the popup's answer is what resumes that turn. Input typed while `/continue` is being submitted is held and delivered afterward. Automatic continue spends model tokens without a fresh prompt, so it can be turned off globally or overridden per project in **Permissions → On launch** (**Use global setting**, **Always continue**, or **Never auto-continue**).
+A fresh session never receives `/continue`. It is also skipped when a restored popup answer is already queued, when the session is sitting on a restored GUI prompt (answering that prompt is the continuation), or when a permission or preview popup appears first, or when you stopped the previous run yourself with `Ctrl+T`, `Esc`, **Stop**, or **Terminate agent run**. Deepsand waits for the resumed CLI to report that its prompt input is ready before submitting `/continue` or a queued answer, retries a submit that was coalesced with the prompt, and holds typed input until the submission finishes instead of letting it join the message. Automatic continue spends model tokens without a fresh prompt, so it can be turned off globally or overridden per project in **Permissions → On launch** (**Use global setting**, **Always continue**, or **Never auto-continue**).
+
+## DeepSeek pricing indicator
+
+When the selected project's resolved model API is DeepSeek's own endpoint (`api.deepseek.com`, including its versioned paths), the header shows a **DeepSeek surge pricing** or **DeepSeek off-peak** badge. Projects pointed at another provider get no badge, even if they name a DeepSeek model.
+
+DeepSeek's official API charges peak rates during two weekday windows — **01:00–04:00 UTC** and **06:00–10:00 UTC**, Monday through Friday. Weekends and Chinese public holidays are off-peak; the indicator does not track the Chinese holiday calendar, and the chart says so.
+
+- **Hover** over the badge to show the weekly chart while the pointer stays on the badge or chart.
+- **Click** to pin the chart open until you click the badge again, click elsewhere, or press Escape.
+- The chart is arranged by day in your local time zone, with the peak ranges in 12-hour AM/PM form. Minutes are shown only when they are non-zero, so `11PM` is shown rather than `11:00PM`, while a half-hour zone shows `6:30AM`.
+- A bright vertical marker on today's row shows the current local time and moves with the clock, including onto the next day's row after midnight.
 
 ## Updates and cached tools
 

@@ -39,6 +39,7 @@ Deepsand gives the assistant a **real project, real tools and a real terminal** 
 | **Give it tools** | Pick from the capability catalogue or ask for a Debian package. The selection is baked into the project image and rebuilt when it changes. |
 | **Keep credentials out of the repository** | The app-wide API key lives in the operating system keystore, and project secrets are encrypted at rest. Keys never enter the project folder. Known values are also redacted from copied text attachments and model request bodies before they leave the sandbox; this is accident reduction, not a guarantee against a transformed or short value. |
 | **See the result** | With image display on, the assistant can show a screenshot or an image carousel in the app window; with HTML previews enabled, it can also show a static page, with optional buttons, text fields or a short question form. |
+| **See DeepSeek pricing at a glance** | When the project uses DeepSeek's own API, a header badge shows whether surge or off-peak pricing is active. Hover over it for the weekly hours chart in your local time zone, or click to pin it; a bright marker tracks the current time. |
 | **Leave cleanly** | Close to the tray when you want a background session, or use **Quit to Desktop** to remove the tray icon, close the window and stop every sandbox. Quitting also quits Docker Desktop by default, after the sandboxes are gone, so its VM does not stay resident; Deepsand leaves it running when another container is still using it. **Settings → Closing** turns this off. |
 
 ## See what the assistant made
@@ -63,7 +64,7 @@ Deepsand pauses an idle sandbox after five quiet minutes and stops Docker Deskto
 
 **Settings → Behaviour** separates two decisions. **Resume projects on launch** (off by default) starts projects that were running when Deepsand last closed. **Continue automatically on start** (on by default) sends `/continue` when a start resumes an earlier conversation, whether you pressed Run or the project resumed on launch.
 
-Deepsand reads DeepCode's own session state before sending anything: an unfinished turn is continued, while a completed task, a session waiting for your answer, or an unreadable state is left alone. A restored popup answer already queued takes precedence, because that answer is the continuation. Each project can override auto-continue in **Permissions → On launch**.
+Deepsand reads DeepCode's own session state before sending anything: an unfinished turn (`processing`, `pending` or `failed`) is continued, while a completed task, a session waiting for your answer, an unreadable state, or a turn you stopped yourself (`Ctrl+T`, `Esc`, **Stop**, or **Terminate agent run**) is left alone. A restored popup answer already queued takes precedence, and Deepsand waits until the resumed CLI has finished loading its prompt before submitting either the answer or `/continue`. If the session is sitting on a restored GUI prompt, no `/continue` is sent because answering the prompt is the continuation. Each project can override auto-continue in **Permissions → On launch**.
 
 ## Terminal essentials
 

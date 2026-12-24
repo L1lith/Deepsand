@@ -36,6 +36,7 @@ import { PresentationPanel } from "./components/PresentationPanel";
 import { EffortSwitch, ModelSelect, ToolsPanel } from "./components/ToolsPanel";
 import { SecretsPanel } from "./components/SecretsPanel";
 import { BuildProgress } from "./components/BuildProgress";
+import { DeepSeekPricingBadge } from "./components/DeepSeekPricingBadge";
 import { PermissionsPanel } from "./components/PermissionsPanel";
 import { TerminalPane } from "./components/TerminalPane";
 import { RestartDockerControl } from "./components/RestartDocker";
@@ -791,6 +792,7 @@ export default function App() {
                     <span class="badge badge-accent" title={networkLabel(current().network)}>
                       {networkLabel(current().network)}
                     </span>
+                    <DeepSeekPricingBadge />
                     <span class="badge">{t("app.sharedCount", { count: current().grantCount })}</span>
                     {/* The folder's real size, not a guess from the project list: it is
                         measured when the selection changes and when the sandbox stops or

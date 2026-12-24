@@ -672,6 +672,7 @@ pub fn run() {
             commands::set_project_tool_modes,
             commands::get_effort,
             commands::get_model,
+            commands::get_deepseek_pricing,
             commands::cancel_build,
             commands::attach_paths,
             commands::attach_bytes,

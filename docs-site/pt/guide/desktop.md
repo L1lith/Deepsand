@@ -18,7 +18,7 @@ O assistente pode mostrar uma página ou imagem na própria janela do Deepsand e
 **A exibição de imagens está ativada por padrão** para novos projetos; **As visualizações HTML são opcionais**. Cada capacidade possui três respostas em **Ferramentas → Interface do agente**: **Padrão**, **Habilitado** e **Desabilitado**:
 
 - **Visualizações HTML** — uma página estática para uma maquete, uma escolha de layout ou uma comparação visual.
-- **Exibição de imagem** — uma imagem ou carrossel de até 12 imagens do projeto ou de uma pasta compartilhada.
+- **Exibição de imagem** — uma imagem ou um carrossel de até 12 imagens do projeto ou de uma pasta compartilhada.
 
 **Padrão** segue seu padrão global personalizado em **Configurações → Novos padrões de projeto** e, em seguida, o padrão integrado de Deepsand (imagem ativada, HTML desativado). A escolha **Habilitado** ou **Desabilitado** do próprio projeto vence. Os projetos existentes anteriores à introdução desta configuração mantêm a resposta que já tinham até que você a altere.
 
@@ -56,9 +56,9 @@ Deepsand lembra a tela inteira separadamente para visualizações e imagens HTML
 
 ### Pop-ups restaurados
 
-Uma solicitação de permissão ou visualização não respondida não é descartada quando a sessão é interrompida, o aplicativo fecha ou Docker Desktop entra em suspensão. O host armazena a solicitação em cache; na próxima execução retoma a última conversa e reabre o popup com **"Restaurado de uma sessão anterior. Sua resposta retomará a conversa."**
+Uma solicitação de permissão ou visualização não respondida não é descartada quando a sessão é interrompida, o aplicativo fecha ou Docker Desktop entra em suspensão. O host armazena a solicitação em cache; na próxima execução ele retoma a última conversa e reabre o pop-up com **"Restaurado de uma sessão anterior. Sua resposta retomará a conversa."**
 
-Responder registra a decisão normal e coloca a resposta de volta na conversa retomada. A antiga chamada de ferramenta no contêiner não pode ser reproduzida, mas a decisão é entregue ao modelo em vez de perdida com o processo interrompido. Quando o CLI retomado atinge um prompt de inatividade estável, o próprio Deepsand envia a mensagem na fila; a entrada digitada espera até que o envio termine em vez de ingressar nele. Uma resposta pop-up restaurada não é seguida por um `/continue` automático, porque a resposta já é a continuação.
+Responder registra a decisão normal e coloca a resposta de volta na conversa retomada. A antiga chamada de ferramenta no contêiner nunca é executada novamente, portanto, a mesma caixa de diálogo não pode ser reaberta após você atendê-la; a decisão é entregue ao modelo em vez de perdida com o processo interrompido. Depois que o CLI retomado relata que sua sessão foi carregada e sua entrada de prompt está pronta, Deepsand envia a própria mensagem na fila e tenta novamente se o primeiro envio for consolidado. A entrada digitada espera até que o envio termine em vez de ingressar nele. Uma resposta pop-up restaurada não é seguida por um `/continue` automático, porque a resposta já é a continuação.
 
 ## Tempo ocioso e status
 
@@ -76,9 +76,9 @@ A janela mostra o estado em três locais:
 
 O botão liga / desliga na parte inferior da barra lateral esquerda abre um pequeno menu com **Minimizar para bandeja**, uma ação Docker que mostra **Iniciar Docker Desktop** quando está em suspensão e **Reinicie Docker Desktop** quando está em execução e **Sair para a área de trabalho**. Sair é uma verdadeira saída: remove o ícone da bandeja, fecha a janela e interrompe as sandboxes. Não deixa um processo oculto na barra de tarefas.
 
-Sair também fecha o Docker Desktop por padrão, depois que os sandboxes são interrompidos, para que a VM do Docker não permaneça residente. Docker Desktop só é interrompido quando nenhum outro contêiner o está usando, porque interrompê-lo encerra todos os contêineres da máquina. **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desativa isso; o **Saia e pare os sandboxes** da bandeja segue a mesma regra.
+Sair também encerra o Docker Desktop por padrão, depois que os sandboxes são interrompidos, para que a VM do Docker não permaneça residente. Docker Desktop só é interrompido quando nenhum outro contêiner o está usando, porque interrompê-lo encerra todos os contêineres da máquina. **Configurações → Fechando → Sair do Docker Desktop quando o Deepsand for encerrado** desativa isso; o **Saia e pare os sandboxes** da bandeja segue a mesma regra.
 
-O botão de fechamento normal segue **Configurações → Fechando**:
+O botão fechar normal segue **Configurações → Fechando**:
 
 - Com **perto da bandeja** desativado, fechar a janela interrompe os sandboxes e sai, e a configuração Docker Desktop se aplica da mesma forma que para o menu de energia.
 - Com ele ativado, a janela fica oculta e o ícone da bandeja fica no caminho de volta; Docker Desktop é deixado sozinho.
@@ -90,11 +90,22 @@ O botão de fechamento normal segue **Configurações → Fechando**:
 Duas configurações separadas em **Configurações → Comportamento** controlam o que acontece quando um projeto é iniciado:
 
 - **Retomar projetos no lançamento** (desativado por padrão) inicia todos os projetos que estavam em execução quando Deepsand foi fechado pela última vez. O switch **No lançamento** por projeto em **Permissões** permanece disponível para iniciar apenas esse projeto.
-- **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando uma inicialização retoma uma conversa anterior com `--last`, independentemente de você ter pressionado **Correr** ou o projeto ter sido retomado na inicialização.
+- **Continuar automaticamente no início** (ativado por padrão) envia `/continue` quando um início retoma uma conversa anterior com `--last`, independentemente de você ter pressionado **Correr** ou o projeto ter sido retomado na inicialização.
 
-Antes de enviar `/continue`, Deepsand lê o próprio índice de sessão de DeepCode do volume de estado do projeto e verifica o status da conversa que `--last` será aberta. Apenas os turnos inacabados — `processing`, `pending`, `interrupted` ou `failed` — continuam. Uma sessão `completed` é deixada sozinha porque a tarefa já foi concluída e os estados que pertencem a uma resposta do operador (`waiting_for_user`, `ask_permission`, `permission_denied`) não recebem turno sintético. Um estado ilegível ignora a continuação automática em vez de adivinhar.
+Antes de enviar `/continue`, Deepsand lê o próprio índice de sessão de DeepCode do volume de estado do projeto e verifica o status da conversa que `--last` será aberta. Apenas os turnos inacabados — `processing`, `pending` ou `failed` — continuam. Uma sessão `completed` é deixada sozinha porque a tarefa já foi concluída, `interrupted` registra uma parada deliberada e os estados que pertencem a uma resposta do operador (`waiting_for_user`, `ask_permission`, `permission_denied`) não recebem um turno sintético. Um estado ilegível ignora a continuação automática em vez de adivinhar.
 
-Uma nova sessão nunca recebe `/continue`. Também é ignorado quando uma resposta pop-up restaurada já está na fila ou um pop-up de permissão ou visualização aparece primeiro: a resposta do pop-up é o que retoma aquele turno. A entrada digitada enquanto `/continue` está sendo enviado é retida e entregue posteriormente. A continuação automática gasta tokens de modelo sem um novo prompt, portanto, pode ser desativada globalmente ou substituída por projeto em **Permissões → No lançamento** (**Usar configuração global**, **Continuar sempre** ou **Nunca continue automaticamente**).
+Uma nova sessão nunca recebe `/continue`. Ele também é ignorado quando uma resposta pop-up restaurada já está na fila, quando a sessão está em um prompt da GUI restaurada (responder a esse prompt é a continuação), ou quando um pop-up de permissão ou visualização aparece primeiro, ou quando você mesmo interrompeu a execução anterior com `Ctrl+T`, `Esc`, **Parar** ou **Encerrar execução do agente**. Deepsand espera que o CLI retomado relate que sua entrada de prompt está pronta antes de enviar `/continue` ou uma resposta na fila, tenta novamente um envio que foi unido ao prompt e retém a entrada digitada até que o envio termine, em vez de permitir que ela se junte à mensagem. A continuação automática gasta tokens de modelo sem um novo prompt, portanto, pode ser desativada globalmente ou substituída por projeto em **Permissões → No lançamento** (**Usar configuração global**, **Continuar sempre** ou **Nunca continue automaticamente**).
+
+## Indicador de preços DeepSeek
+
+Quando o modelo resolvido do projeto selecionado API é o próprio endpoint do DeepSeek (`api.deepseek.com`, incluindo seus caminhos versionados), o cabeçalho mostra um emblema **Preços dinâmicos do DeepSeek** ou **DeepSeek fora do pico**. Os projetos apontados para outro provedor não recebem nenhum selo, mesmo que nomeiem um modelo DeepSeek.
+
+O API oficial da DeepSeek cobra taxas de pico durante duas janelas da semana – **01h00-04h00 UTC** e **06h00 às 10h00 UTC**, de segunda a sexta-feira. Fins de semana e feriados chineses não são de pico; o indicador não acompanha o calendário de feriados chinês, e o gráfico diz isso.
+
+- **Passe o mouse** sobre o emblema para mostrar o gráfico semanal enquanto o ponteiro permanece no emblema ou gráfico.
+- **Clique** para fixar o gráfico aberto até você clicar no emblema novamente, clicar em outro lugar ou pressionar Escape.
+- O gráfico é organizado por dia em seu fuso horário local, com os intervalos de pico no formato AM/PM de 12 horas. Os minutos são mostrados somente quando são diferentes de zero, portanto `11PM` é mostrado em vez de `11:00PM`, enquanto uma zona de meia hora mostra `6:30AM`.
+- Um marcador vertical brilhante na linha de hoje mostra a hora local atual e se move com o relógio, inclusive para a linha do dia seguinte depois da meia-noite.
 
 ## Atualizações e ferramentas em cache
 
@@ -122,7 +133,7 @@ Deepsand não reinicia Docker Desktop automaticamente, porque isso encerra todos
 
 ## Aviso de compatibilidade Windows
 
-Docker Desktop requer Windows 10 22H2 (compilação 19044) ou mais recente. Em uma versão Windows mais antiga ou quando o host tem um histórico de desligamentos inesperados ou verificações de bugs, Deepsand mostra um aviso após a abertura da janela. Ele nunca bloqueia uma inicialização: **Continuar mesmo assim** descarta-o para esse lançamento e **Não mostre isso de novo** desliga-o em **Configurações → Comportamento → Avisar quando esta compilação Windows não é suportada por Docker Desktop**. Um congelamento de host em uma compilação não suportada é um problema de host; `deepsandctl doctor` imprime a compilação Windows, registros recentes de desligamento inesperado e a última verificação de bug para que possa ser diagnosticado após uma reinicialização.
+Docker Desktop requer Windows 10 22H2 (compilação 19044) ou mais recente. Em uma versão Windows mais antiga ou quando o host tem um histórico de desligamentos inesperados ou verificações de bugs, Deepsand mostra um aviso após a abertura da janela. Ele nunca bloqueia uma inicialização: **Continuar mesmo assim** descarta-o para esse lançamento e **Não mostre isso de novo** desativa-o em **Configurações → Comportamento → Avisar quando esta compilação Windows não é suportada por Docker Desktop**. Um congelamento de host em uma compilação não suportada é um problema de host; `deepsandctl doctor` imprime a compilação Windows, registros recentes de desligamento inesperado e a última verificação de bug para que possa ser diagnosticado após uma reinicialização.
 
 ## Acesso remoto
 

@@ -23,6 +23,7 @@ pub mod broker;
 pub mod covered;
 pub mod credentials;
 pub mod deepcode_state;
+pub mod deepseek_pricing;
 pub mod disk;
 pub mod docker;
 pub mod docker_memory;

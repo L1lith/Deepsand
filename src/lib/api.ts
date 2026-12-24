@@ -21,6 +21,7 @@ import type {
   Credentials,
   DecisionPayload,
   DeepCodeMode,
+  DeepSeekPricingView,
   DockerStatus,
   DockerSharePrune,
   DockerShareReport,
@@ -485,6 +486,10 @@ export const setModel = (projectId: string, model: string | null) =>
   call<ModelView>("set_model", { projectId, model });
 /** Asks the project's API, which is why it can be slow and can fail. */
 export const listModels = (projectId: string) => call<ModelView>("list_models", { projectId });
+
+/** Whether this project uses DeepSeek's own API, and its peak-hour schedule if so. */
+export const getDeepSeekPricing = (projectId: string) =>
+  call<DeepSeekPricingView>("get_deepseek_pricing", { projectId });
 
 export const startSession = (projectId: string, resume = true) =>
   call<SessionStatus>("start_session", { projectId, resume });

@@ -9,14 +9,20 @@
  *
  *   /deepsand/ipc/requests/activity/agent.json
  *
- * The report says `busy`, when that state began (`sinceMs`) and when the report was written
- * (`atMs`). A heartbeat every 15 seconds keeps `atMs` fresh; the host refuses a stale report.
+ * The report says `busy`, `turnBusy`, `promptReady`, when that state began (`sinceMs`) and when
+ * the report was written (`atMs`). `promptReady` is the readiness signal the host needs before
+ * submitting a queued prompt: it is true only once a resumed session has finished loading and
+ * the prompt input itself is the active surface (not a session picker, question form,
+ * permission prompt or busy turn). A heartbeat every 15 seconds keeps `atMs` fresh; the host
+ * refuses a stale report for idling.
+ *
  * The file lives in the already-writable request mount, under a directory rather than as a
  * request-shaped `*.json`, so the request scanner ignores it and no new mount is needed.
  *
  * This is a **hint**, not an authorisation. The sandbox can write it; it may only influence
- * whether an otherwise idle container is paused. It decides no permission, mount or network
- * rule. The host also fails closed: missing, stale, busy or unreadable is "do not pause".
+ * whether an otherwise idle container is paused and when a replay prompt is submitted. It
+ * decides no permission, mount or network rule. The host also fails closed: missing, stale,
+ * busy or unreadable is "do not pause".
  *
  * The patch is exact rather than clever, and fail-closed: an unrecognised bundle fails the
  * build instead of shipping an image that can never pause. Run `--check` after `--apply`; the
@@ -46,6 +52,8 @@ import { tmpdir } from "node:os";
 /** Marks the effect this script writes, so a second run is a no-op and --check is exact. */
 const EFFECT_MARKER = "deepsand: report agent activity for idle pausing";
 const IMPORT_MARKER = "deepsand: activity report imports";
+const STATE_MARKER = "deepsand: replay readiness state";
+const STARTUP_MARKER = "deepsand: startup readiness for replay";
 
 /**
  * The App component's running-process state. Its declaration is both the anchor and proof
@@ -55,18 +63,30 @@ const BUSY_ANCHOR =
   /const \[runningProcesses, setRunningProcesses\] = \(0, (import_react\d+)\.useState\)\(null\);/;
 
 /**
+ * The readiness inputs are the variables the App component computes for its own render
+ * branch. `pendingPromptDialog` sits immediately after all of them and is unique in the App
+ * module, so the effect is declared there where every value it reads is in scope.
+ */
+const PENDING_DIALOG_ANCHOR = /\n([ \t]*)const pendingPromptDialog = [^;]+;\n/;
+
+/** The coordinated startup effect runs `run()` once; its completion is the resumed session load. */
+const STARTUP_RUN_CALL = "void run();";
+
+/**
  * The effect body. It is a function rather than a string so `--self-test` can run the exact
  * code that will be injected -- the same reason the footer patch compiles its function.
  *
  * `since` is captured when the effect runs, which is when the active state changes: the
  * host's full quiet period starts at the end of a turn, not at the start of the next check.
  *
- * Two flags, because they answer two questions. `busy` includes background processes, so the
- * host does not idle-pause a sandbox whose dev server is serving. `turnBusy` excludes them,
+ * Three flags, because they answer three questions. `busy` includes background processes, so
+ * the host does not idle-pause a sandbox whose dev server is serving. `turnBusy` excludes them,
  * because the prompt is still free while a background process runs and a replay prompt waiting
- * for `busy` to clear would never arrive.
+ * for `busy` to clear would never arrive. `promptReady` means the resumed session is loaded and
+ * the prompt input itself is the active surface, so a queued `/continue` or restored-popup
+ * answer is not typed into a session picker, a native prompt, or a half-loaded TUI.
  */
-const ACTIVITY_EFFECT = (busy, turnBusy) => {
+const ACTIVITY_EFFECT = (busy, turnBusy, promptReady) => {
   const dir = process.env.DEEPSAND_ACTIVITY_DIR || "/deepsand/ipc/requests/activity";
   const file = __deepsandActivityJoin(dir, "agent.json");
   const since = Date.now();
@@ -76,7 +96,7 @@ const ACTIVITY_EFFECT = (busy, turnBusy) => {
       const staging = file + ".partial";
       __deepsandActivityWrite(
         staging,
-        JSON.stringify({ v: 1, busy, turnBusy, sinceMs: since, atMs: Date.now(), pid: process.pid }),
+        JSON.stringify({ v: 1, busy, turnBusy, promptReady, sinceMs: since, atMs: Date.now(), pid: process.pid }),
       );
       __deepsandActivityRename(staging, file);
     } catch {
@@ -158,10 +178,46 @@ function insertImports(source) {
   return source.slice(0, at) + ACTIVITY_IMPORTS + "\n" + source.slice(at);
 }
 
+function stateDeclaration(importName) {
+  return `  /* ${STATE_MARKER}. The activity report can only say promptReady once the resumed session has finished loading. */
+  const [__deepsandStartupReady, __deepsandSetStartupReady] = (0, ${importName}.useState)(false);`;
+}
+
+function readinessExpression() {
+  return [
+    'mode !== "Raw scrollback mode"',
+    'view === "chat"',
+    "!showProcessStdout",
+    // `busy` includes background processes and a running turn; the host checks `turnBusy`
+    // separately, so a dev server must not make the prompt look unavailable.
+    "!isExiting",
+    "!externalEditorRunning",
+    "!editingQueue",
+    "!pendingPermissionReply",
+    "!pendingPlanImplementation",
+    "!(shouldShowQuestionPrompt && pendingQuestion)",
+    '!(activeStatus === "ask_permission" && activeAskPermissions && activeAskPermissions.length > 0)',
+    "__deepsandStartupReady",
+    "((!resumeSessionId && !forkSessionId) || Boolean(activeSessionId))",
+  ].join(" && ");
+}
+
 function effectCall(importName) {
-  return `  /* ${EFFECT_MARKER}. The host pauses a sandbox after five quiet minutes; this is the
-     signal that the prompt is waiting rather than in the middle of a silent turn. */
-  (0, ${importName}.useEffect)(() => (${ACTIVITY_EFFECT.toString()})(busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0), busy || compacting), [busy, compacting, runningProcesses]);`;
+  return `  /* ${EFFECT_MARKER}. The host pauses a sandbox after five quiet minutes and waits for
+     promptReady before submitting a queued replay or /continue. */
+  (0, ${importName}.useEffect)(() => (${ACTIVITY_EFFECT.toString()})(
+    busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0),
+    busy || compacting,
+    ${readinessExpression()}
+  ), [busy, compacting, runningProcesses, mode, view, showProcessStdout, isExiting, externalEditorRunning, editingQueue, pendingPermissionReply, pendingPlanImplementation, shouldShowQuestionPrompt, pendingQuestion, activeStatus, activeAskPermissions, __deepsandStartupReady, activeSessionId]);
+`;
+}
+
+function startupGate(statement) {
+  return `${statement.replace(
+    STARTUP_RUN_CALL,
+    "void run().finally(() => __deepsandSetStartupReady(true));",
+  )} /* ${STARTUP_MARKER} */`;
 }
 
 function syntaxCheck(source, file) {
@@ -185,27 +241,53 @@ function writeAtomically(file, contents) {
   __deepsandActivityRename(staging, file);
 }
 
+function countOf(source, needle) {
+  return source.split(needle).length - 1;
+}
+
+function countAnchors(source) {
+  return {
+    busy: [...source.matchAll(new RegExp(BUSY_ANCHOR.source, "g"))],
+    startup: countOf(source, STARTUP_RUN_CALL),
+    dialog: [...source.matchAll(new RegExp(PENDING_DIALOG_ANCHOR.source, "g"))],
+  };
+}
+
+function requireSingleAnchor(source, file) {
+  const anchors = countAnchors(source);
+  if (anchors.busy.length !== 1) {
+    refuse(`${file}: expected one runningProcesses state declaration, found ${anchors.busy.length}`);
+  }
+  if (anchors.startup !== 1) {
+    refuse(`${file}: expected one startup run() call, found ${anchors.startup}`);
+  }
+  if (anchors.dialog.length !== 1) {
+    refuse(`${file}: expected one pendingPromptDialog declaration, found ${anchors.dialog.length}`);
+  }
+  return anchors.busy[0][1];
+}
+
 /** Patch one bundle. Returns true when it changed, false when it was already patched. */
 function applyFile(file) {
   const source = readFileSync(file, "utf8");
   const hasEffect = source.includes(EFFECT_MARKER);
   const hasImports = source.includes(IMPORT_MARKER);
-  if (hasEffect || hasImports) {
-    if (!hasEffect || !hasImports) {
+  const hasState = source.includes(STATE_MARKER);
+  const hasStartup = source.includes(STARTUP_MARKER);
+  if (hasEffect || hasImports || hasState || hasStartup) {
+    if (!(hasEffect && hasImports && hasState && hasStartup)) {
       refuse(`${file}: the activity patch is only half present; refusing to guess`);
     }
-    if (!source.includes("busy, turnBusy, sinceMs")) {
-      refuse(`${file}: the activity patch predates turnBusy; rebuild the image rather than patching over it`);
+    if (!source.includes("busy, turnBusy, promptReady, sinceMs")) {
+      refuse(`${file}: the activity patch predates promptReady; rebuild the image rather than patching over it`);
     }
     return false;
   }
 
-  const matches = [...source.matchAll(new RegExp(BUSY_ANCHOR.source, "g"))];
-  if (matches.length !== 1) {
-    refuse(`${file}: expected one runningProcesses state declaration, found ${matches.length}`);
-  }
-  const importName = matches[0][1];
-  const patched = source.replace(BUSY_ANCHOR, (line) => `${line}\n${effectCall(importName)}`);
+  const importName = requireSingleAnchor(source, file);
+  let patched = source.replace(BUSY_ANCHOR, (line) => `${line}\n${stateDeclaration(importName)}`);
+  patched = patched.replace(STARTUP_RUN_CALL, (statement) => startupGate(statement));
+  patched = patched.replace(PENDING_DIALOG_ANCHOR, (line) => `${line}${effectCall(importName)}`);
   const withImports = insertImports(patched);
   syntaxCheck(withImports, file);
   writeAtomically(file, withImports);
@@ -221,12 +303,31 @@ function checkFile(file) {
   if (!source.includes(IMPORT_MARKER)) {
     refuse(`${file}: the activity imports are not there`);
   }
-  if (!source.includes("busy, turnBusy, sinceMs")) {
-    refuse(`${file}: the activity report does not carry turnBusy`);
+  if (!source.includes(STATE_MARKER)) {
+    refuse(`${file}: the startup readiness state is not there`);
   }
-  const matches = [...source.matchAll(new RegExp(BUSY_ANCHOR.source, "g"))];
-  if (matches.length !== 1) {
-    refuse(`${file}: the runningProcesses anchor is missing or repeated`);
+  if (!source.includes(STARTUP_MARKER)) {
+    refuse(`${file}: the startup readiness gate is not there`);
+  }
+  if (!source.includes("busy, turnBusy, promptReady, sinceMs")) {
+    refuse(`${file}: the activity report does not carry promptReady`);
+  }
+  const anchors = countAnchors(source);
+  if (anchors.busy.length !== 1) {
+    refuse(`${file}: expected one runningProcesses state declaration, found ${anchors.busy.length}`);
+  }
+  if (anchors.dialog.length !== 1) {
+    refuse(`${file}: expected one pendingPromptDialog declaration, found ${anchors.dialog.length}`);
+  }
+  const gated = countOf(source, "void run().finally(() => __deepsandSetStartupReady(true));");
+  if (gated !== 1) {
+    refuse(`${file}: expected one gated startup run() call, found ${gated}`);
+  }
+  if (countOf(source, STARTUP_RUN_CALL) !== 0) {
+    refuse(`${file}: an un-gated startup run() call survived the patch`);
+  }
+  if (countOf(source, "__deepsandSetStartupReady(true)") !== 1) {
+    refuse(`${file}: the startup readiness gate is not unique`);
   }
   syntaxCheck(source, file);
 }
@@ -243,26 +344,37 @@ function selfTest() {
   const previous = process.env.DEEPSAND_ACTIVITY_DIR;
   process.env.DEEPSAND_ACTIVITY_DIR = dir;
   try {
-    const idle = ACTIVITY_EFFECT(false, false);
+    const idle = ACTIVITY_EFFECT(false, false, true);
     const file = join(dir, "agent.json");
     let report = JSON.parse(readFileSync(file, "utf8"));
     if (report.busy !== false) refuse("an idle effect did not report idle");
     if (report.turnBusy !== false) refuse("an idle effect did not report no turn");
+    if (report.promptReady !== true) refuse("a ready idle prompt did not report promptReady");
     if (!Number.isInteger(report.sinceMs) || !Number.isInteger(report.atMs)) {
       refuse("the report is missing its clocks");
     }
     if (report.sinceMs > report.atMs) refuse("the state began after the report was written");
     idle();
 
-    const background = ACTIVITY_EFFECT(true, false);
+    const loading = ACTIVITY_EFFECT(false, false, false);
+    const loadingReport = JSON.parse(readFileSync(file, "utf8"));
+    if (loadingReport.promptReady !== false) {
+      refuse("a resumed session that has not loaded was reported as ready");
+    }
+    loading();
+
+    const background = ACTIVITY_EFFECT(true, false, false);
     const backgroundReport = JSON.parse(readFileSync(file, "utf8"));
     if (backgroundReport.busy !== true) refuse("a background process did not keep the sandbox busy");
     if (backgroundReport.turnBusy !== false) {
       refuse("a background process was mistaken for an agent turn");
     }
+    if (backgroundReport.promptReady !== false) {
+      refuse("a busy prompt was reported as ready for a replay");
+    }
     background();
 
-    const busy = ACTIVITY_EFFECT(true, true);
+    const busy = ACTIVITY_EFFECT(true, true, false);
     const busyReport = JSON.parse(readFileSync(file, "utf8"));
     if (busyReport.busy !== true) refuse("a busy effect did not report busy");
     if (busyReport.turnBusy !== true) refuse("a running turn did not report turnBusy");
@@ -277,6 +389,14 @@ function selfTest() {
         "  const [busy, setBusy] = (0, import_react7.useState)(false);",
         "  const [compacting, setCompacting] = (0, import_react7.useState)(false);",
         "  const [runningProcesses, setRunningProcesses] = (0, import_react7.useState)(null);",
+        "  const pendingPromptDialog = !busy && !editingQueue && Boolean(",
+        '    shouldShowQuestionPrompt || activeStatus === "ask_permission" || pendingPlanImplementation',
+        "  );",
+        "  (0, import_react7.useEffect)(() => {",
+        "    async function run() {}",
+        '    __name(run, "run");',
+        "    void run();",
+        "  }, []);",
         "  return null;",
         "};",
         "export { App };",
@@ -285,7 +405,12 @@ function selfTest() {
     );
     if (!applyFile(fixture)) refuse("the fixture was not patched");
     checkFile(fixture);
-    const once = readFileSync(fixture, "utf8");
+    const patched = readFileSync(fixture, "utf8");
+    if (!patched.includes("void run().finally(() => __deepsandSetStartupReady(true));")) {
+      refuse("the startup effect was not gated on the resumed session load");
+    }
+    if (!patched.includes("promptReady")) refuse("the injected effect does not compute prompt readiness");
+    const once = patched;
     if (applyFile(fixture)) refuse("a second apply changed the file again");
     if (readFileSync(fixture, "utf8") !== once) refuse("the second apply rewrote the fixture");
 

@@ -87,6 +87,12 @@ Utilisez un modèle flash pour la plupart des tâches. Deepsand est par défaut 
 
 Changez de modèle depuis l'en-tête du projet ou avec `/model` dans le terminal DeepCode. Si vous essayez Deepsand pour la première fois, commencez par Flash et passez au mode Pro uniquement lorsque vous avez une tâche qui en a besoin.
 
+### Qu'est-ce que le badge de prix de pointe dans l'en-tête ?
+
+Lorsqu'un projet utilise le propre point de terminaison API de DeepSeek (`api.deepseek.com`), l'en-tête affiche **Tarifs de pointe DeepSeek** pendant les fenêtres de pointe de DeepSeek et **DeepSeek hors pointe** autrement. Les fenêtres de pointe sont de 01h00 à 04h00 UTC et de 06h00 à 10h00 UTC en semaine ; les week-ends et les jours fériés chinois sont hors pointe, bien que le calendrier des jours fériés chinois ne soit pas suivi. Les projets utilisant l'URL de base d'un autre fournisseur n'affichent pas le badge.
+
+Passez la souris sur le badge pour obtenir un graphique jour par jour des heures dans votre fuseau horaire local, ou cliquez pour l'épingler. Les heures utilisent le format AM/PM sur 12 heures, les minutes sont affichées uniquement lorsqu'elles sont différentes de zéro et un marqueur lumineux sur la ligne du jour indique l'heure actuelle. Voir [Fonctionnalités du bureau](./desktop#deepseek-pricing-indicator).
+
 ### À quoi sert le curseur de réflexion ?
 
 Le curseur de réflexion se trouve à côté du sélecteur de modèle dans l'en-tête du projet. Il contrôle le degré de raisonnement du modèle avant de répondre.
@@ -105,7 +111,7 @@ Gardez le curseur sur **Équilibré** pour la plupart des tâches. Il s'agit du 
 
 Non. DeepSeek est la valeur par défaut car il s'agit du modèle et du point de terminaison fournis avec Deepsand, mais Deepsand configure le DeepCode CLI avec un nom de modèle, une URL de base et une clé API. Vous pouvez le pointer vers un autre fournisseur qui expose un API que le CLI peut appeler, généralement un point de terminaison compatible OpenAI.
 
-Définissez l'URL et le modèle de base du fournisseur dans **Paramètres**, ou dans les informations d'identification d'un projet, et stockez la clé API de ce fournisseur au même endroit. La politique réseau du bac à sable doit également autoriser le point de terminaison du fournisseur.
+Définissez l'URL et le modèle de base du fournisseur dans **Paramètres**, ou dans les propres informations d'identification d'un projet, et stockez la clé API de ce fournisseur au même endroit. La politique réseau du bac à sable doit également autoriser le point de terminaison du fournisseur.
 
 </div>
 </details>
@@ -136,9 +142,9 @@ Sur Windows, Docker Desktop nécessite Windows 10 22H2 (build 19044) ou une vers
 Deux commutateurs au démarrage du contrôle **Paramètres → Comportement** :
 
 - **Reprendre les projets au lancement** (désactivé par défaut) démarre les projets qui étaient en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** démarre uniquement ce projet.
-- **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'un démarrage reprend une conversation antérieure avec `--last`, de sorte qu'un tour interrompu reprend sans invite.
+- **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'un démarrage reprend une conversation antérieure avec `--last`, afin que le travail inachevé puisse reprendre sans invite.
 
-Avant d'envoyer `/continue`, Deepsand lit le propre état de session de DeepCode à partir du volume du projet. Il ne continue qu'un tour inachevé (`processing`, `pending`, `interrupted` ou `failed`). Une tâche `completed` est laissée seule et une session en attente de votre réponse (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoit pas de tour synthétique. Il est également ignoré lorsqu'il n'y a pas de conversation antérieure, lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu attend votre réponse. Chaque projet peut remplacer le paramètre global de poursuite automatique dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**). La poursuite automatique démarre les bacs à sable et peut dépenser des jetons de modèle, de sorte que le paramètre global peut être désactivé.
+Avant d'envoyer `/continue`, Deepsand lit le propre état de session de DeepCode à partir du volume du projet. Il ne continue qu'un tour inachevé (`processing`, `pending` ou `failed`). Une tâche `completed` est laissée seule, `interrupted` enregistre un arrêt délibéré et une session en attente de votre réponse (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoit pas de tour synthétique. Il est également ignoré lorsqu'il n'y a pas de conversation antérieure, lorsque vous avez arrêté vous-même la dernière exécution (`Ctrl+T`, `Esc`, **Arrêt** ou **Terminer l'exécution de l'agent**), lorsqu'une réponse contextuelle restaurée est déjà en file d'attente, lorsque la session est assise sur une invite GUI restaurée ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu attend votre réponse. Deepsand attend que le CLI repris ait chargé sa saisie d'invite avant de soumettre `/continue` ou une réponse en file d'attente, et conserve les saisies saisies jusqu'à la fin de cette soumission. Chaque projet peut remplacer le paramètre global de poursuite automatique dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**). La poursuite automatique démarre les bacs à sable et peut dépenser des jetons de modèle, de sorte que le paramètre global peut être désactivé.
 
 ### Puis-je utiliser Deepsand sans accès à Internet ?
 
@@ -157,7 +163,7 @@ Après cinq minutes de silence, Deepsand met le bac à sable en pause pour écon
 
 ### Que sont les aperçus HTML et l'affichage des images ?
 
-Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. L'affichage de l'image est activé par défaut ; Les aperçus HTML sont désactivés par défaut. Chacun a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé**. **Défaut** suit votre valeur par défaut globale personnalisée dans **Paramètres → Nouveaux paramètres par défaut du projet**, puis la valeur par défaut intégrée de Deepsand et le choix **Activé** ou **Désactivé** d'un projet l'emporte.
+Ils permettent à l'assistant d'afficher quelque chose dans la fenêtre Deepsand au lieu de le décrire uniquement dans le terminal : une maquette de page statique, une capture d'écran, un graphique ou un carrousel d'images. L'affichage de l'image est activé par défaut ; Les aperçus HTML sont désactivés par défaut. Chacun a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé**. **Défaut** suit votre valeur par défaut globale personnalisée dans **Paramètres → Nouveaux paramètres par défaut du projet**, puis la valeur par défaut intégrée de Deepsand, et le choix **Activé** ou **Désactivé** d'un projet l'emporte.
 
 Un aperçu HTML est nettoyé sur l'hôte, n'exécute aucun JavaScript et ne peut pas charger de pages ou de fichiers distants depuis votre ordinateur. Un aperçu d'image accepte les formats PNG, JPEG, GIF et WebP du projet ou d'un dossier partagé. Un carrousel peut contenir jusqu'à 12 images, consultables avec des flèches, des points ou les touches fléchées.
 
@@ -169,13 +175,13 @@ Ils font partie d'une page statique et non de contrôles en direct. JavaScript e
 
 ### Qu'arrive-t-il à un aperçu ouvert ou à une demande d'autorisation lorsque Deepsand se ferme ?
 
-Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette conversation reprise, et Deepsand soumet la réponse en file d'attente une fois que le CLI est inactif, de sorte que le travail n'est pas perdu avec le processus arrêté. Les entrées saisies lors de la soumission sont conservées et transmises par la suite. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique ; la réponse est déjà la suite.
+Deepsand le met en cache. Lors de l'exécution suivante, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec une note **Restauré à partir d'une session précédente**. Y répondre renvoie la décision dans cette reprise de la conversation ; l'ancien appel de l'outil intégré au conteneur n'est jamais réexécuté, donc la fenêtre contextuelle ne se rouvre pas après que vous y ayez répondu. Deepsand attend que le CLI repris signale que sa saisie d'invite est prête, puis soumet la réponse en file d'attente et réessaye si la première soumission est fusionnée, afin que le travail ne soit pas perdu avec le processus arrêté. Les entrées saisies lors de la soumission sont conservées et transmises par la suite. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique ; la réponse est déjà la suite.
 
 </div>
 </details>
 
 <details id="terminal-and-quitting" class="faq-category">
-<summary><h2 class="faq-category-title">Terminal et sortie</h2></summary>
+<summary><h2 class="faq-category-title">Terminal et fermeture</h2></summary>
 <div class="faq-category-body">
 
 ### Comment ajouter une nouvelle ligne à une invite ?

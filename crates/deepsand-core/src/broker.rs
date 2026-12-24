@@ -36,6 +36,10 @@ pub const MAX_ACTIVITY_BYTES: u64 = 4 * 1024;
 const DEFERRED_FILE: &str = "deferred-requests.json";
 /// Prompts queued after a restored popup was answered; flushed when the CLI is ready.
 const REPLAY_FILE: &str = "replay-prompts.json";
+/// The operator stopped a turn by hand (Ctrl+T, Esc, terminating a prompt, or Stop). Kept in
+/// the host-only state directory so a restart does not turn that deliberate stop into an
+/// automatic `/continue`. Cleared when the operator submits new input or a replay is delivered.
+const MANUAL_STOP_FILE: &str = "manual-stop.json";
 /// A few answers at most; this is not a log.
 const MAX_REPLAY_PROMPTS: usize = 8;
 const MAX_REPLAY_BYTES: u64 = 64 * 1024;
@@ -80,6 +84,11 @@ pub struct AgentActivity {
     /// an image built before this field existed still parses; those fall back to `busy`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_busy: Option<bool>,
+    /// Whether the CLI has finished loading (including a resumed session) and is showing its
+    /// prompt input, ready to accept a submitted prompt. Optional so an image built before
+    /// this field existed still parses; the host falls back to the legacy idle heuristic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_ready: Option<bool>,
     /// When this busy/idle state began. The host requires a full quiet period in this state,
     /// so a turn that just finished does not become eligible the instant it ends.
     pub since_ms: i64,
@@ -98,6 +107,26 @@ impl AgentActivity {
     /// A fresh report that says no turn is running: the prompt is free for a replay.
     pub fn turn_idle_and_fresh(&self, now_ms: i64, max_age_ms: i64) -> bool {
         !self.turn_is_busy() && now_ms.saturating_sub(self.at_ms) <= max_age_ms
+    }
+
+    /// Whether a queued prompt may be submitted now.
+    ///
+    /// The current CLI reports `promptReady`, which is authoritative: it is false until a
+    /// resumed session has finished loading and while a native prompt owns the screen, and it
+    /// remains valid across a decision freeze (the process is paused, not repainting, and its
+    /// prompt is still the same prompt when thawed). An image that predates the field only has
+    /// the idle-and-fresh heuristic, which is kept for compatibility.
+    pub fn ready_for_replay(&self, now_ms: i64, legacy_max_age_ms: i64) -> bool {
+        match self.prompt_ready {
+            Some(true) => !self.turn_is_busy(),
+            Some(false) => false,
+            None => self.turn_idle_and_fresh(now_ms, legacy_max_age_ms),
+        }
+    }
+
+    /// Whether this report comes from an image that reports prompt readiness explicitly.
+    pub fn reports_prompt_readiness(&self) -> bool {
+        self.prompt_ready.is_some()
     }
 }
 
@@ -308,6 +337,24 @@ impl Broker {
         let prompts = Self::read_state_list(&path, MAX_REPLAY_BYTES);
         let _ = std::fs::remove_file(path);
         prompts
+    }
+
+    /// Whether the operator deliberately stopped the last agent run by hand.
+    ///
+    /// Stored on the host, outside the sandbox's writable spool: a manual stop must survive an
+    /// app restart so the next launch does not turn it into an automatic `/continue`.
+    pub fn manual_stop_set(&self) -> bool {
+        !Self::read_state_list(&self.state_file(MANUAL_STOP_FILE), 128).is_empty()
+    }
+
+    /// Record a manual stop so the next start skips automatic continuation.
+    pub fn mark_manual_stop(&self) -> Result<()> {
+        Self::write_state_list(&self.state_file(MANUAL_STOP_FILE), &["1".to_string()])
+    }
+
+    /// Forget a manual stop once the operator submits new input or a replay is delivered.
+    pub fn clear_manual_stop(&self) {
+        let _ = std::fs::remove_file(self.state_file(MANUAL_STOP_FILE));
     }
 
     /// Ids of requests currently sitting in the spool.
@@ -989,6 +1036,67 @@ mod tests {
         )
         .unwrap();
         assert!(handling.turn_is_busy());
+    }
+
+    /// `promptReady` is authoritative for a queued replay: a loaded prompt stays ready across
+    /// a decision freeze (the report is simply not refreshed while the container is paused),
+    /// while a busy turn or a native prompt form is not ready even if the report looks fresh.
+    #[test]
+    fn a_prompt_readiness_report_is_authoritative_for_replays() {
+        let ready: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":false,"turnBusy":false,"promptReady":true,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(ready.reports_prompt_readiness());
+        assert!(
+            ready.ready_for_replay(10_000_000, 30_000),
+            "a paused, loaded prompt is still ready when thawed"
+        );
+
+        let busy: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":true,"turnBusy":true,"promptReady":true,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(
+            !busy.ready_for_replay(2000, 30_000),
+            "a running turn is never ready for another prompt"
+        );
+
+        let modal: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":false,"turnBusy":false,"promptReady":false,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(
+            !modal.ready_for_replay(2000, 30_000),
+            "a native question or permission prompt owns the screen"
+        );
+
+        let legacy: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":false,"turnBusy":false,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(!legacy.reports_prompt_readiness());
+        assert!(legacy.ready_for_replay(2000, 30_000));
+        assert!(
+            !legacy.ready_for_replay(40_000, 30_000),
+            "an old image still needs its idle report to be fresh"
+        );
+    }
+
+    #[test]
+    fn a_manual_stop_marker_survives_a_restart_and_is_cleared_explicitly() {
+        let fixture = Fixture::new();
+        assert!(!fixture.broker.manual_stop_set());
+        fixture.broker.mark_manual_stop().unwrap();
+        assert!(fixture.broker.manual_stop_set());
+
+        let reopened = Broker::from_dirs(fixture.broker.dirs().clone());
+        assert!(
+            reopened.manual_stop_set(),
+            "the marker lives on the host so a new app process still knows about the stop"
+        );
+        reopened.clear_manual_stop();
+        assert!(!fixture.broker.manual_stop_set());
     }
 
     #[test]

@@ -882,6 +882,145 @@ th.folder-cell {
   font-variant-numeric: tabular-nums;
 }
 
+/* DeepSeek surge pricing: a badge that opens a local-time, day-by-day hours chart. */
+.pricing-badge-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.pricing-badge {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.pricing-badge:hover {
+  filter: brightness(1.12);
+}
+
+.pricing-badge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pricing-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 200;
+  width: min(36rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.85rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: 0 14px 36px #000000aa;
+}
+
+/* Bridges the half-rem gap between the badge and the chart so moving the pointer from one
+   to the other keeps hovering without the chart flickering closed. */
+.pricing-popover::before {
+  content: "";
+  position: absolute;
+  top: -0.6rem;
+  left: 0;
+  right: 0;
+  height: 0.6rem;
+}
+
+.pricing-popover-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin-bottom: 0.55rem;
+}
+
+.pricing-popover-head strong {
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.pricing-popover-head span {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+.pricing-week {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.pricing-day {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(4.5rem, 1fr) minmax(12rem, 2fr);
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.68rem;
+}
+
+.pricing-day-name {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.pricing-day-today .pricing-day-name {
+  color: var(--text);
+}
+
+.pricing-day-track {
+  position: relative;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  overflow: visible;
+}
+
+.pricing-day-today .pricing-day-track {
+  border-color: var(--border-strong);
+}
+
+.pricing-day-segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--warn);
+  opacity: 0.85;
+}
+
+/* The current local time on today's row, moving with the clock. */
+.pricing-now-marker {
+  position: absolute;
+  top: -0.22rem;
+  bottom: -0.22rem;
+  z-index: 2;
+  width: 0.16rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #22f3ff;
+  box-shadow:
+    0 0 0 1px #bdfcff,
+    0 0 0.5rem #22f3ffd9;
+  pointer-events: none;
+}
+
+.pricing-day-hours {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.pricing-day-off {
+  color: var(--text-faint);
+}
+
+.pricing-popover-note {
+  margin: 0.6rem 0 0;
+  color: var(--text-faint);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
 .dot {
   width: 0.45rem;
   height: 0.45rem;

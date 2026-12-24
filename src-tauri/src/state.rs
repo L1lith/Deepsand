@@ -595,6 +595,22 @@ pub struct ModelView {
     pub restart_needed: bool,
 }
 
+/// DeepSeek's time-of-day pricing for one project, as the header badge needs it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeepSeekPricingView {
+    pub project_id: String,
+    /// True only when the resolved model API is DeepSeek's own API host.
+    ///
+    /// Spelled explicitly because serde's `camelCase` would lowercase the capital S in
+    /// `isDeepseek`, while both the TypeScript type and the badge read `isDeepSeek`.
+    #[serde(rename = "isDeepSeek")]
+    pub is_deepseek: bool,
+    /// Recurring peak windows in minutes after UTC midnight, Monday through Friday.
+    /// Empty when the project is not using DeepSeek's API.
+    pub peak_windows_utc: Vec<deepsand_core::deepseek_pricing::DeepSeekPeakWindow>,
+}
+
 /// One configured remote server, as the UI needs to see it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

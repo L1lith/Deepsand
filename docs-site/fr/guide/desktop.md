@@ -15,7 +15,7 @@ Cette page couvre les fonctionnalités utiles une fois Deepsand installé. Si vo
 
 L'assistant peut afficher une page ou une image dans la propre fenêtre de Deepsand au lieu de la décrire uniquement dans le terminal. Le contenu est restitué par l'hôte et non par le bac à sable.
 
-**L'affichage de l'image est activé par défaut** pour les nouveaux projets ; **Les aperçus HTML sont opt-in**. Chaque fonctionnalité a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé** :
+**L'affichage de l'image est activé par défaut** pour les nouveaux projets ; **Les aperçus HTML sont opt-in**. Chaque capacité a trois réponses dans **Outils → Interface agent** : **Défaut**, **Activé** et **Désactivé** :
 
 - **Aperçus HTML** — une page statique pour une maquette, un choix de mise en page ou une comparaison visuelle.
 - **Affichage des images** — une image ou un carrousel contenant jusqu'à 12 images du projet ou d'un dossier partagé.
@@ -58,7 +58,7 @@ Deepsand mémorise le plein écran séparément pour les aperçus HTML et les im
 
 Une demande d'autorisation ou un aperçu sans réponse n'est pas supprimé lorsque la session s'arrête, que l'application se ferme ou que Docker Desktop se met en veille. L'hôte met la demande en cache ; lors de la prochaine exécution, il reprend la dernière conversation et rouvre la fenêtre contextuelle avec **"Rétabli à partir d'une session précédente. Votre réponse reprendra la conversation."**
 
-Y répondre enregistre la décision normale et met la réponse en file d'attente dans la conversation reprise. L'ancien appel d'outil intégré au conteneur ne peut pas être rejoué, mais la décision est transmise au modèle plutôt que perdue avec le processus arrêté. Lorsque le CLI repris atteint une invite d'inactivité stable, Deepsand soumet lui-même le message en file d'attente ; l'entrée tapée attend la fin de cette soumission au lieu de la rejoindre. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique, car la réponse est déjà la suite.
+Y répondre enregistre la décision normale et met la réponse en file d'attente dans la conversation reprise. L'ancien appel de l'outil intégré au conteneur n'est jamais réexécuté, donc la même boîte de dialogue ne peut pas rouvrir après que vous y ayez répondu ; la décision est transmise au modèle plutôt que perdue avec le processus arrêté. Une fois que le CLI repris signale que sa session est chargée et que sa saisie d'invite est prête, Deepsand soumet lui-même le message en file d'attente et réessaye si la première soumission est fusionnée. Les entrées saisies attendent la fin de cette soumission au lieu de la rejoindre. Une réponse contextuelle restaurée n'est pas suivie d'un `/continue` automatique, car la réponse est déjà la suite.
 
 ## Temps d'inactivité et statuts
 
@@ -76,7 +76,7 @@ La fenêtre affiche l'état à trois endroits :
 
 Le bouton d'alimentation en bas de la barre latérale gauche ouvre un petit menu avec **Réduire dans le bac**, une action Docker qui affiche **Démarrer Docker Desktop** lorsqu'il est en veille et **Redémarrer Docker Desktop** lorsqu'il est en cours d'exécution, et **Quitter vers le bureau**. Quitter est une véritable sortie : il supprime l'icône de la barre d'état, ferme la fenêtre et arrête les bacs à sable. Il ne laisse pas de processus caché dans la barre des tâches.
 
-Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés, de sorte que la machine virtuelle de Docker ne reste pas résidente. Docker Desktop n'est arrêté que lorsqu'aucun autre conteneur ne l'utilise, car son arrêt met fin à tous les conteneurs de la machine. **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** désactive cette fonction ; le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle.
+Quitter ferme également Docker Desktop par défaut, une fois les sandbox arrêtés, de sorte que la machine virtuelle de Docker ne reste pas résidente. Docker Desktop n'est arrêté que lorsqu'aucun autre conteneur ne l'utilise, car son arrêt met fin à tous les conteneurs de la machine. **Paramètres → Fermeture → Quitter Docker Desktop lorsque Deepsand se ferme** désactive cette option ; le **Quittez et arrêtez les bacs à sable** du plateau suit la même règle.
 
 Le bouton de fermeture normal suit **Paramètres → Fermeture** :
 
@@ -89,18 +89,29 @@ Le bouton de fermeture normal suit **Paramètres → Fermeture** :
 
 Deux paramètres distincts dans **Paramètres → Comportement** contrôlent ce qui se passe lorsqu'un projet démarre :
 
-- **Reprendre les projets au lancement** (désactivé par défaut) démarre tous les projets en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** reste disponible pour démarrer uniquement ce projet.
+- **Reprendre les projets au lancement** (désactivé par défaut) démarre chaque projet en cours d'exécution lors de la dernière fermeture de Deepsand. Le commutateur **Au lancement** par projet dans **Autorisations** reste disponible pour démarrer uniquement ce projet.
 - **Continuer automatiquement au démarrage** (activé par défaut) envoie `/continue` lorsqu'un démarrage reprend une conversation antérieure avec `--last`, que vous ayez appuyé sur **Courir** ou que le projet ait repris au lancement.
 
-Avant d'envoyer `/continue`, Deepsand lit le propre index de session de DeepCode à partir du volume d'état du projet et vérifie l'état de la conversation que `--last` ouvrira. Seuls les tours inachevés — `processing`, `pending`, `interrupted` ou `failed` — sont continués. Une session `completed` est laissée seule car la tâche est déjà terminée et les états appartenant à une réponse d'un opérateur (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoivent pas de tour synthétique. Un état illisible ignore la poursuite automatique plutôt que de deviner.
+Avant d'envoyer `/continue`, Deepsand lit le propre index de session de DeepCode à partir du volume d'état du projet et vérifie l'état de la conversation que `--last` ouvrira. Seuls les tours inachevés — `processing`, `pending` ou `failed` — sont continués. Une session `completed` est laissée seule car la tâche est déjà terminée, `interrupted` enregistre un arrêt volontaire et les états qui appartiennent à une réponse d'un opérateur (`waiting_for_user`, `ask_permission`, `permission_denied`) ne reçoivent pas de tour synthétique. Un état illisible ignore la poursuite automatique plutôt que de deviner.
 
-Une nouvelle session ne reçoit jamais `/continue`. Elle est également ignorée lorsqu'une réponse contextuelle restaurée est déjà en file d'attente ou qu'une fenêtre contextuelle d'autorisation ou d'aperçu apparaît en premier : la réponse de la fenêtre contextuelle est ce qui reprend ce tour. Les entrées saisies pendant la soumission de `/continue` sont conservées et transmises par la suite. La poursuite automatique dépense les jetons de modèle sans nouvelle invite, elle peut donc être désactivée globalement ou remplacée par projet dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**).
+Une nouvelle session ne reçoit jamais `/continue`. Il est également ignoré lorsqu'une réponse contextuelle restaurée est déjà en file d'attente, lorsque la session est assise sur une invite GUI restaurée (répondre à cette invite est la suite), ou lorsqu'une fenêtre contextuelle d'autorisation ou d'aperçu apparaît en premier, ou lorsque vous avez arrêté vous-même l'exécution précédente avec `Ctrl+T`, `Esc`, **Arrêt** ou **Terminer l'exécution de l'agent**. Deepsand attend que le CLI repris signale que sa saisie d'invite est prête avant de soumettre `/continue` ou une réponse en file d'attente, réessaye une soumission qui a été fusionnée avec l'invite et conserve l'entrée saisie jusqu'à la fin de la soumission au lieu de la laisser rejoindre le message. La poursuite automatique dépense les jetons de modèle sans nouvelle invite, elle peut donc être désactivée globalement ou remplacée par projet dans **Autorisations → Au lancement** (**Utiliser le paramètre global**, **Continuez toujours** ou **Ne jamais continuer automatiquement**).
+
+## Indicateur de prix DeepSeek
+
+Lorsque le modèle résolu API du projet sélectionné est le propre point de terminaison de DeepSeek (`api.deepseek.com`, y compris ses chemins versionnés), l'en-tête affiche un badge **Tarifs de pointe DeepSeek** ou **DeepSeek hors pointe**. Les projets pointés vers un autre fournisseur ne reçoivent aucun badge, même s'ils nomment un modèle DeepSeek.
+
+Le API officiel de DeepSeek facture des tarifs de pointe pendant deux fenêtres de la semaine : **01h00 à 04h00 UTC** et **06h00-10h00 UTC**, du lundi au vendredi. Les week-ends et les jours fériés chinois sont hors pointe ; l'indicateur ne suit pas le calendrier des jours fériés chinois, et le graphique l'indique.
+
+- **Flotter** sur le badge pour afficher le graphique hebdomadaire tandis que le pointeur reste sur le badge ou le graphique.
+- **Cliquez** pour épingler le graphique ouvert jusqu'à ce que vous cliquiez à nouveau sur le badge, que vous cliquiez ailleurs ou que vous appuyiez sur Échap.
+- Le graphique est organisé par jour dans votre fuseau horaire local, avec les plages de pointe sous forme de 12 heures AM/PM. Les minutes ne sont affichées que lorsqu'elles sont différentes de zéro, donc `11PM` est affiché plutôt que `11:00PM`, tandis qu'une zone d'une demi-heure affiche `6:30AM`.
+- Un marqueur vertical lumineux sur la ligne du jour indique l'heure locale actuelle et se déplace avec l'horloge, y compris sur la ligne du lendemain après minuit.
 
 ## Mises à jour et outils en cache
 
 **Paramètres → Mises à jour** affiche la version actuelle, recherche une version plus récente et installe les mises à jour signées. L'installation d'une mise à jour redémarre Deepsand et arrête l'exécution des bacs à sable.
 
-Deepsand conserve les outils qu'il crée dans un cache afin que la prochaine génération d'image puisse les copier au lieu de les compiler ou de les télécharger à nouveau. La cache peut être laissée tranquille :
+Deepsand conserve les outils qu'il crée dans un cache afin que la prochaine génération d'images puisse les copier au lieu de les compiler ou de les télécharger à nouveau. La cache peut être laissée tranquille :
 
 - Une entrée est reconstruite au bout de deux semaines.
 - L'application demande à npm et à crates.io ce qu'ils proposent pour les versions mises en cache peu de temps après le démarrage et toutes les six heures. **Vérifiez maintenant** exécute immédiatement la même vérification.

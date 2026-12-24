@@ -66,6 +66,12 @@ If you already have an API key, you do not need to create a DeepSeek account.
 
 The provider must expose an API that the DeepCode CLI can call. If you are using a non-DeepSeek provider, enter its base URL and model name rather than the DeepSeek defaults.
 
+## Peak and off-peak pricing
+
+DeepSeek's official API bills peak ("surge") rates during two weekday windows: **01:00–04:00 UTC** and **06:00–10:00 UTC**, Monday through Friday. All other hours, plus weekends and Chinese public holidays, are off-peak.
+
+When a project resolves to DeepSeek's own endpoint, Deepsand shows a **DeepSeek surge pricing** or **DeepSeek off-peak** badge in the header. Hover over it to see the peak hours for each day in your local time zone, or click to pin the chart. The chart uses 12-hour AM/PM times with a moving marker for the current time. Projects using another provider's base URL do not get the badge. The Chinese public holiday calendar is not tracked, so the indicator follows the weekday windows rather than holiday exceptions. See [Desktop features](./desktop#deepseek-pricing-indicator) for the full display behaviour.
+
 ## If something does not work
 
 - **The key is rejected:** create a new key on the platform and replace the stored one.

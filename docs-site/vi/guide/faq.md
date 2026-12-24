@@ -85,7 +85,13 @@ Các bí mật của dự án đã biết và khóa mô hình API được thay 
 
 Sử dụng mô hình flash cho hầu hết các nhiệm vụ. Deepsand mặc định là `deepseek-v4-flash`, đây là lựa chọn rẻ hơn cho việc viết mã, giải thích và chỉnh sửa hàng ngày. Dự trữ `deepseek-v4-pro` cho công việc mà đèn flash rõ ràng đang gặp khó khăn hoặc bạn cần khả năng bổ sung của nó vì mẫu chuyên nghiệp tốn nhiều chi phí hơn để chạy.
 
-Chuyển mô hình từ tiêu đề dự án hoặc với `/model` trong thiết bị đầu cuối DeepCode. Nếu bạn đang thử Deepsand lần đầu tiên, hãy bắt đầu với flash và chỉ chuyển sang chuyên nghiệp khi bạn có nhiệm vụ cần đến nó.
+Chuyển mô hình từ tiêu đề dự án hoặc với `/model` trong thiết bị đầu cuối DeepCode. Nếu bạn đang dùng thử Deepsand lần đầu tiên, hãy bắt đầu với flash và chỉ chuyển sang chuyên nghiệp khi bạn có nhiệm vụ cần đến nó.
+
+### Huy hiệu giá cao nhất trong tiêu đề là gì?
+
+Khi một dự án sử dụng điểm cuối API (`api.deepseek.com`) của chính DeepSeek, tiêu đề sẽ hiển thị **Giá tăng đột biến của DeepSeek** trong các cửa sổ cao nhất của DeepSeek và **DeepSeek ngoài giờ cao điểm** nếu không. Khoảng thời gian cao nhất là 01:00–04:00 UTC và 06:00–10:00 UTC vào các ngày trong tuần; cuối tuần và ngày lễ của Trung Quốc không phải là cao điểm, mặc dù lịch nghỉ lễ của Trung Quốc không được theo dõi. Các dự án sử dụng URL cơ sở của nhà cung cấp khác sẽ không hiển thị huy hiệu.
+
+Di chuột qua huy hiệu để xem biểu đồ giờ theo ngày theo múi giờ địa phương của bạn hoặc nhấp để ghim huy hiệu. Thời gian sử dụng dạng AM/PM 12 giờ, số phút chỉ được hiển thị khi khác 0 và điểm đánh dấu sáng trên hàng hôm nay hiển thị thời gian hiện tại. Xem [Tính năng máy tính để bàn](./desktop#deepseek-pricing-indicator).
 
 ### Thanh trượt suy nghĩ làm gì?
 
@@ -105,7 +111,7 @@ Giữ thanh trượt trên **Cân bằng** cho hầu hết các tác vụ. Đây
 
 Không. DeepSeek là mặc định vì đây là mô hình và điểm cuối mà Deepsand đi kèm, nhưng Deepsand định cấu hình DeepCode CLI bằng tên mô hình, URL cơ sở và khóa API. Bạn có thể trỏ nó vào một nhà cung cấp khác hiển thị API mà CLI có thể gọi, thường là điểm cuối tương thích với OpenAI.
 
-Đặt URL cơ sở và mô hình của nhà cung cấp trong **Cài đặt** hoặc trong thông tin xác thực của chính dự án và lưu trữ khóa API của nhà cung cấp đó ở cùng một nơi. Chính sách mạng của sandbox cũng phải cho phép điểm cuối của nhà cung cấp.
+Đặt URL và mô hình cơ sở của nhà cung cấp trong **Cài đặt** hoặc trong thông tin xác thực của chính dự án và lưu trữ khóa API của nhà cung cấp đó ở cùng một nơi. Chính sách mạng của sandbox cũng phải cho phép điểm cuối của nhà cung cấp.
 
 </div>
 </details>
@@ -135,10 +141,10 @@ Trên Windows, Docker Desktop yêu cầu Windows 10 22H2 (bản dựng 19044) ho
 
 Hai công tắc khi khởi động điều khiển **Cài đặt → Hành vi**:
 
-- **Tiếp tục các dự án khi ra mắt** (tắt theo mặc định) bắt đầu các dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** chỉ khởi động dự án đó.
-- **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi có bất kỳ hoạt động bắt đầu nào tiếp tục cuộc trò chuyện trước đó với `--last`, do đó, một lượt bị gián đoạn sẽ tiếp tục mà không có lời nhắc.
+- **Tiếp tục các dự án khi ra mắt** (tắt theo mặc định) bắt đầu các dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** chỉ bắt đầu dự án đó.
+- **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi có bất kỳ hoạt động bắt đầu nào tiếp tục cuộc trò chuyện trước đó với `--last`, do đó, công việc chưa hoàn thành có thể được thực hiện mà không cần lời nhắc.
 
-Trước khi gửi `/continue`, Deepsand đọc trạng thái phiên riêng của DeepCode từ khối lượng dự án. Nó chỉ tiếp tục một lượt chưa hoàn thành (`processing`, `pending`, `interrupted` hoặc `failed`). Nhiệm vụ `completed` được giữ nguyên và phiên chờ câu trả lời của bạn (`waiting_for_user`, `ask_permission`, `permission_denied`) không được cung cấp lượt tổng hợp. Nó cũng bị bỏ qua khi không có cuộc trò chuyện nào trước đó, khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc khi một cửa sổ bật lên xem trước quyền hoặc bản xem trước đang chờ câu trả lời của bạn. Mỗi dự án có thể ghi đè cài đặt tự động tiếp tục chung trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**). Tự động tiếp tục khởi động hộp cát và có thể sử dụng mã thông báo mô hình, do đó có thể tắt cài đặt chung.
+Trước khi gửi `/continue`, Deepsand đọc trạng thái phiên riêng của DeepCode từ khối lượng dự án. Nó chỉ tiếp tục một lượt chưa hoàn thành (`processing`, `pending` hoặc `failed`). Nhiệm vụ `completed` được giữ nguyên, `interrupted` ghi lại việc dừng có chủ ý và phiên chờ câu trả lời của bạn (`waiting_for_user`, `ask_permission`, `permission_denied`) không được đưa ra lượt tổng hợp. Nó cũng bị bỏ qua khi không có cuộc trò chuyện nào trước đó, khi bạn tự dừng lần chạy cuối cùng (`Ctrl+T`, `Esc`, **Dừng lại** hoặc **Chấm dứt hoạt động đại lý**), khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi, khi phiên đang ở trên lời nhắc GUI được khôi phục hoặc khi một cửa sổ bật lên xem trước quyền hoặc bản xem trước đang chờ câu trả lời của bạn. Deepsand đợi cho đến khi CLI được tiếp tục tải đầu vào nhắc nhở trước khi gửi `/continue` hoặc một câu trả lời được xếp hàng đợi và giữ đầu vào đã nhập cho đến khi quá trình gửi đó kết thúc. Mỗi dự án có thể ghi đè cài đặt tự động tiếp tục chung trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**). Tự động tiếp tục khởi động hộp cát và có thể sử dụng mã thông báo mô hình, do đó có thể tắt cài đặt chung.
 
 ### Tôi có thể sử dụng Deepsand mà không cần truy cập internet không?
 
@@ -157,7 +163,7 @@ Sau năm phút yên tĩnh, Deepsand tạm dừng hộp cát để tiết kiệm 
 
 ### Xem trước HTML và hiển thị hình ảnh là gì?
 
-Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Hiển thị hình ảnh được bật theo mặc định; Theo mặc định, tính năng xem trước HTML bị tắt. Mỗi câu có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**. **Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó mặc định tích hợp của Deepsand và lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng.
+Họ cho phép trợ lý hiển thị nội dung nào đó trong cửa sổ Deepsand thay vì chỉ mô tả nó trong thiết bị đầu cuối: mô hình trang tĩnh, ảnh chụp màn hình, biểu đồ hoặc băng chuyền hình ảnh. Hiển thị hình ảnh được bật theo mặc định; Theo mặc định, tính năng xem trước HTML bị tắt. Mỗi câu có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**. **Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó mặc định tích hợp của Deepsand và lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ chiến thắng.
 
 Bản xem trước HTML được làm sạch trên máy chủ, không chạy JavaScript và không thể tải các trang hoặc tệp từ xa từ máy tính của bạn. Bản xem trước hình ảnh chấp nhận PNG, JPEG, GIF và WebP từ dự án hoặc thư mục dùng chung. Băng chuyền có thể chứa tối đa 12 hình ảnh, có thể duyệt bằng mũi tên, dấu chấm hoặc phím mũi tên.
 
@@ -167,9 +173,9 @@ Trợ lý có thể thêm các nút, trường văn bản, trường hình ảnh
 
 Chúng là một phần của trang tĩnh, không phải trang điều khiển trực tiếp. JavaScript bị vô hiệu hóa có chủ ý, do đó tác nhân không thể chạy mã trong cửa sổ đặc quyền của Deepsand. Nếu trợ lý muốn lựa chọn, nó phải thêm các nút do máy chủ hiển thị, trường văn bản hoặc biểu mẫu câu hỏi bên dưới bản xem trước; đó là những điều khiển gửi câu trả lời.
 
-### Điều gì xảy ra với bản xem trước mở hoặc yêu cầu cấp phép khi Deepsand đóng?
+### Điều gì xảy ra với bản xem trước đang mở hoặc yêu cầu cấp phép khi Deepsand đóng?
 
-Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó và Deepsand gửi câu trả lời được xếp hàng đợi khi CLI không hoạt động, do đó công việc không bị mất khi quá trình đã dừng. Đầu vào được nhập trong quá trình gửi sẽ được giữ lại và gửi sau đó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động; câu trả lời đã là phần tiếp theo.
+Deepsand lưu trữ nó. Trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên có ghi chú **Đã khôi phục từ phiên trước đó**. Việc trả lời sẽ đưa quyết định trở lại cuộc trò chuyện được tiếp tục đó; lệnh gọi công cụ trong vùng chứa cũ không bao giờ được thực hiện lại, do đó cửa sổ bật lên không mở lại sau khi bạn trả lời. Deepsand đợi cho đến khi CLI được tiếp tục báo cáo rằng đầu vào nhắc của nó đã sẵn sàng, sau đó gửi câu trả lời được xếp hàng đợi và thử lại nếu lần gửi đầu tiên được kết hợp lại, do đó công việc không bị mất khi quá trình đã dừng. Đầu vào được nhập trong quá trình gửi sẽ được giữ lại và gửi sau đó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động; câu trả lời đã là phần tiếp theo.
 
 </div>
 </details>
@@ -206,7 +212,7 @@ Các tệp lớn hơn 64 MiB sẽ chuyển đến thư mục tệp đính kèm �
 
 ### Làm cách nào để thoát hoàn toàn Deepsand?
 
-Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng và chỉ khi không có vùng chứa nào khác đang chạy, do đó VM không ở lại thường trú; **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt nó đi. **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự. Thay vào đó, nút đóng thông thường tuân theo **Cài đặt → Đóng**.
+Sử dụng nút nguồn ở cuối thanh bên trái và chọn **Thoát khỏi máy tính để bàn**. Nó loại bỏ biểu tượng khay, đóng cửa sổ và dừng hộp cát, ngay cả khi **gần khay** được bật. Menu tương tự có **Thu nhỏ vào khay** và hành động Docker khởi động hoặc khởi động lại Docker Desktop. Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các hộp cát bị dừng và chỉ khi không có vùng chứa nào khác đang chạy, do đó VM không lưu trú; **Cài đặt → Đóng → Thoát Docker Desktop khi Deepsand thoát** tắt nó đi. **Thoát và dừng sandbox** của khay cũng tuân theo quy tắc tương tự. Thay vào đó, nút đóng thông thường tuân theo **Cài đặt → Đóng**.
 
 </div>
 </details>

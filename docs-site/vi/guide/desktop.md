@@ -16,10 +16,10 @@ Trợ lý có thể hiển thị một trang hoặc hình ảnh trong cửa sổ
 
 **Hiển thị hình ảnh được bật theo mặc định** cho các dự án mới; **Xem trước HTML được chọn tham gia**. Mỗi khả năng có ba câu trả lời trong **Công cụ → Giao diện đại lý**: **Mặc định**, **Đã bật** và **Tàn tật**:
 
-- **xem trước HTML** — một trang tĩnh dành cho mô hình, lựa chọn bố cục hoặc so sánh trực quan.
+- **xem trước HTML** — một trang tĩnh dành cho mô hình mô phỏng, lựa chọn bố cục hoặc so sánh trực quan.
 - **Hiển thị hình ảnh** - một hình ảnh hoặc băng chuyền gồm tối đa 12 hình ảnh từ dự án hoặc thư mục dùng chung.
 
-**Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó là mặc định tích hợp của Deepsand (bật hình ảnh, tắt HTML). Lựa chọn **Đã bật** hoặc **Tàn tật** của chính dự án sẽ thắng. Các dự án hiện có từ trước khi cài đặt này được giới thiệu sẽ giữ nguyên câu trả lời mà chúng đã có cho đến khi bạn thay đổi nó.
+**Mặc định** tuân theo mặc định chung tùy chỉnh của bạn trong **Cài đặt → Mặc định dự án mới**, sau đó là mặc định tích hợp của Deepsand (bật hình ảnh, tắt HTML). Lựa chọn **Đã bật** hoặc **Tàn tật** của dự án sẽ thắng. Các dự án hiện có từ trước khi cài đặt này được giới thiệu sẽ giữ nguyên câu trả lời mà chúng đã có cho đến khi bạn thay đổi nó.
 
 Công cụ danh mục sử dụng cùng một câu trả lời ba chiều. **Công cụ → Định cấu hình mặc định chung…** đặt Mặc định tùy chỉnh cho từng công cụ; các dự án mới bắt đầu ở Mặc định và lựa chọn Bật hoặc Tắt của chính dự án vẫn thắng.
 
@@ -47,7 +47,7 @@ Bản xem trước là **không phải là hộp thoại cấp phép**. Việc t
 
 ### Toàn màn hình, chấm dứt và chặn
 
-Sử dụng nút bốn góc để mở rộng bản xem trước ra toàn bộ cửa sổ và nút **×** màu đỏ để đóng nó. Menu **…** chứa **Chấm dứt hoạt động đại lý** và **Chặn cho dự án này**.
+Sử dụng nút bốn góc để mở rộng bản xem trước ra toàn bộ cửa sổ và **×** màu đỏ để đóng nó. Menu **…** chứa **Chấm dứt hoạt động đại lý** và **Chặn cho dự án này**.
 
 **Đóng** loại bỏ cửa sổ bật lên và để mô hình tiếp tục với kết quả. Thay vào đó, **Chấm dứt hoạt động đại lý** dừng lượt hiện tại: Deepsand đóng yêu cầu, làm tan băng hộp cát nếu cửa sổ bật lên đang giữ nó và gửi cùng một ngắt Esc như thiết bị đầu cuối. Dự án và vùng chứa của nó tiếp tục chạy. Việc chặn sẽ tắt khả năng hiển thị của dự án và điều đó là cuối cùng cho đến khi bạn bật lại trong **Công cụ**.
 
@@ -57,7 +57,7 @@ Deepsand ghi nhớ toàn màn hình riêng biệt cho các bản xem trước v�
 
 Yêu cầu cấp phép hoặc bản xem trước chưa được trả lời sẽ không bị loại bỏ khi phiên dừng, ứng dụng đóng hoặc Docker Desktop chuyển sang chế độ ngủ. Máy chủ lưu trữ yêu cầu; trong lần chạy tiếp theo, nó sẽ tiếp tục cuộc trò chuyện cuối cùng và mở lại cửa sổ bật lên với **"Đã khôi phục từ phiên trước. Câu trả lời của bạn sẽ tiếp tục cuộc trò chuyện."**
 
-Việc trả lời sẽ ghi lại quyết định thông thường và đưa câu trả lời trở lại cuộc trò chuyện được tiếp tục. Lệnh gọi công cụ trong vùng chứa cũ không thể được phát lại nhưng quyết định được gửi đến mô hình thay vì bị mất khi quá trình đã dừng. Khi CLI được tiếp tục đạt đến dấu nhắc không hoạt động ổn định, Deepsand sẽ tự gửi thông báo được xếp hàng đợi; đầu vào đã nhập sẽ đợi cho đến khi quá trình gửi đó kết thúc thay vì tham gia nó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động, vì câu trả lời đã là phần tiếp theo.
+Việc trả lời sẽ ghi lại quyết định thông thường và đưa câu trả lời trở lại cuộc trò chuyện được tiếp tục. Lệnh gọi công cụ trong vùng chứa cũ không bao giờ được thực hiện lại, do đó, hộp thoại tương tự không thể mở lại sau khi bạn trả lời; quyết định được gửi đến mô hình thay vì bị mất khi quá trình đã dừng. Sau khi CLI được tiếp tục báo cáo rằng phiên của nó đã được tải và đầu vào nhắc nhở của nó đã sẵn sàng, Deepsand sẽ tự gửi thông báo được xếp hàng đợi và thử lại nếu lần gửi đầu tiên được kết hợp lại. Đầu vào đã nhập sẽ đợi cho đến khi quá trình gửi đó kết thúc thay vì tham gia nó. Câu trả lời bật lên được khôi phục không được theo sau bởi `/continue` tự động, vì câu trả lời đã là phần tiếp theo.
 
 ## Thời gian và trạng thái nhàn rỗi
 
@@ -79,7 +79,7 @@ Việc thoát cũng sẽ thoát Docker Desktop theo mặc định, sau khi các 
 
 Nút đóng thông thường tuân theo **Cài đặt → Đóng**:
 
-- Khi **gần khay** tắt, việc đóng cửa sổ sẽ dừng các hộp cát và thoát, đồng thời cài đặt Docker Desktop sẽ áp dụng giống như đối với menu nguồn.
+- Khi **gần khay** tắt, việc đóng cửa sổ sẽ dừng hộp cát và thoát, đồng thời cài đặt Docker Desktop sẽ áp dụng giống như đối với menu nguồn.
 - Khi bật nó, cửa sổ sẽ ẩn và biểu tượng khay sẽ quay trở lại; Docker Desktop bị bỏ lại một mình.
 
 **Cài đặt → Khởi động** kiểm soát việc Deepsand khởi động, có cửa sổ hay ở chế độ nền không có cửa sổ. Khởi động ở chế độ nền giúp biểu tượng khay luôn sẵn có để có thể mở cửa sổ.
@@ -91,9 +91,20 @@ Hai cài đặt riêng biệt trong **Cài đặt → Hành vi** kiểm soát nh
 - **Tiếp tục các dự án khi ra mắt** (tắt theo mặc định) khởi động mọi dự án đang chạy khi Deepsand đóng lần cuối. Công tắc **Khi ra mắt** cho mỗi dự án trong **Quyền** vẫn khả dụng để chỉ bắt đầu dự án đó.
 - **Tự động tiếp tục khi bắt đầu** (bật theo mặc định) gửi `/continue` khi bắt đầu tiếp tục cuộc trò chuyện trước đó với `--last`, cho dù bạn đã nhấn **Chạy** hay dự án đã tiếp tục khi khởi chạy.
 
-Trước khi gửi `/continue`, Deepsand đọc chỉ mục phiên riêng của DeepCode từ khối lượng trạng thái của dự án và kiểm tra trạng thái của cuộc hội thoại `--last` sẽ mở. Chỉ những lượt chưa hoàn thành - `processing`, `pending`, `interrupted` hoặc `failed` - mới được tiếp tục. Phiên `completed` bị bỏ lại vì nhiệm vụ đã hoàn thành và các trạng thái thuộc về câu trả lời của người vận hành (`waiting_for_user`, `ask_permission`, `permission_denied`) không được đưa ra một lượt tổng hợp. Trạng thái không thể đọc được bỏ qua việc tự động tiếp tục thay vì đoán.
+Trước khi gửi `/continue`, Deepsand đọc chỉ mục phiên riêng của DeepCode từ khối lượng trạng thái của dự án và kiểm tra trạng thái của cuộc hội thoại `--last` sẽ mở. Chỉ những lượt chưa hoàn thành - `processing`, `pending` hoặc `failed` - mới được tiếp tục. Phiên `completed` bị bỏ lại vì nhiệm vụ đã hoàn thành, `interrupted` ghi lại việc dừng có chủ ý và các trạng thái thuộc về câu trả lời của người vận hành (`waiting_for_user`, `ask_permission`, `permission_denied`) không được đưa ra một lượt tổng hợp. Trạng thái không thể đọc được bỏ qua việc tự động tiếp tục thay vì đoán.
 
-Phiên mới không bao giờ nhận được `/continue`. Nó cũng bị bỏ qua khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi hoặc một cửa sổ bật lên cho phép hoặc xem trước xuất hiện đầu tiên: câu trả lời của cửa sổ bật lên là nội dung tiếp tục lượt đó. Đầu vào được nhập trong khi `/continue` đang được gửi sẽ được giữ lại và gửi sau đó. Tự động tiếp tục chi tiêu mã thông báo mô hình mà không cần lời nhắc mới, do đó, nó có thể bị tắt trên toàn cầu hoặc bị ghi đè trên mỗi dự án trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**).
+Phiên mới không bao giờ nhận được `/continue`. Nó cũng bị bỏ qua khi một câu trả lời bật lên được khôi phục đã được xếp hàng đợi, khi phiên đang nằm trên lời nhắc GUI được khôi phục (câu trả lời lời nhắc đó là sự tiếp tục) hoặc khi một cửa sổ bật lên xem trước hoặc quyền xuất hiện trước tiên hoặc khi bạn tự dừng lần chạy trước đó với `Ctrl+T`, `Esc`, **Dừng lại** hoặc **Chấm dứt hoạt động đại lý**. Deepsand đợi CLI được tiếp tục để báo cáo rằng đầu vào lời nhắc của nó đã sẵn sàng trước khi gửi `/continue` hoặc một câu trả lời được xếp hàng đợi, thử lại một lần gửi đã được kết hợp với lời nhắc và giữ đầu vào đã nhập cho đến khi quá trình gửi kết thúc thay vì để nó tham gia vào tin nhắn. Tự động tiếp tục chi tiêu mã thông báo mô hình mà không cần lời nhắc mới, do đó, nó có thể bị tắt trên toàn cầu hoặc bị ghi đè cho mỗi dự án trong **Quyền → Khi khởi chạy** (**Sử dụng cài đặt chung**, **Luôn tiếp tục** hoặc **Không bao giờ tự động tiếp tục**).
+
+## Chỉ báo giá DeepSeek
+
+Khi mô hình API đã phân giải của dự án đã chọn là điểm cuối của chính DeepSeek (`api.deepseek.com`, bao gồm cả các đường dẫn được phiên bản của nó), tiêu đề sẽ hiển thị huy hiệu **Giá tăng đột biến của DeepSeek** hoặc **DeepSeek ngoài giờ cao điểm**. Các dự án nhắm đến nhà cung cấp khác sẽ không nhận được huy hiệu, ngay cả khi họ đặt tên cho mô hình DeepSeek.
+
+API chính thức của DeepSeek tính phí cao nhất trong hai khoảng thời gian các ngày trong tuần - **01:00–04:00 UTC** và **06:00–10:00 UTC**, từ thứ Hai đến thứ Sáu. Cuối tuần và ngày lễ của Trung Quốc là thời gian thấp điểm; chỉ báo không theo dõi lịch nghỉ lễ của Trung Quốc và biểu đồ cho biết như vậy.
+
+- **Di chuột** trên huy hiệu để hiển thị biểu đồ hàng tuần trong khi con trỏ vẫn ở trên huy hiệu hoặc biểu đồ.
+- **nhấp chuột** để ghim biểu đồ mở cho đến khi bạn nhấp lại vào huy hiệu, nhấp vào nơi khác hoặc nhấn Escape.
+- Biểu đồ được sắp xếp theo ngày theo múi giờ địa phương của bạn, với phạm vi cao nhất ở dạng sáng/chiều 12 giờ. Số phút chỉ được hiển thị khi chúng khác 0, do đó `11PM` được hiển thị thay vì `11:00PM`, trong khi vùng nửa giờ hiển thị `6:30AM`.
+- Điểm đánh dấu dọc sáng trên hàng hôm nay hiển thị giờ địa phương hiện tại và di chuyển theo đồng hồ, bao gồm cả hàng của ngày hôm sau sau nửa đêm.
 
 ## Cập nhật và công cụ được lưu vào bộ nhớ đệm
 

@@ -57,13 +57,13 @@ Deepsand mengingat layar penuh secara terpisah untuk pratinjau HTML dan gambar, 
 
 Permintaan izin atau pratinjau yang belum terjawab tidak dibuang saat sesi berhenti, aplikasi ditutup, atau Docker Desktop memasuki mode tidur. Tuan rumah menyimpan permintaan tersebut dalam cache; pada Jalankan berikutnya, ia melanjutkan percakapan terakhir dan membuka kembali popup dengan **"Dipulihkan dari sesi sebelumnya. Jawaban Anda akan melanjutkan percakapan."**
 
-Menjawabnya akan mencatat keputusan normal dan memasukkan jawabannya kembali ke percakapan yang dilanjutkan. Pemanggilan alat dalam kontainer yang lama tidak dapat diputar ulang, namun keputusan dikirimkan ke model dan bukannya hilang seiring dengan terhentinya proses. Ketika CLI yang dilanjutkan mencapai prompt idle yang stabil, Deepsand mengirimkan pesan antrian itu sendiri; input yang diketik menunggu hingga pengiriman selesai alih-alih bergabung. Jawaban popup yang dipulihkan tidak diikuti dengan `/continue` otomatis, karena jawabannya sudah lanjutan.
+Menjawabnya akan mencatat keputusan normal dan memasukkan jawabannya kembali ke percakapan yang dilanjutkan. Panggilan alat dalam kontainer yang lama tidak pernah dijalankan ulang, sehingga dialog yang sama tidak dapat dibuka kembali setelah Anda menjawabnya; keputusan dikirimkan ke model, bukannya hilang karena proses terhenti. Setelah CLI yang dilanjutkan melaporkan bahwa sesinya telah dimuat dan masukan cepatnya sudah siap, Deepsand mengirimkan sendiri pesan yang diantri dan mencoba lagi jika pengiriman pertama digabungkan. Masukan yang diketik menunggu hingga pengiriman selesai, bukannya bergabung. Jawaban popup yang dipulihkan tidak diikuti dengan `/continue` otomatis, karena jawabannya sudah lanjutan.
 
 ## Waktu dan status menganggur
 
 Deepsand menjeda sandbox setelah lima menit tenang. Membaca atau mengisi popup dihitung sebagai aktivitas; popup yang tidak terjawab dianggap menganggur setelah dibuka pada periode yang sama, dan permintaannya disimpan dalam cache untuk Proses berikutnya.
 
-Setelah tiga puluh menit tenang, ketika setiap kotak pasir sudah tidak digunakan, Deepsand menghentikan Docker Desktop untuk mengosongkan memorinya. Sebuah container yang tidak dapat diperhitungkan — aplikasi lain, instance Deepsand lain, atau yang tidak digunakan lagi — membuat VM tetap berjalan.
+Setelah tiga puluh menit tenang, ketika setiap kotak pasir sudah tidak digunakan, Deepsand menghentikan Docker Desktop untuk mengosongkan memorinya. Sebuah container yang tidak dapat dipertanggungjawabkannya — aplikasi lain, instance Deepsand lain, atau container yatim piatu — membuat VM tetap berjalan.
 
 Jendela menunjukkan negara bagian di tiga tempat:
 
@@ -75,7 +75,7 @@ Jendela menunjukkan negara bagian di tiga tempat:
 
 Tombol daya di bagian bawah sidebar kiri membuka menu kecil dengan **Minimalkan ke Baki**, tindakan Docker yang menampilkan **Mulai Docker Desktop** saat tertidur dan **Mulai ulang Docker Desktop** saat sedang berjalan, dan **Keluar dari Desktop**. Keluar adalah jalan keluar yang sebenarnya: ia menghapus ikon baki, menutup jendela, dan menghentikan kotak pasir. Itu tidak membiarkan proses tersembunyi di taskbar.
 
-Berhenti juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan, sehingga VM Docker tidak tetap ada. Docker Desktop hanya dihentikan jika tidak ada container lain yang menggunakannya, karena menghentikannya akan mengakhiri setiap container di mesin. **Pengaturan → Penutupan → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya; **Keluar dan hentikan kotak pasir** baki mengikuti aturan yang sama.
+Keluar juga akan menghentikan Docker Desktop secara default, setelah kotak pasir dihentikan, sehingga VM Docker tidak tetap ada. Docker Desktop hanya dihentikan jika tidak ada container lain yang menggunakannya, karena menghentikannya akan mengakhiri setiap container di mesin. **Pengaturan → Penutupan → Keluar dari Docker Desktop ketika Deepsand berhenti** mematikannya; **Keluar dan hentikan kotak pasir** baki mengikuti aturan yang sama.
 
 Tombol tutup normal mengikuti **Pengaturan → Menutup**:
 
@@ -91,9 +91,20 @@ Dua pengaturan terpisah di **Pengaturan → Perilaku** mengontrol apa yang terja
 - **Lanjutkan proyek saat diluncurkan** (dinonaktifkan secara default) memulai setiap proyek yang berjalan saat Deepsand terakhir kali ditutup. Sakelar **Saat diluncurkan** per proyek di **Izin** tetap tersedia untuk memulai proyek tersebut saja.
 - **Lanjutkan secara otomatis saat mulai** (diaktifkan secara default) mengirimkan `/continue` ketika permulaan melanjutkan percakapan sebelumnya dengan `--last`, baik Anda menekan **Berlari** atau proyek dilanjutkan saat peluncuran.
 
-Sebelum mengirim `/continue`, Deepsand membaca indeks sesi DeepCode sendiri dari volume status proyek dan memeriksa status percakapan yang akan dibuka `--last`. Hanya belokan yang belum selesai — `processing`, `pending`, `interrupted` atau `failed` — yang dilanjutkan. Sesi `completed` dibiarkan saja karena tugas sudah selesai, dan status milik jawaban operator (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberi giliran sintetik. Status yang tidak dapat dibaca melewatkan lanjutkan otomatis daripada menebak-nebak.
+Sebelum mengirim `/continue`, Deepsand membaca indeks sesi DeepCode sendiri dari volume status proyek dan memeriksa status percakapan yang akan dibuka `--last`. Hanya belokan yang belum selesai — `processing`, `pending`, atau `failed` — yang dilanjutkan. Sesi `completed` dibiarkan saja karena tugas sudah selesai, `interrupted` mencatat penghentian yang disengaja, dan status milik jawaban operator (`waiting_for_user`, `ask_permission`, `permission_denied`) tidak diberi giliran sintetis. Status yang tidak dapat dibaca melewatkan lanjutkan otomatis daripada menebak-nebak.
 
-Sesi baru tidak pernah menerima `/continue`. Itu juga dilewati ketika jawaban popup yang dipulihkan sudah dimasukkan dalam antrean atau popup izin atau pratinjau muncul pertama kali: jawaban popup adalah yang melanjutkan giliran itu. Input yang diketik saat `/continue` dikirimkan akan ditahan dan dikirimkan setelahnya. Lanjutan otomatis menggunakan token model tanpa perintah baru, sehingga dapat dimatikan secara global atau diganti per proyek di **Izin → Saat diluncurkan** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**).
+Sesi baru tidak pernah menerima `/continue`. Itu juga dilewati ketika jawaban popup yang dipulihkan sudah masuk antrean, ketika sesi berada pada prompt GUI yang dipulihkan (menjawab prompt itu adalah kelanjutan), atau ketika popup izin atau pratinjau muncul pertama kali, atau ketika Anda menghentikan proses sebelumnya sendiri dengan `Ctrl+T`, `Esc`, **Berhenti**, atau **Hentikan proses agen**. Deepsand menunggu CLI yang dilanjutkan untuk melaporkan bahwa input cepatnya sudah siap sebelum mengirimkan `/continue` atau jawaban antrean, mencoba kembali pengiriman yang digabungkan dengan perintah, dan menahan input yang diketik hingga pengiriman selesai alih-alih membiarkannya bergabung dengan pesan. Lanjutan otomatis menggunakan token model tanpa perintah baru, sehingga dapat dimatikan secara global atau diganti per proyek di **Izin → Saat peluncuran** (**Gunakan pengaturan global**, **Selalu lanjutkan**, atau **Jangan pernah melanjutkan secara otomatis**).
+
+## Indikator harga DeepSeek
+
+Ketika model terselesaikan API dari proyek yang dipilih adalah titik akhir DeepSeek sendiri (`api.deepseek.com`, termasuk jalur berversinya), header menampilkan lencana **Harga lonjakan DeepSeek** atau **DeepSeek di luar jam sibuk**. Proyek yang diarahkan ke penyedia lain tidak mendapatkan lencana, meskipun mereka menamai model DeepSeek.
+
+API resmi DeepSeek membebankan tarif puncak selama dua jendela hari kerja — **01:00–04:00 UTC** dan **06:00–10:00 UTC**, Senin hingga Jumat. Akhir pekan dan hari libur nasional Tiongkok berada di luar jam sibuk; indikatornya tidak melacak kalender hari libur Tiongkok, dan grafiknya menyatakan demikian.
+
+- **Arahkan kursor** di atas lencana untuk menampilkan grafik mingguan sementara penunjuk tetap berada di lencana atau grafik.
+- **Klik** untuk menyematkan bagan hingga terbuka hingga Anda mengeklik lencananya lagi, klik di tempat lain, atau tekan Escape.
+- Grafik disusun berdasarkan hari di zona waktu lokal Anda, dengan rentang puncak dalam bentuk 12 jam AM/PM. Menit hanya ditampilkan jika bukan nol, sehingga `11PM` ditampilkan, bukan `11:00PM`, sedangkan zona setengah jam menampilkan `6:30AM`.
+- Penanda vertikal terang pada baris hari ini menunjukkan waktu setempat saat ini dan bergerak mengikuti jam, termasuk ke baris hari berikutnya setelah tengah malam.
 
 ## Pembaruan dan alat yang di-cache
 

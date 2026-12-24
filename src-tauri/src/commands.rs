@@ -748,6 +748,9 @@ pub fn answer_presentation_impl(
     }
 
     let broker = state.broker(&request.project);
+    // Answering a presentation is the operator taking control back; a manual stop from
+    // before it no longer describes how the conversation was left.
+    broker.clear_manual_stop();
     let message = match answer.status.as_str() {
         "submitted" => "The operator submitted the presentation.",
         "blocked" => "The operator closed this and turned the capability off for the project.",
@@ -841,6 +844,12 @@ pub fn terminate_agent_flow_impl(
     broker.clear_request(request_id);
     // A restored popup must not queue its answer replay after an explicit termination.
     let _ = broker.clear_deferred(request_id);
+    // Terminating the run from a prompt is a manual stop too. DeepCode may still show
+    // `processing` when the CLI was idle at a restored popup (Esc has no turn to interrupt),
+    // so the host marker is what keeps the next launch from sending `/continue`.
+    if let Err(err) = broker.mark_manual_stop() {
+        tracing::warn!(project = %project_id, error = %err, "could not record the manual stop");
+    }
     state.resolve_request(request_id);
 
     if let Ok(guard) = state.store.lock() {
@@ -2469,39 +2478,47 @@ let wants_resume = resume.unwrap_or(true);
     // Decide before the new CLI starts whether `/continue` is wanted. The DeepCode session
     // index says whether the conversation `--last` will open is unfinished: a completed task
     // must not spend a model turn being told to continue, and a waiting state belongs to an
-    // operator answer. An unreadable state skips the automatic turn rather than guessing.
+    // operator answer. A restored popup in the request spool already owns the conversation
+    // and its answer is the continuation, so `/continue` must not be queued beside it. A
+    // manual stop is honoured even when the status still says processing. An unreadable state
+    // skips the automatic turn rather than guessing.
     let auto_continue_allowed = if can_resume {
         let global_auto_continue = store(&state).settings().auto_continue_on_start;
         if !launch.project.auto_continues_on_start(global_auto_continue) {
             false
         } else {
+            let broker = state.broker(&project_id);
+            let gui_prompt_pending = left_on_gui_prompt(&state, &broker, &project_id);
+            let replay_queued = broker.has_replays();
+            let manual_stop = broker.manual_stop_set();
             match docker.volume_session_index(&launch.volume, &launch.image) {
                 Ok(Some(index)) => match deepsand_core::deepcode_state::latest_session_status(&index)
                 {
-                    Ok(Some(status)) => {
-                        let allowed =
-                            deepsand_core::deepcode_state::status_allows_auto_continue(&status);
-                        if allowed {
-                            tracing::info!(
-                                project = %project_id,
-                                %status,
-                                "the resumed DeepCode session is unfinished; /continue will be queued"
-                            );
-                        } else {
-                            tracing::info!(
-                                project = %project_id,
-                                %status,
-                                "the resumed DeepCode session is complete or waiting on the operator; skipping automatic /continue"
-                            );
+                    Ok(status) => {
+                        match deepsand_core::deepcode_state::auto_continue_skip(
+                            status.as_deref(),
+                            gui_prompt_pending,
+                            replay_queued,
+                            manual_stop,
+                        ) {
+                            None => {
+                                tracing::info!(
+                                    project = %project_id,
+                                    status = ?status,
+                                    "the resumed DeepCode session is unfinished; /continue will be queued"
+                                );
+                                true
+                            }
+                            Some(skip) => {
+                                tracing::info!(
+                                    project = %project_id,
+                                    status = ?status,
+                                    ?skip,
+                                    "skipping automatic /continue"
+                                );
+                                false
+                            }
                         }
-                        allowed
-                    }
-                    Ok(None) => {
-                        tracing::info!(
-                            project = %project_id,
-                            "no DeepCode session status was found; skipping automatic /continue"
-                        );
-                        false
                     }
                     Err(err) => {
                         tracing::warn!(
@@ -2828,7 +2845,7 @@ if resolved.api_key.is_none() {
         // The replay may have been queued by the previous process; re-establish the input hold
         // from the moment the resumed session is running, before the operator can type.
         state.begin_replay_input(&project_id);
-        spawn_replay_flush(app.clone(), project_id.clone());
+        spawn_replay_flush(app.clone(), project_id.clone(), false);
     } else if auto_continue_allowed {
         // A start that resumed an earlier conversation normally means "continue the work",
         // unless the DeepCode state showed the task already complete or waiting on the
@@ -3209,7 +3226,14 @@ pub async fn stop_session(app: AppHandle, project_id: String) -> CmdResult<()> {
 }
 
 pub fn stop_session_impl(app: &AppHandle, state: &AppState, project_id: String) -> CmdResult<()> {
-
+    // The Stop button is a deliberate stop; the next Run of this conversation must not
+    // silently continue it. Shutdown and idle sleep stop through `stop_session_internal`
+    // directly, so they are not marked here.
+    if state.is_running(&project_id) || state.is_starting(&project_id) {
+        if let Err(err) = state.broker(&project_id).mark_manual_stop() {
+            tracing::warn!(project = %project_id, error = %err, "could not record the manual stop");
+        }
+    }
     state.stop_session_internal(&project_id);
     let _ = app.emit(
         events::SESSION_STATUS,
@@ -3253,6 +3277,19 @@ pub async fn write_to_session(app: AppHandle, project_id: String, data: String) 
     .map_err(|err| format!("the keystroke could not be delivered: {err}"))?
 }
 
+/// The bytes the operator's terminal sends for the two interrupt keys: Ctrl+T (mapped by the
+/// window to 0x03, the old Ctrl+C) and a bare Escape. Escape sequences for arrows and function
+/// keys are longer and must not be mistaken for a stop.
+fn is_manual_interrupt_input(data: &str) -> bool {
+    data == "\u{3}" || data == "\u{1b}"
+}
+
+/// Enter submits a prompt in the agent's input box. Kept separate from a pasted newline so a
+/// draft composed after a manual stop does not clear the marker until it is sent.
+fn is_submission_enter(data: &str) -> bool {
+    data == "\r"
+}
+
 pub fn write_to_session_impl(state: &AppState, project_id: String, data: String) -> CmdResult<()> {
     // A restored popup's replay is submitted as one unit. Anything typed meanwhile waits here,
     // so the keystrokes cannot land in the middle of the replay message or before its Enter.
@@ -3261,6 +3298,30 @@ pub fn write_to_session_impl(state: &AppState, project_id: String, data: String)
     // belong to the old process.
     if !state.is_starting(&project_id) && state.buffer_replay_input(&project_id, &data) {
         return Ok(());
+    }
+    // Track deliberate stops made through the PTY itself: Ctrl+T and Esc interrupt the turn
+    // inside the CLI, and that interruption must not be undone by an automatic `/continue`
+    // on the next start. A host-side marker also covers a restored popup terminated while the
+    // CLI was idle, where the CLI's own status stays `processing`.
+    if is_manual_interrupt_input(&data) && state.is_running(&project_id) {
+        let busy = state
+            .broker(&project_id)
+            .read_activity()
+            .map(|activity| activity.turn_is_busy())
+            .unwrap_or(true);
+        if busy {
+            if let Err(err) = state.broker(&project_id).mark_manual_stop() {
+                tracing::warn!(
+                    project = %project_id,
+                    error = %err,
+                    "could not record the manual interrupt"
+                );
+            }
+        }
+    } else if is_submission_enter(&data) {
+        // The operator sent a new prompt (or confirmed a native prompt); the conversation is
+        // no longer "left off on a manual stop".
+        state.broker(&project_id).clear_manual_stop();
     }
     write_to_session_internal(state, project_id, data)
 }
@@ -4211,12 +4272,37 @@ fn queue_deferred_replay(
     project_id: &str,
     request_id: &str,
 ) {
+    queue_deferred_replay_with(app, state, broker, project_id, request_id, false);
+}
+
+/// Queue a restored popup's answer and wait for a scheduled grant restart before delivering it.
+fn queue_deferred_replay_after_restart(
+    app: &AppHandle,
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+    request_id: &str,
+) {
+    queue_deferred_replay_with(app, state, broker, project_id, request_id, true);
+}
+
+fn queue_deferred_replay_with(
+    app: &AppHandle,
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+    request_id: &str,
+    wait_for_restart: bool,
+) {
     // The flusher reads and removes the queue under the same lock, so an answer arriving
     // during a flush cannot be read-then-deleted away.
     let _flush = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
     if let Err(err) = broker.clear_deferred(request_id) {
         tracing::warn!(project = %project_id, request = %request_id, error = %err, "could not clear a deferred marker");
     }
+    // Answering a restored prompt is the operator taking control back; any manual-stop
+    // marker from before it no longer applies, and the replay below is the continuation.
+    broker.clear_manual_stop();
     let prompt = format!(
         "[Deepsand] The operator answered request {request_id}, which was left pending when \
          this sandbox stopped. Call deepsand_check_request with request_id \"{request_id}\" to \
@@ -4229,29 +4315,53 @@ fn queue_deferred_replay(
         let _ = write_replay_held(state, project_id, held);
         return;
     }
-    spawn_replay_flush(app.clone(), project_id.to_string());
+    spawn_replay_flush(app.clone(), project_id.to_string(), wait_for_restart);
+}
+
+/// Whether a popup (pending in this process or still open in the request spool) owns this
+/// project's conversation. The spool is the durable truth: a restored popup can exist before
+/// the broker thread has scanned it into the pending set, and checking only memory is how
+/// `/continue` raced an unanswered restored prompt.
+fn left_on_gui_prompt(state: &AppState, broker: &Broker, project_id: &str) -> bool {
+    state
+        .pending_requests()
+        .iter()
+        .any(|request| request.project == project_id && request.kind.holds_sandbox())
+        || !broker.open_request_ids().is_empty()
 }
 
 /// Queue `/continue` for a start that resumed an earlier conversation.
 ///
 /// Called by `start_session_impl` after resolving the global auto-continue setting and the
 /// project's override, so an ordinary Run and launch resume share one rule. It uses the same
-/// replay flusher as a restored popup answer, so it waits for a stable idle prompt, submits
-/// text and Enter separately, and holds operator input until it has gone. A project with a
-/// restored answer already queued does not get this: that answer's replay is the turn
-/// continuation, and adding `/continue` behind it would type into a busy turn.
+/// replay flusher as a restored popup answer, so it waits for the prompt to report itself
+/// ready, submits text and Enter separately, and holds operator input until it has gone.
+/// A project with a restored answer already queued, an open popup, or a manual stop does not
+/// get this: the answer's replay is the turn continuation, a popup owns the conversation, and
+/// a hand-stopped run must stay stopped.
 pub fn queue_auto_continue(app: &AppHandle, state: &AppState, project_id: &str) -> bool {
     let broker = state.broker(project_id);
     if broker.has_replays() {
+        tracing::info!(
+            project = %project_id,
+            "a replay prompt is already queued; skipping automatic /continue"
+        );
+        return false;
+    }
+    if broker.manual_stop_set() {
+        tracing::info!(
+            project = %project_id,
+            "the last run was stopped by hand; skipping automatic /continue"
+        );
         return false;
     }
     // A restored popup is already the conversation's next step. `/continue` would either be
     // typed into a frozen sandbox or start the turn ahead of the operator's answer.
-    if state
-        .pending_requests()
-        .iter()
-        .any(|request| request.project == project_id && request.kind.holds_sandbox())
-    {
+    if left_on_gui_prompt(state, &broker, project_id) {
+        tracing::info!(
+            project = %project_id,
+            "a GUI prompt owns the resumed conversation; skipping automatic /continue"
+        );
         return false;
     }
     state.begin_replay_input(project_id);
@@ -4261,16 +4371,17 @@ pub fn queue_auto_continue(app: &AppHandle, state: &AppState, project_id: &str) 
         let _ = write_replay_held(state, project_id, held);
         return false;
     }
-    spawn_replay_flush(app.clone(), project_id.to_string());
+    spawn_replay_flush(app.clone(), project_id.to_string(), false);
     true
 }
 
 /// Deliver queued replay prompts once the resumed CLI is actually at its prompt.
 ///
-/// An answer that granted a mount restarts the container; waiting for a non-busy activity
-/// report is what keeps the prompt out of the old session that is about to be replaced. The
-/// fallback is deliberate: an older image has no activity report, and a prompt that arrives
-/// a little early is still read by the TUI's input buffer.
+/// An answer that granted a mount restarts the container; `wait_for_restart` holds the replay
+/// until that restart has stopped the old session. After that, the patched CLI's `promptReady`
+/// is authoritative: it stays false while a resumed session is still loading, while a native
+/// prompt owns the screen, and while a turn is running. An older image without the field falls
+/// back to the previous idle-and-fresh heuristic after the grace period.
 /// Whether a popup currently owns this sandbox's conversation.
 fn replay_popup_holds(state: &AppState, project_id: &str) -> bool {
     state
@@ -4279,56 +4390,50 @@ fn replay_popup_holds(state: &AppState, project_id: &str) -> bool {
         .any(|request| request.project == project_id && request.kind.holds_sandbox())
 }
 
-/// Send one replay prompt as text, then Enter after a real gap.
-///
-/// A single chunk containing both is read by the CLI as return-with-text and submits the old
-/// buffer while leaving the text in the prompt. Returns whether Enter was accepted; a failure
-/// to write the text itself is an error the caller requeues, while a failed Enter already has
-/// the text in the prompt and must not paste it again.
-fn send_replay_prompt(state: &AppState, project_id: &str, prompt: &str) -> CmdResult<bool> {
-    write_to_session_internal(state, project_id.to_string(), prompt.to_string())?;
-    std::thread::sleep(Duration::from_millis(120));
-    let mut enter_sent = false;
-    for attempt in 0..2 {
-        match write_to_session_internal(state, project_id.to_string(), "\r".to_string()) {
-            Ok(()) => {
-                enter_sent = true;
-                break;
-            }
-            Err(err) if attempt == 0 => {
-                tracing::warn!(project = %project_id, error = %err, "replay Enter failed; retrying once");
-                std::thread::sleep(Duration::from_millis(150));
-            }
-            Err(err) => {
-                tracing::warn!(
-                    project = %project_id,
-                    error = %err,
-                    "a replay prompt was pasted but its Enter could not be delivered"
-                );
-            }
-        }
+/// An automatic `/continue` must never share a flush with a restored popup's answer: the
+/// answer is the continuation, and `/continue` in front of it starts a turn the answer then
+/// races. Drop every `/continue` when a real answer is queued, and also when the request
+/// spool says a prompt is still being answered (the answer's replay may not have been queued
+/// yet -- `/continue` must not jump in front of it).
+fn prune_replay_prompts(prompts: Vec<String>, prompt_still_pending: bool) -> Vec<String> {
+    if prompt_still_pending || prompts.iter().any(|prompt| prompt != "/continue") {
+        prompts
+            .into_iter()
+            .filter(|prompt| prompt != "/continue")
+            .collect()
+    } else {
+        prompts
     }
-    Ok(enter_sent)
 }
 
-/// Wait for the activity report to show that submitting the prompt started a turn.
-///
-/// `busy` includes background processes (a dev server keeps it true), so this uses the
-/// narrower `turnBusy` when the image reports it. An older image has no `turnBusy`, in which
-/// case `turn_is_busy` falls back to `busy`.
-fn wait_for_replay_turn_start(
+/// The activity clock value that changes when a busy/idle state transition happens. Reading it
+/// before sending lets a quick turn (one that starts and finishes between polls) still count
+/// as accepted instead of being re-pasted.
+fn activity_transition_baseline(broker: &Broker) -> Option<i64> {
+    broker.read_activity().map(|activity| activity.since_ms)
+}
+
+/// Wait until the CLI accepted the prompt: the turn is busy, or the activity state transitioned
+/// after we sent it (a fast turn that already finished still changed `sinceMs`).
+fn wait_for_replay_acceptance(
     state: &AppState,
     broker: &Broker,
     project_id: &str,
     timeout: Duration,
+    baseline_since: Option<i64>,
 ) -> bool {
     let began = Instant::now();
     loop {
         if !state.is_running(project_id) {
             return false;
         }
-        if broker.read_activity().is_some_and(|activity| activity.turn_is_busy()) {
-            return true;
+        if let Some(activity) = broker.read_activity() {
+            if activity.turn_is_busy() {
+                return true;
+            }
+            if baseline_since.is_some_and(|baseline| activity.since_ms != baseline) {
+                return true;
+            }
         }
         if began.elapsed() >= timeout {
             return false;
@@ -4337,23 +4442,163 @@ fn wait_for_replay_turn_start(
     }
 }
 
-fn spawn_replay_flush(app: AppHandle, project_id: String) {
+/// Send Enter, retrying a failed write once.
+fn send_replay_enter(state: &AppState, project_id: &str) -> bool {
+    for attempt in 0..2 {
+        match write_to_session_internal(state, project_id.to_string(), "\r".to_string()) {
+            Ok(()) => return true,
+            Err(err) if attempt == 0 => {
+                tracing::warn!(project = %project_id, error = %err, "replay Enter failed; retrying once");
+                std::thread::sleep(Duration::from_millis(150));
+            }
+            Err(err) => {
+                tracing::warn!(
+                    project = %project_id,
+                    error = %err,
+                    "a replay prompt's Enter could not be delivered"
+                );
+            }
+        }
+    }
+    false
+}
+
+/// Send one replay prompt as text, then Enter after the prompt has had time to render.
+///
+/// A single PTY read containing both text and Enter is split by the CLI's input parser into
+/// two handlers in the same tick; the Enter handler then sees the old (empty) buffer and
+/// submits nothing, leaving the text sitting in the prompt. The retry loop therefore keeps
+/// sending lone Enters (which submit the existing buffer) until the activity report shows a
+/// state transition, and only clears and re-pastes if that never happens. A failure to write
+/// the text itself is returned as an error so the caller requeues.
+fn deliver_replay_prompt(
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+    prompt: &str,
+) -> CmdResult<()> {
+    let baseline = activity_transition_baseline(broker);
+    write_to_session_internal(state, project_id.to_string(), prompt.to_string())?;
+    std::thread::sleep(Duration::from_millis(250));
+    if send_replay_enter(state, project_id)
+        && wait_for_replay_acceptance(
+            state,
+            broker,
+            project_id,
+            Duration::from_millis(2500),
+            baseline,
+        )
+    {
+        return Ok(());
+    }
+    if !state.is_running(project_id) {
+        return Err("the sandbox stopped before the replay prompt could be submitted".to_string());
+    }
+    for _ in 0..3 {
+        std::thread::sleep(Duration::from_millis(400));
+        if !state.is_running(project_id) {
+            return Err(
+                "the sandbox stopped before the replay prompt could be submitted".to_string()
+            );
+        }
+        if send_replay_enter(state, project_id)
+            && wait_for_replay_acceptance(
+                state,
+                broker,
+                project_id,
+                Duration::from_millis(1500),
+                baseline,
+            )
+        {
+            return Ok(());
+        }
+    }
+    // Still idle: the text may never have landed (or a coalesced read swallowed it). Clear the
+    // input line and resend once, then keep retrying lone Enters rather than stranding it.
+    tracing::warn!(
+        project = %project_id,
+        "the replay prompt was not accepted; clearing the prompt and retrying once"
+    );
+    let _ = write_to_session_internal(state, project_id.to_string(), "\u{15}".to_string());
+    std::thread::sleep(Duration::from_millis(150));
+    write_to_session_internal(state, project_id.to_string(), prompt.to_string())?;
+    std::thread::sleep(Duration::from_millis(300));
+    if send_replay_enter(state, project_id)
+        && wait_for_replay_acceptance(
+            state,
+            broker,
+            project_id,
+            Duration::from_millis(2500),
+            baseline,
+        )
+    {
+        return Ok(());
+    }
+    for _ in 0..2 {
+        std::thread::sleep(Duration::from_millis(400));
+        if !state.is_running(project_id) {
+            return Err(
+                "the sandbox stopped before the replay prompt could be submitted".to_string()
+            );
+        }
+        if send_replay_enter(state, project_id)
+            && wait_for_replay_acceptance(
+                state,
+                broker,
+                project_id,
+                Duration::from_millis(1500),
+                baseline,
+            )
+        {
+            return Ok(());
+        }
+    }
+    tracing::warn!(
+        project = %project_id,
+        "a replay prompt could not be confirmed as submitted; leaving the prompt as the CLI has it"
+    );
+    Ok(())
+}
+
+fn spawn_replay_flush(app: AppHandle, project_id: String, wait_for_restart: bool) {
     let _ = std::thread::Builder::new()
         .name(format!("deepsand-replay-{project_id}"))
         .spawn(move || {
             let state = app.state::<AppState>();
-            // Give a grant-triggered restart its 2.5 s hand-off before looking at the session.
-            std::thread::sleep(Duration::from_secs(3));
+            let restart_epoch = state.stop_epoch(&project_id);
+            if !wait_for_restart {
+                // Let the thaw that follows an answer reach the container; the readiness loop
+                // below is what actually gates the prompt.
+                std::thread::sleep(Duration::from_millis(150));
+            }
             let started = Instant::now();
-            let mut idle_since: Option<Instant> = None;
+            let mut ready_since: Option<Instant> = None;
+            let mut saw_prompt_readiness = false;
             loop {
                 if state.is_shutting_down() {
                     return;
                 }
+                // A grant answer restarts the container after a 2.5 s hand-off. The old
+                // session is still at its prompt (and may still report ready), so do not
+                // deliver into it; wait for the stop clock to move and the new session to come
+                // up instead.
+                if wait_for_restart && state.stop_epoch(&project_id) == restart_epoch {
+                    ready_since = None;
+                    if started.elapsed() >= Duration::from_secs(30 * 60) {
+                        tracing::info!(
+                            project = %project_id,
+                            "the restart for a replay never happened; leaving the replay queued"
+                        );
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                    continue;
+                }
                 if !state.is_running(&project_id) {
-                    idle_since = None;
+                    ready_since = None;
                     // If the session is gone (stopped, restarted for a grant, or waiting for
-                    // the next Run), leave the replay queued rather than spinning forever.
+                    // the next Run), leave the replay queued rather than spinning forever. The
+                    // next start sees `has_replays()` and spawns another flusher.
                     if started.elapsed() >= Duration::from_secs(90) {
                         return;
                     }
@@ -4363,7 +4608,7 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
                 // A popup owns the conversation and may freeze the sandbox. Deliver nothing
                 // until every popup is answered; its answer may queue a replay of its own.
                 if replay_popup_holds(&state, &project_id) {
-                    idle_since = None;
+                    ready_since = None;
                     if started.elapsed() >= Duration::from_secs(30 * 60) {
                         tracing::info!(
                             project = %project_id,
@@ -4377,33 +4622,67 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
 
                 let broker = state.broker(&project_id);
                 let activity = broker.read_activity();
-                // One idle sample is not enough: the resumed CLI can write an initial idle
-                // frame while it is still mounting, and submitting then is the case where the
-                // prompt text appeared but the CLI ignored the Enter. Require a fresh report
-                // that has stayed idle for a full settle period. The activity patch heartbeats
-                // every 15s; accept two beats as fresh.
                 if activity
                     .as_ref()
-                    .is_some_and(|activity| activity.turn_idle_and_fresh(now_ms(), 30_000))
+                    .is_some_and(|activity| activity.reports_prompt_readiness())
                 {
-                    let since = *idle_since.get_or_insert_with(Instant::now);
-                    if since.elapsed() >= Duration::from_millis(500) {
+                    saw_prompt_readiness = true;
+                }
+                // The current CLI reports `promptReady`, which is false while a resumed session
+                // is still loading, while a native prompt owns the screen and while a turn is
+                // running — so a startup `/continue` or restored answer waits for the real
+                // prompt instead of the first idle-looking frame. An older image falls back to
+                // the idle-and-fresh heuristic.
+                let ready = activity
+                    .as_ref()
+                    .is_some_and(|activity| activity.ready_for_replay(now_ms(), 30_000));
+                if ready {
+                    let since = *ready_since.get_or_insert_with(Instant::now);
+                    if since.elapsed() >= Duration::from_millis(300) {
                         break;
                     }
                 } else {
-                    idle_since = None;
+                    ready_since = None;
                 }
 
                 if started.elapsed() >= Duration::from_secs(90) {
                     match activity.as_ref() {
                         // An older image has no activity report; writing then is better than
                         // losing the answer.
-                        None => break,
-                        // A real turn is running. Keep watching for it to end rather than
-                        // abandoning the queued answer at the fallback deadline.
-                        Some(activity)
-                            if activity.turn_busy.is_some() && activity.turn_is_busy() =>
-                        {
+                        None if !saw_prompt_readiness => break,
+                        // The patched CLI clears its report when a session starts; a missing
+                        // report during a restart is not readiness yet.
+                        None => {
+                            if started.elapsed() >= Duration::from_secs(30 * 60) {
+                                tracing::info!(
+                                    project = %project_id,
+                                    "the sandbox never reported its prompt ready; leaving the replay prompt queued"
+                                );
+                                return;
+                            }
+                        }
+                        // `promptReady` is authoritative: a busy turn, a loaded false prompt or
+                        // a native dialog keeps the replay queued rather than guessing.
+                        Some(activity) if activity.reports_prompt_readiness() => {
+                            if started.elapsed() >= Duration::from_secs(30 * 60) {
+                                tracing::info!(
+                                    project = %project_id,
+                                    busy = activity.turn_is_busy(),
+                                    prompt_ready = ?activity.prompt_ready,
+                                    "the sandbox never became ready; leaving the replay prompt queued"
+                                );
+                                return;
+                            }
+                        }
+                        // The old activity shape cannot tell a turn from a background process.
+                        Some(activity) if activity.turn_busy.is_none() && activity.busy => {
+                            tracing::info!(
+                                project = %project_id,
+                                "the resumed sandbox is busy; leaving its replay prompt queued"
+                            );
+                            return;
+                        }
+                        Some(activity) if activity.turn_busy.is_some() && activity.turn_is_busy() => {
                             if started.elapsed() >= Duration::from_secs(30 * 60) {
                                 tracing::info!(
                                     project = %project_id,
@@ -4411,15 +4690,6 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
                                 );
                                 return;
                             }
-                        }
-                        // The old activity shape cannot tell a turn from a background process.
-                        // Leaving the prompt queued is the same conservative answer as before.
-                        Some(activity) if activity.turn_busy.is_none() && activity.busy => {
-                            tracing::info!(
-                                project = %project_id,
-                                "the resumed sandbox is busy; leaving its replay prompt queued"
-                            );
-                            return;
                         }
                         Some(_) => break,
                     }
@@ -4430,9 +4700,22 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
             let broker = state.broker(&project_id);
             // Hold the queue lock across the short delivery. Queueing another replay waits for
             // it, and a second flusher cannot take the same prompts; the lock is never held
-            // while waiting for the CLI to become idle above.
+            // while waiting for the CLI to become ready above.
             let flush_guard = state.replay_flush.lock().unwrap_or_else(|p| p.into_inner());
             let prompts = broker.take_replays();
+            if prompts.is_empty() {
+                let held = state.finish_replay_input(&project_id);
+                let _ = write_replay_held(&state, &project_id, held);
+                return;
+            }
+            // The pending set can be cleared a tick before the answer's replay is queued.
+            // The spool (open request or deferred mark) still proves a prompt is being
+            // answered, so a stale `/continue` from an earlier run cannot start a turn in
+            // that gap and make the CLI re-execute the pending prompt tool call.
+            let prompt_waiting = replay_popup_holds(&state, &project_id)
+                || !broker.deferred_ids().is_empty()
+                || !broker.open_request_ids().is_empty();
+            let prompts = prune_replay_prompts(prompts, prompt_waiting);
             if prompts.is_empty() {
                 let held = state.finish_replay_input(&project_id);
                 let _ = write_replay_held(&state, &project_id, held);
@@ -4459,84 +4742,19 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
                         let _ = broker.queue_replay(&rest);
                     }
                     drop(flush_guard);
-                    spawn_replay_flush(app.clone(), project_id);
+                    spawn_replay_flush(app.clone(), project_id, false);
                     return;
                 }
-                let enter_sent = match send_replay_prompt(&state, &project_id, &prompt) {
-                    Ok(sent) => sent,
+                match deliver_replay_prompt(&state, &broker, &project_id, &prompt) {
+                    Ok(()) => {
+                        // The replay is an operator-driven turn; the manual-stop marker from
+                        // before it no longer describes how the conversation was left.
+                        broker.clear_manual_stop();
+                    }
                     Err(err) => {
                         failed = Some((prompt, err));
                         break;
                     }
-                };
-                let activity_known = broker.read_activity().is_some();
-                let mut submitted = enter_sent
-                    && wait_for_replay_turn_start(
-                        &state,
-                        &broker,
-                        &project_id,
-                        Duration::from_millis(2500),
-                    );
-                if !submitted && enter_sent {
-                    // A prompt that submitted starts a turn, so the activity report turns busy.
-                    // If it is still idle, the Enter did not take (or was ignored while Ink was
-                    // still mounting): one more Enter on the now-empty buffer is harmless when
-                    // the first did work and submits the text when it did not.
-                    std::thread::sleep(Duration::from_millis(180));
-                    let _ = write_to_session_internal(
-                        &state,
-                        project_id.clone(),
-                        "\r".to_string(),
-                    );
-                    submitted = wait_for_replay_turn_start(
-                        &state,
-                        &broker,
-                        &project_id,
-                        Duration::from_millis(1500),
-                    );
-                }
-                if !submitted
-                    && enter_sent
-                    && activity_known
-                    && broker
-                        .read_activity()
-                        .is_some_and(|activity| !activity.turn_is_busy())
-                {
-                    // Text and Enter can still be coalesced into one read while a cold-start
-                    // CLI is busy rendering; the parser then submits the old buffer and leaves
-                    // the text sitting in the prompt. Ctrl+U clears that line, and one clean
-                    // resend puts the prompt into the conversation instead of stranding it.
-                    tracing::warn!(
-                        project = %project_id,
-                        "the replay prompt was not submitted; clearing and retrying it once"
-                    );
-                    let _ = write_to_session_internal(
-                        &state,
-                        project_id.clone(),
-                        "\u{15}".to_string(),
-                    );
-                    std::thread::sleep(Duration::from_millis(100));
-                    match send_replay_prompt(&state, &project_id, &prompt) {
-                        Ok(true) => {
-                            submitted = wait_for_replay_turn_start(
-                                &state,
-                                &broker,
-                                &project_id,
-                                Duration::from_millis(2500),
-                            );
-                        }
-                        Ok(false) => {}
-                        Err(err) => {
-                            failed = Some((prompt, err));
-                            break;
-                        }
-                    }
-                }
-                if !submitted && enter_sent && activity_known {
-                    tracing::warn!(
-                        project = %project_id,
-                        "a replay prompt could not be confirmed as submitted"
-                    );
                 }
                 std::thread::sleep(Duration::from_millis(180));
             }
@@ -4551,7 +4769,7 @@ fn spawn_replay_flush(app: AppHandle, project_id: String) {
                 if state.is_running(&project_id) {
                     // The session was there but the write was refused. A later attempt is
                     // better than releasing the held input into the middle of the message.
-                    spawn_replay_flush(app.clone(), project_id);
+                    spawn_replay_flush(app.clone(), project_id, false);
                 } else {
                     let held = state.finish_replay_input(&project_id);
                     let _ = write_replay_held(&state, &project_id, held);
@@ -4599,6 +4817,9 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
     state.note_user_input(&request.project);
 
     let broker = state.broker(&request.project);
+    // Answering a dialog is the operator taking control back; a manual stop from before it
+    // no longer describes how the conversation was left.
+    broker.clear_manual_stop();
     let allow = payload.decision.eq_ignore_ascii_case("allow");
     // "Not now" is a refusal, but not a final one: the model is told it may ask once more
     // later. Anything this build does not recognise is a final refusal, so a typo can only
@@ -5162,9 +5383,6 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 ))
                 .map_err(fail)?;
             broker.clear_request(&request_id);
-            if deferred {
-                queue_deferred_replay(app, state, &broker, &request.project, &request_id);
-            }
             store(&state).append_audit(
                 &request.project,
                 &format!(
@@ -5194,7 +5412,23 @@ pub fn answer_request_impl(app: &AppHandle, state: &AppState, payload: DecisionP
                 guard.settings().auto_restart_on_grant
             };
             let wants_restart = payload.restart.unwrap_or(auto);
-            if wants_restart && state.is_running(&request.project) {
+            let restarting = wants_restart && state.is_running(&request.project);
+            if deferred {
+                if restarting {
+                    // The old session is still alive and may look ready, but it is about to
+                    // be replaced; hold the answer's replay for the restarted sandbox.
+                    queue_deferred_replay_after_restart(
+                        app,
+                        state,
+                        &broker,
+                        &request.project,
+                        &request_id,
+                    );
+                } else {
+                    queue_deferred_replay(app, state, &broker, &request.project, &request_id);
+                }
+            }
+            if restarting {
                 let restart_app = app.clone();
                 let project_id = request.project.clone();
                 tauri::async_runtime::spawn(restart_after_grant(restart_app, project_id));
@@ -7087,6 +7321,44 @@ pub fn get_model_impl(state: &AppState, project_id: &str) -> CmdResult<ModelView
 #[tauri::command]
 pub fn get_model(state: State<'_, AppState>, project_id: String) -> CmdResult<ModelView> {
     get_model_impl(&state, &project_id)
+}
+
+/// DeepSeek's surge-pricing schedule for this project, when it uses DeepSeek's own API.
+///
+/// The provider decision goes through the same credential resolution a sandbox start uses,
+/// so a project override, the host's settings file and Deepsand's default base URL all agree.
+/// A DeepSeek model served through another provider gets no badge: its billing follows that
+/// provider's rate card, not DeepSeek's.
+#[tauri::command]
+pub fn get_deepseek_pricing(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CmdResult<DeepSeekPricingView> {
+    get_deepseek_pricing_impl(&state, &project_id)
+}
+
+pub fn get_deepseek_pricing_impl(
+    state: &AppState,
+    project_id: &str,
+) -> CmdResult<DeepSeekPricingView> {
+    let (project, app) = {
+        let store = store(state);
+        let project = store.project(project_id).map_err(fail)?.clone();
+        let app = store.settings().clone();
+        (project, app)
+    };
+    let host = credentials::read_host_config();
+    let resolved = credentials::resolve(&project, &app, &host);
+    let is_deepseek = deepsand_core::deepseek_pricing::uses_deepseek_api(&resolved.base_url);
+    Ok(DeepSeekPricingView {
+        project_id: project_id.to_string(),
+        is_deepseek,
+        peak_windows_utc: if is_deepseek {
+            deepsand_core::deepseek_pricing::peak_windows_utc()
+        } else {
+            Vec::new()
+        },
+    })
 }
 
 /// Choose the model, or go back to deferring.
@@ -10021,6 +10293,123 @@ mod auto_continue_tests {
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(workspace);
     }
+
+    /// Ctrl+T and a bare Escape are the two manual interrupt bytes the terminal sends. Arrow
+    /// and function keys are longer escape sequences and must not suppress auto-continue.
+    #[test]
+    fn manual_interrupt_bytes_are_recognised_without_mistaking_escape_sequences() {
+        assert!(is_manual_interrupt_input("\u{3}"));
+        assert!(is_manual_interrupt_input("\u{1b}"));
+        assert!(!is_manual_interrupt_input("\u{1b}[A"), "an arrow key is not an interrupt");
+        assert!(!is_manual_interrupt_input("plain text"));
+        assert!(is_submission_enter("\r"));
+        assert!(
+            !is_submission_enter("\n"),
+            "Shift+Enter inserts a newline; it does not submit the draft"
+        );
+        assert!(!is_submission_enter("text\r"));
+    }
+
+    /// A restored popup's answer is the continuation. If an automatic `/continue` ever shares
+    /// the same queued batch, it must be dropped rather than racing the answer's turn.
+    #[test]
+    fn replay_batches_drop_continue_when_an_answer_is_queued() {
+        let mixed = vec![
+            "/continue".to_string(),
+            "[Deepsand] answer".to_string(),
+            "/continue".to_string(),
+        ];
+        assert_eq!(
+            prune_replay_prompts(mixed, false),
+            vec!["[Deepsand] answer".to_string()]
+        );
+        assert_eq!(
+            prune_replay_prompts(vec!["/continue".to_string()], false),
+            vec!["/continue".to_string()],
+            "a lone automatic continue is still allowed when nothing else queued"
+        );
+        assert!(
+            prune_replay_prompts(vec!["/continue".to_string()], true).is_empty(),
+            "a prompt still being answered drops a stale automatic continue from an older run"
+        );
+    }
+
+    /// The in-memory pending set is populated asynchronously by the broker thread, so the
+    /// request spool itself is the truth for "we left off on a GUI prompt". Checking only
+    /// memory is how `/continue` was queued beside an unanswered restored popup.
+    #[test]
+    fn an_open_request_in_the_spool_counts_as_a_gui_prompt_before_the_broker_scans() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-gui-prompt-spool-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let state = AppState::new(Store::fallback(dir.clone()), None);
+        let broker = state.broker("p");
+        broker.ensure().expect("broker dirs");
+        let id = "req_open_prompt_1";
+        let payload = serde_json::json!({
+            "v": 1,
+            "id": id,
+            "kind": "directory_access",
+            "project": "p",
+            "workspace": "/workspace",
+            "args": { "purpose": "to finish the task" },
+            "created_at": deepsand_core::iso_from_ms(now_ms()),
+        });
+        std::fs::write(
+            broker.dirs().requests.join(format!("{id}.json")),
+            serde_json::to_string(&payload).unwrap(),
+        )
+        .unwrap();
+
+        assert!(state.pending_requests().is_empty());
+        assert!(
+            left_on_gui_prompt(&state, &broker, "p"),
+            "the spool file proves the conversation was left on a prompt"
+        );
+
+        let _ = std::fs::remove_file(broker.dirs().requests.join(format!("{id}.json")));
+        assert!(
+            !left_on_gui_prompt(&state, &broker, "p"),
+            "answering or closing the prompt clears the blocker"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A paused container stops refreshing its activity report; `promptReady` must therefore
+    /// remain authoritative instead of being rejected as stale, while a busy report is never
+    /// accepted even with fresh timestamps.
+    #[test]
+    fn replay_readiness_prefers_prompt_ready_over_report_age() {
+        let ready = deepsand_core::broker::AgentActivity {
+            v: 1,
+            busy: false,
+            turn_busy: Some(false),
+            prompt_ready: Some(true),
+            since_ms: 1,
+            at_ms: 1_000,
+            pid: None,
+        };
+        assert!(ready.ready_for_replay(10_000_000, 30_000));
+
+        let busy = deepsand_core::broker::AgentActivity {
+            busy: true,
+            turn_busy: Some(true),
+            ..ready.clone()
+        };
+        assert!(!busy.ready_for_replay(2_000, 30_000));
+
+        let loading = deepsand_core::broker::AgentActivity {
+            busy: false,
+            turn_busy: Some(false),
+            prompt_ready: Some(false),
+            ..ready.clone()
+        };
+        assert!(
+            !loading.ready_for_replay(2_000, 30_000),
+            "a resumed session that has not loaded is not ready"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -10071,5 +10460,65 @@ mod cleanup_guard_tests {
             "the periodic sweep must skip an active start"
         );
         drop(guard);
+    }
+}
+
+#[cfg(test)]
+mod deepseek_pricing_tests {
+    use super::*;
+    use deepsand_core::model::CredentialSource;
+
+    /// The header badge must appear for DeepSeek's own API only. A project override decides
+    /// through the same credential resolution a sandbox start uses.
+    #[test]
+    fn only_a_project_whose_resolved_api_is_deepseek_gets_the_schedule() {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-pricing-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workspace = dir.parent().unwrap().join(format!(
+            "deepsand-pricing-ws-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&workspace).unwrap();
+        let state = AppState::new(Store::fallback(dir.clone()), None);
+        let project = state
+            .store
+            .lock()
+            .unwrap()
+            .create_project("P", &workspace.to_string_lossy())
+            .expect("a project");
+        {
+            let mut store = state.store.lock().unwrap();
+            let stored = store.project_mut(&project.id).unwrap();
+            stored.credentials.source = CredentialSource::Project;
+            stored.credentials.base_url = Some("https://api.deepseek.com/v1".into());
+        }
+        let view = get_deepseek_pricing_impl(&state, &project.id).unwrap();
+        assert!(view.is_deepseek);
+        // The window reads this exact key; serde's camelCase alone would give `isDeepseek`.
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(json["isDeepSeek"], serde_json::json!(true));
+        assert_eq!(json["peakWindowsUtc"][0]["startMinuteUtc"], serde_json::json!(60));
+        assert_eq!(view.peak_windows_utc.len(), 2);
+        assert_eq!(view.peak_windows_utc[0].start_minute_utc, 60);
+        assert_eq!(view.peak_windows_utc[0].end_minute_utc, 240);
+        assert_eq!(view.peak_windows_utc[1].start_minute_utc, 360);
+        assert_eq!(view.peak_windows_utc[1].end_minute_utc, 600);
+
+        {
+            let mut store = state.store.lock().unwrap();
+            let stored = store.project_mut(&project.id).unwrap();
+            stored.credentials.base_url = Some("https://openrouter.ai/api/v1".into());
+        }
+        let other = get_deepseek_pricing_impl(&state, &project.id).unwrap();
+        assert!(
+            !other.is_deepseek,
+            "a DeepSeek model served through another provider is not billed on DeepSeek's schedule"
+        );
+        assert!(other.peak_windows_utc.is_empty());
+
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(workspace);
     }
 }

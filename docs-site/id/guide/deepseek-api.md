@@ -66,6 +66,12 @@ Jika Anda sudah memiliki kunci API, Anda tidak perlu membuat akun DeepSeek.
 
 Penyedia harus mengekspos API yang dapat dihubungi oleh DeepCode CLI. Jika Anda menggunakan penyedia non-DeepSeek, masukkan URL dasar dan nama modelnya, bukan default DeepSeek.
 
+## Penetapan harga puncak dan di luar puncak
+
+Tarif puncak ("lonjakan") tagihan API resmi DeepSeek selama dua jendela hari kerja: **01:00–04:00 UTC** dan **06:00–10:00 UTC**, Senin hingga Jumat. Jam-jam lainnya, ditambah akhir pekan dan hari libur nasional Tiongkok, berada di luar jam sibuk.
+
+Ketika sebuah proyek memutuskan untuk menggunakan titik akhir DeepSeek sendiri, Deepsand memperlihatkan lencana **Harga lonjakan DeepSeek** atau **DeepSeek di luar jam sibuk** di header. Arahkan kursor ke atasnya untuk melihat jam sibuk setiap hari di zona waktu lokal Anda, atau klik untuk memasang pin pada diagram. Grafik menggunakan waktu AM/PM 12 jam dengan penanda bergerak untuk waktu saat ini. Proyek yang menggunakan URL dasar penyedia lain tidak mendapatkan lencana. Kalender hari libur nasional Tiongkok tidak dilacak, sehingga indikatornya mengikuti jendela hari kerja dan bukan pengecualian hari libur. Lihat [Fitur desktop](./desktop#deepseek-pricing-indicator) untuk perilaku tampilan penuh.
+
 ## Jika sesuatu tidak berhasil
 
 - **Kuncinya ditolak:** membuat kunci baru di platform dan mengganti kunci yang disimpan.

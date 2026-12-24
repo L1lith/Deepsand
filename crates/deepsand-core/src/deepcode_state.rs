@@ -54,10 +54,57 @@ pub fn latest_session_status(index_json: &str) -> Result<Option<String>, String>
 ///
 /// `completed` means the task finished; the waiting states require an operator answer (and
 /// have their own popups/replay path); an unknown status is not evidence that work is
-/// outstanding. Only a turn the CLI was in the middle of -- or one that stopped before it
-/// could finish -- gets a synthetic `/continue`.
+/// outstanding. `interrupted` is what DeepCode writes when the operator manually interrupts
+/// the turn (Ctrl+T, Esc, or terminating a GUI prompt), so it is a deliberate stop and never
+/// gets a synthetic `/continue`. Only a turn the CLI was in the middle of -- `processing`,
+/// or one that stopped before it could finish (`pending`/`failed`) -- is continued.
 pub fn status_allows_auto_continue(status: &str) -> bool {
-    matches!(status, "processing" | "pending" | "interrupted" | "failed")
+    matches!(status, "processing" | "pending" | "failed")
+}
+
+/// Why automatic `/continue` is skipped for a start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoContinueSkip {
+    /// A Deepsand popup (or a request file left in the spool) owns the conversation; answering
+    /// it queues the replay that continues the task, so a second `/continue` would race it.
+    LeftOnGuiPrompt,
+    /// A replay prompt is already queued for this start.
+    ReplayQueued,
+    /// The operator stopped the last run by hand; resuming it must not auto-continue.
+    ManualStop,
+    /// The session index has no status for the conversation `--last` will resume.
+    MissingStatus,
+    /// The latest status is complete or waiting on the operator.
+    StatusNotContinuable,
+}
+
+/// Decide whether a start that resumed a conversation should queue `/continue`.
+///
+/// Order matters only for the reason reported; every blocker is a skip. A GUI prompt is
+/// checked first because its answer is itself the continuation, and a queued replay is the
+/// same continuation already in flight.
+pub fn auto_continue_skip(
+    status: Option<&str>,
+    left_on_gui_prompt: bool,
+    replay_queued: bool,
+    manual_stop: bool,
+) -> Option<AutoContinueSkip> {
+    if left_on_gui_prompt {
+        return Some(AutoContinueSkip::LeftOnGuiPrompt);
+    }
+    if replay_queued {
+        return Some(AutoContinueSkip::ReplayQueued);
+    }
+    if manual_stop {
+        return Some(AutoContinueSkip::ManualStop);
+    }
+    match status {
+        None => Some(AutoContinueSkip::MissingStatus),
+        Some(status) if !status_allows_auto_continue(status) => {
+            Some(AutoContinueSkip::StatusNotContinuable)
+        }
+        Some(_) => None,
+    }
 }
 
 /// Whether starting the project should send `/continue` for this session index.
@@ -101,7 +148,7 @@ mod tests {
 
     #[test]
     fn a_completed_task_is_not_continued_but_unfinished_work_is() {
-        for status in ["processing", "pending", "interrupted", "failed"] {
+        for status in ["processing", "pending", "failed"] {
             let json = index(&[("2026-12-15T23:56:32.366Z", status)]);
             assert!(
                 should_auto_continue(&json).unwrap(),
@@ -110,6 +157,7 @@ mod tests {
         }
         for status in [
             "completed",
+            "interrupted",
             "waiting_for_user",
             "ask_permission",
             "permission_denied",
@@ -121,6 +169,40 @@ mod tests {
                 "{status} must not receive a synthetic /continue"
             );
         }
+    }
+
+    #[test]
+    fn a_manual_stop_gui_prompt_or_queued_replay_blocks_auto_continue() {
+        assert_eq!(
+            auto_continue_skip(Some("processing"), false, false, false),
+            None
+        );
+        assert_eq!(
+            auto_continue_skip(Some("processing"), true, false, false),
+            Some(AutoContinueSkip::LeftOnGuiPrompt),
+            "a restored popup's answer is the continuation"
+        );
+        assert_eq!(
+            auto_continue_skip(Some("processing"), false, true, false),
+            Some(AutoContinueSkip::ReplayQueued)
+        );
+        assert_eq!(
+            auto_continue_skip(Some("processing"), false, false, true),
+            Some(AutoContinueSkip::ManualStop),
+            "a hand-stopped turn is not resumed automatically even if status says processing"
+        );
+        assert_eq!(
+            auto_continue_skip(Some("interrupted"), false, false, false),
+            Some(AutoContinueSkip::StatusNotContinuable)
+        );
+        assert_eq!(
+            auto_continue_skip(None, false, false, false),
+            Some(AutoContinueSkip::MissingStatus)
+        );
+        assert_eq!(
+            auto_continue_skip(Some("completed"), false, false, false),
+            Some(AutoContinueSkip::StatusNotContinuable)
+        );
     }
 
     #[test]

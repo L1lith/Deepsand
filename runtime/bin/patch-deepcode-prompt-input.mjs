@@ -41,7 +41,11 @@ const HISTORY_HEADER = "// packages/cli/src/ui/hooks/useHistoryNavigation.ts";
 const INPUT_HEADER = "// packages/cli/src/ui/hooks/useTerminalInput.ts";
 const PROMPT_HEADER = "// packages/cli/src/ui/views/PromptInput.tsx";
 const QUESTION_HEADER = "// packages/cli/src/ui/views/AskUserQuestionPrompt.tsx";
-const REQUIRED_HEADERS = [HISTORY_HEADER, INPUT_HEADER, PROMPT_HEADER, QUESTION_HEADER];
+// 0.7.2 moved single-line editing (including the free-text question answer) into this shared
+// component, so the delete branch now lives here instead of in AskUserQuestionPrompt.
+const SINGLE_LINE_HEADER = "// packages/cli/src/ui/components/SingleLineInput/index.tsx";
+const REQUIRED_HEADERS = [HISTORY_HEADER, INPUT_HEADER, PROMPT_HEADER];
+const QUESTION_HEADERS = [SINGLE_LINE_HEADER, QUESTION_HEADER];
 
 const HISTORY_MARKER = "deepsand: the unsent draft survives history browsing";
 const DELETE_MARKER = "deepsand: ctrl+delete removes the next word";
@@ -124,15 +128,16 @@ function bundleFiles(entry) {
 
 /** The files carrying any of the prompt-input modules, with each required module found once. */
 function promptFiles(entry) {
+  const allHeaders = [...REQUIRED_HEADERS, ...QUESTION_HEADERS];
   const files = bundleFiles(entry).filter(({ source }) =>
-    REQUIRED_HEADERS.some((header) => source.includes(header)),
+    allHeaders.some((header) => source.includes(header)),
   );
   if (files.length === 0) {
     refuse(`the bundle has none of the prompt-input modules this patch knows`);
   }
   const seen = new Map();
   for (const { file, source } of files) {
-    for (const header of REQUIRED_HEADERS) {
+    for (const header of allHeaders) {
       if (!source.includes(header)) continue;
       if (seen.has(header) && seen.get(header) !== file) {
         refuse(`module ${header} appears in both ${seen.get(header)} and ${file}`);
@@ -143,6 +148,11 @@ function promptFiles(entry) {
   const missing = REQUIRED_HEADERS.filter((header) => !seen.has(header));
   if (missing.length > 0) {
     refuse(`the bundle is missing ${missing.join(", ")}; refusing to patch a partial input layer`);
+  }
+  if (!QUESTION_HEADERS.some((header) => seen.has(header))) {
+    refuse(
+      `the bundle is missing a free-text answer input module (${QUESTION_HEADERS.join(" or ")}); refusing to patch a partial input layer`,
+    );
   }
   return files;
 }
@@ -155,7 +165,7 @@ function promptFiles(entry) {
  * carries the target anchor is the real one; every candidate is checked rather than taking
  * the first, so a header emitted only for imports cannot be mistaken for the body.
  */
-function moduleSlice(source, header, anchor) {
+function moduleSlice(source, header, anchor, required = true) {
   let found = null;
   let sawHeader = false;
   let from = 0;
@@ -177,6 +187,7 @@ function moduleSlice(source, header, anchor) {
   }
   if (!sawHeader) return null;
   if (!found) {
+    if (!required) return null;
     refuse(`module ${header} does not carry ${anchor}; the module shape changed`);
   }
   return found;
@@ -335,14 +346,19 @@ function promptState(source) {
 }
 
 function questionState(source) {
-  const mod = moduleSlice(source, QUESTION_HEADER, "deleteForward(state)");
-  if (!mod) return null;
-  const patched =
-    mod.text.includes(QUESTION_MARKER) &&
-    mod.text.includes("key.ctrl || key.meta ? deleteWordAfter(state) : deleteForward(state)") &&
-    mod.text.includes("key.ctrl || key.meta ? deleteWordBefore(state) : backspace(state)");
-  const upstream = countRegex(mod.text, QUESTION_UPSTREAM_RE) === 1;
-  return { mod, patched, upstream };
+  const hasQuestionModule = QUESTION_HEADERS.some((header) => source.includes(header));
+  if (!hasQuestionModule) return null;
+  for (const header of QUESTION_HEADERS) {
+    const mod = moduleSlice(source, header, "deleteForward(state)", false);
+    if (!mod) continue;
+    const patched =
+      mod.text.includes(QUESTION_MARKER) &&
+      mod.text.includes("key.ctrl || key.meta ? deleteWordAfter(state) : deleteForward(state)") &&
+      mod.text.includes("key.ctrl || key.meta ? deleteWordBefore(state) : backspace(state)");
+    const upstream = countRegex(mod.text, QUESTION_UPSTREAM_RE) === 1;
+    return { mod, patched, upstream, header };
+  }
+  refuse("the free-text answer input module does not carry the delete/backspace branch; the module shape changed");
 }
 
 function inspect(source) {
@@ -507,7 +523,7 @@ function applyQuestion(source) {
   if (!state) return { source, changed: false };
   if (state.patched) return { source, changed: false };
   if (!state.upstream) {
-    refuse("AskUserQuestionPrompt does not have the delete/backspace branch this patch recognises");
+    refuse("the free-text answer input does not have the delete/backspace branch this patch recognises");
   }
   const nextText = state.mod.text.replace(QUESTION_UPSTREAM_RE, (match, indent) =>
     `${indent}if (key.delete) {\n${indent}  // ${QUESTION_MARKER}.\n${indent}  return key.ctrl || key.meta ? deleteWordAfter(state) : deleteForward(state);\n${indent}}\n${indent}if (key.backspace) {\n${indent}  return key.ctrl || key.meta ? deleteWordBefore(state) : backspace(state);\n${indent}}`,
@@ -659,8 +675,8 @@ function PromptInput() {
       }
 }
 
-// packages/cli/src/ui/views/AskUserQuestionPrompt.tsx
-function applyOtherAnswerEdit(state, input, key) {
+// packages/cli/src/ui/components/SingleLineInput/index.tsx
+function applySingleLineEdit(state, input, key) {
   if (key.delete) {
     return deleteForward(state);
   }
@@ -833,10 +849,27 @@ function selfTest() {
     promptModule.text.includes("key.ctrl || key.meta ? deleteWordBefore(s) : backspace(s)"),
     "the prompt does not delete a word on Ctrl+Backspace",
   );
-  const questionModule = moduleSlice(patched, QUESTION_HEADER, "deleteForward(state)");
+  const questionModule = moduleSlice(patched, SINGLE_LINE_HEADER, "function applySingleLineEdit(");
   assert(
     questionModule.text.includes("key.ctrl || key.meta ? deleteWordAfter(state) : deleteForward(state)"),
     "the question answer does not delete a word on Ctrl+Delete",
+  );
+
+  // Older bundles keep the free-text answer branch in AskUserQuestionPrompt; the patch must
+  // still recognise that shape instead of requiring the newer shared SingleLineInput module.
+  const legacyQuestion = FIXTURE
+    .replace(SINGLE_LINE_HEADER, QUESTION_HEADER)
+    .replace(
+      "function applySingleLineEdit(state, input, key)",
+      "function applyOtherAnswerEdit(state, input, key)",
+    );
+  const legacyApplied = apply(legacyQuestion);
+  assert(legacyApplied.changed, "the legacy question-answer shape must still patch");
+  verify(legacyApplied.source, "legacy fixture", "legacy fixture");
+  const legacyQuestionModule = moduleSlice(legacyApplied.source, QUESTION_HEADER, "deleteForward(state)");
+  assert(
+    legacyQuestionModule.text.includes("key.ctrl || key.meta ? deleteWordBefore(state) : backspace(state)"),
+    "the legacy question answer does not delete a word on Ctrl+Backspace",
   );
 
   console.log("deepsand: patch-deepcode-prompt-input: self-test passed");

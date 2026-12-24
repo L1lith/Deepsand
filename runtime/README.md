@@ -185,26 +185,30 @@ the text that will be written and asserts that a 40-line command comes out as on
 The host pauses a sandbox that has been idle for five minutes, but the PTY cannot tell a model
 thinking, a tool executing and a prompt waiting apart: all three are silence. `bin/patch-deepcode-activity.mjs`
 adds an effect to the CLI's `App` component that writes
-`/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, the time that state began
-and a heartbeat timestamp. The file sits in the already-writable request mount under a
-directory, so the request scanner ignores it and no new mount is needed.
+`/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, `promptReady`, the time
+that state began and a heartbeat timestamp. The file sits in the already-writable request mount
+under a directory, so the request scanner ignores it and no new mount is needed.
 
 `busy` includes background processes, so a dev server keeps the sandbox from being idle-paused.
 `turnBusy` excludes them: the prompt is still usable while a background process runs, and a
-replay waiting for `busy` to clear would never arrive. It is a resource hint, never an
-authorisation. The sandbox can write it; it decides no permission, mount or network rule, and a
-missing, stale or busy report means "do not pause". The effect does not run during a turn, so a
-long model call or a background process keeps the sandbox awake. A pending popup uses the
-request's own RFC 3339 `created_at` as its clock once
-the operator has been quiet, and the host's `note_popup_activity` (called on pointer or key
-events inside a popup) resets that clock; this is what lets a popup count as idle when it is
-ignored without treating a question form the operator is filling in as absent. After thirty
-quiet minutes, when every sandbox is already paused and no unaccounted-for container is
-running, the host stops Docker Desktop and preserves any unanswered requests for replay.
+replay waiting for `busy` to clear would never arrive. `promptReady` is the readiness signal
+for queued prompts: it stays false until the startup resume effect has finished loading the
+session and while a native question, permission or plan prompt owns the screen, so a startup
+`/continue` or a restored popup's answer is not typed into a half-loaded TUI or a session
+picker. The host still requires `turnBusy` to be false, so a background server does not block
+a replay. It is a resource hint, never an authorisation. The sandbox can write it; it decides
+no permission, mount or network rule, and a missing, stale or busy report means "do not
+pause". A pending popup uses the request's own RFC 3339 `created_at` as its clock once the
+operator has been quiet, and the host's `note_popup_activity` (called on pointer or key events
+inside a popup) resets that clock; this is what lets a popup count as idle when it is ignored
+without treating a question form the operator is filling in as absent. After thirty quiet
+minutes, when every sandbox is already paused and no unaccounted-for container is running, the
+host stops Docker Desktop and preserves any unanswered requests for replay.
 
-`--apply` refuses a bundle whose `runningProcesses` state shape it does not recognise;
-`--check` proves the installed copy carries the effect; `--self-test` runs the injected effect
-against a temporary directory and applies the patch to a fixture twice.
+`--apply` refuses a bundle whose `runningProcesses` state or startup effect shape it does not
+recognise; `--check` proves the installed copy carries the effect and the startup gate;
+`--self-test` runs the injected effect against a temporary directory and applies the patch to
+a fixture twice.
 
 ## Waiting for a person
 
@@ -212,7 +216,12 @@ DeepCode puts a 60 s timer on every MCP `tools/call`. A permission or preview re
 conversation: the operator may take longer than a minute, and the sandbox is paused while they
 read it. `bin/patch-deepcode-mcp-timeout.mjs` exempts only the Deepsand prompt tools from that
 budget by giving them `timeoutMs = 0`, and teaches `McpClient.sendRequest` that `0` means "no
-timer". Every other MCP call keeps the 60 s default.
+timer". Every other MCP call keeps the 60 s default. It also filters Deepsand prompt tool calls
+out of `getTrailingPendingToolCallMessage`: a prompt call left pending in a resumed session
+already became a restored popup, and re-executing it would reopen the same dialog after the
+operator answered it. It is treated as an interrupted tool call instead, whose synthetic result
+the OpenAI message converter already provides; the replay prompt's `deepsand_check_request`
+carries the answer.
 
 The bridge has the other half. With `DEEPSAND_WAIT_MS=0` (what production plans pass) it waits
 for the answer in the same `tools/call` instead of returning `PENDING` at 45 s. A positive value
@@ -224,9 +233,10 @@ any answer that arrived first, and otherwise deletes its request file so the hos
 popup and thaws the sandbox. Without that, a no-timeout call could outlive the turn that asked
 for it.
 
-`--self-test` checks the prompt-tool list, the no-timer form and the fail-closed refusals.
-`--apply` refuses a bundle whose `executeMcpTool` call or request timer has changed shape;
-`--check` proves the installed copy carries the exemption.
+`--self-test` checks the prompt-tool list, the no-timer form, the pending-tool filter and the
+fail-closed refusals. `--apply` refuses a bundle whose `executeMcpTool` call, request timer or
+`getTrailingPendingToolCallMessage` method has changed shape; `--check` proves the installed
+copy carries the exemption and the filter.
 
 ## Redacting known secrets
 
@@ -289,8 +299,10 @@ the newest history entry always puts the unsent draft back. Separately, xterm en
 Ctrl+Delete as CSI `3;5~` (or modifyOtherKeys `27;5;3~`), which `parseTerminalInput` did not
 recognise; the patch marks it as delete+ctrl and the prompt and free-text question answer call
 `deleteWordAfter` (and `deleteWordBefore` for Ctrl+Backspace) instead of removing one character.
-It is fail-closed against the four module shapes it knows, idempotent, and its self-test runs
-the patched history hook and key parser compiled from the text it will write.
+DeepCode 0.7.2 moved that free-text answer editor into the shared `SingleLineInput` component,
+so the patch accepts either that module or the older inline `AskUserQuestionPrompt` branch and
+refuses an unknown shape. It is fail-closed, idempotent, and its self-test runs the patched
+history hook and key parser compiled from the text it will write.
 
 ## The MCP bridge
 
@@ -330,6 +342,12 @@ If the session is stopped while a request is open, the host writes its id to a
 stays in the spool. The next Run resumes the last conversation, re-announces it as `deferred`,
 and answering it queues a prompt that tells the resumed model to collect the answer with
 `deepsand_check_request`. The suspended MCP call is not replayed, but the decision is not lost.
+The answer is delivered only once the CLI reports `promptReady`, and its Enter is retried
+until the activity report shows the turn started: a coalesced text-plus-Enter read otherwise
+leaves the response sitting in the input box. A start left on an open request never gets an
+automatic `/continue` (the answer's replay is the continuation), and neither does one left on
+a manual stop — Ctrl+T, Esc, terminating a presentation, or Stop — which the host records in
+the project's host-only state directory so the decision survives a restart.
 
 The image exempts the prompt tools from DeepCode's 60 s MCP cap, so the bridge's normal
 `DEEPSAND_WAIT_MS=0` waits for the answer and returns it in the same `tools/call`. A positive

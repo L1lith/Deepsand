@@ -67,6 +67,8 @@ npm run app:dev         # app with hot reload
 | `crates/deepsand-core/src/docker_shares.rs` | Docker Desktop's host file-sharing allowlist: reports stale entries and prunes only missing ones, with a backup. |
 | `crates/deepsand-core/src/presentation.rs` | Host validation for agent presentations: HTML sanitisation and the scriptless CSP document, image path resolution and format checks, and action-answer validation. |
 | `src/components/PresentationPanel.tsx` | The native presentation surface: a sandboxed iframe, host-rendered actions, Close, and Block for this project. |
+| `crates/deepsand-core/src/deepseek_pricing.rs` | DeepSeek's official API host check and its UTC weekday peak ("surge") windows; weekends/holidays are off-peak. |
+| `src/components/DeepSeekPricingBadge.tsx` | Header badge shown only for projects whose resolved model API is DeepSeek. Hovering opens a local-time, day-by-day hours chart while hovered; clicking pins it until toggled off or clicking elsewhere. Times are 12-hour with `:00` omitted, and a bright marker on today's row moves with the current time (formatting in `src/lib/deepseekPricing.ts`). |
 | `crates/deepsand-core/src/bin/deepsandctl.rs` | Headless driver: `doctor`, `project`, `grants`, `plan`, `run`, `watch`, `requests`, `network`, `docker-shares`, `images`. |
 | `src-tauri/src/commands.rs` | The ~30 desktop commands, and `runtime_revision`. |
 | `src-tauri/src/remote_server.rs` | HTTP translation of the command surface. Binds loopback, bearer token. |
@@ -339,6 +341,12 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `</应用程序屏幕截图>` and eight more locales did the same, none of which can compile.
   `assertMarkupSurvived` now compares the tag sequence of the source with the translation and
   fails the run, because a page that cannot render is worse than one that was never translated.
+  Placeholders use bracketed markers (`⟦C0⟧`, `⟦E0⟧`, ...), because the translation endpoint
+  mangles word-like tokens into fragments; a batch that returns empty strings or loses or
+  corrupts a placeholder is retried rather than accepted, zero-width characters inside a
+  placeholder are stripped, and `assertLinesSurvived` refuses a page whose body line count
+  changed or a non-empty line translated to nothing. Long strings are split at sentence and
+  clause boundaries so no one request carries a long run of placeholders.
   `DOCS_TRANSLATE_PAGES=download.md npm run
   docs:translate` retranslates one page without touching the rest; `DOCS_TRANSLATE_LANGS=es`
   restricts the run to one locale. Hand-written corrections belong in the `OVERRIDES` map in
@@ -524,19 +532,26 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `auto_continue_on_start` (`default` / `enabled` / `disabled`) override; no project setting can
   make a fresh session send `/continue`, and the start path resolves both answers. Any start
   that resumes a conversation (`--last`) queues `/continue` through the same replay flusher, so
-  a manual Run no longer waits for the operator to type it. `/continue` is only queued when
-  `broker.has_replays()` is false and no pending popup holds the sandbox; the pending check is
-  repeated at delivery, because a popup can arrive between queueing and the prompt. A restored
-  popup is itself the continuation, and `/continue` typed behind it would land in a busy or
-  frozen turn. Before queueing, the start path reads DeepCode's own `sessions-index.json` from
-  the state volume (`Docker::volume_session_index`, a read-only `/bin/cat` throwaway container)
-  and applies `deepcode_state::status_allows_auto_continue` to the entry `--last` will resume
-  (the greatest `updateTime`). Only `processing`, `pending`, `interrupted` and `failed` are
-  continued: `completed` means the task finished and gets no synthetic turn, while
-  `waiting_for_user`, `ask_permission` and `permission_denied` belong to an operator answer; an
-  unreadable index skips auto-continue rather than guessing. `queue_auto_continue` uses the same
-  replay path, so the text/Enter split, stable-idle wait and input hold apply to it too; it is
-  not a second writer. The startup loop no longer sends its own `/continue`: it calls
+  a manual Run no longer waits for the operator to type it. `/continue` is only queued when no
+  replay is already queued, no popup holds the sandbox (the in-memory pending set **or** an open
+  request file in the spool, which the broker thread may not have scanned yet), and the last
+  stop was not manual. A restored popup is itself the continuation, and `/continue` typed
+  behind it would land in a busy or frozen turn; if a mixed batch ever reaches the flusher the
+  automatic `/continue` is dropped. Before queueing, the start path reads DeepCode's own
+  `sessions-index.json` from the state volume (`Docker::volume_session_index`, a read-only
+  `/bin/cat` throwaway container) and applies `deepcode_state::auto_continue_skip` to the entry
+  `--last` will resume (the greatest `updateTime`). Only `processing`, `pending` and `failed`
+  are continued: `completed` means the task finished and gets no synthetic turn,
+  `waiting_for_user`, `ask_permission` and `permission_denied` belong to an operator answer,
+  and `interrupted` is what Ctrl+T, Esc, or terminating a prompt writes -- a deliberate manual
+  stop, never continued. The host also keeps a per-project `manual-stop` marker in the broker
+  state directory so a stop made through the PTY or the Stop button survives a restart even
+  when DeepCode's status still says `processing`; it is cleared by a submitted prompt, a reply
+  to a popup, or a delivered replay. An unreadable index skips auto-continue rather than
+  guessing. `queue_auto_continue` uses the same replay path, and the flusher waits for the
+  patched CLI's `promptReady` (the resumed session is loaded and the prompt input is the active
+  surface) plus `turnBusy` false, so a startup `/continue` is not typed into a half-loaded TUI
+  or a session picker. The startup loop no longer sends its own `/continue`: it calls
   `start_session_impl`, so launch resume and an ordinary Run cannot disagree about the answer.
 
 * **Anything signed with the API key happens in the app, never in the window.** The model list
@@ -1283,14 +1298,17 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   for replay before the session is stopped. The report comes from
   `runtime/bin/patch-deepcode-activity.mjs`, which
   adds an effect to the CLI's `App` and writes
-  `/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, `sinceMs` and a
-  heartbeat `atMs`. `busy` includes background processes; `turnBusy` excludes them, because a
-  replay prompt waits for the prompt to be free rather than for every dev server to exit. A
-  missing, stale or busy report means **do not pause** a prompt -- pausing a running turn costs
-  the turn, while leaving an idle container alone only costs CPU. The report is a resource
-  hint, never an authorisation: the sandbox can write it, and it decides no permission, mount
-  or network rule. The file is under a directory in the already-writable request mount, so no
-  second writable mount is added.
+  `/deepsand/ipc/requests/activity/agent.json` with `busy`, `turnBusy`, `promptReady`, `sinceMs`
+  and a heartbeat `atMs`. `busy` includes background processes; `turnBusy` excludes them,
+  because a replay prompt waits for the prompt to be free rather than for every dev server to
+  exit. `promptReady` is false until the startup resume effect finishes loading the session
+  and while a native question, permission or plan prompt owns the screen; the host requires
+  `promptReady` and `turnBusy` false, which is what stops a startup `/continue` or restored
+  popup answer from being sent into a still-loading CLI. A missing, stale or busy report means
+  **do not pause** a prompt -- pausing a running turn costs the turn, while leaving an idle
+  container alone only costs CPU. The report is a resource hint, never an authorisation: the
+  sandbox can write it, and it decides no permission, mount or network rule. The file is under
+  a directory in the already-writable request mount, so no second writable mount is added.
 
   Waking is part of the same contract. `wake_idle_sandbox` runs under a per-project input gate
   *before* the write, so the first keystroke is delivered to a running process and two
@@ -1315,16 +1333,27 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   replay turn rather than being written and forgotten. The next Run resumes the last
   conversation, the broker re-announces the request as `deferred`, and the popup says it was
   restored. Answering it writes the normal response and queues a replay prompt. The app waits
-  for a fresh activity report that has `turnBusy` false for 500 ms and for no popup to hold the
-  sandbox, then sends `deepsand_check_request <id>` as a user turn, so the decision reaches the
-  same conversation. **Text and Enter are separate PTY writes**, with a short delay: the CLI's
-  input parser treats one chunk containing both as a return-with-text key and submits the
-  *existing* buffer, which is how the message appeared in the prompt but was never sent. After
-  submitting, the flusher waits for `turnBusy` to become true; if it does not, one more Enter
-  and then a Ctrl+U clear plus one clean resend are attempted so a cold-start coalescing race
-  cannot strand the text in the prompt. A real running turn is waited for (bounded), not
-  mistaken for "busy because a dev server is up", and a second restored popup holds all
-  replays until it is answered.
+  for the CLI's `promptReady` report (or, on an older image, a fresh idle report) with no popup
+  holding the sandbox, then sends `deepsand_check_request <id>` as a user turn, so the decision
+  reaches the same conversation. A grant answer that schedules a restart waits for the stop
+  clock to move so the replay cannot land in the session about to be replaced. **Text and Enter
+  are separate PTY writes**, with a short delay: the CLI's input parser treats one chunk
+  containing both as a return-with-text key and submits the *existing* buffer, which is how
+  the message appeared in the prompt but was never sent. The flusher records the activity
+  report's `sinceMs` before sending, treats a busy turn or any state transition as acceptance,
+  and retries lone Enters (and one Ctrl+U clear-and-resend with its own Enter retries) until it
+  is accepted, so a cold-start coalescing race cannot strand the answer in the input box. A
+  real running turn is waited for (bounded), not mistaken for "busy because a dev server is
+  up", and a second restored popup holds all replays until it is answered.
+  **A resumed session must not re-run the pending prompt tool call.** When a DeepSand prompt
+  tool call was the last thing in the session history, DeepCode treats it as unfinished on
+  resume; executing it again submits a fresh request and reopens the same dialog, which is why
+  answering a restored popup could briefly "do nothing" and then show the same popup again.
+  `patch-deepcode-mcp-timeout.mjs` filters the DeepSand prompt tools out of
+  `getTrailingPendingToolCallMessage`, so the old call is rendered as an interrupted tool
+  result and the answer is carried by the replay prompt's `deepsand_check_request` instead.
+  The host adds two guards as well: no automatic `/continue` is queued while an open request or
+  deferred mark exists, and a stale `/continue` in a replay batch is dropped in that window.
   While a replay is queued or being submitted, `write_to_session_impl` holds operator input in
   `AppState::replay_input` as the original chunks (64 KiB cap); concatenating them would recreate
   that same text-plus-Enter chunk. After the replay Enter, the held chunks are written in order,
