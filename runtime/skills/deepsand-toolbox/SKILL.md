@@ -1,6 +1,6 @@
 ---
 name: deepsand-toolbox
-description: Enumerate the live Deepsand tool catalogue with descriptions and availability, find out what this sandbox already has, request a tool it does not have, and use the operator's saved secrets. Use when a command fails with "not found" for a program, when you are about to install something with a package manager, when you need to know whether a compiler or runtime is available, when you need an API key or other credential, before telling the user that a language or tool is unsupported, or before printing any value that came from the environment.
+description: Enumerate the live Deepsand tool catalogue with descriptions and availability, find out what this sandbox already has, request a tool it does not have, use the operator's saved secrets, and show the operator an image or HTML preview (including host-controlled task completion reviews with `task_review`). Use when a command fails with "not found" for a program, when you are about to install something with a package manager, when you need to know whether a compiler or runtime is available, when you need an API key or other credential, when you need to present a screenshot or visual result, before telling the user that a language or tool is unsupported, or before printing any value that came from the environment.
 ---
 
 # What is in the box
@@ -138,17 +138,36 @@ reports whether they are available. If they are not in your tool list, do not tr
   links, remote URLs and host-file paths are removed by the host. Images inside the HTML must be
   `data:` URLs of PNG, JPEG, GIF or WebP, and the file is capped at 48 KB.
 
-Actions are optional and entirely yours: no buttons or fields are added unless you ask for them,
-and their labels are your own text. A button submits its `id`; a text field submits its value.
-If a presentation has text fields but no buttons, a host-rendered **Send** submits
-`action_id: "submit"`. A typical image review is two buttons labelled “Looks good” and “Looks
-bad” (or anything clearer for the task), optionally plus a text field for a change request. Do
-not rely on the host to add a missing button — it never does.
+When image display is on and the image finishes an operator task, pass `task_review: { task_id }`
+to `deepsand_show_image` for that active task. Deepsand adds its own fixed **Mark task complete**
+and **Mark task not complete** buttons (localized labels, fixed green/red colours) and updates
+the task list itself from the operator's click. You supply only `task_id`: labels, colours,
+outcome, approval flags or any other field are refused, and you must not add button actions when
+`task_review` is set — use `questions` for feedback. Do not call `deepsand_task_complete` after a
+task-review image; the answer already carries `task_review: { task_id, outcome }`. After
+`not_complete`, the host refuses your own completion tool for that task until the operator
+approves a later review; call `deepsand_show_image` with `task_review` again when it is ready.
+A task whose completion policy is `image-approval` (set per task or by the operator's global
+default) cannot be finished with `deepsand_task_complete` at all: the host refuses it, so use
+this `task_review` route when image display is on, or ask the operator to mark it done. A
+per-task `silent` override allows silent completion again.
+
+For an ordinary presentation (without `task_review`), actions are optional and entirely yours:
+no buttons or fields are added unless you ask for them, and their labels are your own text. A
+button submits its `id`; a text field submits its value. If a presentation has text fields but
+no agent buttons, a host-rendered **Send** submits `action_id: "submit"`. A typical non-task
+image review is two buttons labelled “Looks good” and “Looks bad” (or anything clearer for the
+task), optionally plus a text field for a change request. The host never invents an agent
+button for you; its only buttons are that field-only **Send** and the fixed `task_review`
+controls.
 
 The answer comes back as one of three results:
 
 - `SUBMITTED` — the operator chose something. You receive the action id, any typed values, and
-  for a carousel the image index and total (`image: 2 of 3`).
+  for a carousel the image index and total (`image: 2 of 3`). With `task_review` you receive
+  `task_review: { task_id, outcome }` (no action id), and the host has already updated the task:
+  `complete` marks it done; `not_complete` keeps it open and refuses your completion tool for it
+  until the operator approves a later review.
 - `CLOSED` — they dismissed it without choosing. Do not reopen the same presentation; continue
   with what you have, and ask another way only if it still matters.
 - `BLOCKED` — they also turned this display capability off for the project. That is final: do
@@ -156,9 +175,10 @@ The answer comes back as one of three results:
 
 The operator closes a surface with the red **×**, expands it with the four-corner button, and
 finds **Block for this project** in the **…** menu. Fullscreen is remembered separately for HTML
-and images, so you do not need to ask about it. These surfaces are for showing and asking, not
-for approval: never ask for a password, API key or permission approval through them — use
-`deepsand_request_secret` or the matching permission request.
+and images, so you do not need to ask about it. These surfaces are for showing and asking, never
+for approval of access or permissions: never ask for a password, API key or permission approval
+through them — use `deepsand_request_secret` or the matching permission request. `task_review`
+only records the operator's task-completion choice; it never grants access or a permission.
 
 ## A screen, and a browser
 

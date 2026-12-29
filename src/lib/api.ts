@@ -12,6 +12,8 @@ import type {
   StartupMode,
   AutoContinueMode,
   ToolUpdateReport,
+  AgentFeedView,
+  AgentsView,
   AllowlistView,
   AppInfo,
   AppSettings,
@@ -19,6 +21,8 @@ import type {
   BlockedEgressView,
   ContainerView,
   Credentials,
+  CustomSound,
+  CustomSoundAudio,
   DecisionPayload,
   DeepCodeMode,
   DeepSeekPricingView,
@@ -36,6 +40,7 @@ import type {
   PermissionRequestView,
   PresentationView,
   PlanPreview,
+  ProjectDiagnostics,
   ProjectDiskUsage,
   ProjectView,
   RejectedRequestView,
@@ -44,6 +49,10 @@ import type {
   ResourceLimits,
   SecretListView,
   SessionStatus,
+  TaskAttachmentProbeView,
+  TaskCompletionPolicy,
+  TaskSuggestionView,
+  TaskView,
   ToolCatalogView,
   ToolMode,
   UpdateCheck,
@@ -69,6 +78,8 @@ export const EVENTS = {
   hostConfigChanged: "host-config://changed",
   toolUpdatesChecked: "tool-updates://checked",
   stateChanged: "state://changed",
+  agentsChanged: "agents://changed",
+  taskSuggestionsChanged: "suggestions://changed",
   egressBlocked: "egress://blocked",
   updateProgress: "update://progress",
 } as const;
@@ -145,6 +156,18 @@ export const setEgressAllowlist = (hosts: string[]) =>
 export const defaultApiKeyStatus = () => call<string | null>("default_api_key_status");
 export const setDefaultApiKey = (key: string) => call<string | null>("set_default_api_key", { key });
 export const clearDefaultApiKey = () => call<void>("clear_default_api_key");
+
+/**
+ * Custom sound effects. Desktop-only: these read or delete files in Deepsand's own data
+ * directory from a host path the operator chose, so they are absent from the remote command
+ * table.
+ */
+export const importCustomSound = (path: string) =>
+  call<CustomSound>("import_custom_sound", { path });
+export const readCustomSound = (file: string) =>
+  call<CustomSoundAudio>("read_custom_sound", { file });
+export const deleteCustomSound = (file: string) =>
+  call<void>("delete_custom_sound", { file });
 
 /**
  * One project's allowlist, with the inherited global entries alongside it.
@@ -254,6 +277,8 @@ export interface PresentationAnswer {
   values?: Record<string, string>;
   /** Zero-based slide index when the operator answers from an image carousel. */
   imageIndex?: number | null;
+  /** Host task-review choice sent only from Deepsand's own review buttons. */
+  taskReview?: "complete" | "not_complete" | null;
 }
 
 export const answerPresentation = (payload: PresentationAnswer) =>
@@ -289,8 +314,76 @@ export const listProjects = () => call<ProjectView[]>("list_projects");
 export const getProject = (projectId: string) => call<ProjectView>("get_project", { projectId });
 export const projectDiskUsage = (projectId: string) =>
   call<ProjectDiskUsage>("project_disk_usage", { projectId });
+export const projectDiagnostics = (projectId: string) =>
+  call<ProjectDiagnostics>("project_diagnostics", { projectId });
+
+/* --- task queue ---------------------------------------------------------- */
+
+export const listTasks = (projectId: string) => call<TaskView[]>("list_tasks", { projectId });
+export const addTask = (
+  projectId: string,
+  text: string,
+  autoSubmit: boolean,
+  attachments: string[] = [],
+  completionPolicy: TaskCompletionPolicy | null = null,
+) =>
+  call<TaskView[]>("add_task", {
+    projectId,
+    text,
+    autoSubmit,
+    attachments,
+    completionPolicy,
+  });
+export const setTaskCompletionPolicy = (
+  projectId: string,
+  taskId: string,
+  policy: TaskCompletionPolicy | null,
+) =>
+  call<TaskView[]>("set_task_completion_policy", {
+    projectId,
+    taskId,
+    policy,
+  });
+export const updateTask = (
+  projectId: string,
+  taskId: string,
+  patch: { text?: string; autoSubmit?: boolean; attachments?: string[] },
+) => call<TaskView[]>("update_task", { projectId, taskId, ...patch });
+export const probeTaskAttachments = (projectId: string, paths: string[]) =>
+  call<TaskAttachmentProbeView[]>("probe_task_attachments", { projectId, paths });
+export const deleteTask = (projectId: string, taskId: string) =>
+  call<TaskView[]>("delete_task", { projectId, taskId });
+export const moveTask = (projectId: string, taskId: string, toIndex: number) =>
+  call<TaskView[]>("move_task", { projectId, taskId, toIndex });
+export const markTaskDone = (projectId: string, taskId: string) =>
+  call<TaskView[]>("mark_task_done", { projectId, taskId });
+export const reopenTask = (projectId: string, taskId: string) =>
+  call<TaskView[]>("reopen_task", { projectId, taskId });
+export const answerTask = (projectId: string, taskId: string, answer: string) =>
+  call<TaskView[]>("answer_task", { projectId, taskId, answer });
+export const submitTask = (projectId: string, taskId: string) =>
+  call<TaskView[]>("submit_task", { projectId, taskId });
+export const listTaskSuggestions = (projectId: string) =>
+  call<TaskSuggestionView[]>("list_task_suggestions", { projectId });
+export const acceptTaskSuggestions = (
+  projectId: string,
+  suggestionId: string,
+  tasks: string[],
+) =>
+  call<TaskView[]>("accept_task_suggestions", { projectId, suggestionId, tasks });
+export const dismissTaskSuggestion = (projectId: string, suggestionId: string) =>
+  call<void>("dismiss_task_suggestion", { projectId, suggestionId });
 export const createProject = (name: string, rootDir: string) =>
   call<ProjectView>("create_project", { name, rootDir });
+
+/* --- agents -------------------------------------------------------------- */
+
+export const listAgents = (projectId: string) =>
+  call<AgentsView>("list_agents", { projectId });
+export const agentFeed = (projectId: string, sessionId: string) =>
+  call<AgentFeedView | null>("agent_feed", { projectId, sessionId });
+export const focusAgent = (projectId: string, sessionId: string) =>
+  call<void>("focus_agent", { projectId, sessionId });
 
 /**
  * Clone a repository and make the cloned folder a project.
@@ -654,6 +747,26 @@ export function onBuildWait(handler: (payload: { image: string | null }) => void
 
 export function onStateChanged(handler: (payload: { reason: string }) => void): Promise<UnlistenFn> {
   return subscribe<{ reason: string }>(EVENTS.stateChanged, (event) => handler(event.payload));
+}
+
+/**
+ * The agent tree snapshot changed. Carries only the project id; the window re-reads the tree
+ * and the feeds of its open panes from the backend rather than receiving a second copy.
+ */
+export function onAgentsChanged(
+  handler: (payload: { projectId: string }) => void,
+): Promise<UnlistenFn> {
+  return subscribe<{ projectId: string }>(EVENTS.agentsChanged, (event) =>
+    handler(event.payload),
+  );
+}
+
+export function onTaskSuggestionsChanged(
+  handler: (payload: { projectId: string }) => void,
+): Promise<UnlistenFn> {
+  return subscribe<{ projectId: string }>(EVENTS.taskSuggestionsChanged, (event) =>
+    handler(event.payload),
+  );
 }
 
 /**

@@ -28,6 +28,11 @@ pub struct HostConfig {
     pub api_key: Option<String>,
     pub thinking_enabled: Option<bool>,
     pub reasoning_effort: Option<String>,
+    /// DeepCode's subagent limits, when the host settings file sets them. Kept here so the
+    /// generated sandbox settings can preserve an operator's delegation policy instead of
+    /// silently falling back to the CLI defaults.
+    pub subagent_max_depth: Option<u32>,
+    pub subagent_max_active: Option<u32>,
     pub error: Option<String>,
 }
 
@@ -86,6 +91,18 @@ pub fn read_host_config() -> HostConfig {
     if let Some(effort) = str_at(&parsed, "reasoningEffort") {
         out.reasoning_effort = Some(effort);
     }
+    if let Some(subagent) = parsed.get("subagent") {
+        if let Some(depth) = subagent.get("maxDepth").and_then(|v| v.as_u64()) {
+            if depth <= 8 {
+                out.subagent_max_depth = Some(depth as u32);
+            }
+        }
+        if let Some(active) = subagent.get("maxActiveSubagents").and_then(|v| v.as_u64()) {
+            if (1..=32).contains(&active) {
+                out.subagent_max_active = Some(active as u32);
+            }
+        }
+    }
     out
 }
 
@@ -97,6 +114,8 @@ pub struct ResolvedCredentials {
     pub api_key: Option<String>,
     pub thinking_enabled: bool,
     pub reasoning_effort: String,
+    pub subagent_max_depth: Option<u32>,
+    pub subagent_max_active: Option<u32>,
     pub extra_env: BTreeMap<String, String>,
     /// Human-readable provenance, shown in the settings panel.
     pub provenance: String,
@@ -192,6 +211,8 @@ pub fn resolve_with_app_key(
         // means; a state that is not `default` overrides the host instead.
         thinking_enabled: true,
         reasoning_effort: project.reasoning_effort.effort_value().to_string(),
+        subagent_max_depth: None,
+        subagent_max_active: None,
         extra_env: BTreeMap::new(),
         provenance: "Deepsand defaults".to_string(),
         warnings: Vec::new(),
@@ -216,6 +237,8 @@ pub fn resolve_with_app_key(
         if let Some(effort) = &host.reasoning_effort {
             out.reasoning_effort = effort.clone();
         }
+        out.subagent_max_depth = host.subagent_max_depth;
+        out.subagent_max_active = host.subagent_max_active;
 
         // The switch beats the host's file, unless it is deferring. Applying it here,
         // after the host merge, is what makes an explicit choice stick; leaving the
@@ -355,6 +378,16 @@ pub(crate) fn apply_to_settings_json(creds: &ResolvedCredentials, target: &mut s
         "reasoningEffort".into(),
         serde_json::Value::String(creds.reasoning_effort.clone()),
     );
+    // The task workflow delegates self-contained work to DeepCode's background `subagent`
+    // tool. Always write explicit limits: the host's settings win when inherited, otherwise
+    // the CLI's documented defaults (only the main agent delegates; eight active children).
+    target.insert(
+        "subagent".into(),
+        serde_json::json!({
+            "maxDepth": creds.subagent_max_depth.unwrap_or(1),
+            "maxActiveSubagents": creds.subagent_max_active.unwrap_or(8),
+        }),
+    );
 }
 
 /// Read a saved settings file back, used by tests and by the "verify" action.
@@ -397,6 +430,7 @@ mod tests {
             notes: String::new(),
             user_prompt_mode: Default::default(),
             user_prompt: String::new(),
+            tasks: Vec::new(),
         }
     }
 
@@ -521,5 +555,30 @@ mod tests {
             !warning.contains("sk-not-a-real-key"),
             "the warning names the variable, never the value: {warning}"
         );
+    }
+
+    #[test]
+    fn subagent_limits_default_and_follow_the_host_settings() {
+        let project = project();
+        let app = AppSettings::default();
+        let host = HostConfig {
+            present: true,
+            subagent_max_depth: Some(2),
+            subagent_max_active: Some(4),
+            ..HostConfig::default()
+        };
+        let resolved = resolve(&project, &app, &host);
+        assert_eq!(resolved.subagent_max_depth, Some(2));
+        assert_eq!(resolved.subagent_max_active, Some(4));
+        let mut target = serde_json::Map::new();
+        apply_to_settings_json(&resolved, &mut target);
+        assert_eq!(target["subagent"]["maxDepth"], 2);
+        assert_eq!(target["subagent"]["maxActiveSubagents"], 4);
+
+        let defaults = resolve(&project, &app, &HostConfig::default());
+        let mut target = serde_json::Map::new();
+        apply_to_settings_json(&defaults, &mut target);
+        assert_eq!(target["subagent"]["maxDepth"], 1);
+        assert_eq!(target["subagent"]["maxActiveSubagents"], 8);
     }
 }

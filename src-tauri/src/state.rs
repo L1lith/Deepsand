@@ -12,7 +12,7 @@ use deepsand_core::session::Session;
 use deepsand_core::store::Store;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -67,6 +67,10 @@ pub mod events {
     pub const TOOLS_ARRIVED: &str = "build://tools-arrived";
     /// Any persisted change: the frontend re-reads what it needs.
     pub const STATE_CHANGED: &str = "state://changed";
+    /// The agent tree snapshot or a transcript feed changed: `{ projectId }`
+    pub const AGENTS_CHANGED: &str = "agents://changed";
+    /// The pending task suggestions changed: `{ projectId }`
+    pub const TASK_SUGGESTIONS_CHANGED: &str = "suggestions://changed";
     /// The egress proxy refused a host: `BlockedEgressView`
     pub const EGRESS_BLOCKED: &str = "egress://blocked";
 }
@@ -202,6 +206,188 @@ pub struct ProjectDiskUsage {
     pub complete: bool,
 }
 
+/// The project instruction file DeepCode will load, and its size estimate.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInstructionView {
+    pub path: String,
+    pub bytes: u64,
+    pub estimated_tokens: u64,
+    pub over_budget: bool,
+    pub warning_threshold_bytes: u64,
+}
+
+/// The limits a project will actually run with, beside what it requested and what the VM has.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectLimitsView {
+    pub requested_memory_mb: u64,
+    pub requested_tmpfs_mb: u64,
+    pub requested_cpus: f32,
+    pub effective_memory_mb: u64,
+    pub effective_tmpfs_mb: u64,
+    pub effective_cpus: f32,
+    pub engine_memory_mb: Option<u64>,
+    pub engine_cpus: Option<u32>,
+    pub reduced: bool,
+    pub warning: Option<String>,
+}
+
+/// Project settings/Activity diagnostics: instruction size and fitted resource limits.
+///
+/// Asked for when the operator opens project settings or the Activity tab, never on the first
+/// paint: measuring the instruction file and reading the cached Docker resources is cheap, but
+/// it is still not something the project list should do on every refresh.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectDiagnosticsView {
+    pub project_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<ProjectInstructionView>,
+    pub limits: ProjectLimitsView,
+}
+
+/// One file/folder attached to a task, in the host UI's camelCase shape.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskAttachmentView {
+    pub name: String,
+    /// Operator host path, for editing the attachment list. Never sent to the sandbox.
+    pub path: String,
+    pub is_dir: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sandbox_path: Option<String>,
+}
+
+impl TaskAttachmentView {
+    pub fn from_attachment(attachment: &deepsand_core::tasks::TaskAttachment) -> Self {
+        Self {
+            name: attachment.name.clone(),
+            path: attachment.path.clone(),
+            is_dir: attachment.is_dir,
+            sandbox_path: attachment.sandbox_path.clone().filter(|path| !path.trim().is_empty()),
+        }
+    }
+}
+
+/// A probe result shown before an attachment is accepted into a task draft.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskAttachmentProbeView {
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    /// True when the path is outside the workspace and every active grant.
+    pub outside: bool,
+    /// True when a file is large enough to warn about before dispatch copies it.
+    pub large: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+}
+
+/// One agent-suggested task set for the non-blocking popup.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestedTaskView {
+    pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskSuggestionView {
+    pub id: String,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<String>,
+    pub tasks: Vec<SuggestedTaskView>,
+    pub created_at_ms: i64,
+}
+
+impl TaskSuggestionView {
+    pub fn from_suggestion(suggestion: &deepsand_core::tasks::TaskSuggestion) -> Self {
+        Self {
+            id: suggestion.id.clone(),
+            title: if suggestion.title.trim().is_empty() {
+                "Suggested tasks".to_string()
+            } else {
+                suggestion.title.clone()
+            },
+            purpose: (!suggestion.purpose.trim().is_empty()).then(|| suggestion.purpose.clone()),
+            tasks: suggestion
+                .tasks
+                .iter()
+                .map(|task| SuggestedTaskView {
+                    text: task.text.clone(),
+                    note: (!task.note.trim().is_empty()).then(|| task.note.clone()),
+                })
+                .collect(),
+            created_at_ms: suggestion.created_at_ms,
+        }
+    }
+}
+
+/// One task in a project's operator-written queue, as the Tasks tab renders it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskView {
+    pub id: String,
+    pub text: String,
+    pub auto_submit: bool,
+    /// `None` inherits the app-wide task completion policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub completion_policy: Option<deepsand_core::tasks::TaskCompletionPolicy>,
+    pub status: deepsand_core::tasks::TaskStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claimed_by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
+    pub skipped: bool,
+    pub attachments: Vec<TaskAttachmentView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at_ms: Option<i64>,
+    pub created_at_ms: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub submitted_at_ms: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub completed_at_ms: Option<i64>,
+}
+
+impl TaskView {
+    pub fn from_task(task: &deepsand_core::tasks::TaskItem) -> Self {
+        let optional = |value: &str| {
+            let trimmed = value.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        };
+        Self {
+            id: task.id.clone(),
+            text: task.text.clone(),
+            auto_submit: task.auto_submit,
+            completion_policy: task.completion_policy,
+            status: task.status,
+            question: optional(&task.question),
+            answer: optional(&task.answer),
+            claimed_by: optional(&task.claimed_by),
+            result: optional(&task.result),
+            skipped: task.skipped,
+            attachments: task
+                .attachments
+                .iter()
+                .map(TaskAttachmentView::from_attachment)
+                .collect(),
+            updated_at_ms: task.updated_at_ms,
+            created_at_ms: task.created_at_ms,
+            submitted_at_ms: task.submitted_at_ms,
+            completed_at_ms: task.completed_at_ms,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanPreview {
@@ -313,6 +499,17 @@ pub struct PresentationImageView {
     pub caption: String,
 }
 
+/// The host-owned task decision attached to an image presentation.
+///
+/// Only the task id and a host-derived title cross to the window; the button labels,
+/// colours and outcome are rendered and applied by Deepsand, never supplied by the agent.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationTaskReviewView {
+    pub task_id: String,
+    pub task_title: String,
+}
+
 /// One thing the agent wants the operator to see.
 ///
 /// `document` is a complete HTML document built by `deepsand_core::presentation`, not a
@@ -337,6 +534,9 @@ pub struct PresentationView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub images: Vec<PresentationImageView>,
     pub actions: Vec<deepsand_core::model::PresentationAction>,
+    /// Present when the agent asked for host task-completion controls under the image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_review: Option<PresentationTaskReviewView>,
     pub received_at_ms: i64,
 }
 
@@ -768,6 +968,10 @@ pub struct PresentationAnswerPayload {
     /// Zero-based image index from a carousel, when the operator submitted from one.
     #[serde(default)]
     pub image_index: Option<usize>,
+    /// The operator's host task-review choice (`complete` or `not_complete`). The window
+    /// sends this only from Deepsand's own review buttons, never from an agent action.
+    #[serde(default)]
+    pub task_review: Option<String>,
 }
 
 /* ------------------------------------------------------------------------- */
@@ -915,6 +1119,23 @@ pub struct AppState {
     /// to treat an operator starting Docker Desktop by hand as activity, rather than stopping
     /// it again on the very next tick.
     pub docker_seen_available: AtomicBool,
+    /// The last engine resources reported by `docker info`, kept for project diagnostics.
+    ///
+    /// A probe costs three Docker CLI calls; project settings should not have to run one every
+    /// time the dialog opens. Both fields are only overwritten when the engine reports a value,
+    /// so a stopped daemon does not erase what the VM was last known to have.
+    pub engine_memory_mb: Mutex<Option<u64>>,
+    pub engine_cpus: Mutex<Option<u32>>,
+    /// Tasks the operator clicked "Send now" for, by project. Transient on purpose: an
+    /// explicit send is a request for this session, while `auto_submit` is the setting that
+    /// survives a restart.
+    pub task_forced: Mutex<HashMap<String, HashSet<String>>>,
+    /// Monotonic sequence for host-written focus requests. The CLI ignores a request whose
+    /// sequence is not newer than the last one it applied.
+    pub agent_focus_seq: AtomicU64,
+    /// Projects with a task-dispatch thread running, so a 400 ms watcher tick cannot spawn
+    /// two threads that both try to type the same task into the PTY.
+    pub task_dispatching: Mutex<HashSet<String>>,
     /// Whether this exit was a deliberate quit that may also stop Docker Desktop.
     ///
     /// Set by **Quit to Desktop**, the tray's **Quit**, and a window close that does not hide to
@@ -1028,6 +1249,11 @@ impl AppState {
             replay_input: Mutex::new(HashMap::new()),
             idle_docker_stopped: AtomicBool::new(idle_docker_stopped),
             docker_seen_available: AtomicBool::new(false),
+            engine_memory_mb: Mutex::new(None),
+            engine_cpus: Mutex::new(None),
+            task_forced: Mutex::new(HashMap::new()),
+            agent_focus_seq: AtomicU64::new(0),
+            task_dispatching: Mutex::new(HashSet::new()),
             quit_docker_requested: AtomicBool::new(false),
         runtime_wedged: std::sync::atomic::AtomicBool::new(false),
             building: Mutex::new(std::collections::HashSet::new()),
@@ -1052,6 +1278,71 @@ impl AppState {
         let docker = Docker::locate()?;
         *self.docker.lock().unwrap() = Some(docker.clone());
         Ok(docker)
+    }
+
+    /// Remember what the engine reported about its own VM, when it reported anything.
+    ///
+    /// `None` is not evidence that the engine has no memory or no CPUs; it is the absence of
+    /// an answer, so the previous known value is kept rather than overwritten.
+    pub fn note_engine_resources(&self, memory_mb: Option<u64>, cpus: Option<u32>) {
+        if let Some(memory_mb) = memory_mb {
+            *self.engine_memory_mb.lock().unwrap_or_else(|p| p.into_inner()) = Some(memory_mb);
+        }
+        if let Some(cpus) = cpus {
+            *self.engine_cpus.lock().unwrap_or_else(|p| p.into_inner()) = Some(cpus);
+        }
+    }
+
+    /// The last engine resources reported by `docker info`, if it has reported any.
+    pub fn engine_resources(&self) -> (Option<u64>, Option<u32>) {
+        let memory = *self.engine_memory_mb.lock().unwrap_or_else(|p| p.into_inner());
+        let cpus = *self.engine_cpus.lock().unwrap_or_else(|p| p.into_inner());
+        (memory, cpus)
+    }
+
+    /// Ask the dispatcher to send one task next, regardless of its auto-submit setting.
+    pub fn force_task(&self, project_id: &str, task_id: &str) {
+        self.task_forced
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .entry(project_id.to_string())
+            .or_default()
+            .insert(task_id.to_string());
+    }
+
+    /// Task ids the operator explicitly asked to send now in this project.
+    pub fn forced_tasks(&self, project_id: &str) -> HashSet<String> {
+        self.task_forced
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(project_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    pub fn clear_forced_task(&self, project_id: &str, task_id: &str) {
+        let mut map = self.task_forced.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(set) = map.get_mut(project_id) {
+            set.remove(task_id);
+            if set.is_empty() {
+                map.remove(project_id);
+            }
+        }
+    }
+
+    /// Claim the single task-dispatch slot for a project. False means one is already running.
+    pub fn begin_task_dispatch(&self, project_id: &str) -> bool {
+        self.task_dispatching
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(project_id.to_string())
+    }
+
+    pub fn end_task_dispatch(&self, project_id: &str) {
+        self.task_dispatching
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(project_id);
     }
 
     /// Take the start lock for a project, or `None` if a start is already running.
@@ -1551,6 +1842,12 @@ impl AppState {
     pub fn broker(&self, project_id: &str) -> Broker {
         let store = self.store.lock().unwrap();
         Broker::new(store.data_dir(), project_id)
+    }
+
+    /// The next focus-request sequence. Strictly increasing for the life of this app process;
+    /// a fresh CLI clears its focus file at start, so starting from one is enough.
+    pub fn next_agent_focus_seq(&self) -> u64 {
+        self.agent_focus_seq.fetch_add(1, Ordering::Relaxed) + 1
     }
 
     /// Register a request in the pending set. Returns false if it was already

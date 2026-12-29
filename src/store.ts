@@ -17,9 +17,13 @@ import type {
   PresentationView,
   ProjectView,
   RejectedRequestView,
+  TaskView,
+  TaskSuggestionView,
+  AgentsView,
 } from "./lib/types";
 import * as api from "./lib/api";
 import { decodeBase64 } from "./lib/format";
+import { installSoundActivity, playSound } from "./lib/sounds";
 import { t } from "./i18n";
 
 /**
@@ -65,6 +69,17 @@ interface Store {
   hostHealth: HostHealth | null;
   projects: ProjectView[];
   selectedId: string | null;
+  /** The selected project's task queue. Kept with its project id so a late answer cannot leak across projects. */
+  tasks: TaskView[];
+  tasksProjectId: string | null;
+  /** Agent-proposed task sets waiting for the operator's non-blocking popup. */
+  taskSuggestions: TaskSuggestionView[];
+  taskSuggestionsProjectId: string | null;
+  /** The selected project's agent tree snapshot, or null before the CLI publishes one. */
+  agents: AgentsView | null;
+  agentsProjectId: string | null;
+  /** Bumped on every agents://changed notification so open transcript panes re-read. */
+  agentsRevision: number;
   grants: GrantView[];
   requests: PermissionRequestView[];
   rejected: RejectedRequestView[];
@@ -116,6 +131,13 @@ const [store, setStore] = createStore<Store>({
   hostHealth: null,
   projects: [],
   selectedId: null,
+  tasks: [],
+  tasksProjectId: null,
+  taskSuggestions: [],
+  taskSuggestionsProjectId: null,
+  agents: null,
+  agentsProjectId: null,
+  agentsRevision: 0,
   grants: [],
   requests: [],
   presentations: [],
@@ -414,12 +436,33 @@ export async function refreshProjects() {
   if (!store.selectedId || !projects.some((p) => p.id === store.selectedId)) {
     setStore("selectedId", projects.length > 0 ? projects[0].id : null);
     if (projects.length > 0) await refreshProjectData(projects[0].id);
-    else setStore({ grants: [], audit: [] });
+    else {
+      setStore({
+        grants: [],
+        audit: [],
+        tasks: [],
+        tasksProjectId: null,
+        taskSuggestions: [],
+        taskSuggestionsProjectId: null,
+        agents: null,
+        agentsProjectId: null,
+        agentsRevision: 0,
+      });
+    }
   }
 }
 
 export async function selectProject(projectId: string) {
-  setStore("selectedId", projectId);
+  setStore({
+    selectedId: projectId,
+    tasks: [],
+    tasksProjectId: projectId,
+    taskSuggestions: [],
+    taskSuggestionsProjectId: projectId,
+    agents: null,
+    agentsProjectId: projectId,
+    agentsRevision: 0,
+  });
   await refreshProjectData(projectId);
 }
 
@@ -490,14 +533,56 @@ export function clearBlockedEgress(host?: string) {
 }
 
 export async function refreshProjectData(projectId: string) {
-  const [grants, audit, presentations] = await Promise.all([
+  const [grants, audit, presentations, tasks, taskSuggestions, agents] = await Promise.all([
     api.listGrants(projectId),
     api.auditLog(projectId, 200),
     // A missing presentation list must not stop the Permissions tab loading; the panel is
     // an enhancement over the terminal, not a dependency of it.
     api.listPendingPresentations(projectId).catch(() => [] as PresentationView[]),
+    api.listTasks(projectId).catch(() => [] as TaskView[]),
+    api.listTaskSuggestions(projectId).catch(() => [] as TaskSuggestionView[]),
+    api.listAgents(projectId).catch(() => null),
   ]);
   setStore({ grants, audit, presentations });
+  // A late answer for a project the operator has already switched away from must not
+  // put that project's tasks, suggestions or agents under the new heading.
+  if (store.selectedId === projectId) {
+    setStore({
+      tasks,
+      tasksProjectId: projectId,
+      taskSuggestions,
+      taskSuggestionsProjectId: projectId,
+      agents,
+      agentsProjectId: projectId,
+    });
+  }
+}
+
+/** Re-read the selected project's pending agent task suggestions. */
+export async function refreshTaskSuggestions(projectId: string) {
+  const taskSuggestions = await api
+    .listTaskSuggestions(projectId)
+    .catch(() => [] as TaskSuggestionView[]);
+  if (store.selectedId !== projectId) return;
+  setStore({ taskSuggestions, taskSuggestionsProjectId: projectId });
+}
+
+/** Re-read the selected project's agent tree and notify open transcript panes to refresh. */
+export async function refreshAgents(projectId: string) {
+  const agents = await api.listAgents(projectId).catch(() => null);
+  if (store.selectedId !== projectId) return;
+  setStore({
+    agents,
+    agentsProjectId: projectId,
+    agentsRevision: store.agentsRevision + 1,
+  });
+}
+
+/** Replace the selected project's task list with the answer a task command returned. */
+export function applyTasks(projectId: string, tasks: TaskView[]) {
+  if (store.selectedId === projectId) {
+    setStore({ tasks, tasksProjectId: projectId });
+  }
 }
 
 export async function refreshSettings() {
@@ -616,6 +701,7 @@ export async function refreshRequests() {
 
 /** Register every backend listener. Returns a disposer. */
 export async function wireEvents(): Promise<() => void> {
+  installSoundActivity();
   const unlisteners = await Promise.all([
     api.onTerminalOutput((payload) => {
       const listeners = terminalSinks.get(payload.projectId);
@@ -645,6 +731,7 @@ export async function wireEvents(): Promise<() => void> {
         return;
       }
       if (payload.gaveUp) {
+        playSound(store.settings?.sound_effects, "session");
         toast(
           "error",
           t("toast.deepcodeKeepsExitingTitle"),
@@ -653,6 +740,7 @@ export async function wireEvents(): Promise<() => void> {
         return;
       }
       if (payload.code !== 0) {
+        playSound(store.settings?.sound_effects, "session");
         toast("warn", t("toast.sandboxStoppedTitle"), t("toast.sandboxStoppedBody", { code: payload.code }));
       }
     }),
@@ -676,6 +764,7 @@ export async function wireEvents(): Promise<() => void> {
       // Re-reading Docker is the same rule as a failed manual operation: the answer may have
       // changed, and the restart control is what the status probe draws.
       if (payload.error) {
+        playSound(store.settings?.sound_effects, "session");
         const failed = store.projects.find((project) => project.id === payload.projectId);
         toast(
           "error",
@@ -690,16 +779,20 @@ export async function wireEvents(): Promise<() => void> {
     }),
 
     api.onBrokerRequest(async (request) => {
+      const known = store.requests.some((entry) => entry.id === request.id);
       setStore("requests", (list) =>
-        list.some((entry) => entry.id === request.id) ? list : [...list, request],
+        known ? list : [...list, request],
       );
+      if (!known) playSound(store.settings?.sound_effects, "request");
       void refreshProjects();
     }),
 
     api.onPresentationRequest((presentation) => {
+      const known = store.presentations.some((entry) => entry.id === presentation.id);
       setStore("presentations", (list) =>
-        list.some((entry) => entry.id === presentation.id) ? list : [...list, presentation],
+        known ? list : [...list, presentation],
       );
+      if (!known) playSound(store.settings?.sound_effects, "presentation");
     }),
 
     api.onPresentationResolved((payload) => {
@@ -758,9 +851,11 @@ export async function wireEvents(): Promise<() => void> {
       setStore("buildProgress", null);
       setStore("buildImage", null);
       if (payload.ok) {
+        playSound(store.settings?.sound_effects, "build");
         toast("ok", t("toast.imageBuiltTitle"));
         void refreshSettings();
       } else {
+        playSound(store.settings?.sound_effects, "build");
         toast("error", t("toast.imageBuildFailedTitle"), payload.detail);
       }
     }),
@@ -784,6 +879,16 @@ export async function wireEvents(): Promise<() => void> {
     api.onHostConfigChanged(() => {
       setStore("configRevision", store.configRevision + 1);
       void api.logUiEvent("info", "the DeepCode settings file changed; re-read it");
+    }),
+
+    api.onAgentsChanged((payload) => {
+      if (payload.projectId === store.selectedId) void refreshAgents(payload.projectId);
+    }),
+
+    api.onTaskSuggestionsChanged((payload) => {
+      if (payload.projectId === store.selectedId) {
+        void refreshTaskSuggestions(payload.projectId);
+      }
     }),
 
     api.onStateChanged(() => {

@@ -591,6 +591,11 @@ pub struct Project {
     /// that has never had one does not grow the field.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub user_prompt: String,
+    /// The operator's task queue for this project. Additive and skipped when empty, so a
+    /// project that has never used tasks does not grow the state file and an older build
+    /// reads the rest of the project unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tasks: Vec<crate::tasks::TaskItem>,
 }
 
 impl Project {
@@ -955,6 +960,196 @@ impl<'de> serde::Deserialize<'de> for StartupMode {
     }
 }
 
+/// One sound event's chosen sound and gain.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EventSoundSettings {
+    /// A built-in preset id, an uploaded custom sound's id, or empty for the event's
+    /// built-in default. Empty is what an older state file deserializes to.
+    #[serde(default)]
+    pub sound: String,
+    /// Volume percentage. 100 is the normal mix; values above 100 amplify quiet sounds.
+    #[serde(default = "default_sound_volume")]
+    pub volume: f32,
+}
+
+fn default_sound_volume() -> f32 {
+    100.0
+}
+
+impl EventSoundSettings {
+    fn preset(id: &str) -> Self {
+        Self {
+            sound: id.to_string(),
+            volume: default_sound_volume(),
+        }
+    }
+}
+
+impl Default for EventSoundSettings {
+    fn default() -> Self {
+        Self {
+            sound: String::new(),
+            volume: default_sound_volume(),
+        }
+    }
+}
+
+/// An uploaded audio file copied into Deepsand's own data directory.
+///
+/// Only the metadata lives in the state file; the audio bytes stay beside it under
+/// `<data_dir>/sounds`, so the settings document never carries megabytes of media and
+/// an older build still reads it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomSound {
+    /// Stable id assigned at import, used by an event's `sound` field.
+    #[serde(default)]
+    pub id: String,
+    /// Display name derived from the uploaded file's name.
+    #[serde(default)]
+    pub name: String,
+    /// File name inside Deepsand's sounds directory. Never a host path.
+    #[serde(default)]
+    pub file: String,
+    /// MIME type recorded from the extension, for the webview's decoder.
+    #[serde(default)]
+    pub mime: String,
+    /// Original size in bytes.
+    #[serde(default)]
+    pub bytes: u64,
+}
+
+/// Sound-effect settings for events that need the operator's attention.
+///
+/// Additive and default-off, so an older state file reads exactly as the operator expects
+/// and an older build simply ignores the field. The two conditions are independent gates:
+/// when both are on, a sound plays only if both hold.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SoundEffectsSettings {
+    /// Master switch. Off by default.
+    #[serde(default)]
+    pub enabled: bool,
+    /// Only play when the operator has not touched the mouse or keyboard for `afk_seconds`.
+    #[serde(default)]
+    pub only_when_afk: bool,
+    /// Only play when the Deepsand window does not have focus.
+    #[serde(default)]
+    pub only_when_unfocused: bool,
+    /// Seconds of inactivity in Deepsand before the operator counts as away.
+    #[serde(default = "default_afk_seconds")]
+    pub afk_seconds: u32,
+    /// Sound when the agent asks for permission or needs an answer.
+    #[serde(default = "yes")]
+    pub on_request: bool,
+    /// Sound when the agent shows a presentation.
+    #[serde(default = "yes")]
+    pub on_presentation: bool,
+    /// Sound when a runtime image build finishes, successfully or not.
+    #[serde(default = "yes")]
+    pub on_build: bool,
+    /// Sound when a sandbox stops unexpectedly or fails to start.
+    #[serde(default = "yes")]
+    pub on_session_exit: bool,
+    /// Sound choice and volume for permission/answer requests.
+    #[serde(default)]
+    pub request: EventSoundSettings,
+    /// Sound choice and volume for presentations.
+    #[serde(default)]
+    pub presentation: EventSoundSettings,
+    /// Sound choice and volume for finished runtime image builds.
+    #[serde(default)]
+    pub build: EventSoundSettings,
+    /// Sound choice and volume for unexpected sandbox stops and failed starts.
+    #[serde(default)]
+    pub session: EventSoundSettings,
+    /// Audio files the operator uploaded, stored under `<data_dir>/sounds`.
+    #[serde(default)]
+    pub custom_sounds: Vec<CustomSound>,
+}
+
+fn default_afk_seconds() -> u32 {
+    60
+}
+
+impl Default for SoundEffectsSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            only_when_afk: false,
+            only_when_unfocused: false,
+            afk_seconds: default_afk_seconds(),
+            on_request: true,
+            on_presentation: true,
+            on_build: true,
+            on_session_exit: true,
+            request: EventSoundSettings::preset("request"),
+            presentation: EventSoundSettings::preset("presentation"),
+            build: EventSoundSettings::preset("success"),
+            session: EventSoundSettings::preset("failure"),
+            custom_sounds: Vec::new(),
+        }
+    }
+}
+
+/// The colour theme the window renders in.
+///
+/// Additive and defaulting to the original dark theme, so an older state file reads as
+/// `Midnight` and an older build ignores the field without reporting the file as corrupt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AppTheme {
+    #[default]
+    Midnight,
+    Candy,
+    Daylight,
+    Aero,
+    Ember,
+    Dino,
+    Vaporwave,
+}
+
+/// Atmosphere palette for the Vaporwave sunset scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum VaporwavePalette {
+    #[default]
+    MagentaSunset,
+    MiamiAqua,
+    ChromeMidnight,
+}
+
+/// Configuration for the Vaporwave theme's procedural sunset horizon.
+///
+/// Additive and defaulted: an older state file reads the default scene, and an older
+/// build ignores the field without reporting the file as corrupt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VaporwaveSettings {
+    #[serde(default)]
+    pub palette: VaporwavePalette,
+    /// Horizon-speed dial in BPM (the UI clamps to 60–160).
+    #[serde(default = "default_vaporwave_bpm")]
+    pub bpm: u32,
+    #[serde(default)]
+    pub scanlines: bool,
+}
+
+fn default_vaporwave_bpm() -> u32 {
+    112
+}
+
+impl Default for VaporwaveSettings {
+    fn default() -> Self {
+        Self {
+            palette: VaporwavePalette::MagentaSunset,
+            bpm: default_vaporwave_bpm(),
+            scanlines: false,
+        }
+    }
+}
+
+fn default_theme_animation_speed() -> u32 {
+    100
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     /// Runtime image tag.
@@ -990,9 +1185,39 @@ pub struct AppSettings {
     /// override this global answer.
     #[serde(default = "yes")]
     pub auto_continue_on_start: bool,
+    /// Default completion rule for tasks that have no per-task override.
+    ///
+    /// Additive and default `Silent`, so existing tasks and state files keep their previous
+    /// behaviour. `ImageApproval` refuses the agent's `deepsand_task_complete` and requires
+    /// the operator to approve a task-review image (or mark the task done themselves).
+    #[serde(default)]
+    pub task_completion_policy: crate::tasks::TaskCompletionPolicy,
     /// Show a desktop notification when DeepCode asks for something.
     #[serde(default = "yes")]
     pub notify_on_request: bool,
+    /// Short sound effects for events that need attention while the operator is elsewhere.
+    ///
+    /// Additive and default-off: an older state file reads as no sound effects, and an older
+    /// build ignores the field without reporting the file as corrupt.
+    #[serde(default)]
+    pub sound_effects: SoundEffectsSettings,
+    /// The colour theme the window renders in. Defaults to the original dark theme.
+    #[serde(default)]
+    pub theme: AppTheme,
+    /// Whether decorative theme animations (such as the Frutiger Aero bubbles) play.
+    #[serde(default = "yes")]
+    pub theme_animations: bool,
+    /// Percent speed for theme animations; 100 is the normal speed. Kept as the fallback for
+    /// themes that have no entry in `theme_animation_speeds`, so older state files and older
+    /// builds stay readable.
+    #[serde(default = "default_theme_animation_speed")]
+    pub theme_animation_speed: u32,
+    /// Per-theme animation speed percentages; missing themes use `theme_animation_speed`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub theme_animation_speeds: BTreeMap<AppTheme, u32>,
+    /// Configuration for the Vaporwave theme's sunset horizon scene.
+    #[serde(default)]
+    pub vaporwave: VaporwaveSettings,
     /// Warn before copying in a file dropped from outside the project's directories.
     ///
     /// On by default. A file from anywhere on the machine is a bigger decision than one the
@@ -1175,7 +1400,14 @@ impl Default for AppSettings {
             auto_restart_on_grant: true,
             auto_resume_on_launch: false,
             auto_continue_on_start: true,
+            task_completion_policy: crate::tasks::TaskCompletionPolicy::Silent,
             notify_on_request: true,
+            sound_effects: SoundEffectsSettings::default(),
+            theme: AppTheme::Midnight,
+            theme_animations: true,
+            theme_animation_speed: default_theme_animation_speed(),
+            theme_animation_speeds: BTreeMap::new(),
+            vaporwave: VaporwaveSettings::default(),
             warn_on_outside_drops: true,
             warn_on_unsupported_windows: true,
             default_base_url: default_base_url(),
@@ -1697,6 +1929,19 @@ pub struct PresentationAction {
     pub multiline: bool,
 }
 
+/// The operator's task-review choice on an image presentation.
+///
+/// The host sets `outcome` from the operator's click on its own fixed buttons and updates
+/// the task list itself. The agent supplies only the task id; it never supplies the label,
+/// the colour or the outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationTaskReviewAnswer {
+    pub task_id: String,
+    /// `complete` or `not_complete`.
+    pub outcome: String,
+}
+
 /// The operator's answer to a presentation.
 ///
 /// `status` is the whole decision: `submitted` carries the chosen action and typed values,
@@ -1718,6 +1963,9 @@ pub struct PresentationAnswer {
     /// How many images the carousel had, so the index arrives with its context.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_count: Option<usize>,
+    /// Present when the image presentation carried a host-controlled task review.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_review: Option<PresentationTaskReviewAnswer>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1867,6 +2115,10 @@ pub struct DockerStatus {
     /// project's limits, so the absent value leaves them as requested.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_mb: Option<u64>,
+    /// `docker info`'s `NCPU`: the logical CPUs the engine's VM offers. Shown beside the VM's
+    /// memory so a project limited to two CPUs can be compared with what the VM actually has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpus: Option<u32>,
     pub detail: String,
 }
 
@@ -2331,6 +2583,8 @@ mod agents_md_gate_tests {
             api_key: Some("k".into()),
             thinking_enabled: true,
             reasoning_effort: "high".into(),
+            subagent_max_depth: None,
+            subagent_max_active: None,
             extra_env: BTreeMap::new(),
             provenance: "test".into(),
             warnings: Vec::new(),
@@ -2797,5 +3051,175 @@ mod package_state_tests {
         assert_eq!(written["packages"], serde_json::json!(["graphviz"]));
         let read_back: Project = serde_json::from_value(written).expect("parse");
         assert_eq!(read_back.packages, ["graphviz"]);
+    }
+}
+
+#[cfg(test)]
+mod sound_effect_settings_tests {
+    use super::{AppSettings, CustomSound, SoundEffectsSettings};
+
+    /// The main switch is off unless the operator turns it on, and an event flag is on so
+    /// enabling the master switch plays the expected occasions by default.
+    #[test]
+    fn sound_effects_are_off_by_default_and_read_additively() {
+        let defaults = SoundEffectsSettings::default();
+        assert!(!defaults.enabled, "sound effects must be off by default");
+        assert!(!defaults.only_when_afk);
+        assert!(!defaults.only_when_unfocused);
+        assert_eq!(defaults.afk_seconds, 60);
+        assert!(defaults.on_request);
+        assert!(defaults.on_presentation);
+        assert!(defaults.on_build);
+        assert!(defaults.on_session_exit);
+        assert_eq!(defaults.request.sound, "request");
+        assert_eq!(defaults.presentation.sound, "presentation");
+        assert_eq!(defaults.build.sound, "success");
+        assert_eq!(defaults.session.sound, "failure");
+        assert_eq!(defaults.request.volume, 100.0);
+        assert!(defaults.custom_sounds.is_empty());
+
+        // A state file that predates the feature has no `sound_effects` object at all and
+        // must deserialize with the off-by-default answer rather than failing.
+        let older: AppSettings = serde_json::from_value(serde_json::json!({}))
+            .expect("settings from before sound effects existed");
+        assert!(!older.sound_effects.enabled);
+
+        // A state file from the first sound-effects build has the master switch and event
+        // flags but no per-event sound or volume objects; those must fill in without
+        // touching the operator's switches.
+        let first_version: SoundEffectsSettings = serde_json::from_value(serde_json::json!({
+            "enabled": true,
+            "only_when_afk": true,
+            "on_build": false
+        }))
+        .expect("sound settings from before per-event controls");
+        assert!(first_version.enabled);
+        assert!(first_version.only_when_afk);
+        assert!(!first_version.on_build);
+        assert_eq!(first_version.build.volume, 100.0);
+        assert_eq!(first_version.request.volume, 100.0);
+        assert!(first_version.request.sound.is_empty());
+
+        // Per-event sound, a boost above 100%, and an uploaded sound's metadata survive a
+        // save/load round trip without carrying any host path.
+        let mut configured = first_version;
+        configured.build.sound = "sound-123".into();
+        configured.build.volume = 250.5;
+        configured.custom_sounds.push(CustomSound {
+            id: "sound-123".into(),
+            name: "fanfare".into(),
+            file: "sound-123.mp3".into(),
+            mime: "audio/mpeg".into(),
+            bytes: 1024,
+        });
+        let written = serde_json::to_value(&configured).expect("serialise");
+        let read_back: SoundEffectsSettings =
+            serde_json::from_value(written).expect("parse");
+        assert_eq!(read_back.build.sound, "sound-123");
+        assert_eq!(read_back.build.volume, 250.5);
+        assert_eq!(read_back.custom_sounds.len(), 1);
+        assert_eq!(read_back.custom_sounds[0].file, "sound-123.mp3");
+    }
+}
+
+#[cfg(test)]
+mod theme_settings_tests {
+    use super::{AppSettings, AppTheme, VaporwavePalette, VaporwaveSettings};
+
+    /// The original dark theme is the default, an older settings file without a theme reads
+    /// as it, and every named theme survives a save/load round trip.
+    #[test]
+    fn the_theme_defaults_to_the_original_and_survives_round_trips() {
+        let defaults = AppSettings::default();
+        assert_eq!(defaults.theme, AppTheme::Midnight);
+        assert!(defaults.theme_animations);
+        assert_eq!(defaults.theme_animation_speed, 100);
+        assert!(defaults.theme_animation_speeds.is_empty());
+        assert_eq!(defaults.vaporwave, VaporwaveSettings::default());
+
+        let older: AppSettings = serde_json::from_value(serde_json::json!({}))
+            .expect("settings from before themes existed");
+        assert_eq!(older.theme, AppTheme::Midnight);
+        assert!(older.theme_animations);
+        assert_eq!(older.theme_animation_speed, 100);
+        assert!(older.theme_animation_speeds.is_empty());
+        assert_eq!(older.vaporwave, VaporwaveSettings::default());
+
+        let mut saved = older;
+        saved.theme_animations = false;
+        saved.theme_animation_speed = 175;
+        saved.theme_animation_speeds.insert(AppTheme::Aero, 140);
+        saved.theme_animation_speeds.insert(AppTheme::Dino, 60);
+        saved.vaporwave = VaporwaveSettings {
+            palette: VaporwavePalette::MiamiAqua,
+            bpm: 148,
+            scanlines: true,
+        };
+        let written = serde_json::to_value(&saved).expect("serialise");
+        assert_eq!(
+            written["theme_animation_speeds"],
+            serde_json::json!({ "aero": 140, "dino": 60 }),
+        );
+        assert_eq!(
+            written["vaporwave"],
+            serde_json::json!({
+                "palette": "miami-aqua",
+                "bpm": 148,
+                "scanlines": true,
+            }),
+        );
+        let read_back: AppSettings = serde_json::from_value(written).expect("parse");
+        assert!(!read_back.theme_animations);
+        assert_eq!(read_back.theme_animation_speed, 175);
+        assert_eq!(read_back.theme_animation_speeds.get(&AppTheme::Aero), Some(&140));
+        assert_eq!(read_back.theme_animation_speeds.get(&AppTheme::Dino), Some(&60));
+        assert_eq!(read_back.vaporwave.palette, VaporwavePalette::MiamiAqua);
+        assert_eq!(read_back.vaporwave.bpm, 148);
+        assert!(read_back.vaporwave.scanlines);
+
+        for (name, expected) in [
+            ("midnight", AppTheme::Midnight),
+            ("candy", AppTheme::Candy),
+            ("daylight", AppTheme::Daylight),
+            ("aero", AppTheme::Aero),
+            ("ember", AppTheme::Ember),
+            ("dino", AppTheme::Dino),
+            ("vaporwave", AppTheme::Vaporwave),
+        ] {
+            let written = serde_json::to_value(expected).expect("serialise");
+            assert_eq!(written, serde_json::json!(name));
+            let read_back: AppTheme = serde_json::from_value(written).expect("parse");
+            assert_eq!(read_back, expected);
+        }
+    }
+
+    /// A state file that predates the Vaporwave controls, or carries only some of them,
+    /// gets the reference defaults (Magenta Sunset, 112 BPM, scanlines off) without
+    /// treating the file as damaged.
+    #[test]
+    fn the_vaporwave_scene_is_optional_and_round_trips_its_controls() {
+        let bare = VaporwaveSettings::default();
+        assert_eq!(bare.palette, VaporwavePalette::MagentaSunset);
+        assert_eq!(bare.bpm, 112);
+        assert!(!bare.scanlines);
+
+        let partial: VaporwaveSettings = serde_json::from_value(serde_json::json!({
+            "palette": "chrome-midnight",
+        }))
+        .expect("partial Vaporwave settings");
+        assert_eq!(partial.palette, VaporwavePalette::ChromeMidnight);
+        assert_eq!(partial.bpm, 112);
+        assert!(!partial.scanlines);
+
+        for (name, expected) in [
+            ("magenta-sunset", VaporwavePalette::MagentaSunset),
+            ("miami-aqua", VaporwavePalette::MiamiAqua),
+            ("chrome-midnight", VaporwavePalette::ChromeMidnight),
+        ] {
+            let written = serde_json::to_value(expected).expect("serialise");
+            assert_eq!(written, serde_json::json!(name));
+            let read_back: VaporwavePalette = serde_json::from_value(written).expect("parse");
+            assert_eq!(read_back, expected);
+        }
     }
 }

@@ -86,7 +86,7 @@ const STARTUP_RUN_CALL = "void run();";
  * the prompt input itself is the active surface, so a queued `/continue` or restored-popup
  * answer is not typed into a session picker, a native prompt, or a half-loaded TUI.
  */
-const ACTIVITY_EFFECT = (busy, turnBusy, promptReady) => {
+const ACTIVITY_EFFECT = (busy, turnBusy, promptReady, activeStatus, subagentsActive, contextTokens) => {
   const dir = process.env.DEEPSAND_ACTIVITY_DIR || "/deepsand/ipc/requests/activity";
   const file = __deepsandActivityJoin(dir, "agent.json");
   const since = Date.now();
@@ -96,7 +96,18 @@ const ACTIVITY_EFFECT = (busy, turnBusy, promptReady) => {
       const staging = file + ".partial";
       __deepsandActivityWrite(
         staging,
-        JSON.stringify({ v: 1, busy, turnBusy, promptReady, sinceMs: since, atMs: Date.now(), pid: process.pid }),
+        JSON.stringify({
+          v: 1,
+          busy,
+          turnBusy,
+          promptReady,
+          activeStatus: activeStatus ?? null,
+          subagentsActive,
+          contextTokens,
+          sinceMs: since,
+          atMs: Date.now(),
+          pid: process.pid,
+        }),
       );
       __deepsandActivityRename(staging, file);
     } catch {
@@ -183,10 +194,13 @@ function stateDeclaration(importName) {
   const [__deepsandStartupReady, __deepsandSetStartupReady] = (0, ${importName}.useState)(false);`;
 }
 
-function readinessExpression() {
+function readinessExpression(hasMissingWorktree) {
   return [
     'mode !== "Raw scrollback mode"',
     'view === "chat"',
+    // 0.8.0 keeps a conversation whose worktree disappeared read-only; a replay prompt
+    // would have nowhere to run.
+    ...(hasMissingWorktree ? ["!missingWorktree"] : []),
     "!showProcessStdout",
     // `busy` includes background processes and a running turn; the host checks `turnBusy`
     // separately, so a dev server must not make the prompt look unavailable.
@@ -197,19 +211,62 @@ function readinessExpression() {
     "!pendingPlanImplementation",
     "!(shouldShowQuestionPrompt && pendingQuestion)",
     '!(activeStatus === "ask_permission" && activeAskPermissions && activeAskPermissions.length > 0)',
+    // DeepCode keeps the main session at `waiting_for_agent` while background subtasks run
+    // or their results are waiting to be consumed. A replay/task prompt must wait for the
+    // whole agent tree, not just the main turn.
+    'activeStatus !== "waiting_for_agent"',
+    "__deepsandSubagentsActive === 0",
     "__deepsandStartupReady",
     "((!resumeSessionId && !forkSessionId) || Boolean(activeSessionId))",
   ].join(" && ");
 }
 
-function effectCall(importName) {
-  return `  /* ${EFFECT_MARKER}. The host pauses a sandbox after five quiet minutes and waits for
-     promptReady before submitting a queued replay or /continue. */
-  (0, ${importName}.useEffect)(() => (${ACTIVITY_EFFECT.toString()})(
-    busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0),
-    busy || compacting,
-    ${readinessExpression()}
-  ), [busy, compacting, runningProcesses, mode, view, showProcessStdout, isExiting, externalEditorRunning, editingQueue, pendingPermissionReply, pendingPlanImplementation, shouldShowQuestionPrompt, pendingQuestion, activeStatus, activeAskPermissions, __deepsandStartupReady, activeSessionId]);
+function effectCall(importName, hasMissingWorktree) {
+  const dependencies = [
+    "busy",
+    "compacting",
+    "runningProcesses",
+    "mode",
+    "view",
+    ...(hasMissingWorktree ? ["missingWorktree"] : []),
+    "showProcessStdout",
+    "isExiting",
+    "externalEditorRunning",
+    "editingQueue",
+    "pendingPermissionReply",
+    "pendingPlanImplementation",
+    "shouldShowQuestionPrompt",
+    "pendingQuestion",
+    "activeStatus",
+    "activeAskPermissions",
+    "__deepsandStartupReady",
+    "activeSessionId",
+    "sessions",
+    "rootId",
+  ];
+  return `  /* ${EFFECT_MARKER}. The host pauses a sandbox after five quiet minutes, waits for
+     promptReady before submitting a queued replay or /continue, and holds task prompts until
+     the whole agent tree (including background subagents) is idle. */
+  (0, ${importName}.useEffect)(() => {
+    const __deepsandSessions = Array.isArray(sessions) ? sessions : [];
+    const __deepsandActiveSession = __deepsandSessions.find((entry) => entry.id === activeSessionId);
+    const __deepsandSubagentsActive = __deepsandSessions.filter((entry) =>
+      entry &&
+      entry.subagent &&
+      entry.id !== activeSessionId &&
+      (entry.subagent.rootSessionId ?? entry.id) === rootId &&
+      ["pending", "processing", "ask_permission", "waiting_for_user"].includes(entry.status)
+    ).length;
+    const __deepsandContextTokens = Number(__deepsandActiveSession?.activeTokens ?? 0) || 0;
+    return (${ACTIVITY_EFFECT.toString()})(
+      busy || compacting || Boolean(runningProcesses && runningProcesses.size > 0) || __deepsandSubagentsActive > 0,
+      busy || compacting || __deepsandSubagentsActive > 0,
+      ${readinessExpression(hasMissingWorktree)},
+      activeStatus,
+      __deepsandSubagentsActive,
+      __deepsandContextTokens
+    );
+  }, [${dependencies.join(", ")}]);
 `;
 }
 
@@ -278,16 +335,20 @@ function applyFile(file) {
     if (!(hasEffect && hasImports && hasState && hasStartup)) {
       refuse(`${file}: the activity patch is only half present; refusing to guess`);
     }
-    if (!source.includes("busy, turnBusy, promptReady, sinceMs")) {
-      refuse(`${file}: the activity patch predates promptReady; rebuild the image rather than patching over it`);
+    if (!(source.includes("activeStatus") && source.includes("subagentsActive") && source.includes("contextTokens"))) {
+      refuse(`${file}: the activity patch predates subagent tracking; rebuild the image rather than patching over it`);
     }
     return false;
   }
 
   const importName = requireSingleAnchor(source, file);
+  const hasMissingWorktree = source.includes("const missingWorktree =");
   let patched = source.replace(BUSY_ANCHOR, (line) => `${line}\n${stateDeclaration(importName)}`);
   patched = patched.replace(STARTUP_RUN_CALL, (statement) => startupGate(statement));
-  patched = patched.replace(PENDING_DIALOG_ANCHOR, (line) => `${line}${effectCall(importName)}`);
+  patched = patched.replace(
+    PENDING_DIALOG_ANCHOR,
+    (line) => `${line}${effectCall(importName, hasMissingWorktree)}`,
+  );
   const withImports = insertImports(patched);
   syntaxCheck(withImports, file);
   writeAtomically(file, withImports);
@@ -309,8 +370,22 @@ function checkFile(file) {
   if (!source.includes(STARTUP_MARKER)) {
     refuse(`${file}: the startup readiness gate is not there`);
   }
-  if (!source.includes("busy, turnBusy, promptReady, sinceMs")) {
-    refuse(`${file}: the activity report does not carry promptReady`);
+  if (!(source.includes("activeStatus") && source.includes("subagentsActive") && source.includes("contextTokens"))) {
+    refuse(`${file}: the activity report does not carry promptReady and subagent tracking`);
+  }
+  if (!source.includes("__deepsandSubagentsActive")) {
+    refuse(`${file}: the activity effect does not count active subagents`);
+  }
+  const hasMissingWorktree = source.includes("const missingWorktree =");
+  if (hasMissingWorktree) {
+    if (!source.includes("!missingWorktree")) {
+      refuse(`${file}: promptReady does not wait for a missing worktree to clear`);
+    }
+    if (!source.includes("view, missingWorktree, showProcessStdout")) {
+      refuse(`${file}: the activity effect does not watch missingWorktree`);
+    }
+  } else if (source.includes("!missingWorktree")) {
+    refuse(`${file}: the activity effect references missingWorktree, which this bundle does not have`);
   }
   const anchors = countAnchors(source);
   if (anchors.busy.length !== 1) {
@@ -344,26 +419,29 @@ function selfTest() {
   const previous = process.env.DEEPSAND_ACTIVITY_DIR;
   process.env.DEEPSAND_ACTIVITY_DIR = dir;
   try {
-    const idle = ACTIVITY_EFFECT(false, false, true);
+    const idle = ACTIVITY_EFFECT(false, false, true, "completed", 0, 1200);
     const file = join(dir, "agent.json");
     let report = JSON.parse(readFileSync(file, "utf8"));
     if (report.busy !== false) refuse("an idle effect did not report idle");
     if (report.turnBusy !== false) refuse("an idle effect did not report no turn");
     if (report.promptReady !== true) refuse("a ready idle prompt did not report promptReady");
+    if (report.activeStatus !== "completed") refuse("the active session status was not reported");
+    if (report.subagentsActive !== 0) refuse("an idle session was reported with active subagents");
+    if (report.contextTokens !== 1200) refuse("the active context token count was not reported");
     if (!Number.isInteger(report.sinceMs) || !Number.isInteger(report.atMs)) {
       refuse("the report is missing its clocks");
     }
     if (report.sinceMs > report.atMs) refuse("the state began after the report was written");
     idle();
 
-    const loading = ACTIVITY_EFFECT(false, false, false);
+    const loading = ACTIVITY_EFFECT(false, false, false, "pending", 0, 1200);
     const loadingReport = JSON.parse(readFileSync(file, "utf8"));
     if (loadingReport.promptReady !== false) {
       refuse("a resumed session that has not loaded was reported as ready");
     }
     loading();
 
-    const background = ACTIVITY_EFFECT(true, false, false);
+    const background = ACTIVITY_EFFECT(true, false, false, "processing", 0, 1200);
     const backgroundReport = JSON.parse(readFileSync(file, "utf8"));
     if (backgroundReport.busy !== true) refuse("a background process did not keep the sandbox busy");
     if (backgroundReport.turnBusy !== false) {
@@ -374,11 +452,23 @@ function selfTest() {
     }
     background();
 
-    const busy = ACTIVITY_EFFECT(true, true, false);
+    const busy = ACTIVITY_EFFECT(true, true, false, "processing", 0, 1200);
     const busyReport = JSON.parse(readFileSync(file, "utf8"));
     if (busyReport.busy !== true) refuse("a busy effect did not report busy");
     if (busyReport.turnBusy !== true) refuse("a running turn did not report turnBusy");
     busy();
+
+    const waitingForAgent = ACTIVITY_EFFECT(true, true, false, "waiting_for_agent", 2, 3400);
+    const waitingReport = JSON.parse(readFileSync(file, "utf8"));
+    if (waitingReport.busy !== true || waitingReport.turnBusy !== true) {
+      refuse("active subagents did not keep the session busy");
+    }
+    if (waitingReport.activeStatus !== "waiting_for_agent") {
+      refuse("waiting_for_agent was not reported");
+    }
+    if (waitingReport.subagentsActive !== 2) refuse("the active subagent count was not reported");
+    if (waitingReport.contextTokens !== 3400) refuse("the waiting context token count was not reported");
+    waitingForAgent();
 
     const fixture = join(dir, "bundle.mjs");
     __deepsandActivityWrite(
@@ -413,6 +503,42 @@ function selfTest() {
     const once = patched;
     if (applyFile(fixture)) refuse("a second apply changed the file again");
     if (readFileSync(fixture, "utf8") !== once) refuse("the second apply rewrote the fixture");
+
+    // 0.8.0 added `missingWorktree`, where the conversation is read-only. The effect has
+    // to guard on it and watch it, but only on a bundle that declares it.
+    const worktree = join(dir, "worktree-bundle.mjs");
+    __deepsandActivityWrite(
+      worktree,
+      [
+        "#!/usr/bin/env node",
+        "const App = () => {",
+        "  const missingWorktree = Boolean(activeSessionId);",
+        "  const [busy, setBusy] = (0, import_react7.useState)(false);",
+        "  const [compacting, setCompacting] = (0, import_react7.useState)(false);",
+        "  const [runningProcesses, setRunningProcesses] = (0, import_react7.useState)(null);",
+        "  const pendingPromptDialog = !busy && !editingQueue && Boolean(",
+        '    shouldShowQuestionPrompt || activeStatus === "ask_permission" || pendingPlanImplementation',
+        "  );",
+        "  (0, import_react7.useEffect)(() => {",
+        "    async function run() {}",
+        '    __name(run, "run");',
+        "    void run();",
+        "  }, []);",
+        "  return null;",
+        "};",
+        "export { App };",
+        "",
+      ].join("\n"),
+    );
+    if (!applyFile(worktree)) refuse("the worktree fixture was not patched");
+    checkFile(worktree);
+    const worktreePatched = readFileSync(worktree, "utf8");
+    if (!worktreePatched.includes("!missingWorktree")) {
+      refuse("the activity effect does not wait out a missing worktree");
+    }
+    if (!worktreePatched.includes("view, missingWorktree, showProcessStdout")) {
+      refuse("the activity effect does not watch missingWorktree");
+    }
 
     const unknown = join(dir, "unknown.mjs");
     __deepsandActivityWrite(unknown, "const busy = false;\n");

@@ -2,7 +2,7 @@
 title: ¿Qué es Deepsand?
 description: >-
   Una guía en lenguaje sencillo sobre lo que hace Deepsand, para quién es y por qué es más seguro
-  que darle a un asistente de inteligencia artificial toda su computadora.
+  que entregarle toda su computadora a un asistente de IA.
 ---
 
 # ¿Qué es Deepsand?
@@ -30,11 +30,19 @@ Deepsand le brinda al asistente un proyecto real y herramientas reales. Puede ej
 
 ## Viendo lo que hizo el asistente
 
-Cuando las vistas previas están habilitadas, el asistente puede mostrar una maqueta de página, una captura de pantalla o un carrusel de imágenes en la ventana de Deepsand. También puede agregar botones, campos de texto o un formulario de pregunta breve, para que puedas elegir una opción o describir un cambio en lugar de escribirlo en la terminal.
+Cuando las vistas previas están habilitadas, el asistente puede mostrar una maqueta de página, una captura de pantalla o un carrusel de imágenes en la ventana de Deepsand. Para vistas previas normales también puede agregar botones, campos de texto o un formulario de pregunta breve, para que puedas elegir una opción o describir un cambio en lugar de escribirlo en la terminal.
+
+Cuando una imagen termina una tarea, puedes revisarlo con los botones **Marcar tarea completa** y **Marcar tarea como no completada** de Deepsand. Deepsand elige esas etiquetas y su estilo verde/rojo, no el asistente, y un clic actualiza la lista de tareas directamente. Puede solicitar la aprobación de la imagen para una tarea o como valor predeterminado para nuevas tareas.
 
 Esta es una forma de ver el resultado, no un navegador en vivo. Las páginas de vista previa no pueden ejecutar JavaScript, cargar contenido remoto ni acceder a sus archivos, y responder una nunca otorga acceso a nada. Si ya no desea la capacidad, abra el menú **…** en la vista previa y bloquéelo para el proyecto.
 
-Si deja una vista previa o una solicitud de permiso sin respuesta cuando se detiene la sesión, Deepsand la restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada.
+Si deja una vista previa o una solicitud de permiso sin respuesta cuando se detiene la sesión, Deepsand lo restaura en la siguiente ejecución y envía su respuesta a la conversación reanudada.
+
+## Una lista de tareas y ayudantes.
+
+La pestaña **Tareas** le permite anotar el trabajo para el asistente, adjuntar archivos o carpetas y elegir si cada tarea se envía automáticamente. El asistente puede leer la cola, hacer preguntas sobre una tarea y sugerir tareas de seguimiento para que las acepte o rechace. También puede decidir que una tarea debe aprobarse a partir de una imagen revisada antes de poder marcarla como completada.
+
+Para trabajos más grandes, DeepCode puede ejecutar subagentes junto con el asistente principal. La pestaña **Agentes** muestra el árbol de agentes y las transcripciones de solo lectura, para que pueda ver qué ayudante está trabajando en qué manteniendo la misma zona de pruebas y los mismos permisos.
 
 ## Qué significa "un espacio de trabajo separado"
 
@@ -45,8 +53,8 @@ Cuando necesita algo fuera del espacio de trabajo, tiene que preguntar. Deepsand
 ## para quien es
 
 - **Personas que son nuevas en la codificación:** obtenga ayuda con un proyecto pequeño sin aprender primero una herramienta contenedora.
-- **Desarrolladores experimentados:** brinda a un agente de IA un entorno limitado, inspecciona el comando Docker exacto y controla el acceso a la red y a las herramientas.
-- **Cualquiera que quiera un segundo par de manos:** mantiene al asistente concentrado en un proyecto en lugar de exponer una máquina completa.
+- **Desarrolladores experimentados:** le da a un agente de IA un entorno limitado, inspeccionar el comando Docker exacto, y controlar el acceso a la red y a las herramientas.
+- **Cualquiera que quiera un segundo par de manos:** mantenga al asistente concentrado en un proyecto en lugar de exponer una máquina completa.
 
 ## De qué tienes el control
 
@@ -56,10 +64,11 @@ Cuando necesita algo fuera del espacio de trabajo, tiene que preguntar. Deepsand
 - Qué herramientas están instaladas en el espacio de trabajo.
 - Qué modelo y credenciales se utilizan.
 - Cuando el espacio de trabajo comienza y se detiene.
+- Si las tareas pueden finalizar en silencio o requerir su aprobación de una imagen revisada.
 
 ## Más información
 
-- [Instala Deepsand y crea tu primer proyecto.](./getting-started)
+- [Instala Deepsand y crea tu primer proyecto](./getting-started)
 - [Cómo funciona la caja de arena](./security)
-- [Debajo del capó](./for-developers) para el diseño técnico
+- [Debajo del capó](./for-developers) por el diseño técnico
 - [Preguntas frecuentes](./faq)

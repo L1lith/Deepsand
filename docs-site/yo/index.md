@@ -32,8 +32,8 @@ features:
   - title: Ibudo itọsọna, kii ṣe imọ-ipari
     details: >-
       Ṣẹda iṣẹ akanṣe kan, tẹ Ṣiṣe, ati ṣiṣẹ pẹlu oluranlọwọ ni ebute ti a ṣe sinu. O ko nilo lati
-      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand kapa eiyan, ati awọn itọsọna salaye DeepCode ase ti o
-      yoo kosi lo.
+      mọ awọn aṣẹ ebute lati bẹrẹ; Deepsand o mu apoti naa, ati itọsọna naa ṣe alaye awọn aṣẹ
+      DeepCode iwọ yoo lo nitootọ.
   - title: Fun olubere ati amoye
     details: >-
       Bẹrẹ pẹlu ṣiṣan itọsọna. Ṣawari awọn awoṣe, awọn irinṣẹ, awọn ofin nẹtiwọọki, itọpa iṣayẹwo,
@@ -44,30 +44,44 @@ features:
       iyanrin le ati ko le de ọdọ.
   - title: Wo ohun ti oluranlọwọ ṣe
     details: >-
-      Nigbati o ba mu awọn awotẹlẹ ṣiṣẹ, DeepCode le ṣe afihan oju-iwe aimi kan, sikirinifoto tabi
-      carousel ti awọn aworan ninu ferese ohun elo, pẹlu awọn bọtini aṣayan, awọn aaye ọrọ tabi
-      fọọmu ibeere kukuru kan. Awotẹlẹ ko le ṣiṣẹ koodu tabi fifun ni iwọle, ati pe ti a ko dahun
-      yoo mu pada lori Ṣiṣe atẹle.
+      Nigbati o ba mu awọn awotẹlẹ ṣiṣẹ, DeepCode le fi oju-iwe aimi han, Sikirinifoto tabi carousel
+      ti awọn aworan ninu ferese app, pẹlu awọn bọtini aṣayan, awọn aaye ọrọ tabi fọọmu ibeere
+      kukuru kan. Awotẹlẹ ko le ṣiṣẹ koodu tabi fifun ni iwọle, ati pe ti a ko dahun yoo mu pada
+      lori Ṣiṣe atẹle.
   - title: Fi silẹ nigbati o tumọ si
     details: >-
-      Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tii window ati da awọn apoti iyanrin
-      duro, nitorinaa ko si ẹda ti o farapamọ duro lẹhin.
+      Akojọ agbara naa ni Jáwọ si Ojú-iṣẹ. O yọ aami atẹ kuro, tilekun window ati duro awọn apoti
+      iyanrin, nitorinaa ko si ẹda ti o farapamọ duro lẹhin.
+  - title: Fọwọsi iṣẹ ti o pari
+    details: >-
+      Nigbati aworan ba pari iṣẹ-ṣiṣe kan, Deepsand ṣe afihan iṣẹ-ṣiṣe Samisi ti ara rẹ ni pipe ati
+      Samisi iṣẹ ko pari awọn bọtini. Oluranlọwọ ko le yi awọn aami tabi awọn awọ pada. O le nilo
+      ifọwọsi aworan ni agbaye tabi fun iṣẹ-ṣiṣe kan.
+  - title: A isinyi iṣẹ-ṣiṣe ati awọn oluranlọwọ
+    details: >-
+      Kọ awọn iṣẹ-ṣiṣe ni taabu Awọn iṣẹ-ṣiṣe, so awọn faili pọ, yan-firanṣẹ laifọwọyi ati wo aṣoju
+      ati awọn alabẹwẹ rẹ ṣiṣẹ ni taabu Awọn aṣoju. Awọn ti isinyi jẹ data fun oluranlowo, ko ni
+      afikun wiwọle.
+  - title: Ṣe Deepsand tirẹ
+    details: >-
+      Mu lati awọn akori meje, ṣatunṣe iyara ere idaraya, ati tan-an awọn ipa ohun yiyan fun awọn
+      ibeere, awọn ifarahan, awọn ile ati awọn ikuna.
 ---
 
 ## Kini o dabi
 
 <AppScreenshot>
-Ferese akọkọ: awọn iṣẹ akanṣe rẹ ni apa osi, ebute DeepCode ni apa ọtun, ati ipo Docker, awoṣe ati iṣakoso Ṣiṣe pẹlu oke. Eyi ni app funrararẹ, ni ede yii.
+Ferese akọkọ: Awọn iṣẹ akanṣe rẹ ni apa osi, ebute DeepCode ni apa ọtun, ati ipo Docker, awoṣe ati Ṣiṣe iṣakoso pẹlu oke. Eyi ni app funrararẹ, ni ede yii.
 </AppScreenshot>
 
 ## Wa aaye ibẹrẹ ti o tọ
 
 **Titun si ifaminsi tabi tuntun si awọn irinṣẹ AI?** Ka [Kini Deepsand?](./guide/what-is-deepsand). O ṣe alaye imọran ni ede ti o rọrun ati fihan nigbati o wulo.
 
-**Ṣetan lati gbiyanju rẹ?** [Fi Deepsand sori ẹrọ ki o ṣẹda iṣẹ akanṣe akọkọ rẹ](./guide/getting-started).
+**Ṣetan lati gbiyanju rẹ?** [Fi sori ẹrọ Deepsand ki o si ṣẹda rẹ akọkọ ise agbese](./guide/getting-started).
 
 **Itunu pẹlu Docker, awọn ebute, ati awọn awoṣe irokeke?** Lọ taara si [Labẹ awọn Hood](./guide/for-developers) fun faaji ati aala aabo.
 
-**Ṣe o n wa awọn awotẹlẹ, atẹ, awọn imudojuiwọn tabi iraye si latọna jijin?** Wo [Awọn ẹya ara ẹrọ tabili](./guide/desktop).
+**Ṣe o n wa awọn awotẹlẹ, awọn atunwo iṣẹ-ṣiṣe, awọn olubẹwẹ, awọn akori, awọn ohun, atẹ, awọn imudojuiwọn tabi iraye si latọna jijin?** Wo [Awọn ẹya ara ẹrọ tabili](./guide/desktop).
 
-**Nilo kan awọn ọna idahun?** Ṣayẹwo awọn [nigbagbogbo beere ibeere](./guide/faq).
+**Nilo kan awọn ọna idahun?** Ṣayẹwo [nigbagbogbo beere ibeere](./guide/faq).

@@ -516,10 +516,14 @@ fn migrate(state: &mut StoreDocument) {
             // app-wide take effect everywhere rather than everywhere-but-new-projects.
             user_prompt_mode: UserPromptMode::default(),
             user_prompt: String::new(),
+            tasks: Vec::new(),
         };
 
         self.state.grants.insert(project.id.clone(), Vec::new());
-        self.state.projects.push(project.clone());
+        // Newest first: a freshly created project belongs at the top of the sidebar, where the
+        // operator is looking after creating it. The order is the array's order, so this is
+        // also the order the state file and a restart keep.
+        self.state.projects.insert(0, project.clone());
         self.ensure_project_dirs(&project.id)?;
         self.save()?;
         Ok(project)
@@ -585,6 +589,276 @@ fn migrate(state: &mut StoreDocument) {
         let to = to_index.min(self.state.projects.len());
         self.state.projects.insert(to, project);
         self.save()
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Task queue                                                             */
+    /* --------------------------------------------------------------------- */
+
+    pub fn tasks(&self, project_id: &str) -> Result<Vec<crate::tasks::TaskItem>> {
+        Ok(self.project(project_id)?.tasks.clone())
+    }
+
+    pub fn add_task(
+        &mut self,
+        project_id: &str,
+        text: &str,
+        auto_submit: bool,
+    ) -> Result<crate::tasks::TaskItem> {
+        self.add_task_with_attachments(project_id, text, auto_submit, Vec::new())
+    }
+
+    /// Add an operator task with attached host paths, resolving the ones already visible in
+    /// the sandbox and keeping outside paths for dispatch-time copying.
+    pub fn add_task_with_attachments(
+        &mut self,
+        project_id: &str,
+        text: &str,
+        auto_submit: bool,
+        raw_attachments: Vec<String>,
+    ) -> Result<crate::tasks::TaskItem> {
+        self.add_task_with_policy(project_id, text, auto_submit, raw_attachments, None)
+    }
+
+    /// Add an operator task with an explicit completion policy (`None` inherits the
+    /// app-wide default) and attached host paths.
+    pub fn add_task_with_policy(
+        &mut self,
+        project_id: &str,
+        text: &str,
+        auto_submit: bool,
+        raw_attachments: Vec<String>,
+        completion_policy: Option<crate::tasks::TaskCompletionPolicy>,
+    ) -> Result<crate::tasks::TaskItem> {
+        let root = std::path::PathBuf::from(&self.project(project_id)?.root_dir);
+        let grants = self.active_grants(project_id);
+        let attachments =
+            crate::tasks::resolve_attachments(&root, &grants, &raw_attachments)?;
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::add_task_with_attachments_and_policy(
+                project,
+                text,
+                auto_submit,
+                attachments,
+                completion_policy,
+            )?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    /// Set or clear one task's completion approval override. `None` makes the task inherit
+    /// the app-wide default again.
+    pub fn set_task_completion_policy(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        completion_policy: Option<crate::tasks::TaskCompletionPolicy>,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::set_completion_policy(project, task_id, completion_policy)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn update_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        text: Option<&str>,
+        auto_submit: Option<bool>,
+    ) -> Result<crate::tasks::TaskItem> {
+        self.update_task_with_attachments(project_id, task_id, text, auto_submit, None)
+    }
+
+    /// Edit a task; `raw_attachments = Some(paths)` replaces the attachment list.
+    pub fn update_task_with_attachments(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        text: Option<&str>,
+        auto_submit: Option<bool>,
+        raw_attachments: Option<Vec<String>>,
+    ) -> Result<crate::tasks::TaskItem> {
+        let attachments = match raw_attachments {
+            Some(paths) => {
+                let root = std::path::PathBuf::from(&self.project(project_id)?.root_dir);
+                let grants = self.active_grants(project_id);
+                Some(crate::tasks::resolve_attachments(&root, &grants, &paths)?)
+            }
+            None => None,
+        };
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::update_task_full(project, task_id, text, auto_submit, attachments)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    /// Record the sandbox path after the dispatcher copies an outside attachment in.
+    pub fn set_task_attachment_sandbox_path(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        host_path: &str,
+        sandbox_path: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::set_attachment_sandbox_path(project, task_id, host_path, sandbox_path)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    /// Add the operator's accepted texts from an agent task suggestion (never auto-submit).
+    pub fn add_suggested_tasks(
+        &mut self,
+        project_id: &str,
+        texts: &[String],
+    ) -> Result<Vec<crate::tasks::TaskItem>> {
+        let added = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::add_suggested_tasks(project, texts)?
+        };
+        self.save()?;
+        Ok(added)
+    }
+
+    pub fn delete_task(&mut self, project_id: &str, task_id: &str) -> Result<bool> {
+        let removed = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::delete_task(project, task_id)?
+        };
+        if removed {
+            self.save()?;
+        }
+        Ok(removed)
+    }
+
+    pub fn move_task(&mut self, project_id: &str, task_id: &str, to_index: usize) -> Result<()> {
+        {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::move_task(project, task_id, to_index)?;
+        }
+        self.save()
+    }
+
+    pub fn mark_task_done(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::mark_done(project, task_id)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn complete_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        summary: Option<&str>,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::complete_task(project, task_id, summary)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn claim_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        agent: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::claim_task(project, task_id, agent)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn skip_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        reason: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::skip_task(project, task_id, reason)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn reopen_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::reopen_task(project, task_id)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn answer_task(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+        answer: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::answer_task(project, task_id, answer)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    pub fn mark_task_submitted(
+        &mut self,
+        project_id: &str,
+        task_id: &str,
+    ) -> Result<crate::tasks::TaskItem> {
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::mark_submitted(project, task_id)?
+        };
+        self.save()?;
+        Ok(task)
+    }
+
+    /// Apply an action a sandbox task tool filed in the task action spool.
+    ///
+    /// This goes through the same validation as the operator's own commands, except that
+    /// agent-added tasks are forced not to auto-submit; see [`crate::tasks::apply_action`].
+    pub fn apply_task_action(
+        &mut self,
+        project_id: &str,
+        action: &crate::tasks::TaskActionEnvelope,
+    ) -> Result<crate::tasks::TaskItem> {
+        let default_completion_policy = self.settings().task_completion_policy;
+        let task = {
+            let project = self.project_mut(project_id)?;
+            crate::tasks::apply_action(project, action, default_completion_policy)?
+        };
+        self.save()?;
+        Ok(task)
     }
 
     /// Per-project scratch space: spools, generated config, snapshots.
@@ -1897,18 +2171,22 @@ mod order_tests {
         let a = store.create_project("a", &workspace("a").to_string_lossy()).unwrap();
         let b = store.create_project("b", &workspace("b").to_string_lossy()).unwrap();
         let c = store.create_project("c", &workspace("c").to_string_lossy()).unwrap();
+        assert_eq!(
+            ids(&store),
+            vec![c.id.clone(), b.id.clone(), a.id.clone()],
+            "a newly created project goes to the top of the list"
+        );
+
+        store.move_project(&c.id, 2).expect("c to the end");
+        assert_eq!(ids(&store), vec![b.id.clone(), a.id.clone(), c.id.clone()]);
+
+        store.move_project(&a.id, 0).expect("a to the front");
         assert_eq!(ids(&store), vec![a.id.clone(), b.id.clone(), c.id.clone()]);
-
-        store.move_project(&a.id, 2).expect("a to the end");
-        assert_eq!(ids(&store), vec![b.id.clone(), c.id.clone(), a.id.clone()]);
-
-        store.move_project(&c.id, 0).expect("c to the front");
-        assert_eq!(ids(&store), vec![c.id.clone(), b.id.clone(), a.id.clone()]);
 
         let reloaded = Store::load(&dir).expect("reload");
         assert_eq!(
             ids(&reloaded),
-            vec![c.id, b.id, a.id],
+            vec![a.id, b.id, c.id],
             "the order is the file's order, so it has to be the file's order after a restart"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -1921,8 +2199,8 @@ mod order_tests {
         let a = store.create_project("a", &workspace("a").to_string_lossy()).unwrap();
         let b = store.create_project("b", &workspace("b").to_string_lossy()).unwrap();
 
-        store.move_project(&a.id, 99).expect("a drop past the last row means last");
-        assert_eq!(ids(&store), vec![b.id.clone(), a.id.clone()]);
+        store.move_project(&b.id, 99).expect("a drop past the last row means last");
+        assert_eq!(ids(&store), vec![a.id.clone(), b.id.clone()]);
 
         assert!(
             store.move_project("no-such-project", 0).is_err(),
@@ -1940,6 +2218,161 @@ mod order_tests {
 
         store.move_project(&a.id, 0).expect("move");
         assert_eq!(ids(&store), vec![a.id, b.id]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The task queue is ordinary additive project state: it survives a save/reload, and the
+/// state file without the field still loads as an empty queue.
+#[cfg(test)]
+mod task_tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-tasks-{name}-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        dir
+    }
+
+    fn workspace(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "deepsand-tasks-ws-{name}-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&dir).expect("workspace");
+        dir
+    }
+
+    #[test]
+    fn the_task_queue_round_trips_through_the_state_file() {
+        let dir = scratch("round-trip");
+        let mut store = Store::load(&dir).expect("store");
+        let project = store
+            .create_project("project", &workspace("project").to_string_lossy())
+            .unwrap();
+        assert!(store.tasks(&project.id).unwrap().is_empty());
+
+        let first = store.add_task(&project.id, "first task", true).unwrap();
+        let second = store.add_task(&project.id, "second task", false).unwrap();
+        let third = store.add_task(&project.id, "third task", true).unwrap();
+        let claimed = store
+            .claim_task(&project.id, &first.id, "agent-1")
+            .unwrap();
+        assert_eq!(claimed.claimed_by, "agent-1");
+        assert_eq!(claimed.status, crate::tasks::TaskStatus::Submitted);
+        store
+            .apply_task_action(
+                &project.id,
+                &crate::tasks::TaskActionEnvelope {
+                    v: 1,
+                    id: "taskact_ask_1".into(),
+                    action: "ask".into(),
+                    task_id: first.id.clone(),
+                    text: String::new(),
+                    question: "Which colour?".into(),
+                    agent: String::new(),
+                    summary: String::new(),
+                    reason: String::new(),
+                },
+            )
+            .unwrap();
+        store
+            .answer_task(&project.id, &first.id, "blue")
+            .unwrap();
+        store
+            .complete_task(&project.id, &second.id, Some("done cleanly"))
+            .unwrap();
+        store
+            .skip_task(&project.id, &third.id, "not needed after all")
+            .unwrap();
+
+        let reloaded = Store::load(&dir).expect("reload");
+        let tasks = reloaded.tasks(&project.id).expect("tasks");
+        assert_eq!(tasks.len(), 3);
+        assert_eq!(tasks[0].id, first.id);
+        assert_eq!(tasks[0].status, crate::tasks::TaskStatus::Pending);
+        assert_eq!(tasks[0].question, "Which colour?");
+        assert_eq!(tasks[0].answer, "blue");
+        assert!(tasks[0].auto_submit);
+        assert!(
+            tasks[0].claimed_by.is_empty(),
+            "answering a waiting task releases it for the next claim"
+        );
+        assert_eq!(tasks[1].id, second.id);
+        assert_eq!(tasks[1].status, crate::tasks::TaskStatus::Done);
+        assert_eq!(tasks[1].result, "done cleanly");
+        assert!(tasks[1].completed_at_ms.is_some());
+        assert_eq!(tasks[2].id, third.id);
+        assert_eq!(tasks[2].status, crate::tasks::TaskStatus::Done);
+        assert!(tasks[2].skipped);
+        assert_eq!(tasks[2].result, "not needed after all");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_global_task_completion_policy_gates_sandbox_completion_but_a_task_override_wins() {
+        let dir = scratch("completion-policy");
+        let mut store = Store::load(&dir).expect("store");
+        store.settings_mut().task_completion_policy =
+            crate::tasks::TaskCompletionPolicy::ImageApproval;
+        let project = store
+            .create_project("project", &workspace("completion-policy").to_string_lossy())
+            .unwrap();
+        let inherits = store.add_task(&project.id, "Inherits review", true).unwrap();
+        let silent = store
+            .add_task_with_policy(
+                &project.id,
+                "Explicit silent",
+                true,
+                Vec::new(),
+                Some(crate::tasks::TaskCompletionPolicy::Silent),
+            )
+            .unwrap();
+        store.claim_task(&project.id, &inherits.id, "lead").unwrap();
+        store.claim_task(&project.id, &silent.id, "lead").unwrap();
+        let complete = |task_id: &str| crate::tasks::TaskActionEnvelope {
+            v: 1,
+            id: "taskact_complete_policy".into(),
+            action: "complete".into(),
+            task_id: task_id.to_string(),
+            text: String::new(),
+            question: String::new(),
+            agent: String::new(),
+            summary: "done".into(),
+            reason: String::new(),
+        };
+
+        let err = store
+            .apply_task_action(&project.id, &complete(&inherits.id))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("image approval"), "{err}");
+        assert!(err.contains("task_review"), "{err}");
+        assert_eq!(
+            store.tasks(&project.id).unwrap()[0].status,
+            crate::tasks::TaskStatus::Submitted,
+            "a refused completion must leave the task claimed and open"
+        );
+
+        let done = store
+            .apply_task_action(&project.id, &complete(&silent.id))
+            .unwrap();
+        assert_eq!(done.status, crate::tasks::TaskStatus::Done);
+
+        store
+            .set_task_completion_policy(
+                &project.id,
+                &inherits.id,
+                Some(crate::tasks::TaskCompletionPolicy::Silent),
+            )
+            .unwrap();
+        let done = store
+            .apply_task_action(&project.id, &complete(&inherits.id))
+            .unwrap();
+        assert_eq!(done.status, crate::tasks::TaskStatus::Done);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

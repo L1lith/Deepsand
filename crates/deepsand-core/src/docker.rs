@@ -864,6 +864,7 @@ impl Docker {
         // than from Docker Desktop's settings file, so it is right for the WSL backend, a native
         // daemon and a Windows VM alike.
         status.memory_mb = info_json.as_deref().and_then(parse_engine_memory_mb);
+        status.cpus = info_json.as_deref().and_then(parse_engine_cpus);
         status.image_present = tags
             .as_deref()
             .map(|listing| {
@@ -2663,6 +2664,17 @@ pub fn parse_engine_memory_mb(json: &str) -> Option<u64> {
     (mb > 0).then_some(mb)
 }
 
+/// The engine's logical CPU count, out of `docker info --format '{{json .}}'`.
+///
+/// `NCPU` is the number of processors Docker sees inside its VM. It is shown beside the VM's
+/// memory so a project capped at two CPUs can be compared with what is actually available.
+/// Missing or zero is unknown, not zero CPUs.
+pub fn parse_engine_cpus(json: &str) -> Option<u32> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    let ncpu = value.get("NCPU")?.as_u64()?;
+    u32::try_from(ncpu).ok().filter(|count| *count > 0)
+}
+
 /// How long a build may produce no output at all before it is stopped.
 ///
 /// Generous on purpose: this is not a timeout on the work, it is a limit on silence, and every
@@ -3317,6 +3329,17 @@ mod probe_parsing_tests {
         assert_eq!(parse_engine_memory_mb("{}"), None);
         assert_eq!(parse_engine_memory_mb(r#"{"MemTotal":0}"#), None);
         assert_eq!(parse_engine_memory_mb("not json"), None);
+    }
+
+    /// The VM's CPU count is shown beside its RAM so a project limited to two CPUs can be
+    /// compared with what the engine actually offers. Missing or zero is unknown, not zero.
+    #[test]
+    fn the_engine_cpu_count_is_read_from_docker_info() {
+        let info = r#"{"OperatingSystem":"Docker Desktop","MemTotal":3079225344,"NCPU":6}"#;
+        assert_eq!(parse_engine_cpus(info), Some(6));
+        assert_eq!(parse_engine_cpus("{}"), None);
+        assert_eq!(parse_engine_cpus(r#"{"NCPU":0}"#), None);
+        assert_eq!(parse_engine_cpus("not json"), None);
     }
 }
 

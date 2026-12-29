@@ -1,30 +1,30 @@
 ---
-title: تحميل Deepsand
-description: قم بتنزيل أحدث إصدار من Deepsand لـ Windows أو macOS أو Linux.
+title: تنزيل Deepsand
+description: قم بتنزيل أحدث إصدار Deepsand لـ Windows، macOS أو Linux.
 ---
 
-# تحميل Deepsand
+# تنزيل Deepsand
 
-Deepsand متاح لـ Windows وmacOS وLinux. تكتشف الصفحة نظامك، ولكن يمكنك اختيار نظام أساسي آخر إذا كنت تقوم بالتنزيل لجهاز مختلف.
+Deepsand متاح لـ Windows، macOS وLinux. تكتشف الصفحة نظامك، ولكن يمكنك اختيار نظام أساسي آخر إذا كنت تقوم بالتنزيل لجهاز مختلف.
 
 <DownloadPicker />
 
 ## قبل التثبيت
 
-- يستخدم Deepsand Docker لتشغيل كل مشروع في وضع الحماية الخاص به. قم بتثبيت Docker Desktop على Windows أو macOS أو Docker Engine على Linux.
-- ستحتاج إلى مفتاح طراز API. [احصل على مفتاح DeepSeek API](./guide/deepseek-api)، أو استخدم مفتاح الموفر الموجود.
+- يستخدم Deepsand Docker لتشغيل كل مشروع في وضع الحماية الخاص به. قم بتثبيت Docker Desktop على Windows أو macOS، أو Docker Engine على Linux.
+- سوف تحتاج إلى نموذج API مفتاح. [احصل على مفتاح DeepSeek API](./guide/deepseek-api)، أو استخدم مفتاح الموفر الموجود.
 - يمكن أن يؤدي الإطلاق الأول إلى إنشاء صورة وضع الحماية، الأمر الذي قد يستغرق بضع دقائق.
 
 ## بعد التثبيت
 
-1. ابدأ تشغيل Deepsand.
-2. افتح **إعدادات** واحفظ مفتاح API للطراز الخاص بك.
+1. ابدأ Deepsand.
+2. افتح **الإعدادات → بيانات الاعتماد** واحفظ مفتاح النموذج API.
 3. قم بإنشاء مشروع واختيار دليل العمل الخاص به.
 4. اضغط على **يجري** لبدء وضع الحماية.
 
-اقرأ [ابدء](./guide/getting-started) للاطلاع على الإرشادات الكاملة للتشغيل الأول.
+اقرأ [ابدء](./guide/getting-started) للاطلاع على الإرشادات التفصيلية الكاملة للتشغيل لأول مرة.
 
 ## جميع الإصدارات
 
 إذا كان الإصدار الأخير لا يزال قيد النشر، أو كنت بحاجة إلى إصدار أقدم، فافتح ملف
-[صفحة إصدارات GitHub](https://github.com/L1lith/Deepsand/releases).
+[GitHub صفحة الإصدارات](https://github.com/L1lith/Deepsand/releases).

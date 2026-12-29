@@ -11,6 +11,7 @@
  */
 
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from "solid-js";
+import type { JSX } from "solid-js";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
@@ -36,32 +37,20 @@ import { dockerDetail, type AttachmentLargeFile } from "../lib/types";
 import { RestartDockerControl } from "./RestartDocker";
 import { Modal } from "./Dialogs";
 import { FolderDropDialog } from "./FolderDropDialog";
+import { activeTheme, terminalTheme } from "../lib/theme";
 
 /**
- * The pane's colours.
+ * The pane's colours come from the active app theme.
  *
- * A copy is assigned on every re-attach as well as at construction. `reset()` clears the
- * buffer and the parser but *not* the theme: `OSC 10`/`11`/`12` change the theme in place,
- * and a default colour is not something a program resets, so a terminal that was recoloured
- * stayed recoloured for the rest of the process. The backend now filters those sequences
- * before they can arrive (see `TerminalGuard`), and this is what recovers a pane that was
- * recoloured anyway -- switch project, or stop and start, and the colours come back without
+ * A copy is assigned on every re-attach as well as at construction, and again whenever the
+ * operator changes theme. `reset()` clears the buffer and the parser but *not* the theme:
+ * `OSC 10`/`11`/`12` change the theme in place, and a default colour is not something a
+ * program resets, so a terminal that was recoloured stayed recoloured for the rest of the
+ * process. The backend now filters those sequences before they can arrive (see
+ * `TerminalGuard`), and this is what recovers a pane that was recoloured anyway -- switch
+ * project, or stop and start, and the colours come back without
  * restarting the app.
  */
-const TERMINAL_THEME = {
-  background: "#0a0c11",
-  foreground: "#dfe3ee",
-  cursor: "#4d6bfe",
-  selectionBackground: "#2f365080",
-  black: "#1b1f2a",
-  red: "#ff6b6b",
-  green: "#3ddc97",
-  yellow: "#ffc857",
-  blue: "#4d6bfe",
-  magenta: "#c792ea",
-  cyan: "#5ad4e6",
-  white: "#e6e9f2",
-};
 
 /**
  * Highlight colours for the terminal find bar.
@@ -119,7 +108,7 @@ function isActivatableElement(element: Element | null): boolean {
   return element.getAttribute("role") === "button";
 }
 
-export function TerminalPane() {
+export function TerminalPane(props: { collapsedActions?: JSX.Element }) {
   let host!: HTMLDivElement;
   let term: Terminal | undefined;
   let fit: FitAddon | undefined;
@@ -151,6 +140,8 @@ export function TerminalPane() {
 
   /** True while a dragged file is over the terminal. */
   const [dropping, setDropping] = createSignal(false);
+  /** Middle-click autoscroll anchor, relative to the terminal wrapper; null when off. */
+  const [autoScroll, setAutoScroll] = createSignal<{ x: number; y: number } | null>(null);
   /** True while something is being copied into the sandbox. */
   const [attaching, setAttaching] = createSignal(false);
   /**
@@ -338,7 +329,10 @@ export function TerminalPane() {
       cursorBlink: true,
       scrollback: 8000,
       allowProposedApi: true,
-      theme: TERMINAL_THEME,
+      // Frutiger Aero leaves the terminal background transparent so the theme's bubbles
+      // and backdrop show through; the opaque themes still paint their own background.
+      allowTransparency: true,
+      theme: terminalTheme(activeTheme()),
     });
     fit = new FitAddon();
     term.loadAddon(fit);
@@ -612,38 +606,120 @@ export function TerminalPane() {
     };
     host.addEventListener("paste", onPaste, true);
 
+    // Middle-click autoscroll, browser/Windows style: the click pins an anchor and moving the
+    // mouse above or below it scrolls the terminal viewport. The event is intercepted in the
+    // capture phase so xterm never receives the middle button and cannot start a selection or
+    // paste; any later click, Escape or blur stops it.
+    let autoScrollFrame = 0;
+    let autoScrollPointer = { x: 0, y: 0 };
+    let autoScrollAnchor = 0;
+    let autoScrollAccumulator = 0;
+
+    function stopAutoScroll() {
+      if (autoScrollFrame) window.cancelAnimationFrame(autoScrollFrame);
+      autoScrollFrame = 0;
+      autoScrollAccumulator = 0;
+      setAutoScroll(null);
+    }
+
+    function tickAutoScroll() {
+      autoScrollFrame = 0;
+      if (!autoScroll() || !term) return;
+      const delta = autoScrollPointer.y - autoScrollAnchor;
+      const deadZone = 10;
+      if (Math.abs(delta) > deadZone) {
+        const direction = delta > 0 ? 1 : -1;
+        const speed = Math.min(3, 0.25 + (Math.abs(delta) - deadZone) / 120);
+        autoScrollAccumulator += direction * speed;
+        const lines = Math.trunc(autoScrollAccumulator);
+        if (lines !== 0) {
+          term.scrollLines(lines);
+          autoScrollAccumulator -= lines;
+        }
+      } else {
+        autoScrollAccumulator = 0;
+      }
+      autoScrollFrame = window.requestAnimationFrame(tickAutoScroll);
+    }
+
+    function startAutoScroll(clientX: number, clientY: number) {
+      const wrap = host.closest(".terminal-wrap") ?? host;
+      const rect = wrap.getBoundingClientRect();
+      autoScrollPointer = { x: clientX, y: clientY };
+      autoScrollAnchor = clientY;
+      autoScrollAccumulator = 0;
+      setAutoScroll({ x: clientX - rect.left, y: clientY - rect.top });
+      autoScrollFrame = window.requestAnimationFrame(tickAutoScroll);
+    }
+
+    const onAutoScrollMouseDown = (event: MouseEvent) => {
+      if (event.button === 1) {
+        const rect = host.getBoundingClientRect();
+        const inside =
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom;
+        if (inside) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (autoScroll()) stopAutoScroll();
+          else startAutoScroll(event.clientX, event.clientY);
+          return;
+        }
+      }
+      if (autoScroll()) stopAutoScroll();
+    };
+    const onAutoScrollMouseMove = (event: MouseEvent) => {
+      if (!autoScroll()) return;
+      autoScrollPointer = { x: event.clientX, y: event.clientY };
+    };
+    const onAutoScrollKey = (event: KeyboardEvent) => {
+      if (!autoScroll() || event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopAutoScroll();
+    };
+    const onAutoScrollBlur = () => stopAutoScroll();
+    window.addEventListener("mousedown", onAutoScrollMouseDown, true);
+    window.addEventListener("mousemove", onAutoScrollMouseMove, true);
+    window.addEventListener("keydown", onAutoScrollKey, true);
+    window.addEventListener("blur", onAutoScrollBlur);
+
     // Dropped files: Tauri hands over the paths, so the pane has to say whether the drop landed
     // on it. Positions arrive in physical pixels, which is why they are scaled before being
-    // compared with a layout rectangle.
+    // compared with a layout rectangle. A drop only belongs to the terminal when the pointer is
+    // over the terminal surface itself and no other drop target -- a task attachment zone, or a
+    // modal layer -- owns the point.
+    const dropBelongsToAnotherTarget = (x: number, y: number): boolean => {
+      if (overlayOwnsKeyboard()) return true;
+      const element = document.elementFromPoint(x, y);
+      return Boolean(element?.closest("[data-drop-owner]"));
+    };
     let unlistenDrop: (() => void) | undefined;
     void api
       .onDragDrop((payload) => {
-        // A presentation is a modal layer above the terminal. It owns file drops while it is
-        // open; otherwise a drop on one of its fields would also be typed into the agent's
-        // prompt underneath it.
-        if (document.querySelector(".presentation-layer")) {
-          setDropping(false);
-          return;
-        }
         if (payload.kind === "leave") {
           setDropping(false);
           return;
         }
-        // A drop on this window is a drop on the terminal: there is one terminal pane per
-        // window, so the position decides whether the drop hint is lit, never whether the
-        // files are taken. Requiring the pointer to land inside the pane meant a drop anywhere
-        // else did nothing at all, and said nothing about it.
         const wrap = host.closest(".terminal-wrap") ?? host;
         const rect = wrap.getBoundingClientRect();
         const scale = window.devicePixelRatio || 1;
         const x = payload.x / scale;
         const y = payload.y / scale;
-        const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        const inside =
+          x >= rect.left &&
+          x <= rect.right &&
+          y >= rect.top &&
+          y <= rect.bottom &&
+          !dropBelongsToAnotherTarget(x, y);
         if (payload.kind === "over") {
           setDropping(inside);
           return;
         }
         setDropping(false);
+        if (!inside) return;
         void attachDroppedPaths(payload.paths);
       })
       .then((unlisten) => {
@@ -678,6 +754,11 @@ export function TerminalPane() {
       window.cancelAnimationFrame(firstFit);
       if (fitFrame !== undefined) window.cancelAnimationFrame(fitFrame);
       if (settle !== undefined) window.clearTimeout(settle);
+      stopAutoScroll();
+      window.removeEventListener("mousedown", onAutoScrollMouseDown, true);
+      window.removeEventListener("mousemove", onAutoScrollMouseMove, true);
+      window.removeEventListener("keydown", onAutoScrollKey, true);
+      window.removeEventListener("blur", onAutoScrollBlur);
       window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("keydown", onWindowKeyDown, true);
       host.removeEventListener("paste", onPaste, true);
@@ -896,6 +977,13 @@ export function TerminalPane() {
    */
   const selectedProjectId = createMemo(() => project()?.id);
 
+  // Recolour xterm in place when the theme changes; this is a palette change, not a reset.
+  createEffect(() => {
+    const theme = activeTheme();
+    if (!term) return;
+    term.options.theme = terminalTheme(theme);
+  });
+
   createEffect(() => {
     const projectId = selectedProjectId();
     const activeMode = mode();
@@ -904,7 +992,7 @@ export function TerminalPane() {
     // pane recoloured by a sequence from before this guard existed would otherwise stay
     // recoloured. Assigning the theme is what makes Stop/Run and a project switch a way
     // back, rather than an app restart.
-    term.options.theme = { ...TERMINAL_THEME };
+    term.options.theme = terminalTheme(activeTheme());
     // Keep the modes on a switch too: the project being switched to may already have a CLI
     // running, and it asked for bracketed paste on a screen this reset is about to erase.
     resetKeepingInputModes();
@@ -1347,6 +1435,18 @@ export function TerminalPane() {
     <div class="panel-flush">
       <div class="terminal-wrap" classList={{ "terminal-dropping": dropping() }}>
         <div class="terminal-host" ref={host} />
+        <Show when={autoScroll()}>
+          {(point) => (
+            <div
+              class="terminal-autoscroll-indicator"
+              style={{ left: `${point().x}px`, top: `${point().y}px` }}
+              aria-label={t("terminal.autoscrollHint")}
+              title={t("terminal.autoscrollHint")}
+            >
+              <span aria-hidden="true">↕</span>
+            </div>
+          )}
+        </Show>
         <Show when={!project()?.running}>
           <div class="terminal-overlay">
             <Show
@@ -1555,7 +1655,11 @@ export function TerminalPane() {
         class="queue-note"
         classList={{ "queue-note-idle": project()?.idlePaused === true || waking() }}
       >
+        <Show when={props.collapsedActions}>
+          <div class="queue-note-leading">{props.collapsedActions}</div>
+        </Show>
         <span
+          class="queue-note-status"
           title={
             waking()
               ? undefined

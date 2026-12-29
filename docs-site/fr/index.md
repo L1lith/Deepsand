@@ -4,7 +4,7 @@ hero:
   name: Deepsand
   text: Laissez l'IA vous aider avec votre code sans lui confier tout votre ordinateur.
   tagline: >-
-    Deepsand donne à un assistant de codage IA son propre espace de travail sécurisé et privé. Il
+    Deepsand offre à un assistant de codage IA son propre espace de travail sécurisé et privé. Il
     peut voir le projet que vous choisissez, demander avant d'accéder à autre chose et laisser le
     reste de vos fichiers tranquille.
   actions:
@@ -35,7 +35,7 @@ features:
     details: >-
       Créez un projet, appuyez sur Exécuter et travaillez avec l'assistant dans le terminal intégré.
       Vous n'avez pas besoin de connaître les commandes du terminal pour démarrer ; Deepsand gère le
-      conteneur et le guide explique les commandes DeepCode que vous utiliserez réellement.
+      conteneur, et le guide explique les commandes DeepCode que vous utiliserez réellement.
   - title: Pour débutants et experts
     details: >-
       Commencez par le flux guidé. Explorez les modèles, les outils, les règles réseau, la piste
@@ -47,30 +47,44 @@ features:
   - title: Voyez ce que l'assistant a fait
     details: >-
       Lorsque vous activez les aperçus, DeepCode peut afficher une page statique, une capture
-      d'écran ou un carrousel d'images dans la fenêtre de l'application, avec des boutons
-      facultatifs, des champs de texte ou un court formulaire de question. Un aperçu ne peut pas
-      exécuter de code ni accorder l'accès, et un aperçu sans réponse est restauré lors de
-      l'exécution suivante.
+      d'écran ou un carrousel d'images dans la fenêtre de l'application, avec des boutons en option,
+      des champs de texte ou un court formulaire de questions. Un aperçu ne peut pas exécuter de
+      code ni accorder l'accès, et un aperçu sans réponse est restauré lors de l'exécution suivante.
   - title: Pars quand tu le penses
     details: >-
       Le menu d'alimentation contient Quitter vers le bureau. Il supprime l'icône de la barre
       d'état, ferme la fenêtre et arrête les bacs à sable, afin qu'aucune copie cachée ne reste.
+  - title: Approuver le travail terminé
+    details: >-
+      Lorsqu'une image termine une tâche, Deepsand affiche ses propres boutons Marquer la tâche
+      terminée et Marquer la tâche non terminée. L'assistant ne peut pas changer leurs étiquettes ou
+      leurs couleurs. Vous pouvez exiger l’approbation de l’image globalement ou pour une seule
+      tâche.
+  - title: Une file d'attente de tâches et des assistants
+    details: >-
+      Écrivez des tâches dans l'onglet Tâches, joignez des fichiers, choisissez l'envoi automatique
+      et regardez l'agent et ses sous-agents travailler dans l'onglet Agents. La file d'attente
+      contient des données pour l'agent, jamais d'accès supplémentaire.
+  - title: Personnalisez Deepsand
+    details: >-
+      Choisissez parmi sept thèmes, ajustez la vitesse d'animation et activez des effets sonores
+      facultatifs pour les demandes, les présentations, les constructions et les échecs.
 ---
 
 ## A quoi ça ressemble
 
 <AppScreenshot>
-La fenêtre principale : vos projets à gauche, le terminal DeepCode à droite et le statut Docker, le modèle et le contrôle d'exécution en haut. Il s'agit de l'application elle-même, dans cette langue.
+La fenêtre principale : vos projets à gauche, la borne DeepCode à droite, et le statut Docker, modèle et contrôle Exécuter en haut. Il s'agit de l'application elle-même, dans cette langue.
 </AppScreenshot>
 
 ## Trouver le bon point de départ
 
-**Nouveau dans le codage ou nouveau dans les outils d'IA ?** Lire [Qu'est-ce que Deepsand ?](./guide/what-is-deepsand). Il explique l'idée dans un langage simple et montre quand elle est utile.
+**Nouveau dans le codage ou nouveau dans les outils d'IA ?** Lisez [Qu'est-ce que Deepsand ?](./guide/what-is-deepsand). Il explique l'idée dans un langage simple et montre quand elle est utile.
 
 **Prêt à l'essayer ?** [Installez Deepsand et créez votre premier projet](./guide/getting-started).
 
-**À l'aise avec Docker, les terminaux et les modèles de menaces ?** Accédez directement à [Sous le capot](./guide/for-developers) pour connaître l'architecture et les limites de sécurité.
+**À l'aise avec Docker, les terminaux et les modèles de menace ?** Accédez directement à [Sous le capot](./guide/for-developers) pour connaître l'architecture et les limites de sécurité.
 
-**Vous recherchez des aperçus, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
+**Vous recherchez des aperçus, des revues de tâches, des sous-agents, des thèmes, des sons, la barre d'état, des mises à jour ou un accès à distance ?** Voir [Fonctionnalités du bureau](./guide/desktop).
 
 **Besoin d'une réponse rapide ?** Vérifiez le [questions fréquemment posées](./guide/faq).

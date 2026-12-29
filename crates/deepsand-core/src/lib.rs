@@ -22,8 +22,10 @@ pub mod cli;
 pub mod broker;
 pub mod covered;
 pub mod credentials;
+pub mod agents;
 pub mod deepcode_state;
 pub mod deepseek_pricing;
+pub mod diagnostics;
 pub mod disk;
 pub mod docker;
 pub mod docker_memory;
@@ -48,6 +50,7 @@ pub mod session;
 pub mod secrets;
 pub mod settings;
 pub mod store;
+pub mod tasks;
 pub mod toolcache;
 pub mod tools;
 

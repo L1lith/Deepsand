@@ -47,7 +47,7 @@ The key is usually shown only once. Treat it like a password: anyone who has it 
 ## 4. Save the key in Deepsand
 
 1. Open Deepsand.
-2. Open **Settings**.
+2. Open **Settings → Credentials**.
 3. Find the **API key** field under default credentials.
 4. Paste the key.
 5. Select **Save key**.
@@ -60,8 +60,8 @@ The app-wide key is used when neither the host DeepCode configuration nor a proj
 
 If you already have an API key, you do not need to create a DeepSeek account.
 
-- To use it for every project, open **Settings**, enter the key in the **API key** field, and save it.
-- To use a different endpoint or model, also set the base URL and model in **Settings** or in the project's own credentials.
+- To use it for every project, open **Settings → Credentials**, enter the key in the **API key** field, and save it.
+- To use a different endpoint or model, also set the base URL and model in **Settings → Credentials** or in the project's own credentials.
 - To keep a key only for one project, open that project's settings and enter it there instead.
 
 The provider must expose an API that the DeepCode CLI can call. If you are using a non-DeepSeek provider, enter its base URL and model name rather than the DeepSeek defaults.
@@ -77,7 +77,7 @@ When a project resolves to DeepSeek's own endpoint, Deepsand shows a **DeepSeek 
 - **The key is rejected:** create a new key on the platform and replace the stored one.
 - **The balance is empty:** add credit to the API account. A chat subscription does not automatically fund API usage.
 - **The assistant cannot reach the provider:** check the project's network mode and allowlist. The model endpoint must be reachable.
-- **You want to remove the key:** open **Settings** and select **Remove key**.
+- **You want to remove the key:** open **Settings → Credentials** and select **Remove key**.
 
 ## Related pages
 

@@ -33,6 +33,12 @@ features:
     details: When you enable previews, DeepCode can show a static page, a screenshot or a carousel of images in the app window, with optional buttons, text fields or a short question form. A preview cannot run code or grant access, and an unanswered one is restored on the next Run.
   - title: Leave when you mean it
     details: The power menu has Quit to Desktop. It removes the tray icon, closes the window and stops the sandboxes, so no hidden copy stays behind.
+  - title: Approve finished work
+    details: When an image finishes a task, Deepsand shows its own Mark task complete and Mark task not complete buttons. The assistant cannot change their labels or colours. You can require image approval globally or for one task.
+  - title: A task queue and helpers
+    details: Write tasks in the Tasks tab, attach files, choose auto-send and watch the agent and its subagents work in the Agents tab. The queue is data for the agent, never extra access.
+  - title: Make Deepsand yours
+    details: Pick from seven themes, adjust animation speed, and turn on optional sound effects for requests, presentations, builds and failures.
 ---
 
 ## What it looks like
@@ -49,6 +55,6 @@ The main window: your projects on the left, the DeepCode terminal on the right, 
 
 **Comfortable with Docker, terminals, and threat models?** Go straight to [Under the hood](./guide/for-developers) for the architecture and security boundary.
 
-**Looking for previews, the tray, updates or remote access?** See [Desktop features](./guide/desktop).
+**Looking for previews, task reviews, subagents, themes, sounds, the tray, updates or remote access?** See [Desktop features](./guide/desktop).
 
 **Need a quick answer?** Check the [frequently asked questions](./guide/faq).

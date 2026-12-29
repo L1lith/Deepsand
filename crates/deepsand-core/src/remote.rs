@@ -346,6 +346,10 @@ pub fn requirement(command: &str) -> Option<(Capability, Option<&'static str>)> 
         "docker_status" => (View, None),
         "list_projects" => (View, None),
         "get_project" => (View, Some("projectId")),
+        "project_diagnostics" => (View, Some("projectId")),
+        "list_tasks" => (View, Some("projectId")),
+        "list_agents" => (View, Some("projectId")),
+        "agent_feed" => (View, Some("projectId")),
         "session_status" => (View, Some("projectId")),
         "list_grants" => (View, Some("projectId")),
         "audit_log" => (View, Some("projectId")),
@@ -368,6 +372,24 @@ pub fn requirement(command: &str) -> Option<(Capability, Option<&'static str>)> 
         "restart_session" => (Control, Some("projectId")),
         "write_to_session" => (Control, Some("projectId")),
         "resize_session" => (Control, Some("projectId")),
+        // The task queue is how a remote operator drives what the agent works on next, so
+        // changing or sending tasks travels with control rather than with viewing.
+        "add_task" => (Control, Some("projectId")),
+        "set_task_completion_policy" => (Control, Some("projectId")),
+        "update_task" => (Control, Some("projectId")),
+        "probe_task_attachments" => (Control, Some("projectId")),
+        "delete_task" => (Control, Some("projectId")),
+        "move_task" => (Control, Some("projectId")),
+        "mark_task_done" => (Control, Some("projectId")),
+        "reopen_task" => (Control, Some("projectId")),
+        "answer_task" => (Control, Some("projectId")),
+        "submit_task" => (Control, Some("projectId")),
+        "list_task_suggestions" => (View, Some("projectId")),
+        "accept_task_suggestions" => (Control, Some("projectId")),
+        "dismiss_task_suggestion" => (Control, Some("projectId")),
+        // Switching which agent the terminal displays changes the shared terminal's focused
+        // session for everyone watching it, so it travels with control rather than viewing.
+        "focus_agent" => (Control, Some("projectId")),
 
         // --- widening the boundary -----------------------------------------
         "answer_request" => (GrantPermissions, None),

@@ -194,6 +194,8 @@ function PresentationCard(props: { presentation: PresentationView }) {
   const fieldActions = createMemo(() =>
     props.presentation.actions.filter((action) => action.kind !== "button"),
   );
+  /** Host-owned task decision; labels and colours come from Deepsand, never the agent. */
+  const taskReview = () => props.presentation.taskReview;
 
   function setValue(action: PresentationActionView, value: string) {
     setValues((current) => ({ ...current, [action.id]: value }));
@@ -474,7 +476,11 @@ function PresentationCard(props: { presentation: PresentationView }) {
     }
   }
 
-  async function answer(status: "submitted" | "closed" | "blocked", actionId?: string) {
+  async function answer(
+    status: "submitted" | "closed" | "blocked",
+    actionId?: string,
+    taskReviewOutcome?: "complete" | "not_complete",
+  ) {
     // The successful answer removes this presentation from the store, and that can happen
     // before the command's promise settles. Capture what the toast needs first: reading
     // `props.presentation` after the await is reading a component that has been unmounted.
@@ -493,6 +499,7 @@ function PresentationCard(props: { presentation: PresentationView }) {
         actionId: actionId ?? null,
         values: status === "submitted" ? values() : {},
         imageIndex,
+        taskReview: status === "submitted" ? (taskReviewOutcome ?? null) : null,
       });
       if (status === "blocked") {
         toast(
@@ -841,7 +848,12 @@ function PresentationCard(props: { presentation: PresentationView }) {
             </div>
           </Show>
 
-          <Show when={buttonActions().length > 0 || fieldActions().length > 0}>
+          <Show
+            when={
+              buttonActions().length > 0 ||
+              (fieldActions().length > 0 && !taskReview())
+            }
+          >
             <div class="presentation-actions">
               <For each={buttonActions()}>
                 {(action) => (
@@ -864,6 +876,40 @@ function PresentationCard(props: { presentation: PresentationView }) {
                 </button>
               </Show>
             </div>
+          </Show>
+
+          <Show when={taskReview()}>
+            {(review) => (
+              <div class="presentation-task-review">
+                <div class="presentation-task-review-head">
+                  <span class="presentation-task-review-label">
+                    {t("presentation.taskReviewTitle")}
+                  </span>
+                  <span class="presentation-task-review-task" title={review().taskTitle}>
+                    {review().taskTitle}
+                  </span>
+                </div>
+                <span class="hint">{t("presentation.taskReviewHint")}</span>
+                <div class="presentation-task-review-actions">
+                  <button
+                    class="btn presentation-task-complete"
+                    type="button"
+                    disabled={busy()}
+                    onClick={() => void answer("submitted", undefined, "complete")}
+                  >
+                    {t("presentation.taskComplete")}
+                  </button>
+                  <button
+                    class="btn presentation-task-incomplete"
+                    type="button"
+                    disabled={busy()}
+                    onClick={() => void answer("submitted", undefined, "not_complete")}
+                  >
+                    {t("presentation.taskNotComplete")}
+                  </button>
+                </div>
+              </div>
+            )}
           </Show>
         </div>
       </section>

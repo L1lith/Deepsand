@@ -31,9 +31,9 @@ npm run app:dev         # app with hot reload
 | `npm run pin:deepcode` | resolve npm's `latest` for the contained CLI and write `runtime/deepcode-version.txt` atomically. Run before a release, then commit the pin |
 | `npm run pin:deepcode:check` | fail if the committed pin is not npm's `latest`. The release workflow runs this before any artifact is built |
 | `npm run clean:dev` | `cargo clean --profile dev` — reclaims accumulated debug artifacts without touching the release build |
-| `npm run test:bridge` | 55 checks of the MCP bridge against a simulated spool |
+| `npm run test:bridge` | 141 checks of the MCP bridge against a simulated spool |
 | `npm run test:ink-patch` | the Ink renderer patch's own claims: applying it twice, refusing a shape it does not know, and — against a fake terminal — one viewport per repaint, no scrollback wipe, no scrolling, nothing lost. Also run at image build time; part of `npm test` so it cannot rot |
-| `npm run test:mentions-patch` | the mention-index patch's claims: applying it twice, refusing a shape it does not know, and — running the scanner out of the file being patched — real source found, `.github` found, a vendored `.toolchain` and a hidden symlink not. Also run at image build time (after the apply, because it measures the result) |
+| `npm run test:mentions-patch` | the mention-index patch's claims: applying it twice, refusing a shape it does not know, a lazy cached refresh instead of a scan on every mount/busy transition, binary assets skipped, and — running the scanner out of the file being patched — real source found, `.github` found, a vendored `.toolchain` and a hidden symlink not. Also run at image build time (after the apply, because it measures the result) |
 | `npm run test:footer-patch` | the busy-footer patch's claims: applying it twice, refusing a shape it does not know, and — compiling the patched function from the text that will be written — a 40-line command comes out as one line. Also run at image build time |
 | `npm run test:activity-patch` | the activity-report patch's claims: the injected effect writes a valid idle/busy report to a temporary directory, applying it twice is a no-op, and an unrecognised bundle is refused. Also run at image build time |
 | `npm run test:prompt-input-patch` | the prompt-input patch's claims: the patched history hook restores an unsent draft across Up and Down even in one render tick, Ctrl+Delete parses as delete+ctrl for xterm's `3;5~` and modifyOtherKeys forms, and the prompt and question branches use word deletion. Also run at image build time |
@@ -91,6 +91,8 @@ npm run app:dev         # app with hot reload
 | `runtime/bin/patch-deepcode-ink.mjs` | Disables Ink's overflow/fullscreen clear (which wipes the scrollback and rewrites the whole conversation) at image build time. |
 | `runtime/bin/patch-deepcode-mentions.mjs` | Builds the `@`-mention index after the first frame instead of during it, and skips hidden directories. |
 | `runtime/bin/patch-deepcode-footer.mjs` | Collapses a running command to one footer line and keeps `esc to interrupt` visible, so a heredoc cannot push the prompt input off the screen. |
+| `runtime/bin/patch-deepcode-update-dialogue.mjs` | Disables DeepCode's own npm update check and pre-TUI version upgrade dialogue; the CLI is pinned in the image and can never update itself. |
+| `runtime/bin/patch-deepcode-mcp-status.mjs` | Defers DeepCode 0.8's MCP status callback until the App's `sessionManager` is initialized, preventing a before-first-frame `ReferenceError` crash loop whenever an MCP server (always, Deepsand's bridge) is configured. |
 
 ## The invariants
 
@@ -443,9 +445,26 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   `policy::plan_run`; do not derive a second ceiling elsewhere. The test that matters is
   `a_container_limit_is_never_larger_than_the_engines_own_memory`, and the failure it prevents
   is an OOM kill of one container (exit 137, seconds) instead of a stalled VM (minutes).
+  `DockerStatus::cpus` carries `docker info`'s `NCPU` beside it, and the app caches both last-seen
+  engine values in `AppState` so `project_diagnostics` can show the fitted memory, `/tmp`, the
+  engine's memory and its CPU count without probing Docker on every dialog open. Project settings
+  and the Activity tab show those effective values and the reduction warning persistently, not
+  only in the plan preview; the start path also merges `plan.warnings` into the warnings it logs
+  and returns, because the fitted-limit and instruction-size notices previously lived only in the
+  plan preview.
   A conversation is memory too: DeepCode stores every image the model reads as base64 in the
   session, so `runtime/bin/entrypoint.sh` caps its request-dumping error log and warns when the
   session volume is large enough that resuming it will not fit.
+* **A huge project instruction file is a per-turn tax, so the app measures it.** DeepCode loads
+  the active `<project>/.deepcode/AGENTS.md` (preferred) or `<project>/AGENTS.md` into every model
+  request, and either file replaces the generated instructions Deepsand installs. A project with a
+  481 KB `AGENTS.md` therefore carries roughly 120,000 extra estimated tokens on every turn.
+  `deepsand_core::diagnostics::instructions` applies DeepCode's own precedence, estimates tokens
+  at `bytes / 4`, and warns over `INSTRUCTION_WARN_BYTES` (64 KiB); the warning reaches the start
+  log, the plan preview, the add/import success flow, project settings and the Activity tab. The
+  diagnostic reads only metadata for files over 1 MiB rather than loading a huge file into the host
+  just to check for whitespace. Estimates are not tokenizer counts and must never be presented as
+  exact.
 * **The window is the app's lifetime, and the shutdown is bounded.** `shutdown_cleanup`
   runs when the window is destroyed, on the UI thread, and it shells out to Docker. Nothing
   on that path may be unbounded: with Docker Desktop restarting under it the call never
@@ -1185,18 +1204,23 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   carries a 31,000-file `.toolchain` and a 5,600-file `target/`, and nothing about it is
   session-specific except that every run pays it.
 
-  Two fixes, both in `runtime/bin/patch-deepcode-mentions.mjs`, and each is defensible alone.
+  Three fixes live in `runtime/bin/patch-deepcode-mentions.mjs`, and each is defensible alone.
   **Starting the index empty is enough**, because three lines below the initialiser upstream
-  already runs the same scan in a mount effect (`refreshFileMentionItems`) -- and again when the
-  agent goes idle and when a mention token first appears -- so the initialiser was doing the
-  same work a task too early, before Ink could paint. **And the walk must not descend into
-  dot-directories**: `.toolchain`, `.cargo`, `.venv`, `.npm` are tool state, and because the
-  cap is on *items* (20,000) a vendored toolchain consumed the budget so that `ui/` and
+  already runs the same scan in a mount effect (`refreshFileMentionItems`) -- so the initialiser
+  was doing the same work a task too early, before Ink could paint. **The walk must not descend
+  into dot-directories**: `.toolchain`, `.cargo`, `.venv`, `.npm` are tool state, and because
+  the cap is on *items* (20,000) a vendored toolchain consumed the budget so that `ui/` and
   `crates/` were never indexed at all -- `@` completion was slow *and* wrong. Hidden
   directories are skipped except the ones that hold source (`.github`, `.vscode`,
   `.devcontainer`, `.storybook`, `.well-known`, `.deepcode`, `.claude`); hidden *files* still
-  appear, so `.env.example` remains mentionable. The index is a completion aid, so this removes
-  nothing from the sandbox: the model can still read any path it names.
+  appear, so `.env.example` remains mentionable. **And the scan is lazy and cached**: upstream
+  reran it on mount and on every busy-to-idle transition, which on a bind mount is a full walk
+  after every turn; the patched refresh reuses a fresh cache for the same root, schedules a
+  scan through `setTimeout(0)` only when a mention token actually needs one, and clears the
+  cache on busy rather than walking again. Binary asset extensions (images, audio, video,
+  fonts, archives, PDF, executables, object/library files) are skipped too, since they consume
+  the 20,000-item budget without being useful `@` completions. The index is a completion aid,
+  so these removals take nothing from the sandbox: the model can still read any path it names.
 
   Measured after the patch, same image, same conversation, same workspace: the input box is on
   screen **within one second**, against ~90-120 before. The patch refuses a bundle whose shape
@@ -1367,6 +1391,108 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   makes a popup closed by an app crash or a window teardown reappear on the next Run. The
   activity patch is in `TUI_PATCHES`, has its own `npm run test:activity-patch`, and
   `runtime_revision` covers it because it lives under `runtime/bin/`.
+* **The task queue is operator state, and the agent may read and update it without widening
+  anything.** `Project::tasks` holds a bounded list (`crates/deepsand-core/src/tasks.rs`) with
+  four persisted states: `pending`, `submitted`, `waiting`, `done`. Additive fields
+  (`claimed_by`, `result`, `skipped`, `updated_at_ms`) are omitted when empty; `skipped` is a
+  flag on a `done` task rather than a new enum variant so older builds still parse the file and
+  never resend a skipped task. The Tasks tab lists ownership, skip state and bounded result
+  summaries.
+  The automatic dispatcher no longer pastes a task's text into the PTY. It writes one compact
+  **queue lead prompt** (counts plus coordination instructions, never task text), after the
+  whole agent tree is idle: `ready_for_task_dispatch` requires `promptReady`, no turn, and no
+  `waiting_for_agent` / active background subagents, using the same input hold, delivery
+  retries and acceptance check as a replay prompt. The agent reads the compact manifest with
+  `deepsand_tasks_list` and claims full task text with `deepsand_task_claim`; it can handle
+  simple/dependent tasks directly or delegate self-contained ones to DeepCode 0.8.0's built-in
+  `subagent` tool (each subagent has its own session and context, sees only its assignment,
+  and returns only its final reply), passing a short task-id assignment instead of the task
+  text. A `Waiting` task (the agent asked a question) is skipped; answering it returns it to
+  `pending` with `claimed_by` cleared, and the next lead prompt points at the answer through
+  the task list. A manual stop suppresses automatic dispatch until the operator uses Send now,
+  which sets a forced id in `AppState::task_forced` and names that task as the starter in the
+  prompt.
+  The agent reaches the list through `deepsand_tasks_list` (`state/tasks.json`, written
+  atomically by the host on every change and at start), `deepsand_task_claim`,
+  `deepsand_task_add`, `deepsand_task_complete` (with a bounded summary), `deepsand_task_skip`
+  (with a reason), and `deepsand_task_ask`. The mutating tools publish a small action file
+  under `requests/tasks/` — a subdirectory of the existing writable request mount, like the
+  activity report — and the broker watcher validates id, size and shape, applies it through
+  `Store::apply_task_action`, rewrites the snapshot before the result, writes the result under
+  `responses/tasks/`, and removes the action. Those are data operations, not requests: they
+  never surface a dialog, never freeze the sandbox, and never become a permission.
+  **A task can require image approval instead of allowing silent completion, per task or
+  through `AppSettings::task_completion_policy` (default `Silent`).** `TaskCompletionPolicy`
+  is `silent` or `image-approval`; `TaskItem::completion_policy` is the optional per-task
+  override (`None` inherits). `Store::apply_task_action` passes the global default into
+  `tasks::apply_action`, which refuses the sandbox's `deepsand_task_complete` when the
+  effective policy is `ImageApproval` and tells the agent to use `deepsand_show_image` with
+  `task_review: { task_id }` (the host applies the operator's click through `complete_task`
+  or `decline_task`, and `review_declined` blocks silent completion afterward regardless of
+  policy). The operator's own `mark_task_done` and the task-review buttons are host actions
+  and are not gated by the agent policy. `TaskSnapshot` carries `default_completion_policy`
+  plus each task's override so the bridge can show the effective rule; changing the global
+  setting resynchronises every project's task snapshot.
+  Agent-added tasks are forced to `auto_submit = false` so a model cannot start an unbounded
+  chain of turns; the operator queues them in the Tasks tab. **`deepsand_task_ask` is
+  deliberately non-blocking** and holds no popup: it parks the task as `waiting` and returns
+  immediately so the agent can continue another task while the operator answers in the Tasks
+  tab, and `deepsand_tasks_list` exposes the answer later. The existing permission and
+  presentation requests are unchanged: they still hold the sandbox until the operator
+  decides, which is the invariant that must not be traded away for this.
+  The activity report now carries `activeStatus`, `subagentsActive` and `contextTokens` so the
+  host holds task batches until `waiting_for_agent` clears, keeps the VM awake while children
+  run, and logs the main-session context size at dispatch. The generated `settings.json` always
+  writes `subagent` limits (defaults `maxDepth: 1`, `maxActiveSubagents: 8`), carrying valid
+  host `~/.deepcode/settings.json` values when the project inherits the host configuration.
+  Attachments are host paths stored on the task (`TaskItem::attachments`, additive and omitted
+  when empty). Workspace and grant paths resolve to a sandbox path immediately; anything outside
+  stays a host path, is stripped by `TaskSnapshot::for_sandbox`, and is copied into the sandbox
+  at dispatch by `prepare_task_attachments` through the existing file/folder attachment rules.
+  A task with an attachment that cannot be copied holds the queue and logs rather than sending
+  without it; the sandbox snapshot omits unresolved attachments and never carries a host path.
+  `deepsand_suggest_tasks` writes `requests/suggestions/<sug_...>.json` and returns immediately.
+  `TaskSuggestionsPanel` shows the operator a non-blocking card; accepting adds only the edited,
+  checked texts as pending tasks with `auto_submit = false`, and dismissing removes the file.
+  The host validates the shape with `tasks::parse_suggestion`; the sandbox cannot accept or
+  answer a suggestion, and it never becomes a permission or freezes the sandbox.
+  `runtime/skills/deepsand-tasks/SKILL.md` is always installed and the generated `AGENTS.md`
+  points at it; both cover the task queue and subagent delegation (claim by task id, give a
+  child a short assignment rather than pasting the task text, respect `maxDepth` and
+  `maxActiveSubagents`).
+* **Tabs are per-project view state, and drop targets are ownership boundaries.** `TerminalPane`
+  is still one persistent instance; the Terminal tab cannot be closed, Activity starts closed
+  for a project with no saved layout, every other tab closes from its hover X or right-click
+  **Close**, and the right-edge menu reopens closed tabs. Order, open set and active tab persist
+  under `deepsand.tabs.<projectId>` in localStorage; dragging a tab reorders it and switching
+  tabs never remounts the terminal. Middle-click in the terminal toggles a browser-style
+  autoscroll anchor driven by `term.scrollLines` and is intercepted before xterm, so it sends
+  no PTY bytes; a click, Escape or blur stops it. OS drops belong to the nearest
+  `[data-drop-owner]` (task rows, the new-task composer, the task-suggestion popup, modals):
+  `TerminalPane` ignores a drop outside its wrapper or over another owner, so a file dropped
+  anywhere but the terminal never types a path into the agent. New projects are inserted at
+  index 0 by `Store::create_project`.
+* **The Agents tab is a view of the one CLI process, never a second PTY.** DeepCode 0.8.0 runs
+  subagents as sessions inside one process and its terminal renders one active session, so
+  `patch-deepcode-agents.mjs` publishes the tree and bounded recent transcript feeds into
+  `requests/activity/agents.json` and `requests/activity/feeds/<sessionId>.json` (under the
+  scanner-ignored activity directory), and watches the host-written, sandbox-read-only
+  `state/agents/focus.json`. The focus watcher validates the target against
+  `sessionManager.listAgentTree` and calls the CLI's own `handleSelectSession`; it is a view
+  switch, never a permission. `Broker::read_agents_snapshot`/`read_agent_feed` treat the
+  sandbox-written data as untrusted: symlinks, oversized files, NULs, unsafe session ids and
+  mismatched feed ids are dropped, strings and event counts are capped, and `agents.rs` only
+  feeds the UI. The broker watcher emits `agents://changed` on a snapshot digest change rather
+  than a Docker call on a timer. The Agents tab draws the tree and read-only transcript panes;
+  `AgentsPanel` keeps its own pane list per project in localStorage and shows the terminal as a
+  dock using the **same** `TerminalPane` instance the Terminal tab mounts (hidden, never
+  unmounted), because a second xterm or PTY would reset the TUI and re-introduce the repaint
+  defects. Focusing an agent opens that dock and switches the shared CLI session; a native
+  question or permission prompt still belongs to the CLI/host dialog, not the pane. The focus
+  file is cleared at session start/stop, and the agents patch runs after the activity patch in
+  the Dockerfile and has its own self-test/apply/check plus `npm run test:agents-patch`. The
+  `runtime_files` shipped list and `TUI_PATCHES` include it, so `runtime_revision` moves when it
+  changes.
 * **The store lock is not re-entrant, and a synchronous command holds it on the UI thread.**
   `store(&state)` locks `AppState::store`, so calling it while a `MutexGuard` from the same
   thread is alive deadlocks instead of failing. The secret branch of `answer_request` did
@@ -1480,7 +1606,22 @@ These are load-bearing. Breaking one is how this project gets a CVE.
   the rootfs is read-only, and its own update prompt appears *inside the terminal* where it cannot
   be acted on -- so an image built weeks ago used to ask an unanswerable question, and following
   `latest` on every start meant a release could break on the day upstream changed a bundle the
-  patches target. The rule is now: `runtime/deepcode-version.txt` names one version, `cli.rs`
+  patches target. Pinning alone did not remove that prompt: upstream still runs its npm check and
+  renders the dialog before the TUI, where Deepsand is holding operator input for a startup replay.
+  `patch-deepcode-update-dialogue.mjs` therefore makes `promptForPendingUpdate` and
+  `checkForNpmUpdate` return immediately, and the image label records
+  `no-version-upgrade-dialogue`. DeepCode 0.8.0 also introduced a startup crash of its own:
+  `new SessionManager` calls `mcpManager.prepare()` synchronously, whose `onMcpStatusChanged`
+  callback reads the App's `const sessionManager` while its `useMemo` is still initializing.
+  Every Deepsand project configures the bridge as an MCP server, so the CLI died with
+  `ReferenceError: Cannot access 'sessionManager' before initialization` before the first
+  frame and the app's auto-restart looped forever. `patch-deepcode-mcp-status.mjs` wraps that
+  status read in `queueMicrotask` so it runs after the assignment (both the patched and the
+  unpatched shape are exercised by its self-test), and its apply/check are fail-closed and
+  part of `TUI_PATCHES`. A pinned CLI version must be launched once interactively with the
+  bridge configured before shipping -- `--help` and patch self-tests do not construct the
+  App and would never see this class of regression.
+  The rule is now: `runtime/deepcode-version.txt` names one version, `cli.rs`
   embeds it with `include_str!`, `cli::pinned_version()` is the only answer the start path uses,
   and `build_runtime_image_impl` refuses to build without it. The file is part of
   `runtime_revision` and of `runtime_files`, so changing the pin changes the image tag and an

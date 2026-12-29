@@ -20,7 +20,7 @@ features:
   - title: Kerjakan proyek nyata
     details: >-
       Mintalah perbaikan bug, fitur baru, tes, atau penjelasan sederhana dalam bahasa Inggris.
-      DeepCode berfungsi di proyek yang Anda pilih, dengan alat yang dibutuhkan.
+      DeepCode berfungsi pada proyek yang Anda pilih, dengan alat yang dibutuhkan.
   - title: Jaga privasi komputer Anda yang lain
     details: >-
       Dokumen, foto, kata sandi, dan proyek Anda lainnya tidak ada di dalam ruang kerja. DeepCode
@@ -32,7 +32,7 @@ features:
   - title: Terminal yang dipandu, bukan keahlian terminal
     details: >-
       Buat proyek, tekan Jalankan, dan bekerja dengan asisten di terminal bawaan. Anda tidak perlu
-      mengetahui perintah terminal untuk memulai; Deepsand menangani container, dan panduan ini
+      mengetahui perintah terminal untuk memulai; Deepsand menangani wadahnya, dan panduan ini
       menjelaskan perintah DeepCode yang sebenarnya akan Anda gunakan.
   - title: Untuk pemula dan ahli
     details: >-
@@ -44,20 +44,33 @@ features:
       yang dapat dan tidak dapat dijangkau oleh kotak pasir.
   - title: Lihat apa yang dibuat asistennya
     details: >-
-      Saat Anda mengaktifkan pratinjau, DeepCode dapat menampilkan halaman statis, tangkapan layar,
-      atau carousel gambar di jendela aplikasi, dengan tombol opsional, bidang teks, atau formulir
+      Saat Anda mengaktifkan pratinjau, DeepCode dapat menampilkan halaman statis, tangkapan layar
+      atau carousel gambar di jendela aplikasi, dengan tombol opsional, bidang teks atau formulir
       pertanyaan singkat. Pratinjau tidak dapat menjalankan kode atau memberikan akses, dan
       pratinjau yang belum terjawab akan dipulihkan pada Proses berikutnya.
   - title: Tinggalkan saat Anda bersungguh-sungguh
     details: >-
       Menu daya memiliki Keluar ke Desktop. Ini menghilangkan ikon baki, menutup jendela dan
       menghentikan kotak pasir, sehingga tidak ada salinan tersembunyi yang tertinggal.
+  - title: Menyetujui pekerjaan yang sudah selesai
+    details: >-
+      Saat gambar menyelesaikan tugas, Deepsand menampilkan tombol Tandai tugas selesai dan Tandai
+      tugas belum selesai. Asisten tidak dapat mengubah label atau warnanya. Anda dapat meminta
+      persetujuan gambar secara global atau untuk satu tugas.
+  - title: Antrian tugas dan pembantu
+    details: >-
+      Tulis tugas di tab Tugas, lampirkan file, pilih kirim otomatis, dan lihat agen serta
+      subagennya bekerja di tab Agen. Antrian adalah data untuk agen, bukan akses tambahan.
+  - title: Jadikan Deepsand milik Anda
+    details: >-
+      Pilih dari tujuh tema, sesuaikan kecepatan animasi, dan aktifkan efek suara opsional untuk
+      permintaan, presentasi, pembuatan, dan kegagalan.
 ---
 
 ## Seperti apa bentuknya
 
 <AppScreenshot>
-Jendela utama: proyek Anda di sebelah kiri, terminal DeepCode di sebelah kanan, dan status Docker, model dan kontrol Jalankan di bagian atas. Ini adalah aplikasinya sendiri, dalam bahasa ini.
+Jendela utama: proyek Anda di sebelah kiri, terminal DeepCode di sebelah kanan, dan status Docker, model dan Jalankan kontrol di bagian atas. Ini adalah aplikasinya sendiri, dalam bahasa ini.
 </AppScreenshot>
 
 ## Temukan titik awal yang tepat
@@ -66,8 +79,8 @@ Jendela utama: proyek Anda di sebelah kiri, terminal DeepCode di sebelah kanan, 
 
 **Siap mencobanya?** [Instal Deepsand dan buat proyek pertama Anda](./guide/getting-started).
 
-**Nyaman dengan Docker, terminal, dan model ancaman?** Langsung ke [Di bawah tenda](./guide/for-developers) untuk arsitektur dan batas keamanan.
+**Merasa nyaman dengan Docker, terminal, dan model ancaman?** Langsung ke [Di bawah tenda](./guide/for-developers) untuk arsitektur dan batas keamanan.
 
-**Mencari pratinjau, baki, pembaruan, atau akses jarak jauh?** Lihat [Fitur desktop](./guide/desktop).
+**Mencari pratinjau, tinjauan tugas, subagen, tema, suara, baki, pembaruan, atau akses jarak jauh?** Lihat [Fitur desktop](./guide/desktop).
 
 **Butuh jawaban cepat?** Periksa [pertanyaan yang sering diajukan](./guide/faq).

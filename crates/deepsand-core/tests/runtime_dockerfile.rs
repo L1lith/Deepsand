@@ -732,6 +732,50 @@ fn the_toolbox_skill_names_every_tool_in_the_catalogue() {
     }
 }
 
+/// The image task-review controls are host-owned, and the toolbox skill is where the model
+/// learns how to show an image. It must say that `task_review` takes only a task id, that
+/// the host owns the labels, colours and outcome, that agent buttons are refused alongside
+/// it, and that the answer carries the host outcome instead of an action id.
+#[test]
+fn the_toolbox_skill_explains_host_controlled_task_reviews() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("runtime")
+        .join("skills")
+        .join("deepsand-toolbox")
+        .join("SKILL.md");
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("could not read {}: {err}", path.display()));
+
+    for needle in [
+        "task_review",
+        "task_id",
+        "Mark task complete",
+        "Mark task not complete",
+        "fixed green/red colours",
+        "button actions",
+        "`not_complete`",
+        "task_review: { task_id, outcome }",
+        "never grants access or a permission",
+        "completion policy",
+        "image-approval",
+    ] {
+        assert!(
+            text.contains(needle),
+            "the toolbox skill must explain `{needle}` for host-controlled task reviews"
+        );
+    }
+    assert!(
+        !text.contains("it never does"),
+        "the old claim that the host never adds a button is no longer true for task_review"
+    );
+    assert!(
+        text.contains("description:") && text.contains("host-controlled task completion reviews"),
+        "the skill description has to advertise task_review so the model can find it"
+    );
+}
+
 /// A directory under `runtime/skills` that the Dockerfile never copies is dead weight: the
 /// author believed they had installed a skill, and the model never sees it. Every skill has
 /// to be either in the always-on list or inside a tool's case.
@@ -804,7 +848,7 @@ fn the_deepcode_layer_applies_and_verifies_the_ink_overflow_patch() {
     );
     assert!(
         text.contains(
-            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete\""
+            "deepsand.deepcode.patch=\"ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete,no-version-upgrade-dialogue\""
         ),
         "the image has to record which patches it carries, so an auditor can tell"
     );
@@ -941,6 +985,62 @@ fn the_deepcode_layer_reports_when_the_prompt_is_waiting() {
     );
 }
 
+/// DeepCode 0.8 constructs SessionManager synchronously and its MCP status callback reads the
+/// App's `sessionManager` before the `useMemo` has bound it. With Deepsand's bridge configured
+/// that is a ReferenceError before the first frame, so the patch must be applied and checked.
+#[test]
+fn the_deepcode_layer_defers_the_mcp_status_callback() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-mcp-status.mjs --self-test")
+        .expect("the MCP status patch has to prove its effect before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-mcp-status.mjs --apply")
+        .expect("the DeepCode layer has to defer DeepCode 0.8's MCP status callback");
+    let check = text
+        .find("patch-deepcode-mcp-status.mjs --check")
+        .expect("the DeepCode layer has to verify the MCP status patch it applied");
+    assert!(
+        self_test < apply && apply < check,
+        "the MCP status patch runs self-test, apply, then check"
+    );
+    let agents = text
+        .find("patch-deepcode-agents.mjs --apply")
+        .expect("the agent-tree patch runs before it");
+    assert!(
+        agents < apply,
+        "the MCP status patch runs after the agent-tree patch"
+    );
+}
+
+/// The Agents tab needs the bounded tree/feed snapshot and the host-controlled focus watcher.
+/// The patch has to be self-tested, applied and verified after the activity patch and before
+/// any later patch edits the same bundle.
+#[test]
+fn the_deepcode_layer_publishes_the_agent_tree() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-agents.mjs --self-test")
+        .expect("the agent-tree patch has to prove its effect before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-agents.mjs --apply")
+        .expect("the DeepCode layer has to install the agent-tree patch");
+    let check = text
+        .find("patch-deepcode-agents.mjs --check")
+        .expect("the DeepCode layer has to verify the agent-tree patch it applied");
+    assert!(
+        self_test < apply && apply < check,
+        "the agent-tree patch runs self-test, apply, then check"
+    );
+    let activity = text
+        .find("patch-deepcode-activity.mjs --apply")
+        .expect("the activity patch runs first");
+    assert!(
+        activity < self_test,
+        "the agent-tree patch runs after the activity patch so its anchors are settled"
+    );
+}
+
 /// A dialog waits for a person, so its MCP call must not be killed at 60 seconds. The patch
 /// exempts only the prompt tools; every other MCP call keeps the budget. It runs last, and
 /// self-test, apply, check is the order that refuses an unknown bundle before editing it.
@@ -974,8 +1074,8 @@ fn the_deepcode_layer_exempts_prompt_tools_from_the_mcp_budget() {
     );
 }
 
-/// Model requests are the one plaintext path to the provider. The redaction patch runs last,
-/// after every other CLI patch, and is recorded in the image label so an auditor can see the
+/// Model requests are the one plaintext path to the provider. The redaction patch runs after
+/// the prompt-timeout patch and is recorded in the image label so an auditor can see the
 /// installed image claims it. Its own self-test is structural and runs before the apply.
 #[test]
 fn the_deepcode_layer_redacts_known_secrets_from_model_requests() {
@@ -1004,6 +1104,41 @@ fn the_deepcode_layer_redacts_known_secrets_from_model_requests() {
     assert!(
         text.contains("model-request-redaction"),
         "the image has to record that model requests are redacted"
+    );
+}
+
+/// The CLI is pinned in the image, but upstream still checks npm on startup and renders an
+/// upgrade prompt before the TUI when a newer version exists. The sandbox can never install
+/// that update, and while Deepsand holds input for a startup replay the dialog cannot be
+/// answered either. The patch has to be self-tested, applied and checked, and named in the
+/// image label so an auditor can see the dialogue is disabled.
+#[test]
+fn the_deepcode_layer_disables_the_version_upgrade_dialogue() {
+    let text = dockerfile();
+    let self_test = text
+        .find("patch-deepcode-update-dialogue.mjs --self-test")
+        .expect("the update-dialogue patch has to prove its rule before touching the CLI");
+    let apply = text
+        .find("patch-deepcode-update-dialogue.mjs --apply")
+        .expect("the DeepCode layer has to disable the CLI's version upgrade dialogue");
+    let check = text
+        .find("patch-deepcode-update-dialogue.mjs --check")
+        .expect("the DeepCode layer has to verify the update-dialogue patch it applied");
+
+    assert!(
+        self_test < apply && apply < check,
+        "the update-dialogue patch runs self-test, apply, then check"
+    );
+    let prompt_input = text
+        .find("patch-deepcode-prompt-input.mjs --check")
+        .expect("the prompt-input patch runs before it");
+    assert!(
+        prompt_input < self_test,
+        "the update-dialogue patch runs after the prompt-input patch"
+    );
+    assert!(
+        text.contains("no-version-upgrade-dialogue"),
+        "the image has to record that the CLI's version upgrade dialogue is disabled"
     );
 }
 
@@ -1496,4 +1631,42 @@ fn the_terminal_build_passes_the_pinned_cli_version() {
         !version.trim().is_empty() && version.trim() != "latest",
         "the pin has to name a concrete version"
     );
+}
+
+/// The task queue and subagent workflow is always relevant, so its skill is always installed
+/// and has to name every task tool plus the subagent delegation rule.
+#[test]
+fn the_tasks_skill_is_always_installed_and_covers_tasks_and_subagents() {
+    let dockerfile_text = dockerfile();
+    assert!(
+        dockerfile_text.contains("for skill in deepsand-permissions deepsand-toolbox deepsand-tasks"),
+        "the tasks skill must be in the always-installed skill list"
+    );
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../runtime/skills/deepsand-tasks/SKILL.md");
+    let skill = std::fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("could not read {}: {err}", path.display()));
+    for needle in [
+        "deepsand_tasks_list",
+        "deepsand_task_claim",
+        "deepsand_task_complete",
+        "deepsand_task_skip",
+        "deepsand_task_ask",
+        "deepsand_suggest_tasks",
+        "subagent",
+        "maxDepth",
+        "maxActiveSubagents",
+        "deepsand_show_image",
+        "task_review",
+        "not_complete",
+        "Mark task complete",
+        "never grants access or a permission",
+        "completion policy",
+        "image-approval",
+    ] {
+        assert!(
+            skill.contains(needle),
+            "the tasks skill must mention `{needle}` so the model can find the workflow"
+        );
+    }
 }

@@ -787,7 +787,7 @@ RUN set -eux; \
 
 RUN set -eux; \
     mkdir -p /home/deepcode/.agents/skills; \
-    for skill in deepsand-permissions deepsand-toolbox; do \
+    for skill in deepsand-permissions deepsand-toolbox deepsand-tasks; do \
         cp -a "/usr/local/share/deepsand/skills/$skill" /home/deepcode/.agents/skills/; \
     done; \
     case ",$INSTALL_TOOLS," in \
@@ -963,6 +963,23 @@ ENV PATH="/home/deepcode/.deepcode/bin:/home/deepcode/.cargo/bin:/home/deepcode/
 # removes the previous word, in both the prompt and the free-text question answer. A bundle
 # whose module shape this does not recognise fails the build. See
 # bin/patch-deepcode-prompt-input.mjs.
+#
+# The ninth patch disables DeepCode's own version upgrade dialogue and npm update check. The CLI
+# is pinned in this image, the rootfs is read-only, and the sandbox has no npm egress -- but
+# upstream still checks npm on startup and renders a prompt before the TUI when a newer version
+# exists. That prompt is unanswerable while Deepsand holds input for a startup replay, and it
+# can never install anything. See bin/patch-deepcode-update-dialogue.mjs.
+#
+# The tenth patch publishes the agent tree and a bounded transcript feed for the Agents tab,
+# and watches the host-only focus request that switches which session the terminal displays.
+# Like the activity report it is a view hint only, never an authorisation. See
+# bin/patch-deepcode-agents.mjs.
+#
+# The eleventh patch defers DeepCode 0.8's MCP status callback until the App's sessionManager
+# has finished initialising. Its SessionManager constructor calls mcpManager.prepare()
+# synchronously, whose status callback reads sessionManager -- a temporal-dead-zone crash
+# before the first frame whenever any MCP server (including Deepsand's bridge) is configured.
+# See bin/patch-deepcode-mcp-status.mjs.
 # ---------------------------------------------------------------------------
 ARG DEEPCODE_REFRESH=0
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
@@ -989,6 +1006,12 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --apply; \
     node /usr/local/lib/deepsand/patch-deepcode-activity.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-agents.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-agents.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-agents.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-status.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-status.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-mcp-status.mjs --check; \
     node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --apply; \
     node /usr/local/lib/deepsand/patch-deepcode-mcp-timeout.mjs --check; \
@@ -1000,7 +1023,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     node /usr/local/lib/deepsand/patch-deepcode-session-images.mjs --check; \
     node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --self-test; \
     node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --apply; \
-    node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --check
+    node /usr/local/lib/deepsand/patch-deepcode-prompt-input.mjs --check; \
+    node /usr/local/lib/deepsand/patch-deepcode-update-dialogue.mjs --self-test; \
+    node /usr/local/lib/deepsand/patch-deepcode-update-dialogue.mjs --apply; \
+    node /usr/local/lib/deepsand/patch-deepcode-update-dialogue.mjs --check
 
 LABEL deepsand.tools="$INSTALL_TOOLS"
 # The packages the operator granted, which are already in APT_PACKAGES but not distinguishable
@@ -1008,7 +1034,7 @@ LABEL deepsand.tools="$INSTALL_TOOLS"
 # "approved, it will be installed" can check whether this image is the one with it in.
 LABEL deepsand.packages="$PROJECT_PACKAGES"
 LABEL deepsand.deepcode.refresh="$DEEPCODE_REFRESH"
-LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete"
+LABEL deepsand.deepcode.patch="ink-viewport-repaint,mention-index-deferred,process-footer-single-line,activity-report,prompt-timeout-exempt,model-request-redaction,session-image-compaction,prompt-input-draft-and-word-delete,no-version-upgrade-dialogue"
 # What was actually asked for, so the host can tell whether this image's CLI is still current
 # without starting a container to ask it. The host passes the version it resolved from npm and
 # compares it with this label on every start; when they differ it rebuilds this layer first.

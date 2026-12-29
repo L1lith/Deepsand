@@ -477,11 +477,24 @@ pub fn build_agents_md(
              are added unless you ask, and the labels are your own text. A button sends its id;\n\
              text fields send their values. `questions` is shorthand for a form: each entry\n\
              becomes a text field, so one entry is optional feedback and several are a series\n\
-             of questions submitted together. A typical image review is two buttons, for\n\
-             example “Looks good” and “Looks bad”, plus a `questions` entry for a change\n\
-             request. Do not put a `<form>` or `<input>` in the HTML: it is stripped. The only\n\
-             way to collect an answer is the native `questions`/`actions` controls described\n\
-             here. If there are text fields and no buttons, the host adds one Send button.\n\n\
+             of questions submitted together. A typical non-task image review is two buttons,\n\
+             for example “Looks good” and “Looks bad”, plus a `questions` entry for a change\n\
+             request. When the image finishes an operator task, pass `task_review: {\n\
+             task_id }` to `deepsand_show_image` instead: Deepsand renders its own fixed\n\
+             “Mark task complete” and “Mark task not complete” buttons, chooses their labels\n\
+             and colours itself, and updates the task list from the operator's click. You\n\
+             supply only the active task id; you cannot set those labels, colours, the\n\
+             outcome or an approval flag, and you must not add button actions when\n\
+             `task_review` is present (use `questions` for feedback). The result carries\n\
+             `task_review: { task_id, outcome }` and the host has already updated the task;\n\
+             after “not complete” the host refuses your own completion tool for that task\n\
+             until the operator approves a later review. A task whose completion policy is\n\
+             `image-approval` (set per task or by the operator's global default) also refuses\n\
+             `deepsand_task_complete`; finish it with `task_review` when image display is on,\n\
+             or ask the operator to mark it done. Do not put a `<form>` or `<input>`\n\
+             in the HTML: it is stripped. The only way to collect an answer is the native\n\
+             `questions`/`actions` controls described here. If there are text fields and no\n\
+             buttons, the host adds one Send button.\n\n\
              The sandbox is held while either panel is open, exactly as during a permission\n\
              dialog: you cannot work ahead of an answer the operator has not given yet.\n\n\
              The answer is `SUBMITTED` (the operator chose; you get the action id, values and,\n\
@@ -489,10 +502,41 @@ pub fn build_agents_md(
              do not reopen it) or `BLOCKED` (they also turned the capability off for the\n\
              project; that is final, so do not retry or look for another route). The operator\n\
              can use fullscreen; that choice is remembered separately for HTML and images and\n\
-             does not change your request. These surfaces are for showing and asking, never for approval:\n\
-             do not ask for a password, API key or permission decision through one.\n\n",
+             does not change your request. These surfaces are for showing and asking, never for approval\n\
+             of access or permissions: do not ask for a password, API key or permission\n\
+             decision through one. `task_review` only records the operator's task completion\n\
+             choice; it never grants access or a permission.\n\n",
         );
     }
+
+    out.push_str(
+        "\n## The task queue and subagents\n\n\
+         Deepsand keeps the operator's task queue for this project outside the sandbox and exposes it\n\
+         through tools you can call:\n\n\
+         * `deepsand_tasks_list` - a compact manifest of active tasks (short titles only); pass\n\
+           `task_id` for one task's full text, question/answer, result and attachment paths.\n\
+         * `deepsand_task_claim` - claim a task for an agent name (`lead` for you, or a subagent's\n\
+           own name) and read it in full before working on it. A claim by another agent is refused.\n\
+         * `deepsand_task_complete`, `deepsand_task_skip`, `deepsand_task_ask`, and\n\
+           `deepsand_task_add` - finish, skip with a reason, park a non-blocking question, or add\n\
+           a follow-up task (agent-added tasks never auto-send).\n\
+         * `deepsand_suggest_tasks` - propose a set of tasks in a non-blocking popup the operator\n\
+           can edit, select or dismiss; accepted entries become pending tasks with auto-send off.\n\n\
+         Claim a task before working on it, work only on tasks marked auto-send or explicitly\n\
+         queued, and read any attachment paths from its full detail (they are sandbox paths).\n\
+         Complete it with a short summary, skip it with a reason, or ask the operator and continue\n\
+         another task. `deepsand_tasks_list` reports each task's completion policy; a task\n\
+         marked `image-approval` (per task or by the operator's global default) refuses\n\
+         `deepsand_task_complete` — when `deepsand_show_image` is available, finish it with\n\
+         `task_review: { task_id }` and let the operator's click complete it; otherwise ask\n\
+         the operator to mark it done. When the queue has self-contained independent tasks, delegate them in\n\
+         parallel with DeepCode's `subagent` tool: give each child a short assignment naming the\n\
+         task id, its agent name, the files it owns and the expected result, and let the child\n\
+         claim and read the task itself rather than pasting its text into the child prompt. Keep\n\
+         dependent or shared-file work with the lead, do not nest children beyond the configured\n\
+         depth, and stay within the active-subagent limit. A skill named `deepsand-tasks` is\n\
+         installed here and covers the full workflow, examples and pitfalls.\n",
+    );
 
     // Said before the list of request tools rather than after it: a sandbox that cannot ask
     // should not be told how to, or it spends the turn composing a request that is refused

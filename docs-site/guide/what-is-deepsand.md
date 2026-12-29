@@ -28,11 +28,19 @@ Deepsand gives the assistant a real project and real tools. It can run commands,
 
 ## Seeing what the assistant made
 
-When previews are enabled, the assistant can show a page mockup, a screenshot, or a carousel of images in Deepsand's window. It can also add buttons, text fields or a short question form, so you can choose an option or describe a change instead of typing it in the terminal.
+When previews are enabled, the assistant can show a page mockup, a screenshot, or a carousel of images in Deepsand's window. For ordinary previews it can also add buttons, text fields or a short question form, so you can choose an option or describe a change instead of typing it in the terminal.
+
+When an image finishes a task, you can review it with Deepsand's own **Mark task complete** and **Mark task not complete** buttons. Deepsand chooses those labels and their green/red styling, not the assistant, and a click updates the task list directly. You can require image approval for a task or as the default for new tasks.
 
 This is a way to look at the result, not a live browser. Preview pages cannot run JavaScript, load remote content or reach your files, and answering one never grants access to anything. If you no longer want the capability, open the **…** menu on the preview and block it for the project.
 
 If you leave a preview or permission request unanswered when the session stops, Deepsand restores it on the next Run and feeds your answer back into the resumed conversation.
+
+## A task list and helpers
+
+The **Tasks** tab lets you write down work for the assistant, attach files or folders, and choose whether each task is sent automatically. The assistant can read the queue, ask questions on a task, and suggest follow-up tasks for you to accept or dismiss. You can also decide that a task must be approved from a reviewed image before it can be marked done.
+
+For larger jobs, DeepCode can run subagents alongside the main assistant. The **Agents** tab shows the agent tree and read-only transcripts, so you can see which helper is working on what while keeping the same sandbox and permissions.
 
 ## What "a separate workspace" means
 
@@ -54,6 +62,7 @@ When it needs something outside the workspace, it has to ask. Deepsand pauses th
 - Which tools are installed in the workspace.
 - Which model and credentials are used.
 - When the workspace starts and stops.
+- Whether tasks may finish silently or require your approval of a reviewed image.
 
 ## Learn more
 

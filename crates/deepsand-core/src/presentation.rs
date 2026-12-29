@@ -71,10 +71,16 @@ pub struct ImagePresentation {
     pub title: String,
     pub slides: Vec<ImageSlide>,
     pub actions: Vec<PresentationAction>,
+    /// Optional task id whose host-owned decision buttons appear under the image. Only the
+    /// host validates the task and updates its state; the agent supplies only this id.
+    pub task_review: Option<String>,
 }
 
 pub fn parse_html_args(args: &serde_json::Value) -> Result<HtmlPresentation, String> {
     reject_nul(args, "html request")?;
+    if args.get("task_review").is_some_and(|value| !value.is_null()) {
+        return Err("task_review is only available on deepsand_show_image.".to_string());
+    }
     let html = args
         .get("html")
         .and_then(|value| value.as_str())
@@ -105,6 +111,18 @@ pub fn parse_image_args(
 ) -> Result<ImagePresentation, String> {
     reject_nul(args, "image request")?;
     let actions = parse_controls(args)?;
+    let task_review = parse_task_review_arg(args)?;
+    if task_review.is_some()
+        && actions
+            .iter()
+            .any(|action| action.kind == crate::model::PresentationActionKind::Button)
+    {
+        return Err(
+            "task_review owns the decision buttons; use `questions` for feedback instead of \
+             adding button actions."
+                .to_string(),
+        );
+    }
     let mut total_bytes = 0u64;
     let mut slides = Vec::new();
 
@@ -167,6 +185,7 @@ pub fn parse_image_args(
             title,
             slides,
             actions,
+            task_review,
         });
     }
 
@@ -194,7 +213,48 @@ pub fn parse_image_args(
         title,
         slides,
         actions,
+        task_review,
     })
+}
+
+/// Parse the optional `task_review` argument on an image presentation.
+///
+/// Only a `task_id` is accepted. Labels, colours, an outcome and any other field are
+/// refused rather than ignored: the buttons and the task transition belong to the host.
+fn parse_task_review_arg(args: &serde_json::Value) -> Result<Option<String>, String> {
+    let Some(value) = args.get("task_review") else {
+        return Ok(None);
+    };
+    if value.is_null() {
+        return Ok(None);
+    }
+    let object = value
+        .as_object()
+        .ok_or_else(|| "task_review must be an object with a task_id.".to_string())?;
+    for key in object.keys() {
+        if key != "task_id" {
+            return Err(format!(
+                "task_review does not accept '{key}': Deepsand controls its labels, colours and \
+                 outcome."
+            ));
+        }
+    }
+    let task_id = object
+        .get("task_id")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| "task_review needs a task_id.".to_string())?;
+    if !crate::tasks::is_safe_task_id(task_id) {
+        return Err("task_review.task_id must name a task (task_...).".to_string());
+    }
+    Ok(Some(task_id.to_string()))
+}
+
+/// The task id an image request asks to review, if any. Used by the host when it validates
+/// the operator's answer and updates the task.
+pub fn task_review_id(args: &serde_json::Value) -> Result<Option<String>, String> {
+    parse_task_review_arg(args)
 }
 
 /// Read, validate and encode one slide, keeping the carousel's total budget.
@@ -428,14 +488,31 @@ fn is_safe_action_id(id: &str) -> bool {
 ///
 /// `status` is from a fixed set. A submitted answer must name an action from this request,
 /// unless the request only had text fields, in which case the host's implicit `submit` is
-/// allowed. Values are only accepted for text actions, so a button click cannot smuggle a
-/// field the agent never rendered.
+/// allowed. A host task review replaces that choice with its own fixed outcome. Values are
+/// only accepted for text actions, so a button click cannot smuggle a field the agent never
+/// rendered.
 pub fn validate_answer(
     request: &crate::model::PermissionRequest,
     status: &str,
     action_id: Option<&str>,
     image_index: Option<usize>,
     values: &std::collections::BTreeMap<String, String>,
+) -> Result<crate::model::PresentationAnswer, String> {
+    validate_answer_with_task_review(request, status, action_id, image_index, values, None)
+}
+
+/// Validate an answer including the host task-review outcome chosen by the operator.
+///
+/// The outcome is accepted only when the image request carries a `task_review` and the
+/// answer is `submitted`; it must be `complete` or `not_complete`. An agent-supplied button
+/// answer cannot stand in for it.
+pub fn validate_answer_with_task_review(
+    request: &crate::model::PermissionRequest,
+    status: &str,
+    action_id: Option<&str>,
+    image_index: Option<usize>,
+    values: &std::collections::BTreeMap<String, String>,
+    task_review: Option<&str>,
 ) -> Result<crate::model::PresentationAnswer, String> {
     let status = status.trim().to_ascii_lowercase();
     if !matches!(status.as_str(), "submitted" | "closed" | "blocked") {
@@ -463,6 +540,40 @@ pub fn validate_answer(
         .map(|action| action.id.as_str())
         .collect();
 
+    let requested_review_task = match request.kind {
+        crate::model::RequestKind::ShowImage => task_review_id(&request.args)?,
+        _ => None,
+    };
+    let requested_review_outcome = task_review.map(str::trim).filter(|value| !value.is_empty());
+    match (&requested_review_task, status.as_str()) {
+        (Some(_), "submitted") => {
+            let outcome = requested_review_outcome.ok_or_else(|| {
+                "this task review needs the operator to choose complete or not complete."
+                    .to_string()
+            })?;
+            if !matches!(outcome, "complete" | "not_complete") {
+                return Err(
+                    "the task review outcome must be 'complete' or 'not_complete'.".to_string()
+                );
+            }
+            if action_id.map(str::trim).filter(|id| !id.is_empty()).is_some() {
+                return Err("a task review answer cannot name an action.".to_string());
+            }
+        }
+        (Some(_), _) => {
+            if requested_review_outcome.is_some() {
+                return Err(
+                    "a task review outcome is only valid for a submitted answer.".to_string()
+                );
+            }
+        }
+        (None, _) => {
+            if requested_review_outcome.is_some() {
+                return Err("this presentation has no task review.".to_string());
+            }
+        }
+    }
+
     let mut cleaned = std::collections::BTreeMap::new();
     for (key, value) in values {
         let Some(kind) = field_kinds.get(key.as_str()).copied() else {
@@ -483,7 +594,7 @@ pub fn validate_answer(
     }
 
     let action_id = action_id.map(str::trim).filter(|id| !id.is_empty());
-    if status == "submitted" {
+    if status == "submitted" && requested_review_outcome.is_none() {
         let chosen = match action_id {
             Some(id) => id,
             None if button_ids.is_empty() && !value_ids.is_empty() => "submit",
@@ -516,12 +627,23 @@ pub fn validate_answer(
         _ => (None, None),
     };
 
+    let task_review_answer = match (&requested_review_task, status.as_str()) {
+        (Some(task_id), "submitted") => {
+            Some(crate::model::PresentationTaskReviewAnswer {
+                task_id: task_id.clone(),
+                outcome: requested_review_outcome.unwrap_or("not_complete").to_string(),
+            })
+        }
+        _ => None,
+    };
+
     Ok(crate::model::PresentationAnswer {
         status,
         action_id: action_id.map(str::to_string),
         values: cleaned,
         image_index,
         image_count,
+        task_review: task_review_answer,
     })
 }
 
@@ -772,6 +894,19 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    fn image_review_request(args: serde_json::Value) -> crate::model::PermissionRequest {
+        crate::model::PermissionRequest {
+            id: "req_review_1".into(),
+            kind: RequestKind::ShowImage,
+            project: "p1".into(),
+            workspace: "/workspace".into(),
+            args,
+            created_at: "2026-11-27T00:00:00Z".into(),
+            pid: None,
+            deferred: false,
+        }
     }
 
     fn png_bytes() -> Vec<u8> {
@@ -1273,5 +1408,148 @@ mod tests {
                 "{bad} must not be accepted as a file answer"
             );
         }
+    }
+
+    #[test]
+    fn a_task_review_only_accepts_a_task_id_and_owns_the_decision_buttons() {
+        let root = temp_dir("task-review");
+        std::fs::write(root.join("shot.png"), png_bytes()).unwrap();
+
+        let parsed = parse_image_args(
+            &json!({
+                "path": "/workspace/shot.png",
+                "task_review": { "task_id": "task_abc" },
+                "questions": [{ "id": "note", "label": "Anything to fix?" }],
+            }),
+            &root,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(parsed.task_review.as_deref(), Some("task_abc"));
+        assert!(parsed
+            .actions
+            .iter()
+            .all(|action| action.kind != PresentationActionKind::Button));
+
+        for bad in [
+            json!({ "task_review": { "task_id": "task_abc", "label": "Approve" } }),
+            json!({ "task_review": { "task_id": "task_abc", "color": "green" } }),
+            json!({ "task_review": { "task_id": "task_abc", "outcome": "complete" } }),
+            json!({ "task_review": { "task_id": "task_abc", "approved": true } }),
+            json!({ "task_review": "task_abc" }),
+            json!({ "task_review": { "task_id": "not_a_task" } }),
+            json!({ "task_review": {} }),
+            json!({
+                "task_review": { "task_id": "task_abc" },
+                "actions": [{ "id": "approve", "label": "Approve" }],
+            }),
+        ] {
+            let mut args = bad;
+            args["path"] = json!("/workspace/shot.png");
+            assert!(
+                parse_image_args(&args, &root, &[]).is_err(),
+                "{args} must be refused"
+            );
+        }
+
+        assert!(
+            parse_html_args(&json!({
+                "html": "<p>ok</p>",
+                "task_review": { "task_id": "task_abc" },
+            }))
+            .is_err(),
+            "task_review belongs to image presentations only"
+        );
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_task_review_answer_requires_the_host_outcome_and_cannot_name_an_action() {
+        let req = image_review_request(json!({
+            "path": "/workspace/shot.png",
+            "task_review": { "task_id": "task_abc" },
+            "questions": [{ "id": "note", "label": "Anything to fix?" }],
+        }));
+        let values = BTreeMap::from([("note".to_string(), "  fix contrast  ".to_string())]);
+
+        let complete = validate_answer_with_task_review(
+            &req,
+            "submitted",
+            None,
+            None,
+            &values,
+            Some("complete"),
+        )
+        .unwrap();
+        assert_eq!(complete.task_review.as_ref().unwrap().task_id, "task_abc");
+        assert_eq!(complete.task_review.as_ref().unwrap().outcome, "complete");
+        assert_eq!(complete.action_id, None);
+        assert_eq!(complete.values["note"], "fix contrast");
+
+        let declined = validate_answer_with_task_review(
+            &req,
+            "submitted",
+            None,
+            None,
+            &BTreeMap::new(),
+            Some("not_complete"),
+        )
+        .unwrap();
+        assert_eq!(declined.task_review.unwrap().outcome, "not_complete");
+
+        assert!(
+            validate_answer_with_task_review(&req, "submitted", None, None, &values, None)
+                .is_err(),
+            "a task review cannot be submitted without a host outcome"
+        );
+        assert!(
+            validate_answer_with_task_review(
+                &req,
+                "submitted",
+                Some("note"),
+                None,
+                &values,
+                Some("complete")
+            )
+            .is_err(),
+            "an agent action id cannot stand in for the task review outcome"
+        );
+        assert!(
+            validate_answer_with_task_review(
+                &req,
+                "submitted",
+                None,
+                None,
+                &BTreeMap::new(),
+                Some("approved")
+            )
+            .is_err()
+        );
+        assert!(
+            validate_answer_with_task_review(
+                &req,
+                "closed",
+                None,
+                None,
+                &BTreeMap::new(),
+                Some("complete")
+            )
+            .is_err()
+        );
+
+        let plain = request(RequestKind::ShowImage, json!([]));
+        assert!(
+            validate_answer_with_task_review(
+                &plain,
+                "submitted",
+                None,
+                None,
+                &BTreeMap::new(),
+                Some("complete")
+            )
+            .is_err(),
+            "a presentation without task_review cannot receive a review outcome"
+        );
     }
 }

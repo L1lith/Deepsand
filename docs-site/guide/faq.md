@@ -40,6 +40,11 @@ Choose a category to open it. Every section can be closed again.
 <span class="faq-topic-title">Updates, tools, and security</span>
 <span class="faq-topic-copy">Updating the app, using the command line, and reporting a security problem responsibly.</span>
 </a>
+<a class="faq-topic" href="#tasks-agents-and-appearance">
+<span class="faq-topic-number">07</span>
+<span class="faq-topic-title">Tasks, agents, and appearance</span>
+<span class="faq-topic-copy">Task queues, host-controlled completion review, subagents, themes and sound effects.</span>
+</a>
 </div>
 
 <details id="privacy-files-and-data" class="faq-category">
@@ -111,7 +116,7 @@ Keep the slider on **Balanced** for most tasks. It is the middle setting, and it
 
 No. DeepSeek is the default because it is the model and endpoint Deepsand ships with, but Deepsand configures the DeepCode CLI with a model name, base URL and API key. You can point it at another provider that exposes an API the CLI can call, commonly an OpenAI-compatible endpoint.
 
-Set the provider's base URL and model in **Settings**, or in a project's own credentials, and store that provider's API key in the same place. The sandbox's network policy must also allow the provider's endpoint.
+Set the provider's base URL and model in **Settings → Credentials**, or in a project's own credentials, and store that provider's API key in the same place. The sandbox's network policy must also allow the provider's endpoint.
 
 </div>
 </details>
@@ -135,11 +140,11 @@ Docker can also answer its control plane (`version`, `ps`, `create`) while its f
 
 Restarting Docker Desktop ends every container on the machine, including containers unrelated to Deepsand. Deepsand offers the restart but does not do it automatically. See [Docker's troubleshooting documentation](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/) for the platform-specific menu.
 
-On Windows, Docker Desktop requires Windows 10 22H2 (build 19044) or newer. If Deepsand warns that this build is unsupported or that the host has a history of unexpected shutdowns, that is a host problem rather than a project failure; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck. The warning never blocks a start and can be turned off in **Settings → Behaviour**.
+On Windows, Docker Desktop requires Windows 10 22H2 (build 19044) or newer. If Deepsand warns that this build is unsupported or that the host has a history of unexpected shutdowns, that is a host problem rather than a project failure; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck. The warning never blocks a start and can be turned off in **Settings → General → Behaviour**.
 
 ### How do I make projects come back when Deepsand opens?
 
-Two switches in **Settings → Behaviour** control startup:
+Two switches in **Settings → General → Behaviour** control startup:
 
 - **Resume projects on launch** (off by default) starts projects that were running when Deepsand last closed. The per-project **On launch** switch in **Permissions** starts only that project.
 - **Continue automatically on start** (on by default) sends `/continue` when any start resumes an earlier conversation with `--last`, so unfinished work can pick up without a prompt.
@@ -163,11 +168,11 @@ After five quiet minutes Deepsand pauses the sandbox to save CPU. After thirty q
 
 ### What are HTML previews and image display?
 
-They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. Image display is on by default; HTML previews are off by default. Each has three answers in **Tools → Agent interface**: **Default**, **Enabled** and **Disabled**. **Default** follows your custom global default in **Settings → New project defaults**, then Deepsand's built-in default, and a project's own **Enabled** or **Disabled** choice wins.
+They let the assistant show something in the Deepsand window instead of describing it only in the terminal: a static page mockup, a screenshot, a chart, or a carousel of images. Image display is on by default; HTML previews are off by default. Each has three answers in **Tools → Agent interface**: **Default**, **Enabled** and **Disabled**. **Default** follows your custom global default in **Settings → Agent → New project defaults**, then Deepsand's built-in default, and a project's own **Enabled** or **Disabled** choice wins.
 
 An HTML preview is sanitised on the host, runs no JavaScript, and cannot load remote pages or files from your computer. An image preview accepts PNG, JPEG, GIF and WebP from the project or a shared folder. A carousel can hold up to 12 images, browsable with arrows, dots or the arrow keys.
 
-The assistant may add buttons, text fields, image fields and file fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. Image and file fields accept a native picker or a drop; a dropped folder can be granted read or read/write access, or copied into the sandbox's temporary incoming folder. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to terminate the current agent run or block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
+For ordinary preview controls, the assistant may add buttons, text fields, image fields and file fields, and either kind of preview can carry a short question form: one optional comment or a series of questions submitted together. They are optional, and their labels are the assistant's own wording. The exception is an image task review: Deepsand renders its own fixed **Mark task complete** and **Mark task not complete** buttons, and the assistant supplies only the task id. Image and file fields accept a native picker or a drop; a dropped folder can be granted read or read/write access, or copied into the sandbox's temporary incoming folder. A preview answer is not a permission: it never grants a folder, network destination or secret. Use the **…** menu to terminate the current agent run or block a display capability for the project; blocking is final until you turn it back on in Tools. See [Desktop features](./desktop) for the full flow.
 
 ### Why do buttons inside an HTML preview do nothing?
 
@@ -206,13 +211,13 @@ Yes. Above the terminal, switch from **Agent** to **Shell**. Shell mode opens `b
 
 ### How do I attach a screenshot or a file?
 
-Drag one or more files or folders onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A small file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → Behaviour**. A dropped folder opens a choice between a read grant, a read/write grant, copying it in, or cancelling; cancelling leaves the prompt's text in place.
+Drag one or more files or folders onto the terminal, or paste a screenshot or file with `Ctrl+V`. Deepsand inserts the sandbox path into the prompt as text; review it and press `Enter` to send. A file inside the project or a granted folder is referenced where the sandbox already sees it. A small file from anywhere else is copied into an ephemeral incoming folder after you confirm, and the **Don't warn me again** choice is in **Settings → General → Behaviour**. A dropped folder opens a choice between a read grant, a read/write grant, copying it in, or cancelling; cancelling leaves the prompt's text in place.
 
 Files larger than 64 MiB go to the sandbox's disk-backed attachments folder in its persistent state volume instead of the RAM-backed `/tmp`. Files of 128 MiB or larger show their size and ask for confirmation before copying; the same dialog handles the outside-project question when both apply. Pasted or picked files are capped at 25 MB. A very large file placed in the project folder is already visible at `/workspace` and needs no copy at all.
 
 ### How do I quit Deepsand completely?
 
-Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. Quitting also quits Docker Desktop by default, after the sandboxes are stopped and only when no other container is running, so the VM does not stay resident; **Settings → Closing → Quit Docker Desktop when Deepsand quits** turns it off. The tray's **Quit and stop the sandboxes** follows the same rule. The normal close button follows **Settings → Closing** instead.
+Use the power button at the bottom of the left sidebar and choose **Quit to Desktop**. It removes the tray icon, closes the window and stops the sandboxes, even when **close to tray** is turned on. The same menu has **Minimize to Tray** and a Docker action that starts or restarts Docker Desktop. Quitting also quits Docker Desktop by default, after the sandboxes are stopped and only when no other container is running, so the VM does not stay resident; **Settings → General → Closing → Quit Docker Desktop when Deepsand quits** turns it off. The tray's **Quit and stop the sandboxes** follows the same rule. The normal close button follows **Settings → General → Closing** instead.
 
 </div>
 </details>
@@ -232,6 +237,33 @@ Yes. `deepsandctl` provides headless commands such as `doctor`, `plan`, `run`, `
 ### How do I report a security issue?
 
 Do not open a public issue for a security problem. Contact the maintainers privately through the repository's security reporting channel and include enough detail to reproduce the problem.
+
+</div>
+</details>
+
+<details id="tasks-agents-and-appearance" class="faq-category">
+<summary><h2 class="faq-category-title">Tasks, agents, and appearance</h2></summary>
+<div class="faq-category-body">
+
+### How do I queue tasks for the agent?
+
+Open the **Tasks** tab, write a task in the composer and choose **Auto-send** if the agent should start it as soon as it is at its prompt. You can attach files or folders, edit or reorder tasks, answer an agent's question, and accept or dismiss suggested follow-up tasks. The queue is data for the agent, not a permission: nothing in a task can widen what the sandbox can reach. See [Tasks and completion approval](./desktop#tasks-and-completion-approval).
+
+### What are task-review buttons and image approval?
+
+When an image finishes an active task, Deepsand can show its own fixed **Mark task complete** and **Mark task not complete** buttons below the image. Their labels and green/red styling are controlled by Deepsand, not the assistant, which supplies only the task id. Complete marks the task done; not complete keeps it open and blocks the assistant's `deepsand_task_complete` tool for that task until you approve a later review.
+
+Choose **Settings → Agent → Task completion** to make **Allow silent completion** (default) or **Require image approval** the global default. Each task can override it with its **Completion** selector. A task-review click is never a permission grant; it only updates the task list.
+
+### What is the Agents tab?
+
+It shows the main DeepCode agent and the subagents it runs inside the same CLI process. The tree lists status and token usage, and you can open read-only transcripts for several agents. Selecting an agent focuses the shared terminal on that session; it does not start a second agent. Subagents inherit the same project sandbox and permissions and cannot grant extra access.
+
+### How do I change the theme or turn on sound effects?
+
+Open **Settings → Theme** to choose Midnight, Candy Dusk, Daylight, Frutiger Aero, Sunset Ember, T-Rex Runner or Vaporwave Sunset. Themes apply immediately, and **Theme motion** or **Animation speed** can tone down or remove decorative animations. The Vaporwave theme also has palette, horizon speed (60–160 BPM) and CRT scanline controls.
+
+Open **Settings → Sound effects** to enable alert sounds (off by default), choose a sound and volume per event, upload custom audio up to 8 MB per file, and limit playback to when you are away from the keyboard, when the window is unfocused, or both. Themes and sounds are local preferences and never change the sandbox.
 
 </div>
 </details>

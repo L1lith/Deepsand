@@ -1,11 +1,13 @@
 ---
 title: Desktop features
-description: Agent previews, image and file fields, terminating a run, resuming and auto-continuing projects, quitting completely, startup and tray behaviour, tool updates, Docker Desktop recovery and shares, Windows compatibility and remote access.
+description: Agent previews and task reviews, the task queue and subagents, themes and sound effects, terminating a run, resuming and auto-continuing projects, quitting completely, startup and tray behaviour, updates, Docker Desktop recovery and shares, Windows compatibility and remote access.
 ---
 
 # Desktop features
 
 This page covers features that are useful once Deepsand is installed. If you are still setting up your first project, start with [Getting started](./getting-started).
+
+Settings is organised into tabs: **General**, **Theme**, **Agent**, **Sandbox**, **Credentials**, **Sound effects**, **Remote access** and **Updates**. The sections below name the tab where each control lives.
 
 ## Agent previews
 
@@ -16,7 +18,7 @@ The assistant can show a page or an image in Deepsand's own window instead of de
 - **HTML previews** — a static page for a mockup, a layout choice or a visual comparison.
 - **Image display** — one image or a carousel of up to 12 images from the project or a shared folder.
 
-**Default** follows your custom global default in **Settings → New project defaults**, then Deepsand's built-in default (image on, HTML off). The project's own **Enabled** or **Disabled** choice wins. Existing projects from before this setting was introduced keep the answer they already had until you change it.
+**Default** follows your custom global default in **Settings → Agent → New project defaults**, then Deepsand's built-in default (image on, HTML off). The project's own **Enabled** or **Disabled** choice wins. Existing projects from before this setting was introduced keep the answer they already had until you change it.
 
 Catalogue tools use the same three-way answer. **Tools → Configure global defaults…** sets the custom Default for each tool; new projects start at Default, and a project's own Enabled or Disabled choice still wins.
 
@@ -28,15 +30,26 @@ An image preview accepts PNG, JPEG, GIF and WebP files from `/workspace` or a sh
 
 ### Buttons, text fields, image fields and file fields
 
-The assistant may add buttons, text fields, image fields, file fields or a short question form below a preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at.
+For an ordinary preview, the assistant may add buttons, text fields, image fields, file fields or a short question form below the preview. These controls are optional, and the assistant chooses their labels. A button sends its action id; a text field sends what you type. A carousel answer also tells the assistant which image you were looking at. The task-review buttons described below are the one exception: Deepsand owns those controls.
 
 An **image field** opens the native image picker or accepts a dropped PNG, JPEG, GIF or WebP file. A **file field** accepts any file. Either can also accept a dropped folder: Deepsand asks whether to give the folder read access, give it read/write access, or copy it into the sandbox's temporary incoming folder. A file or folder inside `/workspace` or a grant is named where the sandbox already sees it; anything from elsewhere is copied to `/tmp/deepsand-incoming` after you confirm. Large files follow the terminal's rules: over 64 MiB they go to the disk-backed attachments folder in the sandbox's persistent state volume instead of the RAM-backed `/tmp`, files of 128 MiB or larger ask for size confirmation first, and the outside and large-file questions are combined into one dialog when both apply. Pickers and pasted bytes are capped at 25 MB. Only sandbox paths are returned to the model, never a host path.
 
 Both HTML previews and images can also carry a **question form**: one optional comment, or a short series of questions submitted together. Each question gets a native label and optional placeholder or multiline field outside the preview. The answer arrives with the rest of the presentation answer; it is still data for the model, not a permission decision.
 
+### Host-controlled task review
+
+When an image finishes an active task, the assistant can pass `task_review: { task_id }` to `deepsand_show_image`. Deepsand adds its own fixed **Mark task complete** and **Mark task not complete** buttons below the image, with localized labels and fixed green/red styling. The assistant supplies only the task id: it cannot choose their labels, colours, outcome or approval flag, and it cannot add button actions alongside a task review (it can still ask feedback questions). This keeps the decision controls out of the assistant's hands.
+
+Your click updates the task queue itself:
+
+- **Mark task complete** marks the task done.
+- **Mark task not complete** keeps the task open and blocks the assistant's own completion tool for that task until you approve a later review.
+
+A task can require image approval per task, or through the global default in **Settings → Agent → Task completion**. See [Tasks and completion approval](#tasks-and-completion-approval). A task-review answer is still data for the model and never grants access, a folder, a network destination or a secret.
+
 The three possible answers are:
 
-- **Submitted** — you chose a button or sent a field. The assistant receives the choice and any text or attachment paths.
+- **Submitted** — you chose a button or sent a field. The assistant receives the choice and any text or attachment paths. With a task review, the answer carries your task decision and the host has already updated the task.
 - **Closed** — you dismissed the preview without choosing. The assistant is told not to reopen the same one.
 - **Blocked** — you also turned this display capability off for the project. That is final for the project; turn it back on in **Tools** if you change your mind.
 
@@ -56,6 +69,43 @@ An unanswered permission request or preview is not thrown away when the session 
 
 Answering it records the normal decision and queues the answer back into the resumed conversation. The old in-container tool call is never re-executed, so the same dialog cannot reopen after you answer it; the decision is delivered to the model rather than lost with the stopped process. Once the resumed CLI reports that its session has loaded and its prompt input is ready, Deepsand submits the queued message itself and retries if the first submit is coalesced. Typed input waits until that submission finishes instead of joining it. A restored popup answer is not followed by an automatic `/continue`, because the answer is already the continuation.
 
+## Tasks and completion approval
+
+The **Tasks** tab holds a task queue for the project. Write a task in the composer, optionally attach files or folders, and choose whether **Auto-send** should submit it as soon as the agent is at its prompt. Attachments are copied or resolved into the sandbox when the task is dispatched, and the agent receives sandbox paths rather than host paths. The same queue is exposed to the agent through its task tools (`deepsand_tasks_list`, `deepsand_task_claim`, and related tools).
+
+A task can be **Pending**, **Sent**, **Waiting for answer**, or **Done**, and may be marked **Skipped**. You can edit, reorder, mark done, reopen or delete a task from its row. When the agent asks a question on a task, the task is parked as **Waiting for answer** so the agent can continue with another task; answer it in the Tasks tab and the task becomes pending again. The agent can also propose follow-up tasks in a non-blocking suggestion card; accepted entries are added as pending tasks with auto-send off. The queue is data for the agent, never a permission: nothing in it widens what the sandbox can reach.
+
+### Completion approval
+
+Every task has a completion rule:
+
+- **Settings → Agent → Task completion** sets the app-wide default: **Allow silent completion** (the default) lets the agent finish with `deepsand_task_complete`; **Require image approval** refuses that tool.
+- Each task can override the default from the **Completion** selector in its row or in the new-task composer: **Use global default**, **Allow silent completion**, or **Require image approval**. A per-task setting wins over the global default.
+
+When a task requires image approval, the agent must finish it with an image task review (`deepsand_show_image` with `task_review: { task_id }`), which needs image display enabled, or you can mark the task done yourself in the Tasks tab. `deepsand_task_complete` is refused by the host for those tasks. After you choose **Mark task not complete** in a review, the host refuses the agent's completion tool for that task until you approve a later review. Marking a task done and the task-review buttons are operator actions; they are not permission grants and never widen the sandbox.
+
+## Agents and subagents
+
+The **Agents** tab shows the agent tree and read-only transcript panes for the active project. DeepCode can run subagents inside the same CLI process, giving each child its own context while keeping the sandbox and permissions shared. The tree lists the main agent and its subagents with status and token counts; **Open active agents** lets you watch several transcripts side by side.
+
+Selecting an agent focuses the shared terminal on that session, and the terminal dock in the Agents tab uses the same terminal as the **Terminal** tab: switching agents changes the view, not the underlying agent process. Subagents are useful for independent tasks in the queue; they inherit the same project sandbox and cannot grant themselves, or the parent agent, any extra access.
+
+## Themes and sound effects
+
+**Settings → Theme** changes how the window and terminal look. Themes apply immediately and are saved with your settings:
+
+- **Midnight** — the original dark theme and the default.
+- **Candy Dusk** — a dark purple theme with pink accents.
+- **Daylight** — a clean light theme.
+- **Frutiger Aero** — glossy blue and green gradients with optional bubble animation.
+- **Sunset Ember** — warm dark amber and rose gradients.
+- **T-Rex Runner** — a warm paper theme with a self-playing pixel runner behind the panes. Press `W`, `↑` or `Space` to take over and jump; autopilot resumes after a few seconds. Turn motion off to remove the runner entirely.
+- **Vaporwave Sunset** — a procedural neon sunset scene with three palettes (**Magenta Sunset**, **Miami Aqua** and **Chrome Midnight**), a **Horizon speed** slider from 60 to 160 BPM (default 112) and optional **CRT scanlines**.
+
+**Theme motion** can be turned off globally to remove decorative layers such as the Frutiger Aero bubbles, the T-Rex runner and the Vaporwave scene. **Animation speed** scales the selected theme's motion; 100% is normal. Themes and animation settings are local window preferences and do not change the sandbox, permissions or network policy.
+
+**Settings → Sound effects** plays a short sound when Deepsand needs your attention. Sound effects are off by default. When enabled, you can choose a sound and volume for each event — the agent asks for permission or needs an answer, the agent shows a presentation, a runtime image build finishes, or a sandbox stops unexpectedly or fails to start. Any event can use a built-in preset or a custom audio file that you upload (MP3, WAV, OGG, M4A, AAC, FLAC or WebM, up to 8 MB each). Volumes are percentages of normal volume and can be boosted up to 1000%. Two optional conditions limit when sounds play: only when you have been away from the keyboard for the chosen time (30 seconds to 15 minutes), and/or only when the Deepsand window is not focused. If both are on, both must be true. **Play test sound** plays a sound even while sound effects are off. Sounds are a local UI feature; they do not affect agent behaviour or the sandbox.
+
 ## Idle time and statuses
 
 Deepsand pauses a sandbox after five quiet minutes. Reading or filling in a popup counts as activity; an unanswered popup is treated as idle once it has been open for the same period, and its request is cached for the next Run.
@@ -72,18 +122,18 @@ The window shows the state in three places:
 
 The power button at the bottom of the left sidebar opens a small menu with **Minimize to Tray**, a Docker action that shows **Start Docker Desktop** when it is asleep and **Restart Docker Desktop** when it is running, and **Quit to Desktop**. Quit is a real exit: it removes the tray icon, closes the window and stops the sandboxes. It does not leave a process hidden in the taskbar.
 
-Quitting also quits Docker Desktop by default, after the sandboxes are stopped, so Docker's VM does not stay resident. Docker Desktop is only stopped when no other container is using it, because stopping it ends every container on the machine. **Settings → Closing → Quit Docker Desktop when Deepsand quits** turns this off; the tray's **Quit and stop the sandboxes** follows the same rule.
+Quitting also quits Docker Desktop by default, after the sandboxes are stopped, so Docker's VM does not stay resident. Docker Desktop is only stopped when no other container is using it, because stopping it ends every container on the machine. **Settings → General → Closing → Quit Docker Desktop when Deepsand quits** turns this off; the tray's **Quit and stop the sandboxes** follows the same rule.
 
-The normal close button follows **Settings → Closing**:
+The normal close button follows **Settings → General → Closing**:
 
 - With **close to tray** off, closing the window stops the sandboxes and quits, and the Docker Desktop setting applies as it does for the power menu.
 - With it on, the window hides and the tray icon is the way back; Docker Desktop is left alone.
 
-**Settings → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened.
+**Settings → General → Starting up** controls whether Deepsand starts off, with a window, or in the background without one. A background start keeps the tray icon available so the window can be opened.
 
 ## Resuming projects and continuing conversations
 
-Two separate settings in **Settings → Behaviour** control what happens when a project starts:
+Two separate settings in **Settings → General → Behaviour** control what happens when a project starts:
 
 - **Resume projects on launch** (off by default) starts every project that was running when Deepsand last closed. The per-project **On launch** switch in **Permissions** remains available for starting only that project.
 - **Continue automatically on start** (on by default) sends `/continue` when a start resumes an earlier conversation with `--last`, whether you pressed **Run** or the project resumed on launch.
@@ -117,7 +167,7 @@ Deepsand keeps the tools it builds in a cache so the next image build can copy t
 
 Docker Desktop records every folder used as a bind mount and does not remove entries when a folder disappears. A long list of stale entries can make its Windows file-sharing layer slower and more likely to hang.
 
-**Settings → Docker Desktop shares** shows how many shares are configured and how many no longer exist. **Prune stale shares** stops Docker Desktop, backs up its settings file, removes only shares whose paths are missing, starts Docker Desktop again and verifies that the engine answers. Existing paths are never removed.
+**Settings → Sandbox → Docker Desktop shares** shows how many shares are configured and how many no longer exist. **Prune stale shares** stops Docker Desktop, backs up its settings file, removes only shares whose paths are missing, starts Docker Desktop again and verifies that the engine answers. Existing paths are never removed.
 
 This is a maintenance action, not something Deepsand does during normal use. Pruning stops every container on the machine while Docker Desktop restarts.
 
@@ -129,7 +179,7 @@ Deepsand does not restart Docker Desktop automatically, because that ends every 
 
 ## Windows compatibility warning
 
-Docker Desktop requires Windows 10 22H2 (build 19044) or newer. On an older Windows build, or when the host has a history of unexpected shutdowns or bugchecks, Deepsand shows a warning after the window opens. It never blocks a start: **Continue anyway** dismisses it for that launch, and **Don't show this again** turns it off in **Settings → Behaviour → Warn when this Windows build is unsupported by Docker Desktop**. A host freeze on an unsupported build is a host problem; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck so it can be diagnosed after a reboot.
+Docker Desktop requires Windows 10 22H2 (build 19044) or newer. On an older Windows build, or when the host has a history of unexpected shutdowns or bugchecks, Deepsand shows a warning after the window opens. It never blocks a start: **Continue anyway** dismisses it for that launch, and **Don't show this again** turns it off in **Settings → General → Behaviour → Warn when this Windows build is unsupported by Docker Desktop**. A host freeze on an unsupported build is a host problem; `deepsandctl doctor` prints the Windows build, recent unexpected-shutdown records and the last bugcheck so it can be diagnosed after a reboot.
 
 ## Remote access
 

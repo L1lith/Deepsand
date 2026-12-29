@@ -88,10 +88,35 @@ const SKIP_PATCHED = `      if (entry.name === "." || entry.name === ".." || ent
  * a rename must not read as a bundle without the mount effect.
  */
 const MOUNT_EFFECT =
-  /\(0, ([\w$]+)\.useEffect\)\(\(\) => \{ refreshFileMentionItems\(\); \}, \[refreshFileMentionItems\]\)/;
+  /^([ \t]*)\(0, ([\w$]+)\.useEffect\)\(\(\) => \{\n[ \t]*refreshFileMentionItems\(\);\n[ \t]*\}, \[refreshFileMentionItems\]\);/m;
 
-/** Marks the inserted rule, so `--check` can tell "not yet patched" from "patched". */
+/**
+ * The refresh callback and the two effects that rescan on every turn.
+ *
+ * Upstream runs `scanFileMentionItems(projectRoot)` synchronously on mount and again on every
+ * busy -> idle transition. On a Docker Desktop bind mount that blocks the CLI event loop after
+ * every turn. This patch keeps the mention-token effect as the single trigger, defers the scan
+ * so the prompt paints first, and caches the result until the next turn.
+ */
+const REFRESH_CALLBACK =
+  /^([ \t]*)const refreshFileMentionItems = ([\w$]+)\.default\.useCallback\(\(\) => \{\n[ \t]*setFileMentionItems\(scanFileMentionItems\(projectRoot\)\);\n[ \t]*\}, \[projectRoot\]\);/m;
+
+const BUSY_EFFECT_UPSTREAM =
+  /^([ \t]*)\(0, ([\w$]+)\.useEffect\)\(\(\) => \{\n[ \t]*if \(wasBusyRef\.current && !busy\) \{\n[ \t]*refreshFileMentionItems\(\);\n[ \t]*\}\n[ \t]*wasBusyRef\.current = busy;\n[ \t]*\}, \[busy, refreshFileMentionItems\]\);/m;
+
+const MENTION_EFFECT =
+  /^([ \t]*)\(0, ([\w$]+)\.useEffect\)\(\(\) => \{\n[ \t]*if \(hasFileMentionToken && !hadFileMentionTokenRef\.current\) \{\n[ \t]*refreshFileMentionItems\(\);\n[ \t]*\}\n[ \t]*hadFileMentionTokenRef\.current = hasFileMentionToken;\n[ \t]*\}, \[hasFileMentionToken, refreshFileMentionItems\]\);/m;
+
+/** Marks the lazy/cached refresh block, so a second `--apply` is a no-op. */
+const REFRESH_MARKER = "deepsand: mention index is lazy and cached";
+
+/** The scanner's file branch, which the binary-asset rule wraps. */
+const FILE_ADD_UPSTREAM =
+  /^([ \t]*)if \(entryType === "file"\) \{\n[ \t]*addItem\(\{ path: ([\w$]+), type: "file" \}\);\n[ \t]*\}/m;
+
+/** Marks the inserted rules, so `--check` can tell "not yet patched" from "patched". */
 const RULE_MARKER = "deepsand: a dot-directory is tool state, not source";
+const ASSET_MARKER = "deepsand: skip binary assets in the mention index";
 
 const ALLOWED_DOT_DIRS = [
   ".github",
@@ -103,6 +128,51 @@ const ALLOWED_DOT_DIRS = [
   ".claude",
 ];
 
+const BINARY_EXTENSIONS = [
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "bmp",
+  "ico",
+  "avif",
+  "mp3",
+  "mp4",
+  "m4a",
+  "wav",
+  "ogg",
+  "webm",
+  "mov",
+  "avi",
+  "woff",
+  "woff2",
+  "ttf",
+  "otf",
+  "eot",
+  "zip",
+  "gz",
+  "tgz",
+  "tar",
+  "7z",
+  "rar",
+  "pdf",
+  "exe",
+  "dll",
+  "so",
+  "dylib",
+  "wasm",
+  "bin",
+  "dat",
+  "jar",
+  "class",
+  "pyc",
+  "o",
+  "a",
+  "lib",
+  "node",
+];
+
 const RULE = `// ${RULE_MARKER}. Walking them made the index cost minutes on a bind-mounted workspace, and
 // because the cap is on items, a vendored toolchain could consume it before any source was reached.
 var MENTION_ALLOWED_DOT_DIRS = ${JSON.stringify(ALLOWED_DOT_DIRS)};
@@ -110,6 +180,14 @@ function isHiddenMentionDirectory(entry) {
   return (entry.isDirectory() || entry.isSymbolicLink()) && entry.name.startsWith(".") && entry.name !== "." && entry.name !== ".." && !MENTION_ALLOWED_DOT_DIRS.includes(entry.name);
 }
 __name(isHiddenMentionDirectory, "isHiddenMentionDirectory");
+// ${ASSET_MARKER}. Completion is for source paths; binary assets bloat the walk and the menu.
+var MENTION_BINARY_EXTENSIONS = new Set(${JSON.stringify(BINARY_EXTENSIONS)});
+function isMentionBinaryFile(name) {
+  var dot = name.lastIndexOf(".");
+  if (dot <= 0) return false;
+  return MENTION_BINARY_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+}
+__name(isMentionBinaryFile, "isMentionBinaryFile");
 `;
 
 // --------------------------------------------------------------------------- mechanics
@@ -239,55 +317,146 @@ function mentionsModule(source) {
 /**
  * What the file currently says.
  *
- * Two scopes, on purpose. The *scanner* lives in the `file-mentions` module, so its rule is
+ * Two scopes, on purpose. The *scanner* lives in the `file-mentions` module, so its rules are
  * matched there and nowhere else. The *prompt input* that calls it lives in another module
- * entirely -- that is where the initialiser and the mount effect are -- so those are matched
+ * entirely -- that is where the initialiser and the effects are -- so those are matched
  * against the whole bundle, where each appears exactly once.
  */
 function inspect(source) {
   const { start, end, text } = mentionsModule(source);
+  const refreshMatches = matchesOf(source, REFRESH_CALLBACK);
+  const mountMatches = matchesOf(source, MOUNT_EFFECT);
+  const busyMatches = matchesOf(source, BUSY_EFFECT_UPSTREAM);
+  const mentionMatches = matchesOf(source, MENTION_EFFECT);
+  const dirRulePresent = text.includes(RULE_MARKER) && countOf(text, SKIP_PATCHED) === 1;
+  const assetRulePresent =
+    text.includes(ASSET_MARKER) && countOf(text, "isMentionBinaryFile(entry.name)") === 1;
+  const refreshLazy =
+    countOf(source, REFRESH_MARKER) === 1 &&
+    source.includes("__deepsandMentionCacheRef") &&
+    source.includes("__deepsandMentionTimerRef");
+  const anyRefreshLazyPiece =
+    source.includes(REFRESH_MARKER) ||
+    source.includes("__deepsandMentionCacheRef") ||
+    source.includes("__deepsandMentionTimerRef");
   return {
     start,
     end,
     text,
     eagerInitializer: countRegex(source, EAGER_INITIALIZER) === 1,
     lazyInitializer: countRegex(source, LAZY_INITIALIZER) === 1 && countOf(source, LAZY_MARKER) === 1,
-    rulePresent: text.includes(RULE_MARKER) && countOf(text, SKIP_PATCHED) === 1,
+    dirRulePresent,
+    assetRulePresent,
+    rulePresent: dirRulePresent && assetRulePresent,
     skipUpstream: countOf(text, SKIP_UPSTREAM) === 1,
     skipPatched: countOf(text, SKIP_PATCHED) === 1,
-    mountEffect: countRegex(normalize(source), MOUNT_EFFECT) === 1,
+    assetUpstream: countRegex(text, FILE_ADD_UPSTREAM) === 1,
+    refreshUpstream: refreshMatches.length === 1,
+    refreshNs: refreshMatches.length === 1 ? refreshMatches[0][2] : null,
+    mountUpstream: mountMatches.length === 1,
+    mountNs: mountMatches.length === 1 ? mountMatches[0][2] : null,
+    busyUpstream: busyMatches.length === 1,
+    busyNs: busyMatches.length === 1 ? busyMatches[0][2] : null,
+    mentionEffect: mentionMatches.length === 1,
+    refreshLazy,
+    anyRefreshLazyPiece,
   };
 }
 
-function replaceOnce(source, needle, replacement, description) {
-  if (countOf(source, needle) !== 1) {
-    refuse(`${description}: expected exactly one occurrence, found ${countOf(source, needle)}`);
+function matchesOf(source, pattern) {
+  const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+  return [...source.matchAll(new RegExp(pattern.source, flags))];
+}
+
+function lazyRefreshBlock(indent, ns) {
+  return [
+    `${indent}/* ${REFRESH_MARKER}. Upstream scans the whole workspace synchronously on mount and`,
+    `${indent}   again at every turn end; on a bind mount that blocks the event loop for seconds.`,
+    `${indent}   Build it only when the operator opens an @ mention, defer the scan so the TUI`,
+    `${indent}   paints first, and reuse it until the turn changes or the entry ages out. */`,
+    `${indent}const __deepsandMentionCacheRef = ${ns}.default.useRef(null);`,
+    `${indent}const __deepsandMentionTimerRef = ${ns}.default.useRef(null);`,
+    `${indent}const refreshFileMentionItems = ${ns}.default.useCallback(() => {`,
+    `${indent}  const cached = __deepsandMentionCacheRef.current;`,
+    `${indent}  if (cached && cached.root === projectRoot) {`,
+    `${indent}    setFileMentionItems(cached.items);`,
+    `${indent}    if (Date.now() - cached.at < 30000) {`,
+    `${indent}      return;`,
+    `${indent}    }`,
+    `${indent}  }`,
+    `${indent}  if (__deepsandMentionTimerRef.current !== null) {`,
+    `${indent}    clearTimeout(__deepsandMentionTimerRef.current);`,
+    `${indent}  }`,
+    `${indent}  __deepsandMentionTimerRef.current = setTimeout(() => {`,
+    `${indent}    __deepsandMentionTimerRef.current = null;`,
+    `${indent}    try {`,
+    `${indent}      const items = scanFileMentionItems(projectRoot);`,
+    `${indent}      __deepsandMentionCacheRef.current = { root: projectRoot, at: Date.now(), items };`,
+    `${indent}      setFileMentionItems(items);`,
+    `${indent}    } catch {`,
+    `${indent}      // A completion aid that cannot be scanned must not break the prompt.`,
+    `${indent}    }`,
+    `${indent}  }, 0);`,
+    `${indent}}, [projectRoot]);`,
+  ].join("\n");
+}
+
+function lazyMountEffect(indent, ns) {
+  return [
+    `${indent}(0, ${ns}.useEffect)(() => () => {`,
+    `${indent}  if (__deepsandMentionTimerRef.current !== null) {`,
+    `${indent}    clearTimeout(__deepsandMentionTimerRef.current);`,
+    `${indent}    __deepsandMentionTimerRef.current = null;`,
+    `${indent}  }`,
+    `${indent}}, [projectRoot]);`,
+  ].join("\n");
+}
+
+function lazyBusyEffect(indent, ns) {
+  return [
+    `${indent}(0, ${ns}.useEffect)(() => {`,
+    `${indent}  __deepsandMentionCacheRef.current = null;`,
+    `${indent}  wasBusyRef.current = busy;`,
+    `${indent}}, [busy, refreshFileMentionItems]);`,
+  ].join("\n");
+}
+
+function replacePatternOnce(source, pattern, description, replacement) {
+  const matches = matchesOf(source, pattern);
+  if (matches.length !== 1) {
+    refuse(`${description}: expected exactly one occurrence, found ${matches.length}`);
   }
-  return source.split(needle).join(replacement);
+  return source.replace(pattern, replacement);
 }
 
 /**
- * Apply both edits. Returns `{ source, changed }`, or throws -- never writes a half patch.
+ * Apply every edit. Returns `{ source, changed }`, or throws -- never writes a half patch.
  */
 function apply(source) {
   const state = inspect(source);
-  if (!state.mountEffect) {
-    refuse(
-      "the file-mention index is no longer filled after the first frame (the mount effect is missing), " +
-        "so starting empty would leave it empty forever",
-    );
+  if (state.anyRefreshLazyPiece && !state.refreshLazy) {
+    refuse("the lazy mention refresh is only half applied; rebuild the image rather than patching over it");
   }
-  if (state.skipPatched !== state.rulePresent) {
+  if (state.refreshLazy && (state.mountUpstream || state.busyUpstream)) {
+    refuse("the lazy mention refresh is half applied; rebuild the image rather than patching over it");
+  }
+  if (state.dirRulePresent !== state.assetRulePresent) {
+    refuse("the mention scanner rules are half applied; rebuild the image rather than patching over it");
+  }
+  if (state.skipPatched !== state.dirRulePresent) {
     refuse("the directory rule is half applied; rebuild the image rather than patching over it");
+  }
+  if (state.rulePresent && state.assetUpstream) {
+    refuse("the binary-asset rule is half applied; rebuild the image rather than patching over it");
+  }
+  if (!state.lazyInitializer && !state.eagerInitializer) {
+    refuse("the file-mention index does not start from a scan of the project this patch recognises");
   }
 
   let next = source;
   let changed = false;
 
   if (!state.lazyInitializer) {
-    if (!state.eagerInitializer) {
-      refuse("the file-mention index does not start from a scan of the project this patch recognises");
-    }
     const namespace = source.match(EAGER_INITIALIZER)[1];
     const replacement = [
       `  // ${LAZY_MARKER}. Scanning here ran a whole-workspace walk inside the first render,`,
@@ -298,18 +467,62 @@ function apply(source) {
     changed = true;
   }
 
+  if (!state.refreshLazy) {
+    if (!state.refreshUpstream || !state.mountUpstream || !state.busyUpstream || !state.mentionEffect) {
+      refuse(
+        "the prompt input does not have the mention mount, busy or mention-token effects this patch recognises",
+      );
+    }
+    next = replacePatternOnce(
+      next,
+      REFRESH_CALLBACK,
+      "mention refresh callback",
+      (match, indent, ns) => lazyRefreshBlock(indent, ns),
+    );
+    next = replacePatternOnce(
+      next,
+      MOUNT_EFFECT,
+      "mention mount effect",
+      (match, indent, ns) => lazyMountEffect(indent, ns),
+    );
+    next = replacePatternOnce(
+      next,
+      BUSY_EFFECT_UPSTREAM,
+      "mention busy effect",
+      (match, indent, ns) => lazyBusyEffect(indent, ns),
+    );
+    changed = true;
+  }
+
   if (!state.rulePresent) {
     if (!state.skipUpstream) {
       refuse("the scanner's directory skip is not the one this patch recognises");
     }
+    if (!state.assetUpstream) {
+      refuse("the scanner's file branch is not the one this patch recognises");
+    }
     const state2 = inspect(next);
-    // The rule goes immediately above the scanner, and the skip condition names it. A callback
-    // for the insert keeps the matched signature byte-for-byte: this edits one line, not a body.
-    const withRule = state2.text.replace(SCAN_HEAD, (match) => `${RULE}\n${match}`);
-    next =
-      next.slice(0, state2.start) +
-      withRule.replace(SKIP_UPSTREAM, SKIP_PATCHED) +
-      next.slice(state2.end);
+    // The rules go immediately above the scanner, and the skip condition and file branch name
+    // them. A callback for the insert keeps the matched signature byte-for-byte.
+    let withRules = state2.text.replace(SCAN_HEAD, (match) => `${RULE}\n${match}`);
+    withRules = withRules.replace(SKIP_UPSTREAM, SKIP_PATCHED);
+    if (countRegex(withRules, FILE_ADD_UPSTREAM) !== 1) {
+      refuse(
+        `the scanner's file branch changed while patching: expected one occurrence, found ${countRegex(withRules, FILE_ADD_UPSTREAM)}`,
+      );
+    }
+    withRules = withRules.replace(
+      FILE_ADD_UPSTREAM,
+      (match, indent, relative) =>
+        [
+          `${indent}if (entryType === "file") {`,
+          `${indent}  if (!isMentionBinaryFile(entry.name)) {`,
+          `${indent}    addItem({ path: ${relative}, type: "file" });`,
+          `${indent}  }`,
+          `${indent}}`,
+        ].join("\n"),
+    );
+    next = next.slice(0, state2.start) + withRules + next.slice(state2.end);
     changed = true;
   }
 
@@ -324,11 +537,23 @@ function verify(source, file, version) {
   if (!state.lazyInitializer) {
     refuse(`${file} (DeepCode ${version}) does not start the file-mention index empty`);
   }
-  if (!state.mountEffect) {
-    refuse(`${file} (DeepCode ${version}) no longer fills the file-mention index after the first frame`);
+  if (!state.refreshLazy) {
+    refuse(`${file} (DeepCode ${version}) does not use the lazy/cached mention refresh`);
   }
-  if (!state.rulePresent || !state.skipPatched) {
+  if (state.mountUpstream || state.busyUpstream) {
+    refuse(`${file} (DeepCode ${version}) still rescans the workspace on mount or at every turn end`);
+  }
+  if (!state.mentionEffect) {
+    refuse(`${file} (DeepCode ${version}) no longer has the mention-token trigger that fills the index`);
+  }
+  if (state.dirRulePresent !== state.assetRulePresent || !state.rulePresent) {
+    refuse(`${file} (DeepCode ${version}) does not skip hidden directories and binary assets while scanning`);
+  }
+  if (!state.skipPatched) {
     refuse(`${file} (DeepCode ${version}) does not skip hidden directories while scanning`);
+  }
+  if (state.assetUpstream || !source.includes("isMentionBinaryFile(entry.name)")) {
+    refuse(`${file} (DeepCode ${version}) still walks binary assets into the mention index`);
   }
 }
 
@@ -423,6 +648,8 @@ function makeFixtureTree() {
   write(".github/workflows/ci.yml");
   write("node_modules/dep/index.js"); // in the shipped noisy list
   write("target/debug/app"); // also in the shipped noisy list
+  write("app/voxel-blocks/base/stone.png"); // binary asset: not useful for @ completion
+  write("app/logo.svg"); // text asset: still mentionable
   // The case this patch exists for: a vendored toolchain, bigger than the item cap.
   for (let index = 0; index < 300; index += 1) {
     write(`.toolchain/zig/lib/libc/include/header-${index}.h`);
@@ -466,7 +693,13 @@ const FIXTURE = [
   SKIP_UPSTREAM,
   "        continue;",
   "      }",
-  "      addItem({ path: relative5, type: \"file\" });",
+  "      const entryType = getMentionEntryType(entry, absolute);",
+  "      if (!entryType) {",
+  "        continue;",
+  "      }",
+  "      if (entryType === \"file\") {",
+  "        addItem({ path: relative5, type: \"file\" });",
+  "      }",
   "    }",
   "  }",
   "  return items;",
@@ -474,6 +707,9 @@ const FIXTURE = [
   "__name(scanFileMentionItems, \"scanFileMentionItems\");",
   "// packages/cli/src/ui/core/clipboard.ts",
   "function PromptInput() {",
+  "  const wasBusyRef = import_react48.default.useRef(busy);",
+  "  const hadFileMentionTokenRef = import_react48.default.useRef(false);",
+  "  const hasFileMentionToken = fileMentionToken !== null;",
   "  const [fileMentionItems, setFileMentionItems] = (0, import_react48.useState)(() => scanFileMentionItems(projectRoot));",
   "  const refreshFileMentionItems = import_react48.default.useCallback(() => {",
   "    setFileMentionItems(scanFileMentionItems(projectRoot));",
@@ -481,6 +717,18 @@ const FIXTURE = [
   "  (0, import_react48.useEffect)(() => {",
   "    refreshFileMentionItems();",
   "  }, [refreshFileMentionItems]);",
+  "  (0, import_react48.useEffect)(() => {",
+  "    if (wasBusyRef.current && !busy) {",
+  "      refreshFileMentionItems();",
+  "    }",
+  "    wasBusyRef.current = busy;",
+  "  }, [busy, refreshFileMentionItems]);",
+  "  (0, import_react48.useEffect)(() => {",
+  "    if (hasFileMentionToken && !hadFileMentionTokenRef.current) {",
+  "      refreshFileMentionItems();",
+  "    }",
+  "    hadFileMentionTokenRef.current = hasFileMentionToken;",
+  "  }, [hasFileMentionToken, refreshFileMentionItems]);",
   "}",
   "// packages/cli/src/ui/core/prompt-buffer.ts",
 ].join("\n");
@@ -494,11 +742,15 @@ function judge(hidden, name, isDirectory, expected) {
 }
 
 function selfTest(file) {
-  // --- structural: the three edits, idempotence, and the shapes it must refuse
+  // --- structural: the edits, idempotence, and the shapes it must refuse
   let state = inspect(FIXTURE);
   assert(!state.lazyInitializer && state.eagerInitializer, "the fixture must start unpatched");
   assert(state.skipUpstream, "the fixture must carry the shipped skip condition");
-  assert(state.mountEffect, "the fixture must carry the mount effect");
+  assert(state.assetUpstream, "the fixture must carry the shipped file branch");
+  assert(
+    state.refreshUpstream && state.mountUpstream && state.busyUpstream && state.mentionEffect,
+    "the fixture must carry the upstream mention refresh effects",
+  );
 
   let failed = false;
   try {
@@ -511,6 +763,17 @@ function selfTest(file) {
   const first = apply(FIXTURE);
   assert(first.changed, "the first apply must change the fixture");
   verify(first.source, "fixture", "fixture");
+  const patchedState = inspect(first.source);
+  assert(patchedState.refreshLazy, "the patched fixture must carry the lazy refresh marker");
+  assert(
+    !patchedState.mountUpstream && !patchedState.busyUpstream,
+    "neither the mount effect nor the turn-end rescan may survive the patch",
+  );
+  assert(patchedState.mentionEffect, "the mention-token trigger must survive the patch");
+  assert(
+    first.source.includes("__deepsandMentionCacheRef") && first.source.includes("setTimeout("),
+    "the refresh must be deferred and cached",
+  );
   const second = apply(first.source);
   assert(!second.changed && second.source === first.source, "a second apply must be a no-op");
 
@@ -524,13 +787,30 @@ function selfTest(file) {
 
   refused = false;
   try {
+    apply(FIXTURE.replace(/  \(0, import_react48\.useEffect\)\(\(\) => \{\n    if \(wasBusyRef\.current && !busy\) \{\n      refreshFileMentionItems\(\);\n    \}\n    wasBusyRef\.current = busy;\n  \}, \[busy, refreshFileMentionItems\]\);\n/, ""));
+  } catch {
+    refused = true;
+  }
+  assert(refused, "a bundle without the busy effect must be refused");
+
+  refused = false;
+  try {
     apply(FIXTURE.replace("() => scanFileMentionItems(projectRoot)", "() => scanFileMentionItems(projectRoot, 5)"));
   } catch {
     refused = true;
   }
   assert(refused, "an initializer shape this does not know must be refused");
 
-  // --- the rule itself: dot-directories go, dot-files and ordinary names stay
+  refused = false;
+  try {
+    apply(FIXTURE.replace('if (entryType === "file") {', 'if (entryType === "file") { // changed'));
+  } catch {
+    refused = true;
+  }
+  assert(refused, "a changed scanner file branch must be refused");
+
+  // --- the rules themselves: dot-directories go, dot-files and ordinary names stay;
+  // binary assets are filtered out of completion, text assets remain.
   // Sliced from the start of the marker's comment, so what is evaluated is the real declaration
   // and the real function -- not a copy of them.
   const ruleStart = first.source.indexOf(`// ${RULE_MARKER}`);
@@ -556,6 +836,14 @@ function selfTest(file) {
   judge(".env.example", "file", false);
   judge("src", "dir", false);
 
+  const assetStart = first.source.indexOf(`// ${ASSET_MARKER}`);
+  assert(assetStart !== -1, "the patched fixture must carry the binary-asset rule");
+  const assetSource = first.source.slice(assetStart);
+  const assetBody = assetSource.slice(0, assetSource.indexOf("__name(isMentionBinaryFile"));
+  const isBinary = new Function("name", `${assetBody}\nreturn isMentionBinaryFile(name);`);
+  assert(isBinary("texture.png") && isBinary("a/b.WOFF2") && isBinary("x.zip"), "binary assets must be skipped");
+  assert(!isBinary("logo.svg") && !isBinary("src/main.js") && !isBinary("README"), "text files must stay");
+
   // --- semantic, against the real scanner when this machine has one.
   // 0.5.0 keeps the scanner in a chunk the entry point imports, not in cli.js.
   let target = null;
@@ -576,13 +864,15 @@ function selfTest(file) {
     assert(has("src/main.rs"), "the scan must still find ordinary source");
     assert(has(".github/workflows/ci.yml"), "the scan must still find source in an allowed dot-directory");
     assert(has(".env.example"), "the scan must still offer hidden files");
+    assert(has("app/logo.svg"), "the scan must still find text assets");
+    assert(!has("app/voxel-blocks/base/stone.png"), "the scan must not offer binary assets");
     assert(!paths.some((path) => path.startsWith(".toolchain")), "the scan must not descend into .toolchain");
     assert(!paths.some((path) => path.startsWith(".venv")), "the scan must not follow a hidden symlink");
     assert(!has("node_modules/dep/index.js"), "the shipped noisy list must still apply");
     assert(!has("target/debug/app"), "the shipped noisy list must still apply");
     measured = paths.length;
     if (!existsSync("/.dockerenv")) {
-      console.log(`${PREFIX} note: measured ${target}; ${measured} entries from a tree of 306 files`);
+      console.log(`${PREFIX} note: measured ${target}; ${measured} entries from the fixture tree`);
     }
   }
 

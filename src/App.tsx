@@ -7,11 +7,30 @@
  * own tool-call timeout.
  */
 
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+  untrack,
+} from "solid-js";
 import * as api from "./lib/api";
 import { baseName, formatBytes } from "./lib/format";
 import { dockerDetail, networkLabel, type ProjectDiskUsage } from "./lib/types";
 import { hasChosenLanguage, t } from "./i18n";
+import {
+  activeTheme,
+  applyTheme,
+  applyThemeMotion,
+  applyVaporwaveScene,
+  resolveThemeAnimationSpeed,
+  themeMotion,
+  vaporwaveScene,
+} from "./lib/theme";
 import {
   bootstrap,
   cancelBuild,
@@ -35,10 +54,15 @@ import { ActivityPanel } from "./components/ActivityPanel";
 import { PresentationPanel } from "./components/PresentationPanel";
 import { EffortSwitch, ModelSelect, ToolsPanel } from "./components/ToolsPanel";
 import { SecretsPanel } from "./components/SecretsPanel";
+import { TasksPanel } from "./components/TasksPanel";
+import { AgentsPanel } from "./components/AgentsPanel";
+import { TaskSuggestionsPanel } from "./components/TaskSuggestionsPanel";
 import { BuildProgress } from "./components/BuildProgress";
 import { DeepSeekPricingBadge } from "./components/DeepSeekPricingBadge";
 import { PermissionsPanel } from "./components/PermissionsPanel";
 import { TerminalPane } from "./components/TerminalPane";
+import { DinoRunner } from "./components/DinoRunner";
+import { VaporwaveScene } from "./components/VaporwaveScene";
 import { RestartDockerControl } from "./components/RestartDocker";
 import { LinkContextMenu } from "./components/LinkMenu";
 import { LanguageOnboarding } from "./components/LanguagePicker";
@@ -52,7 +76,110 @@ import {
   Toasts,
 } from "./components/Dialogs";
 
-type Tab = "terminal" | "permissions" | "tools" | "secrets" | "activity";
+type Tab = "terminal" | "agents" | "tasks" | "permissions" | "tools" | "secrets" | "activity";
+
+const TAB_IDS: Tab[] = [
+  "terminal",
+  "agents",
+  "tasks",
+  "permissions",
+  "tools",
+  "secrets",
+  "activity",
+];
+/** Terminal stays pinned; every other tab can be closed and reopened. */
+const CLOSABLE_TABS = new Set<Tab>([
+  "agents",
+  "tasks",
+  "permissions",
+  "tools",
+  "secrets",
+  "activity",
+]);
+/** Activity is closed by default on a project with no saved tab layout. */
+const DEFAULT_OPEN_TABS: Tab[] = ["terminal", "agents", "tasks", "permissions", "tools", "secrets"];
+const TABS_STORAGE_PREFIX = "deepsand.tabs.";
+
+/**
+ * Decorative Frutiger Aero bubbles.
+ *
+ * Only CSS makes these visible (in the aero theme). Negative delays start each bubble
+ * somewhere along its rise, so the window does not open on an empty backdrop.
+ */
+const AERO_BUBBLES: { left: number; size: number; duration: number; delay: number }[] = [
+  { left: 4, size: 22, duration: 26, delay: 4 },
+  { left: 10, size: 46, duration: 34, delay: 16 },
+  { left: 17, size: 14, duration: 22, delay: 9 },
+  { left: 24, size: 60, duration: 40, delay: 25 },
+  { left: 32, size: 28, duration: 28, delay: 2 },
+  { left: 39, size: 18, duration: 24, delay: 13 },
+  { left: 47, size: 52, duration: 36, delay: 20 },
+  { left: 55, size: 24, duration: 27, delay: 6 },
+  { left: 62, size: 38, duration: 32, delay: 18 },
+  { left: 69, size: 16, duration: 23, delay: 11 },
+  { left: 76, size: 66, duration: 42, delay: 28 },
+  { left: 83, size: 30, duration: 29, delay: 7 },
+  { left: 89, size: 20, duration: 25, delay: 15 },
+  { left: 95, size: 44, duration: 35, delay: 22 },
+  { left: 14, size: 34, duration: 31, delay: 30 },
+  { left: 58, size: 12, duration: 20, delay: 5 },
+];
+
+interface ProjectTabs {
+  open: Tab[];
+  order: Tab[];
+  active: Tab;
+}
+
+/**
+ * The per-project tab layout, remembered in localStorage like the sidebar width.
+ *
+ * The stored value is sanitised against the current tab list, so a tab removed in a later build
+ * cannot leave a dead entry. A project with no stored layout gets the defaults above, which is
+ * what keeps the Activity tab closed for a new project.
+ */
+function loadProjectTabs(projectId: string): ProjectTabs {
+  const fallback = (): ProjectTabs => ({
+    open: [...DEFAULT_OPEN_TABS],
+    order: [...TAB_IDS],
+    active: "terminal",
+  });
+  try {
+    const raw = window.localStorage.getItem(`${TABS_STORAGE_PREFIX}${projectId}`);
+    if (!raw) return fallback();
+    const parsed = JSON.parse(raw) as Partial<ProjectTabs> | null;
+    if (!parsed || typeof parsed !== "object") return fallback();
+    const known = new Set<string>(TAB_IDS);
+    const orderRaw = Array.isArray(parsed.order)
+      ? parsed.order.filter((id): id is Tab => typeof id === "string" && known.has(id))
+      : [];
+    const order = Array.from(new Set(orderRaw));
+    for (const id of TAB_IDS) if (!order.includes(id)) order.push(id);
+    const openRaw = Array.isArray(parsed.open)
+      ? parsed.open.filter(
+          (id): id is Tab =>
+            typeof id === "string" && known.has(id) && (id === "terminal" || CLOSABLE_TABS.has(id)),
+        )
+      : DEFAULT_OPEN_TABS;
+    const open = Array.from(new Set(openRaw));
+    if (!open.includes("terminal")) open.unshift("terminal");
+    const active =
+      typeof parsed.active === "string" && open.includes(parsed.active as Tab)
+        ? (parsed.active as Tab)
+        : "terminal";
+    return { open, order, active };
+  } catch {
+    return fallback();
+  }
+}
+
+function saveProjectTabs(projectId: string, tabs: ProjectTabs) {
+  try {
+    window.localStorage.setItem(`${TABS_STORAGE_PREFIX}${projectId}`, JSON.stringify(tabs));
+  } catch {
+    /* a view preference that cannot be stored is not an error */
+  }
+}
 
 /**
  * The sidebar's hidden state, remembered per window.
@@ -66,6 +193,17 @@ const SIDEBAR_HIDDEN_KEY = "deepsand.sidebar.hidden";
 function sidebarStartsHidden(): boolean {
   try {
     return window.localStorage.getItem(SIDEBAR_HIDDEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** The Agents tab's optional live terminal dock, remembered per window like the sidebar. */
+const AGENTS_TERMINAL_DOCK_KEY = "deepsand.agents.terminalDock";
+
+function agentsTerminalStartsOpen(): boolean {
+  try {
+    return window.localStorage.getItem(AGENTS_TERMINAL_DOCK_KEY) === "1";
   } catch {
     return false;
   }
@@ -109,8 +247,46 @@ function PowerIcon() {
   );
 }
 
+/**
+ * The settings gear, shared by the expanded sidebar and the collapsed bottom-left dock.
+ *
+ * Path from Tabler Icons `settings-filled` (MIT), as published on Wikimedia Commons
+ * (File:Tabler-icons_settings-filled.svg). Filled rather than stroked so it stays crisp
+ * and even at the small sidebar size.
+ */
+function SettingsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="currentColor">
+      <path
+        stroke="none"
+        fill="currentColor"
+        d="M14.647 4.081a.724 .724 0 0 0 1.08 .448c2.439 -1.485 5.23 1.305 3.745 3.744a.724 .724 0 0 0 .447 1.08c2.775 .673 2.775 4.62 0 5.294a.724 .724 0 0 0 -.448 1.08c1.485 2.439 -1.305 5.23 -3.744 3.745a.724 .724 0 0 0 -1.08 .447c-.673 2.775 -4.62 2.775 -5.294 0a.724 .724 0 0 0 -1.08 -.448c-2.439 1.485 -5.23 -1.305 -3.745 -3.744a.724 .724 0 0 0 -.447 -1.08c-2.775 -.673 -2.775 -4.62 0 -5.294a.724 .724 0 0 0 .448 -1.08c-1.485 -2.439 1.305 -5.23 3.744 -3.745a.722 .722 0 0 0 1.08 -.447c.673 -2.775 4.62 -2.775 5.294 0zm-2.647 4.919a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   const [tab, setTab] = createSignal<Tab>("terminal");
+  const [openTabs, setOpenTabs] = createSignal<Tab[]>([...DEFAULT_OPEN_TABS]);
+  const [tabOrder, setTabOrder] = createSignal<Tab[]>([...TAB_IDS]);
+  const [tabMenu, setTabMenu] = createSignal<{ tab: Tab; x: number; y: number } | null>(null);
+  const [reopenOpen, setReopenOpen] = createSignal(false);
+  const [tabDragId, setTabDragId] = createSignal<Tab | null>(null);
+  const [tabDrop, setTabDrop] = createSignal<{ tab: Tab; after: boolean } | null>(null);
+  let reopenRef: HTMLDivElement | undefined;
+  let tabDragEndedAt = 0;
+  let tabsHydratedFor: string | null = null;
+  /** Whether the Agents tab shows the live terminal dock beside its transcript panes. */
+  const [agentsTerminalDock, setAgentsTerminalDock] = createSignal(agentsTerminalStartsOpen());
+  const setAgentsTerminal = (open: boolean) => {
+    setAgentsTerminalDock(open);
+    try {
+      window.localStorage.setItem(AGENTS_TERMINAL_DOCK_KEY, open ? "1" : "0");
+    } catch {
+      /* a view preference that cannot be stored is not an error */
+    }
+  };
   const [showNewProject, setShowNewProject] = createSignal(false);
   const [showSettings, setShowSettings] = createSignal(false);
   const [showProjectSettings, setShowProjectSettings] = createSignal(false);
@@ -140,12 +316,32 @@ export default function App() {
   const [sidebarHidden, setSidebarHidden] = createSignal(sidebarStartsHidden());
   /** The power menu at the bottom of the sidebar. */
   const [powerOpen, setPowerOpen] = createSignal(false);
-  let powerRef: HTMLDivElement | undefined;
+  // The sidebar's controls exist both in the sidebar and in the collapsed dock (the hidden
+  // terminal pane may still hold one copy), so outside-click detection checks every live copy.
+  const powerRefs = new Set<HTMLDivElement>();
+
+  // The theme is a document attribute; the stylesheet owns the colours, and TerminalPane
+  // watches the same signal for its xterm palette. Theme motion is the same kind of value.
+  createEffect(() => {
+    const theme = store.settings?.theme;
+    const animations = store.settings?.theme_animations ?? true;
+    const speed = resolveThemeAnimationSpeed(store.settings, theme);
+    const vaporwave = store.settings?.vaporwave;
+    // While the Settings dialog is open it previews theme and motion changes immediately.
+    // A save that was already in flight can briefly report older values; letting those reach
+    // the document would undo the live preview until the next save lands. The store read
+    // above still registers the dependency, so the saved values apply once the dialog closes.
+    if (untrack(showSettings)) return;
+    if (theme) applyTheme(theme);
+    applyThemeMotion(animations, speed);
+    applyVaporwaveScene(vaporwave);
+  });
 
   createEffect(() => {
     if (!powerOpen()) return;
     const close = (event: PointerEvent) => {
-      if (powerRef && !powerRef.contains(event.target as Node)) setPowerOpen(false);
+      const inside = Array.from(powerRefs).some((ref) => ref.contains(event.target as Node));
+      if (!inside) setPowerOpen(false);
     };
     document.addEventListener("pointerdown", close);
     onCleanup(() => document.removeEventListener("pointerdown", close));
@@ -182,6 +378,212 @@ export default function App() {
   }
 
   const project = () => selectedProject();
+
+  // Per-project tabs: load the saved layout when the selected project changes, and save every
+  // later change. The layout is a view preference, so it lives in localStorage beside the
+  // sidebar and Agents dock state rather than in the state file.
+  createEffect(() => {
+    const projectId = project()?.id;
+    if (!projectId) {
+      tabsHydratedFor = null;
+      return;
+    }
+    const stored = loadProjectTabs(projectId);
+    setTabOrder(stored.order);
+    setOpenTabs(stored.open);
+    setTab(stored.active);
+    tabsHydratedFor = projectId;
+  });
+
+  createEffect(() => {
+    const projectId = project()?.id;
+    if (!projectId || tabsHydratedFor !== projectId) return;
+    saveProjectTabs(projectId, {
+      open: openTabs(),
+      order: tabOrder(),
+      active: tab(),
+    });
+  });
+
+  // A tab menu and the reopen menu close on a click elsewhere.
+  createEffect(() => {
+    if (!reopenOpen()) return;
+    const close = (event: PointerEvent) => {
+      if (reopenRef && !reopenRef.contains(event.target as Node)) setReopenOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    onCleanup(() => document.removeEventListener("pointerdown", close));
+  });
+
+  const visibleTabs = createMemo(() =>
+    tabOrder().filter((id) => id === "terminal" || openTabs().includes(id)),
+  );
+  const closedTabs = createMemo(() =>
+    tabOrder().filter((id) => CLOSABLE_TABS.has(id) && !openTabs().includes(id)),
+  );
+
+  function tabLabel(id: Tab): string {
+    switch (id) {
+      case "terminal":
+        return t("app.tabTerminal");
+      case "agents":
+        return t("app.tabAgents");
+      case "tasks":
+        return t("app.tabTasks");
+      case "permissions":
+        return t("app.tabPermissions");
+      case "tools":
+        return t("app.tabTools");
+      case "secrets":
+        return t("app.tabSecrets");
+      case "activity":
+        return t("app.tabActivity");
+    }
+  }
+
+  function tabBadges(id: Tab) {
+    const current = project();
+    if (!current) return null;
+    switch (id) {
+      case "agents":
+        return (
+          <Show
+            when={
+              store.agentsProjectId === current.id &&
+              (store.agents?.agents.filter((agent) => Boolean(agent.attention)).length ?? 0) > 0
+            }
+          >
+            <span class="tab-badge">
+              {store.agents?.agents.filter((agent) => Boolean(agent.attention)).length ?? 0}
+            </span>
+          </Show>
+        );
+      case "tasks":
+        return (
+          <Show
+            when={
+              store.tasksProjectId === current.id &&
+              store.tasks.some((task) => task.status !== "done")
+            }
+          >
+            <span class="tab-badge">
+              {store.tasks.filter((task) => task.status !== "done").length}
+            </span>
+          </Show>
+        );
+      case "permissions":
+        return (
+          <Show when={current.grantCount > 0}>
+            <span class="tab-badge">{current.grantCount}</span>
+          </Show>
+        );
+      case "activity":
+        return (
+          <Show when={store.requests.length > 0}>
+            <span class="count">{store.requests.length}</span>
+          </Show>
+        );
+      default:
+        return null;
+    }
+  }
+
+  function selectTab(id: Tab) {
+    if (performance.now() - tabDragEndedAt < 250) return;
+    if (id !== "terminal" && !openTabs().includes(id)) return;
+    setTab(id);
+    setReopenOpen(false);
+  }
+
+  function closeTab(id: Tab) {
+    if (!CLOSABLE_TABS.has(id)) return;
+    const visible = visibleTabs();
+    const index = visible.indexOf(id);
+    const nextOpen = openTabs().filter((entry) => entry !== id);
+    setOpenTabs(nextOpen);
+    if (tab() === id) {
+      const candidates = visible.filter((entry) => entry !== id);
+      const replacement =
+        candidates[Math.min(index, Math.max(0, candidates.length - 1))] ??
+        candidates[0] ??
+        "terminal";
+      setTab(replacement);
+    }
+    setTabMenu(null);
+  }
+
+  function reopenTab(id: Tab) {
+    if (!CLOSABLE_TABS.has(id)) return;
+    setOpenTabs((current) => (current.includes(id) ? current : [...current, id]));
+    setTabOrder((order) => (order.includes(id) ? order : [...order, id]));
+    setTab(id);
+    setReopenOpen(false);
+  }
+
+  function beginTabDrag(event: PointerEvent, id: Tab) {
+    if (event.button !== 0) return;
+    if ((event.target as HTMLElement).closest(".tab-close")) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let dragging = false;
+
+    const dropAt = (x: number, y: number): { tab: Tab; after: boolean } | null => {
+      const element = document
+        .elementFromPoint(x, y)
+        ?.closest<HTMLElement>("[data-tab-id]");
+      const target = element?.dataset.tabId as Tab | undefined;
+      if (!element || !target || target === id) return null;
+      const rect = element.getBoundingClientRect();
+      return { tab: target, after: x > rect.left + rect.width / 2 };
+    };
+
+    const onMove = (move: PointerEvent) => {
+      if (!dragging) {
+        if (Math.abs(move.clientX - startX) < 5 && Math.abs(move.clientY - startY) < 5) {
+          return;
+        }
+        dragging = true;
+        setTabDragId(id);
+        setReopenOpen(false);
+        setTabMenu(null);
+      }
+      setTabDrop(dropAt(move.clientX, move.clientY));
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+    };
+    const onUp = (up: PointerEvent) => {
+      cleanup();
+      const landing = dragging ? dropAt(up.clientX, up.clientY) : null;
+      if (dragging) {
+        tabDragEndedAt = performance.now();
+        if (landing && landing.tab !== id) {
+          setTabOrder((order) => {
+            if (!order.includes(id) || !order.includes(landing.tab)) return order;
+            const without = order.filter((entry) => entry !== id);
+            const targetIndex = without.indexOf(landing.tab);
+            if (targetIndex < 0) return order;
+            const at = targetIndex + (landing.after ? 1 : 0);
+            return [...without.slice(0, at), id, ...without.slice(at)];
+          });
+        }
+      }
+      setTabDragId(null);
+      setTabDrop(null);
+    };
+    const onCancel = () => {
+      cleanup();
+      setTabDragId(null);
+      setTabDrop(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+  }
+
   // The same state the terminal's button reads, so the two cannot disagree about whether a
   // run is in flight -- which they did, and that is why one of them could be left greyed out.
   // `project.starting` covers the starts no button asked for: the automatic restart and the
@@ -325,7 +727,10 @@ export default function App() {
     // Escape closes the project menu, the same key that dismisses everything else. A click
     // anywhere closes it too; see the backdrop.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
+      if (event.key !== "Escape") return;
+      setMenu(null);
+      setTabMenu(null);
+      setReopenOpen(false);
     };
     window.addEventListener("keydown", onKey);
     onCleanup(() => {
@@ -522,6 +927,84 @@ export default function App() {
     setRenaming(projectId);
   }
 
+  /**
+   * The sidebar's settings and power controls. Only one instance is mounted at a time: in the
+   * expanded sidebar, or compact inside the bottom-left bar when the sidebar is hidden. Compact
+   * keeps the glyphs and drops the settings label.
+   */
+  function sidebarActions(compact: boolean) {
+    return (
+      <div class="sidebar-actions" classList={{ "sidebar-actions-compact": compact }}>
+        <button
+          class="btn btn-ghost btn-sm sidebar-settings-button"
+          type="button"
+          title={t("app.settings")}
+          aria-label={t("app.settings")}
+          onClick={() => setShowSettings(true)}
+        >
+          <SettingsIcon />
+          <Show when={!compact}>
+            <span class="sidebar-settings-label">{t("app.settings")}</span>
+          </Show>
+        </button>
+        <div
+          class="sidebar-power"
+          ref={(node) => {
+            if (node) powerRefs.add(node);
+          }}
+        >
+          <button
+            class="btn btn-ghost btn-sm sidebar-power-button"
+            type="button"
+            aria-label={t("app.powerMenu")}
+            aria-haspopup="menu"
+            aria-expanded={powerOpen()}
+            title={t("app.powerMenu")}
+            onClick={() => setPowerOpen((open) => !open)}
+          >
+            <PowerIcon />
+          </button>
+          <Show when={powerOpen()}>
+            <div class="sidebar-power-menu" role="menu">
+              <Show when={dockerMenuVisible()}>
+                <button
+                  class="sidebar-power-item sidebar-power-item-neutral"
+                  type="button"
+                  role="menuitem"
+                  disabled={dockerBusy()}
+                  onClick={dockerFromPowerMenu}
+                >
+                  {dockerMenuLabel()}
+                </button>
+                <div class="sidebar-power-separator" role="separator" />
+              </Show>
+              <button
+                class="sidebar-power-item sidebar-power-item-neutral"
+                type="button"
+                role="menuitem"
+                onClick={minimizeToTray}
+              >
+                {t("app.minimizeToTray")}
+              </button>
+              <button
+                class="sidebar-power-item"
+                type="button"
+                role="menuitem"
+                onClick={quitToDesktop}
+              >
+                {t("app.quitToDesktop")}
+              </button>
+            </div>
+          </Show>
+        </div>
+      </div>
+    );
+  }
+
+  /** Whether the live terminal is on screen, on its own tab or as the Agents dock. */
+  const terminalPaneVisible = () =>
+    tab() === "terminal" || (tab() === "agents" && agentsTerminalDock());
+
   return (
     <>
     <Show
@@ -533,6 +1016,37 @@ export default function App() {
       }
     >
       <div class="shell" classList={{ "sidebar-hidden": sidebarHidden() }}>
+        {/* Decorative only: each theme's layer sits behind every pane, and turning theme
+            animations off removes the elements from the DOM entirely. */}
+        <Show when={activeTheme() === "aero" && themeMotion().enabled}>
+          <div class="aero-bubbles" aria-hidden="true">
+            <For each={AERO_BUBBLES}>
+              {(bubble) => (
+                <span
+                  class="aero-bubble"
+                  style={{
+                    left: `${bubble.left}%`,
+                    width: `${bubble.size}px`,
+                    height: `${bubble.size}px`,
+                    "animation-duration": `${bubble.duration / themeMotion().speed}s`,
+                    "animation-delay": `-${bubble.delay / themeMotion().speed}s`,
+                  }}
+                />
+              )}
+            </For>
+          </div>
+        </Show>
+        <Show when={activeTheme() === "dino" && themeMotion().enabled}>
+          <DinoRunner />
+        </Show>
+        <Show when={activeTheme() === "vaporwave" && themeMotion().enabled}>
+          <VaporwaveScene
+            palette={vaporwaveScene().palette}
+            bpm={vaporwaveScene().bpm}
+            scanlines={vaporwaveScene().scanlines}
+            speed={themeMotion().speed}
+          />
+        </Show>
         {/* ------------------------------------------------------------ */}
         <aside class="sidebar" id="project-sidebar">
           <div class="sidebar-head">
@@ -699,61 +1213,7 @@ export default function App() {
                 </Show>
               )}
             </Show>
-            <div class="sidebar-actions">
-              <button class="btn btn-ghost btn-sm" onClick={() => setShowSettings(true)}>
-                {t("app.settings")}
-              </button>
-              <div
-                class="sidebar-power"
-                ref={(node) => {
-                  powerRef = node;
-                }}
-              >
-                <button
-                  class="btn btn-ghost btn-sm sidebar-power-button"
-                  type="button"
-                  aria-label={t("app.powerMenu")}
-                  aria-haspopup="menu"
-                  aria-expanded={powerOpen()}
-                  title={t("app.powerMenu")}
-                  onClick={() => setPowerOpen((open) => !open)}
-                >
-                  <PowerIcon />
-                </button>
-                <Show when={powerOpen()}>
-                  <div class="sidebar-power-menu" role="menu">
-                    <Show when={dockerMenuVisible()}>
-                      <button
-                        class="sidebar-power-item sidebar-power-item-neutral"
-                        type="button"
-                        role="menuitem"
-                        disabled={dockerBusy()}
-                        onClick={dockerFromPowerMenu}
-                      >
-                        {dockerMenuLabel()}
-                      </button>
-                      <div class="sidebar-power-separator" role="separator" />
-                    </Show>
-                    <button
-                      class="sidebar-power-item sidebar-power-item-neutral"
-                      type="button"
-                      role="menuitem"
-                      onClick={minimizeToTray}
-                    >
-                      {t("app.minimizeToTray")}
-                    </button>
-                    <button
-                      class="sidebar-power-item"
-                      type="button"
-                      role="menuitem"
-                      onClick={quitToDesktop}
-                    >
-                      {t("app.quitToDesktop")}
-                    </button>
-                  </div>
-                </Show>
-              </div>
-            </div>
+            <Show when={!sidebarHidden()}>{sidebarActions(false)}</Show>
           </div>
         </aside>
 
@@ -865,60 +1325,153 @@ export default function App() {
                   <BuildProgress />
 
                   <nav class="tabs">
-                    <button
-                      class="tab"
-                      aria-selected={tab() === "terminal"}
-                      onClick={() => setTab("terminal")}
+                    <For each={visibleTabs()}>
+                      {(id) => (
+                        <div
+                          class="tab"
+                          classList={{
+                            "tab-dragging": tabDragId() === id,
+                            "tab-drop-before":
+                              tabDrop()?.tab === id && tabDrop()?.after === false,
+                            "tab-drop-after":
+                              tabDrop()?.tab === id && tabDrop()?.after === true,
+                          }}
+                          role="tab"
+                          tabIndex={0}
+                          aria-selected={tab() === id}
+                          data-tab-id={id}
+                          onClick={() => selectTab(id)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              selectTab(id);
+                            }
+                          }}
+                          onPointerDown={(event) => beginTabDrag(event, id)}
+                          onContextMenu={(event) => {
+                            if (!CLOSABLE_TABS.has(id)) return;
+                            event.preventDefault();
+                            setTabMenu({
+                              tab: id,
+                              x: Math.min(event.clientX, window.innerWidth - 160),
+                              y: Math.min(event.clientY, window.innerHeight - 60),
+                            });
+                          }}
+                        >
+                          <span class="tab-label">{tabLabel(id)}</span>
+                          {tabBadges(id)}
+                          <Show when={CLOSABLE_TABS.has(id)}>
+                            <button
+                              class="tab-close"
+                              type="button"
+                              aria-label={t("tabs.closeTab", { tab: tabLabel(id) })}
+                              title={t("tabs.close")}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                closeTab(id);
+                              }}
+                            >
+                              ×
+                            </button>
+                          </Show>
+                        </div>
+                      )}
+                    </For>
+                    <div
+                      class="tab-reopen-wrap"
+                      ref={(node) => {
+                        reopenRef = node;
+                      }}
                     >
-                      {t("app.tabTerminal")}
-                    </button>
-                    <button
-                      class="tab"
-                      aria-selected={tab() === "permissions"}
-                      onClick={() => setTab("permissions")}
-                    >
-                      {t("app.tabPermissions")}
-                      <Show when={current().grantCount > 0}>
-                        <span class="tab-badge">{current().grantCount}</span>
+                      <button
+                        class="tab-reopen"
+                        type="button"
+                        aria-label={t("tabs.reopen")}
+                        title={t("tabs.reopen")}
+                        aria-haspopup="menu"
+                        aria-expanded={reopenOpen()}
+                        onClick={() => {
+                          setTabMenu(null);
+                          setReopenOpen((open) => !open);
+                        }}
+                      >
+                        ⋯
+                      </button>
+                      <Show when={reopenOpen()}>
+                        <div class="tab-reopen-menu" role="menu">
+                          <Show
+                            when={closedTabs().length > 0}
+                            fallback={<div class="tab-reopen-empty">{t("tabs.allOpen")}</div>}
+                          >
+                            <For each={closedTabs()}>
+                              {(id) => (
+                                <button
+                                  class="tab-reopen-item"
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => reopenTab(id)}
+                                >
+                                  {tabLabel(id)}
+                                </button>
+                              )}
+                            </For>
+                          </Show>
+                        </div>
                       </Show>
-                    </button>
-                    <button class="tab" aria-selected={tab() === "tools"} onClick={() => setTab("tools")}>
-                      {t("app.tabTools")}
-                    </button>
-                    <button
-                      class="tab"
-                      aria-selected={tab() === "secrets"}
-                      onClick={() => setTab("secrets")}
-                    >
-                      {t("app.tabSecrets")}
-                    </button>
-                    <button class="tab" aria-selected={tab() === "activity"} onClick={() => setTab("activity")}>
-                      {t("app.tabActivity")}
-                      <Show when={store.requests.length > 0}>
-                        <span class="count">{store.requests.length}</span>
-                      </Show>
-                    </button>
+                    </div>
                   </nav>
 
                   {/* The terminal stays mounted while another tab is showing, and is
                       hidden rather than unmounted. Recreating it per tab switch threw away
                       the scrollback and re-measured the pane mid-layout, which is what made
                       the terminal refuse to scroll until something resized it. Hidden, the
-                      buffer survives and the pane re-fits when it is shown again. */}
-                  <div class="tab-host" classList={{ "tab-host-hidden": tab() !== "terminal" }}>
-                    <TerminalPane />
+                      buffer survives and the pane re-fits when it is shown again. The Agents
+                      tab can show the same single terminal as a dock, never a second PTY. */}
+                  <div
+                    class="tab-content"
+                    classList={{
+                      "tab-content-agents": tab() === "agents",
+                      "tab-content-agents-dock":
+                        tab() === "agents" && agentsTerminalDock(),
+                    }}
+                  >
+                    <div
+                      class="tab-host"
+                      classList={{
+                        "tab-host-hidden":
+                          tab() !== "terminal" &&
+                          !(tab() === "agents" && agentsTerminalDock()),
+                      }}
+                    >
+                      <TerminalPane
+                        collapsedActions={sidebarHidden() ? sidebarActions(true) : undefined}
+                      />
+                    </div>
+                    <Show when={tab() === "agents"}>
+                      <AgentsPanel
+                        terminalOpen={agentsTerminalDock()}
+                        onToggleTerminal={() => setAgentsTerminal(!agentsTerminalDock())}
+                        onOpenTerminal={() => setAgentsTerminal(true)}
+                      />
+                    </Show>
+                    <Show when={tab() === "tasks"}>
+                      <TasksPanel />
+                    </Show>
+                    <Show when={tab() === "tools"}>
+                      <ToolsPanel />
+                    </Show>
+                    <Show when={tab() === "secrets"}>
+                      <SecretsPanel />
+                    </Show>
+                    <Show when={tab() === "permissions"}>
+                      <PermissionsPanel />
+                    </Show>
+                    <Show when={tab() === "activity"}>
+                      <ActivityPanel />
+                    </Show>
                   </div>
-                  <Show when={tab() === "tools"}>
-                    <ToolsPanel />
-                  </Show>
-                  <Show when={tab() === "secrets"}>
-                    <SecretsPanel />
-                  </Show>
-                  <Show when={tab() === "permissions"}>
-                    <PermissionsPanel />
-                  </Show>
-                  <Show when={tab() === "activity"}>
-                    <ActivityPanel />
+                  <Show when={sidebarHidden() && !terminalPaneVisible()}>
+                    <div class="collapsed-sidebar-dock">{sidebarActions(true)}</div>
                   </Show>
                   <PresentationPanel />
                 </div>
@@ -929,6 +1482,33 @@ export default function App() {
       </div>
 
       {/* -------------------------------------------------------------- */}
+      <TaskSuggestionsPanel />
+      <Show when={tabMenu()}>
+        {(open) => (
+          <>
+            <div
+              class="context-backdrop"
+              onClick={() => setTabMenu(null)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setTabMenu(null);
+              }}
+            />
+            <div class="context-menu" style={{ left: `${open().x}px`, top: `${open().y}px` }}>
+              <button
+                class="context-item"
+                onClick={() => {
+                  const target = open().tab;
+                  setTabMenu(null);
+                  closeTab(target);
+                }}
+              >
+                {t("tabs.close")}
+              </button>
+            </div>
+          </>
+        )}
+      </Show>
       <Show when={activeRequest()}>
         {(request) => (
           <PermissionDialog request={request()} queued={store.requests.length} />

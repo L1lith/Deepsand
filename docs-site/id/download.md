@@ -1,6 +1,6 @@
 ---
 title: Unduh Deepsand
-description: Unduh rilis Deepsand terbaru untuk Windows, macOS, atau Linux.
+description: Unduh rilis terbaru Deepsand untuk Windows, macOS atau Linux.
 ---
 
 # Unduh Deepsand
@@ -18,13 +18,13 @@ Deepsand tersedia untuk Windows, macOS dan Linux. Halaman tersebut mendeteksi si
 ## Setelah Anda menginstal
 
 1. Mulai Deepsand.
-2. Buka **Pengaturan** dan simpan kunci API model Anda.
+2. Buka **Pengaturan → Kredensial** dan simpan kunci model API Anda.
 3. Buat proyek dan pilih direktori kerjanya.
 4. Tekan **Berlari** untuk memulai kotak pasir.
 
-Baca [Memulai](./guide/getting-started) untuk panduan lengkap pertama kali dijalankan.
+Baca [Memulai](./guide/getting-started) untuk panduan lengkap pertama kali.
 
 ## Semua rilis
 
 Jika versi terbaru masih diterbitkan, atau Anda memerlukan versi yang lebih lama, buka
-[Halaman rilis GitHub](https://github.com/L1lith/Deepsand/releases).
+[GitHub halaman rilis](https://github.com/L1lith/Deepsand/releases).

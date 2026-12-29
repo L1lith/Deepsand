@@ -89,6 +89,20 @@ pub struct AgentActivity {
     /// this field existed still parses; the host falls back to the legacy idle heuristic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_ready: Option<bool>,
+    /// The CLI's active session status, when it knows one. `waiting_for_agent` means the
+    /// main session finished its own turn but background subagents are still running or their
+    /// results have not been consumed yet. Optional for older images.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_status: Option<String>,
+    /// Number of active background subagents in the active session's tree, when the CLI
+    /// reports them. Non-zero keeps the sandbox awake and holds back a new task-queue prompt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subagents_active: Option<u32>,
+    /// Active main-session context tokens, when the CLI reports them. Used for diagnostics
+    /// and to measure whether task delegation is keeping the main context small; it decides
+    /// no policy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_tokens: Option<u64>,
     /// When this busy/idle state began. The host requires a full quiet period in this state,
     /// so a turn that just finished does not become eligible the instant it ends.
     pub since_ms: i64,
@@ -128,6 +142,23 @@ impl AgentActivity {
     pub fn reports_prompt_readiness(&self) -> bool {
         self.prompt_ready.is_some()
     }
+
+    /// True while background subagents are running or the main session is waiting on their
+    /// results. The main prompt may look ready in that state, but the work tree is not idle.
+    pub fn agents_are_active(&self) -> bool {
+        self.subagents_active.unwrap_or(0) > 0
+            || self.active_status.as_deref() == Some("waiting_for_agent")
+    }
+
+    /// Whether a task-queue prompt may be submitted.
+    ///
+    /// Stricter than [`Self::ready_for_replay`]: a queue prompt starts a new batch of work, so
+    /// it waits for the whole agent tree (main turn and any subagents) to be idle. A restored
+    /// popup answer may still use `ready_for_replay` because it belongs to the turn that was
+    /// waiting on the operator.
+    pub fn ready_for_task_dispatch(&self, now_ms: i64, legacy_max_age_ms: i64) -> bool {
+        self.ready_for_replay(now_ms, legacy_max_age_ms) && !self.agents_are_active()
+    }
 }
 
 impl Broker {
@@ -163,8 +194,26 @@ impl Broker {
     /// file, so the request scanner ignores it: that scanner is looking for requests, and a
     /// report is not one. Keeping it in the existing writable channel means no second mount
     /// and no change to the "only requests are writable" rule.
+    fn activity_dir(&self) -> PathBuf {
+        self.dirs.requests.join("activity")
+    }
+
     fn activity_path(&self) -> PathBuf {
-        self.dirs.requests.join("activity").join("agent.json")
+        self.activity_dir().join("agent.json")
+    }
+
+    /// Read one bounded text file the sandbox controls. A symlink, directory, oversized file,
+    /// non-UTF-8 content or NUL byte is "no report", never content.
+    fn read_bounded_text(path: &Path, max_bytes: u64) -> Option<String> {
+        let metadata = std::fs::symlink_metadata(path).ok()?;
+        if !metadata.file_type().is_file() || metadata.len() > max_bytes {
+            return None;
+        }
+        let raw = std::fs::read_to_string(path).ok()?;
+        if raw.contains('\u{0}') {
+            return None;
+        }
+        Some(raw)
     }
 
     /// Read the CLI's activity report, if it wrote a usable one.
@@ -174,15 +223,7 @@ impl Broker {
     /// The caller treats that as "do not pause", which is the safe direction -- an agent
     /// that cannot report cannot get its own container frozen by accident.
     pub fn read_activity(&self) -> Option<AgentActivity> {
-        let path = self.activity_path();
-        let metadata = std::fs::symlink_metadata(&path).ok()?;
-        if !metadata.file_type().is_file() || metadata.len() > MAX_ACTIVITY_BYTES {
-            return None;
-        }
-        let raw = std::fs::read_to_string(&path).ok()?;
-        if raw.contains('\u{0}') {
-            return None;
-        }
+        let raw = Self::read_bounded_text(&self.activity_path(), MAX_ACTIVITY_BYTES)?;
         serde_json::from_str(&raw).ok()
     }
 
@@ -190,6 +231,43 @@ impl Broker {
     /// previous CLI process cannot make a fresh sandbox look quiet before it has painted.
     pub fn clear_activity(&self) {
         let _ = std::fs::remove_file(self.activity_path());
+    }
+
+    /// Read the bounded agent-tree snapshot published by the patched CLI, together with a
+    /// digest of the raw bytes so the watcher can tell when it changed.
+    pub fn read_agents_snapshot(&self) -> Option<(u64, crate::agents::AgentsSnapshot)> {
+        let raw = Self::read_bounded_text(
+            &self.activity_dir().join("agents.json"),
+            crate::agents::MAX_AGENTS_SNAPSHOT_BYTES,
+        )?;
+        let parsed: crate::agents::AgentsSnapshot = serde_json::from_str(&raw).ok()?;
+        Some((
+            crate::agents::digest_bytes(raw.as_bytes()),
+            parsed.sanitized(),
+        ))
+    }
+
+    /// Drop the previous CLI's agent snapshot before a fresh one starts.
+    pub fn clear_agents_snapshot(&self) {
+        let _ = std::fs::remove_file(self.activity_dir().join("agents.json"));
+    }
+
+    /// Read one session's bounded transcript feed. The requested id is validated before it is
+    /// joined into a path and must match the id inside the snapshot.
+    pub fn read_agent_feed(
+        &self,
+        session_id: &str,
+    ) -> Option<crate::agents::AgentFeedSnapshot> {
+        if !crate::agents::safe_session_id(session_id) {
+            return None;
+        }
+        let path = self
+            .activity_dir()
+            .join("feeds")
+            .join(format!("{session_id}.json"));
+        let raw = Self::read_bounded_text(&path, crate::agents::MAX_AGENT_FEED_BYTES)?;
+        let parsed: crate::agents::AgentFeedSnapshot = serde_json::from_str(&raw).ok()?;
+        parsed.sanitized(session_id)
     }
 
     fn state_file(&self, name: &str) -> PathBuf {
@@ -548,6 +626,224 @@ impl Broker {
         for (_, path) in files.into_iter().take(excess) {
             let _ = std::fs::remove_file(path);
         }
+    }
+
+    /// Write the task snapshot the bridge reads from the read-only state mount.
+    ///
+    /// Written whenever the operator or the agent changes the queue and at session start, so
+    /// `deepsand_tasks_list` sees the live list rather than the list at container start.
+    pub fn write_tasks_snapshot(
+        &self,
+        tasks: &[crate::tasks::TaskItem],
+        default_completion_policy: crate::tasks::TaskCompletionPolicy,
+    ) -> Result<()> {
+        std::fs::create_dir_all(&self.dirs.state)?;
+        write_json(
+            &self.dirs.state.join("tasks.json"),
+            &crate::tasks::TaskSnapshot::for_sandbox(tasks, default_completion_policy),
+        )
+    }
+
+    /// Ask the patched CLI to switch the terminal's active session.
+    ///
+    /// The request lives in the host-writable, sandbox-read-only state mount, so the sandbox
+    /// cannot drive the operator's view. The CLI validates the session against the live agent
+    /// tree before switching; this is view-only and decides no permission.
+    pub fn write_agent_focus(&self, seq: u64, session_id: &str) -> Result<()> {
+        if !crate::agents::safe_session_id(session_id) {
+            return Err(SandboxError::policy("a valid session id is required"));
+        }
+        let dir = self.dirs.state.join("agents");
+        std::fs::create_dir_all(&dir)?;
+        write_json(
+            &dir.join("focus.json"),
+            &serde_json::json!({ "v": 1, "seq": seq, "sessionId": session_id }),
+        )
+    }
+
+    /// Forget a focus request when a session stops or a new CLI process starts.
+    pub fn clear_agent_focus(&self) {
+        let _ = std::fs::remove_file(self.dirs.state.join("agents").join("focus.json"));
+    }
+
+    fn task_action_dir(&self) -> PathBuf {
+        self.dirs.requests.join("tasks")
+    }
+
+    fn task_result_dir(&self) -> PathBuf {
+        self.dirs.responses.join("tasks")
+    }
+
+    /// Task action files the bridge has published, oldest-looking first by name.
+    ///
+    /// They live in a subdirectory of the writable request mount, just like the activity
+    /// report, so the request scanner never mistakes one for a permission request.
+    pub fn pending_task_actions(&self) -> Vec<PathBuf> {
+        let Ok(entries) = std::fs::read_dir(self.task_action_dir()) else {
+            return Vec::new();
+        };
+        let mut files: Vec<PathBuf> = entries
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if !name.ends_with(".json") || name.starts_with('.') {
+                    return None;
+                }
+                if !entry.file_type().ok()?.is_file() {
+                    return None;
+                }
+                Some(entry.path())
+            })
+            .collect();
+        files.sort();
+        files.truncate(64);
+        files
+    }
+
+    /// Parse one task action file as hostile input. The identity has to match its file name,
+    /// exactly as a permission request does, and the shape is small and strictly bounded.
+    pub fn read_task_action(&self, path: &Path) -> Result<crate::tasks::TaskActionEnvelope> {
+        let metadata = std::fs::symlink_metadata(path)?;
+        if !metadata.file_type().is_file() {
+            return Err(SandboxError::Broker(
+                "task action is not a regular file".to_string(),
+            ));
+        }
+        if metadata.len() > crate::tasks::MAX_TASK_ACTION_BYTES {
+            return Err(SandboxError::Broker(format!(
+                "task action is {} bytes, larger than the {} byte limit",
+                metadata.len(),
+                crate::tasks::MAX_TASK_ACTION_BYTES
+            )));
+        }
+        let raw = std::fs::read_to_string(path)?;
+        if raw.contains('\u{0}') {
+            return Err(SandboxError::Broker(
+                "task action contains NUL bytes".to_string(),
+            ));
+        }
+        let action: crate::tasks::TaskActionEnvelope = serde_json::from_str(&raw)
+            .map_err(|err| SandboxError::Broker(format!("task action is not valid JSON: {err}")))?;
+        let stem = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(|name| name.trim_end_matches(".json"))
+            .unwrap_or_default();
+        if action.id != stem {
+            return Err(SandboxError::Broker(format!(
+                "the file is named '{stem}' but declares id '{}'; refusing a task action whose identity disagrees with its name",
+                action.id
+            )));
+        }
+        if !crate::tasks::is_safe_action_id(&action.id) {
+            return Err(SandboxError::Broker(format!(
+                "unsafe task action id '{}'",
+                action.id
+            )));
+        }
+        if action.v > 1 {
+            return Err(SandboxError::Broker(format!(
+                "task action version {} is not supported",
+                action.v
+            )));
+        }
+        Ok(action)
+    }
+
+    pub fn clear_task_action(&self, path: &Path) {
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// Write the result of a task action into the read-only reply channel.
+    ///
+    /// Kept in a subdirectory so `prune_responses` and the bridge's request listing never
+    /// mistake it for the answer to a permission request.
+    pub fn write_task_action_result(
+        &self,
+        result: &crate::tasks::TaskActionResult,
+    ) -> Result<()> {
+        if !crate::tasks::is_safe_action_id(&result.id) {
+            return Err(SandboxError::Broker(format!(
+                "refusing to write a task result with unsafe id '{}'",
+                result.id
+            )));
+        }
+        std::fs::create_dir_all(self.task_result_dir())?;
+        let target = self.task_result_dir().join(format!("{}.json", result.id));
+        let tmp = self.task_result_dir().join(format!("{}.tmp", result.id));
+        std::fs::write(&tmp, serde_json::to_string_pretty(result)?)?;
+        std::fs::rename(&tmp, &target)?;
+        Ok(())
+    }
+
+    fn task_suggestion_dir(&self) -> PathBuf {
+        self.dirs.requests.join("suggestions")
+    }
+
+    /// One agent-suggested task set, validated as hostile input. Returns `None` for a missing,
+    /// unsafe or malformed file so the window only ever receives bounded, parsed data.
+    pub fn read_task_suggestion(&self, id: &str) -> Option<crate::tasks::TaskSuggestion> {
+        if !crate::tasks::is_safe_suggestion_id(id) {
+            return None;
+        }
+        let path = self.task_suggestion_dir().join(format!("{id}.json"));
+        let metadata = std::fs::symlink_metadata(&path).ok()?;
+        if !metadata.file_type().is_file()
+            || metadata.len() > crate::tasks::MAX_TASK_SUGGESTION_BYTES
+        {
+            return None;
+        }
+        let raw = std::fs::read_to_string(&path).ok()?;
+        crate::tasks::parse_suggestion(id, &raw).ok()
+    }
+
+    /// Every valid pending task suggestion, bounded and in a stable order.
+    pub fn list_task_suggestions(&self) -> Vec<crate::tasks::TaskSuggestion> {
+        let Ok(entries) = std::fs::read_dir(self.task_suggestion_dir()) else {
+            return Vec::new();
+        };
+        let mut ids: Vec<String> = entries
+            .flatten()
+            .filter_map(|entry| {
+                if !entry.file_type().ok()?.is_file() {
+                    return None;
+                }
+                let name = entry.file_name().to_string_lossy().to_string();
+                let id = name.strip_suffix(".json")?.to_string();
+                crate::tasks::is_safe_suggestion_id(&id).then_some(id)
+            })
+            .collect();
+        ids.sort();
+        ids.truncate(16);
+        ids.into_iter()
+            .filter_map(|id| self.read_task_suggestion(&id))
+            .collect()
+    }
+
+    /// Remove a task suggestion file; returns whether a file was removed.
+    pub fn clear_task_suggestion(&self, id: &str) -> bool {
+        if !crate::tasks::is_safe_suggestion_id(id) {
+            return false;
+        }
+        std::fs::remove_file(self.task_suggestion_dir().join(format!("{id}.json"))).is_ok()
+    }
+
+    /// A stable digest of the pending suggestions, so the watcher emits only on change.
+    pub fn task_suggestions_digest(&self) -> Option<u64> {
+        let list = self.list_task_suggestions();
+        if list.is_empty() {
+            return None;
+        }
+        let mut hash: u64 = 0xcbf29ce484222325;
+        for suggestion in &list {
+            if let Ok(bytes) = serde_json::to_vec(suggestion) {
+                for byte in bytes {
+                    hash ^= u64::from(byte);
+                    hash = hash.wrapping_mul(0x100000001b3);
+                }
+            }
+        }
+        Some(hash)
     }
 
     /// Write what the sandbox is allowed to know about itself.
@@ -1083,6 +1379,36 @@ mod tests {
         );
     }
 
+    /// A main prompt that looks ready while background subagents are still running is not
+    /// idle for a new task-queue batch. The stricter task-dispatch readiness holds until the
+    /// whole agent tree is idle; older reports without the fields keep their old answer.
+    #[test]
+    fn active_subagents_hold_back_a_task_queue_prompt() {
+        let waiting: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":true,"turnBusy":true,"promptReady":false,"activeStatus":"waiting_for_agent","subagentsActive":2,"contextTokens":3400,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert_eq!(waiting.active_status.as_deref(), Some("waiting_for_agent"));
+        assert_eq!(waiting.subagents_active, Some(2));
+        assert_eq!(waiting.context_tokens, Some(3400));
+        assert!(waiting.agents_are_active());
+        assert!(!waiting.ready_for_task_dispatch(2000, 30_000));
+
+        let done: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":false,"turnBusy":false,"promptReady":true,"activeStatus":"completed","subagentsActive":0,"contextTokens":1200,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(!done.agents_are_active());
+        assert!(done.ready_for_task_dispatch(2000, 30_000));
+
+        let legacy: AgentActivity = serde_json::from_str(
+            r#"{"v":1,"busy":false,"turnBusy":false,"promptReady":true,"sinceMs":1,"atMs":1000}"#,
+        )
+        .unwrap();
+        assert!(!legacy.agents_are_active());
+        assert!(legacy.ready_for_task_dispatch(2000, 30_000));
+    }
+
     #[test]
     fn a_manual_stop_marker_survives_a_restart_and_is_cleared_explicitly() {
         let fixture = Fixture::new();
@@ -1369,6 +1695,7 @@ mod tests {
             packages: Vec::new(),
             user_prompt_mode: Default::default(),
             user_prompt: String::new(),
+            tasks: Vec::new(),
         };
         let sandbox = crate::settings::build_sandbox_snapshot(
             &project,
@@ -1423,6 +1750,7 @@ mod tests {
             packages: Vec::new(),
             user_prompt_mode: Default::default(),
             user_prompt: String::new(),
+            tasks: Vec::new(),
         };
         let mut sandbox = crate::settings::build_sandbox_snapshot(
             &project,
@@ -1582,5 +1910,341 @@ mod tests {
         let (requests, rejected) = fixture.broker.scan_detailed();
         assert!(requests.is_empty());
         assert!(rejected.is_empty(), "the heartbeat is not a rejected request");
+    }
+
+    /// Task actions travel through a subdirectory of the same spool, with a result written
+    /// to a matching subdirectory of the reply channel. They are data, never dialogs.
+    #[test]
+    fn a_task_action_round_trips_through_its_own_subdirectory() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("tasks");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("taskact_ok_1.json");
+        std::fs::write(
+            &path,
+            r#"{"v":1,"id":"taskact_ok_1","action":"ask","task_id":"task_1","question":"Why?"}"#,
+        )
+        .unwrap();
+
+        let listed = fixture.broker.pending_task_actions();
+        assert_eq!(listed.len(), 1);
+        let action = fixture.broker.read_task_action(&listed[0]).unwrap();
+        assert_eq!(action.action, "ask");
+        assert_eq!(action.task_id, "task_1");
+        assert_eq!(action.question, "Why?");
+
+        let result = crate::tasks::TaskActionResult::ok("taskact_ok_1", Some("task_1".into()));
+        fixture.broker.write_task_action_result(&result).unwrap();
+        assert!(fixture
+            .broker
+            .dirs()
+            .responses
+            .join("tasks")
+            .join("taskact_ok_1.json")
+            .is_file());
+
+        fixture.broker.clear_task_action(&listed[0]);
+        assert!(!path.exists());
+        let (requests, rejected) = fixture.broker.scan_detailed();
+        assert!(requests.is_empty());
+        assert!(rejected.is_empty(), "a task action is not a permission request");
+    }
+
+    #[test]
+    fn a_task_action_must_match_its_file_name_and_stay_small() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("tasks");
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let mismatch = dir.join("taskact_one.json");
+        std::fs::write(
+            &mismatch,
+            r#"{"v":1,"id":"taskact_two","action":"complete","task_id":"task_1"}"#,
+        )
+        .unwrap();
+        let err = fixture.broker.read_task_action(&mismatch).unwrap_err();
+        assert!(err.to_string().contains("disagrees with its name"), "{err}");
+
+        let unsafe_id = dir.join("bad.json");
+        std::fs::write(
+            &unsafe_id,
+            r#"{"v":1,"id":"bad","action":"complete","task_id":"task_1"}"#,
+        )
+        .unwrap();
+        let err = fixture.broker.read_task_action(&unsafe_id).unwrap_err();
+        assert!(err.to_string().contains("unsafe task action id"), "{err}");
+
+        let oversized = dir.join("taskact_big.json");
+        std::fs::write(&oversized, "x".repeat((crate::tasks::MAX_TASK_ACTION_BYTES as usize) + 1))
+            .unwrap();
+        let err = fixture.broker.read_task_action(&oversized).unwrap_err();
+        assert!(err.to_string().contains("larger than"), "{err}");
+
+        let as_dir = dir.join("taskact_dir.json");
+        std::fs::create_dir_all(&as_dir).unwrap();
+        let err = fixture.broker.read_task_action(&as_dir).unwrap_err();
+        assert!(err.to_string().contains("not a regular file"), "{err}");
+    }
+
+    /// The bridge reads this snapshot live from the read-only state mount; its shape is the
+    /// contract the task tools render.
+    #[test]
+    fn the_task_snapshot_carries_the_queue_the_bridge_reads() {
+        let fixture = Fixture::new();
+        let task = crate::tasks::TaskItem {
+            id: "task_1".into(),
+            text: "Do the thing".into(),
+            auto_submit: true,
+            completion_policy: None,
+            status: crate::tasks::TaskStatus::Waiting,
+            question: "Which branch?".into(),
+            answer: String::new(),
+            claimed_by: String::new(),
+            result: String::new(),
+            skipped: false,
+            review_declined: false,
+            attachments: Vec::new(),
+            updated_at_ms: None,
+            created_at_ms: 10,
+            submitted_at_ms: Some(20),
+            completed_at_ms: None,
+        };
+        fixture
+            .broker
+            .write_tasks_snapshot(
+                &[task],
+                crate::tasks::TaskCompletionPolicy::ImageApproval,
+            )
+            .unwrap();
+        let raw = std::fs::read_to_string(
+            fixture.broker.dirs().state.join("tasks.json"),
+        )
+        .unwrap();
+        let snapshot: crate::tasks::TaskSnapshot = serde_json::from_str(&raw).unwrap();
+        assert_eq!(snapshot.tasks.len(), 1);
+        assert_eq!(snapshot.tasks[0].question, "Which branch?");
+        assert_eq!(snapshot.tasks[0].status, crate::tasks::TaskStatus::Waiting);
+        assert_eq!(
+            snapshot.default_completion_policy,
+            crate::tasks::TaskCompletionPolicy::ImageApproval,
+            "the sandbox snapshot has to carry the global default"
+        );
+        assert_eq!(
+            snapshot.tasks[0].completion_policy, None,
+            "a task without an override has to show that it inherits the default"
+        );
+    }
+
+    #[test]
+    fn a_task_snapshot_never_carries_the_host_attachment_path() {
+        let fixture = Fixture::new();
+        let task = crate::tasks::TaskItem {
+            id: "task_2".into(),
+            text: "Inspect the file".into(),
+            auto_submit: true,
+            completion_policy: None,
+            status: crate::tasks::TaskStatus::Pending,
+            question: String::new(),
+            answer: String::new(),
+            claimed_by: String::new(),
+            result: String::new(),
+            skipped: false,
+            review_declined: false,
+            attachments: vec![
+                crate::tasks::TaskAttachment {
+                    path: "C:\\Users\\operator\\secret-notes.txt".into(),
+                    name: "secret-notes.txt".into(),
+                    is_dir: false,
+                    sandbox_path: Some("/tmp/deepsand-incoming/secret-notes.txt".into()),
+                },
+                crate::tasks::TaskAttachment {
+                    path: "C:\\Users\\operator\\pending.bin".into(),
+                    name: "pending.bin".into(),
+                    is_dir: false,
+                    sandbox_path: None,
+                },
+            ],
+            updated_at_ms: None,
+            created_at_ms: 10,
+            submitted_at_ms: None,
+            completed_at_ms: None,
+        };
+        fixture
+            .broker
+            .write_tasks_snapshot(&[task], crate::tasks::TaskCompletionPolicy::Silent)
+            .unwrap();
+        let raw = std::fs::read_to_string(
+            fixture.broker.dirs().state.join("tasks.json"),
+        )
+        .unwrap();
+        assert!(!raw.contains("operator"), "host attachment path leaked: {raw}");
+        assert!(
+            !raw.contains("Users"),
+            "no directory component of a host attachment path may reach the sandbox: {raw}"
+        );
+        let snapshot: crate::tasks::TaskSnapshot = serde_json::from_str(&raw).unwrap();
+        assert_eq!(snapshot.tasks[0].attachments.len(), 1);
+        assert_eq!(
+            snapshot.tasks[0].attachments[0].sandbox_path.as_deref(),
+            Some("/tmp/deepsand-incoming/secret-notes.txt")
+        );
+    }
+
+    #[test]
+    fn task_suggestions_are_read_bounded_and_cleared() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("suggestions");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("sug_ok_1.json"),
+            serde_json::json!({
+                "v": 1,
+                "id": "sug_ok_1",
+                "title": "Next steps",
+                "purpose": "Cover the gaps",
+                "tasks": [{ "text": "Add a test", "note": "for the crash" }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("sug_bad_2.json"),
+            serde_json::json!({
+                "v": 1,
+                "id": "sug_other",
+                "purpose": "wrong id",
+                "tasks": [{ "text": "x" }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(dir.join("not-a-suggestion.json"), "{}").unwrap();
+
+        let list = fixture.broker.list_task_suggestions();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, "sug_ok_1");
+        assert_eq!(list[0].tasks[0].note, "for the crash");
+        assert!(fixture.broker.read_task_suggestion("sug_ok_1").is_some());
+        assert!(fixture.broker.read_task_suggestion("../sug_ok_1").is_none());
+        assert!(fixture.broker.task_suggestions_digest().is_some());
+        assert!(fixture.broker.clear_task_suggestion("sug_ok_1"));
+        assert!(fixture.broker.list_task_suggestions().is_empty());
+        assert!(fixture.broker.task_suggestions_digest().is_none());
+    }
+
+    /// The agent snapshot is untrusted text written by the sandbox. It is bounded, sanitized,
+    /// and its digest tells the watcher when the graph changed.
+    #[test]
+    fn the_agent_snapshot_is_read_bounded_and_digested() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("activity");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("agents.json");
+        std::fs::write(
+            &path,
+            serde_json::json!({
+                "v": 1,
+                "rootSessionId": "11111111-1111-1111-1111-111111111111",
+                "activeSessionId": "22222222-2222-2222-2222-222222222222",
+                "activeStatus": "processing",
+                "updatedAtMs": 100,
+                "agents": [
+                    {
+                        "sessionId": "11111111-1111-1111-1111-111111111111",
+                        "name": "lead",
+                        "depth": 0,
+                        "description": "Main agent",
+                        "status": "waiting_for_agent"
+                    },
+                    {
+                        "sessionId": "22222222-2222-2222-2222-222222222222",
+                        "parentSessionId": "11111111-1111-1111-1111-111111111111",
+                        "rootSessionId": "11111111-1111-1111-1111-111111111111",
+                        "name": "agent-1",
+                        "depth": 1,
+                        "description": "Audit the renderer",
+                        "status": "ask_permission",
+                        "activeTokens": 42,
+                        "attention": "permission"
+                    },
+                    {"sessionId": "../../escape", "name": "bad"}
+                ]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let (digest, snapshot) = fixture.broker.read_agents_snapshot().expect("snapshot");
+        assert_eq!(snapshot.agents.len(), 2);
+        assert_eq!(snapshot.agents[1].attention.as_deref(), Some("permission"));
+        assert_eq!(snapshot.agents[1].active_tokens, Some(42));
+
+        std::fs::write(&path, "{\"v\":1,\"activeStatus\":\"completed\",\"agents\":[]}").unwrap();
+        let (next_digest, _) = fixture.broker.read_agents_snapshot().expect("snapshot");
+        assert_ne!(digest, next_digest);
+
+        std::fs::write(
+            &path,
+            "x".repeat((crate::agents::MAX_AGENTS_SNAPSHOT_BYTES as usize) + 1),
+        )
+        .unwrap();
+        assert!(fixture.broker.read_agents_snapshot().is_none());
+    }
+
+    #[test]
+    fn an_agent_feed_is_only_read_for_its_own_safe_session_id() {
+        let fixture = Fixture::new();
+        let dir = fixture.broker.dirs().requests.join("activity").join("feeds");
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |name: &str, session: &str| {
+            std::fs::write(
+                dir.join(format!("{name}.json")),
+                serde_json::json!({
+                    "v": 1,
+                    "sessionId": session,
+                    "updatedAtMs": 5,
+                    "events": [
+                        {"id":"m1","role":"assistant","kind":"assistant","text":"hello"},
+                        {"id":"m2","role":"tool","kind":"tool","text":"ok","toolName":"bash"}
+                    ]
+                })
+                .to_string(),
+            )
+            .unwrap();
+        };
+        write("session-a", "session-a");
+        write("session-b", "session-a");
+        let feed = fixture
+            .broker
+            .read_agent_feed("session-a")
+            .expect("matching feed");
+        assert_eq!(feed.events.len(), 2);
+        assert_eq!(feed.events[1].tool_name.as_deref(), Some("bash"));
+        assert!(
+            fixture.broker.read_agent_feed("session-b").is_none(),
+            "content naming another session is refused"
+        );
+        assert!(fixture.broker.read_agent_feed("../session-a").is_none());
+    }
+
+    #[test]
+    fn a_focus_request_is_written_to_the_read_only_state_mount() {
+        let fixture = Fixture::new();
+        fixture
+            .broker
+            .write_agent_focus(7, "22222222-2222-2222-2222-222222222222")
+            .unwrap();
+        let path = fixture
+            .broker
+            .dirs()
+            .state
+            .join("agents")
+            .join("focus.json");
+        let raw: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(raw["seq"], 7);
+        assert_eq!(raw["sessionId"], "22222222-2222-2222-2222-222222222222");
+        assert!(fixture.broker.write_agent_focus(8, "../escape").is_err());
+        fixture.broker.clear_agent_focus();
+        assert!(!path.exists());
     }
 }

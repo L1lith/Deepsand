@@ -15,10 +15,14 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { open } from "@tauri-apps/plugin-dialog";
 import * as api from "../lib/api";
-import { baseName, shortPath } from "../lib/format";
+import { baseName, formatBytes, shortPath } from "../lib/format";
 import {
   DEFAULT_LIMITS,
   type AppSettings,
+  type AppTheme,
+  type CustomSound,
+  type EventSoundSettings,
+  type SoundEffectsSettings,
   type StartupMode,
   type PermissionRequestView,
   type ProjectView,
@@ -32,6 +36,9 @@ import {
   type UpdateProgress,
   type UserPromptMode,
   type ToolMode,
+  type TaskCompletionPolicy,
+  type VaporwavePalette,
+  type VaporwaveSettings,
 } from "../lib/types";
 import {
   describeError,
@@ -45,8 +52,42 @@ import {
   toast,
   type Toast,
 } from "../store";
+import {
+  BUILTIN_SOUNDS,
+  DEFAULT_EVENT_SOUND,
+  MAX_SOUND_VOLUME,
+  clampSoundVolume,
+  effectiveEventSoundId,
+  forgetCustomSound,
+  previewCustomSound,
+  previewSoundForEvent,
+  preloadCustomSound,
+  soundSettingsOrDefault,
+  type BuiltinSoundId,
+  type SoundEvent,
+} from "../lib/sounds";
+import {
+  MAX_THEME_ANIMATION_SPEED,
+  MIN_THEME_ANIMATION_SPEED,
+  THEMES,
+  applyTheme,
+  applyThemeMotion,
+  applyVaporwaveScene,
+  clampThemeAnimationSpeed,
+  isAppTheme,
+  resolveThemeAnimationSpeed,
+} from "../lib/theme";
+import {
+  VAPORWAVE_MAX_BPM,
+  VAPORWAVE_MIN_BPM,
+  VAPORWAVE_PALETTE_ORDER,
+  normalizeVaporwaveSettings,
+  vaporwavePreviewStyle,
+} from "../lib/vaporwave";
+import dinoThumbUrl from "../assets/dino/trex-thumb.png";
 import { t } from "../i18n";
 import { LanguageSettingsSection } from "./LanguagePicker";
+import { ProjectDiagnostics } from "./ProjectDiagnostics";
 
 /* ------------------------------------------------------------------------- */
 /* Shared chrome                                                              */
@@ -56,6 +97,8 @@ export function Modal(props: {
   title: string;
   subtitle?: string;
   wide?: boolean;
+  /** Optional tab strip rendered between the header and the scrolling body. */
+  tabs?: JSX.Element;
   onClose: () => void;
   children: JSX.Element;
   footer: JSX.Element;
@@ -67,13 +110,21 @@ export function Modal(props: {
         if (event.target === event.currentTarget) props.onClose();
       }}
     >
-      <div class={props.wide ? "modal modal-wide" : "modal"} role="dialog" aria-modal="true">
+      <div
+        class={props.wide ? "modal modal-wide" : "modal"}
+        classList={{ "modal-with-tabs": Boolean(props.tabs) }}
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="modal-head">
           <h2>{props.title}</h2>
           <Show when={props.subtitle}>
             <p>{props.subtitle}</p>
           </Show>
         </div>
+        <Show when={props.tabs}>
+          <div class="modal-tabs">{props.tabs}</div>
+        </Show>
         <div class="modal-body">{props.children}</div>
         <div class="modal-foot">{props.footer}</div>
       </div>
@@ -636,6 +687,29 @@ export function NewProjectDialog(props: { onClose: () => void }) {
     }
   }
 
+  /**
+   * Tell the operator when the folder they just added carries a large `AGENTS.md`.
+   *
+   * The project itself was created successfully either way, so a diagnostics read that fails
+   * is swallowed rather than turning the creation into an error.
+   */
+  async function warnAboutInstructions(projectId: string) {
+    try {
+      const diagnostics = await api.projectDiagnostics(projectId);
+      const instruction = diagnostics.instructions;
+      if (!instruction?.overBudget) return;
+      toast(
+        "warn",
+        t("diagnostics.instructionsTitle"),
+        `${instruction.path} — ${t("diagnostics.instructionsWarning", {
+          limit: formatBytes(instruction.warningThresholdBytes),
+        })}`,
+      );
+    } catch {
+      /* advisory only */
+    }
+  }
+
   async function create() {
     setBusy(true);
     try {
@@ -643,6 +717,7 @@ export function NewProjectDialog(props: { onClose: () => void }) {
       await refreshProjects();
       toast("ok", t("newProject.created", { name: project.name }), t("newProject.createdBody"));
       props.onClose();
+      void warnAboutInstructions(project.id);
     } catch (error) {
       toast("error", t("newProject.couldNotCreate"), describeError(error));
     } finally {
@@ -707,6 +782,7 @@ export function NewProjectDialog(props: { onClose: () => void }) {
           t("newProject.importedBody"),
         );
         props.onClose();
+        void warnAboutInstructions(result.project.id);
         return;
       }
       toast("error", t("newProject.couldNotImport"), result.detail);
@@ -1253,6 +1329,11 @@ export function ProjectSettingsDialog(props: { project: ProjectView; onClose: ()
         </div>
 
         <div class="field">
+          <label>{t("diagnostics.title")}</label>
+          <ProjectDiagnostics projectId={props.project.id} />
+        </div>
+
+        <div class="field">
           <label>{t("projectSettings.deepcodeData")}</label>
           <Show
             when={!confirmWipe()}
@@ -1354,7 +1435,9 @@ function AutostartSection() {
       <div class="row-inline">
         <span class="grow">
           {t("settings.startAtSignIn")}
-          <span class="hint">{t("settings.startupBackgroundHint")}</span>
+          <span class="hint" style={{ display: "block", "margin-top": "0.15rem" }}>
+            {t("settings.startupBackgroundHint")}
+          </span>
         </span>
         <select
           class="select-compact"
@@ -1783,8 +1866,366 @@ function generateTokenPlaceholder(): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function formatSoundVolume(value: number): string {
+  const rounded = Math.round(clampSoundVolume(value) * 10) / 10;
+  return String(rounded);
+}
+
+/**
+ * A volume row for one event: a 0-100% slider and a manual field.
+ *
+ * The slider stops at 100%, which is the normal mix. The manual field accepts values above
+ * 100% so a quiet recording can be boosted, up to `MAX_SOUND_VOLUME`.
+ */
+function SoundVolumeControl(props: {
+  value: number;
+  disabled?: boolean;
+  label: string;
+  ariaLabel: string;
+  onChange: (value: number) => void;
+}) {
+  let editing = false;
+  const [text, setText] = createSignal(formatSoundVolume(props.value));
+
+  createEffect(() => {
+    const next = formatSoundVolume(props.value);
+    if (!editing) setText(next);
+  });
+
+  function commit() {
+    const raw = text().trim();
+    const parsed = Number(raw);
+    const value = raw && Number.isFinite(parsed) ? clampSoundVolume(parsed) : props.value;
+    if (value !== props.value) props.onChange(value);
+    setText(formatSoundVolume(value));
+  }
+
+  return (
+    <span class="sound-volume">
+      <span class="sound-volume-label">{props.label}</span>
+      <input
+        class="sound-volume-slider"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={Math.min(100, Math.max(0, props.value))}
+        disabled={props.disabled}
+        aria-label={props.ariaLabel}
+        onInput={(event) => {
+          const next = Number(event.currentTarget.value);
+          props.onChange(next);
+          setText(formatSoundVolume(next));
+        }}
+      />
+      <span class="sound-volume-field">
+        <input
+          class="sound-volume-input"
+          type="number"
+          min="0"
+          max={MAX_SOUND_VOLUME}
+          step="1"
+          value={text()}
+          disabled={props.disabled}
+          aria-label={props.ariaLabel}
+          onFocus={() => {
+            editing = true;
+          }}
+          onInput={(event) => {
+            const raw = event.currentTarget.value;
+            setText(raw);
+            const parsed = Number(raw);
+            if (
+              raw.trim() &&
+              Number.isFinite(parsed) &&
+              parsed >= 0 &&
+              parsed <= MAX_SOUND_VOLUME
+            ) {
+              props.onChange(clampSoundVolume(parsed));
+            }
+          }}
+          onBlur={() => {
+            editing = false;
+            commit();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              editing = false;
+              commit();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+        <span class="sound-volume-unit">%</span>
+      </span>
+    </span>
+  );
+}
+
+const SOUND_EVENT_ROWS: { event: SoundEvent; labelKey: string }[] = [
+  { event: "request", labelKey: "settings.soundOnRequest" },
+  { event: "presentation", labelKey: "settings.soundOnPresentation" },
+  { event: "build", labelKey: "settings.soundOnBuild" },
+  { event: "session", labelKey: "settings.soundOnSession" },
+];
+
+const SOUND_PRESET_LABEL_KEYS: Record<BuiltinSoundId, string> = {
+  request: "settings.soundPresetRequest",
+  presentation: "settings.soundPresetPresentation",
+  success: "settings.soundPresetSuccess",
+  failure: "settings.soundPresetFailure",
+  ping: "settings.soundPresetPing",
+  alert: "settings.soundPresetAlert",
+  chirp: "settings.soundPresetChirp",
+  pulse: "settings.soundPresetPulse",
+};
+
+const THEME_NAME_KEYS: Record<AppTheme, string> = {
+  midnight: "settings.themeMidnight",
+  candy: "settings.themeCandy",
+  daylight: "settings.themeDaylight",
+  aero: "settings.themeAero",
+  ember: "settings.themeEmber",
+  dino: "settings.themeDinoName",
+  vaporwave: "settings.themeVaporwaveName",
+};
+
+const THEME_HINT_KEYS: Record<AppTheme, string> = {
+  midnight: "settings.themeMidnightHint",
+  candy: "settings.themeCandyHint",
+  daylight: "settings.themeDaylightHint",
+  aero: "settings.themeAeroHint",
+  ember: "settings.themeEmberHint",
+  dino: "settings.themeDinoHint",
+  vaporwave: "settings.themeVaporwaveHint",
+};
+
+const VAPORWAVE_PALETTE_LABEL_KEYS: Record<VaporwavePalette, string> = {
+  "magenta-sunset": "settings.vaporwavePaletteMagenta",
+  "miami-aqua": "settings.vaporwavePaletteMiami",
+  "chrome-midnight": "settings.vaporwavePaletteChrome",
+};
+
+type SettingsTab =
+  | "general"
+  | "theme"
+  | "agent"
+  | "sandbox"
+  | "credentials"
+  | "sounds"
+  | "remote"
+  | "updates";
+
+/** The categories the settings dialog is split into, in the order the tabs appear. */
+const SETTINGS_TABS: { id: SettingsTab; labelKey: string }[] = [
+  { id: "general", labelKey: "settings.tabGeneral" },
+  { id: "theme", labelKey: "settings.tabTheme" },
+  { id: "agent", labelKey: "settings.tabAgent" },
+  { id: "sandbox", labelKey: "settings.tabSandbox" },
+  { id: "credentials", labelKey: "settings.tabCredentials" },
+  { id: "sounds", labelKey: "settings.tabSoundEffects" },
+  { id: "remote", labelKey: "settings.tabRemote" },
+  { id: "updates", labelKey: "settings.tabUpdates" },
+];
+
 export function SettingsDialog(props: { settings: AppSettings; onClose: () => void }) {
   const [draft, setDraft] = createSignal<AppSettings>({ ...props.settings });
+  const [activeTab, setActiveTab] = createSignal<SettingsTab>("general");
+
+  /** Move between category tabs with the arrow keys, Home and End. */
+  function moveSettingsTab(event: KeyboardEvent, index: number) {
+    let next = -1;
+    if (event.key === "ArrowRight") next = (index + 1) % SETTINGS_TABS.length;
+    else if (event.key === "ArrowLeft")
+      next = (index - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = SETTINGS_TABS.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    const target = SETTINGS_TABS[next];
+    setActiveTab(target.id);
+    document.getElementById(`settings-tab-${target.id}`)?.focus();
+  }
+
+  /** The selected theme, tolerating a partial payload from an older backend. */
+  const currentTheme = () => (isAppTheme(draft().theme) ? draft().theme : "midnight");
+
+  function chooseTheme(theme: AppTheme) {
+    const next = { ...draft(), theme };
+    setDraft(next);
+    // Preview immediately; the debounced save persists the choice with the rest of the settings.
+    applyTheme(theme);
+    applyThemeMotion(next.theme_animations ?? true, resolveThemeAnimationSpeed(next, theme));
+    applyVaporwaveScene(next.vaporwave);
+  }
+
+  const currentThemeAnimations = () => draft().theme_animations ?? true;
+  const currentThemeAnimationSpeed = () => resolveThemeAnimationSpeed(draft(), currentTheme());
+
+  function setThemeAnimations(enabled: boolean, speed: number) {
+    const nextSpeed = clampThemeAnimationSpeed(speed);
+    const theme = currentTheme();
+    const next = {
+      ...draft(),
+      theme_animations: enabled,
+      theme_animation_speeds: {
+        ...(draft().theme_animation_speeds ?? {}),
+        [theme]: nextSpeed,
+      },
+      vaporwave: normalizeVaporwaveSettings(draft().vaporwave),
+    };
+    setDraft(next);
+    applyThemeMotion(enabled, resolveThemeAnimationSpeed(next, theme));
+  }
+
+  /** The Vaporwave scene controls with defaults filled in for a partial payload. */
+  const vaporwave = () => normalizeVaporwaveSettings(draft().vaporwave);
+
+  function setVaporwave(patch: Partial<VaporwaveSettings>) {
+    const next = normalizeVaporwaveSettings({ ...vaporwave(), ...patch });
+    setDraft({ ...draft(), vaporwave: next });
+    // Preview the palette/BPM/scanline choice on the scene before the debounced save lands.
+    applyVaporwaveScene(next);
+  }
+
+  /** The sound configuration with defaults filled in, for a partial or older payload. */
+  const sound = () => soundSettingsOrDefault(draft().sound_effects);
+  const [soundUploadBusy, setSoundUploadBusy] = createSignal(false);
+
+  function setSound(patch: Partial<SoundEffectsSettings>) {
+    setDraft({ ...draft(), sound_effects: { ...sound(), ...patch } });
+  }
+
+  /** Update one event's chosen sound and/or volume without disturbing the others. */
+  function setEventSound(event: SoundEvent, patch: Partial<EventSoundSettings>) {
+    const current = sound();
+    setDraft({
+      ...draft(),
+      sound_effects: {
+        ...current,
+        ...(event === "request" ? { request: { ...current.request, ...patch } } : {}),
+        ...(event === "presentation"
+          ? { presentation: { ...current.presentation, ...patch } }
+          : {}),
+        ...(event === "build" ? { build: { ...current.build, ...patch } } : {}),
+        ...(event === "session" ? { session: { ...current.session, ...patch } } : {}),
+      },
+    });
+  }
+
+  function isEventEnabled(settings: SoundEffectsSettings, event: SoundEvent): boolean {
+    switch (event) {
+      case "request":
+        return settings.on_request;
+      case "presentation":
+        return settings.on_presentation;
+      case "build":
+        return settings.on_build;
+      case "session":
+        return settings.on_session_exit;
+    }
+  }
+
+  function setEventEnabled(event: SoundEvent, enabled: boolean) {
+    switch (event) {
+      case "request":
+        setSound({ on_request: enabled });
+        break;
+      case "presentation":
+        setSound({ on_presentation: enabled });
+        break;
+      case "build":
+        setSound({ on_build: enabled });
+        break;
+      case "session":
+        setSound({ on_session_exit: enabled });
+        break;
+    }
+  }
+
+  function previewEvent(event: SoundEvent) {
+    if (!previewSoundForEvent(sound(), event)) {
+      toast("warn", t("settings.soundUnavailable"));
+    }
+  }
+
+  function previewCustom(custom: CustomSound) {
+    if (!previewCustomSound(custom, 100)) {
+      toast("warn", t("settings.soundUnavailable"));
+    }
+  }
+
+  /** Copy an operator-chosen audio file into Deepsand's data directory and offer it. */
+  async function uploadCustomSound() {
+    if (soundUploadBusy()) return;
+    let chosen: string | string[] | null;
+    try {
+      chosen = await open({
+        multiple: false,
+        directory: false,
+        title: t("settings.soundUploadTitle"),
+        filters: [
+          {
+            name: t("settings.soundAudioFiles"),
+            extensions: ["mp3", "wav", "ogg", "m4a", "aac", "flac", "webm"],
+          },
+        ],
+      });
+    } catch (error) {
+      toast("error", t("settings.soundImportFailed"), describeError(error));
+      return;
+    }
+    const path = typeof chosen === "string" ? chosen : Array.isArray(chosen) ? chosen[0] : null;
+    if (!path) return;
+
+    setSoundUploadBusy(true);
+    try {
+      const imported = await api.importCustomSound(path);
+      const decoded = await preloadCustomSound(imported);
+      if (!decoded) {
+        forgetCustomSound(imported.id);
+        await api.deleteCustomSound(imported.file).catch(() => undefined);
+        toast("error", t("settings.soundImportFailed"), t("settings.soundImportInvalid"));
+        return;
+      }
+      setSound({ custom_sounds: [...sound().custom_sounds, imported] });
+      toast(
+        "ok",
+        t("settings.soundImported"),
+        t("settings.soundImportedBody", { name: imported.name }),
+      );
+    } catch (error) {
+      toast("error", t("settings.soundImportFailed"), describeError(error));
+    } finally {
+      setSoundUploadBusy(false);
+    }
+  }
+
+  async function removeCustomSound(custom: CustomSound) {
+    try {
+      await api.deleteCustomSound(custom.file);
+    } catch (error) {
+      toast("error", t("settings.soundRemoveTitle"), describeError(error));
+      return;
+    }
+    forgetCustomSound(custom.id);
+    const current = sound();
+    const reset = (event: SoundEvent, settings: EventSoundSettings): EventSoundSettings =>
+      settings.sound === custom.id
+        ? { ...settings, sound: DEFAULT_EVENT_SOUND[event] }
+        : settings;
+    setDraft({
+      ...draft(),
+      sound_effects: {
+        ...current,
+        custom_sounds: current.custom_sounds.filter((entry) => entry.id !== custom.id),
+        request: reset("request", current.request),
+        presentation: reset("presentation", current.presentation),
+        build: reset("build", current.build),
+        session: reset("session", current.session),
+      },
+    });
+  }
 
   /**
    * The global answer for one of the two presentation capabilities.
@@ -2040,7 +2481,12 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
       return;
     }
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => void autosave(settings, text), 700);
+    timer = window.setTimeout(() => {
+      // The debounce is no longer pending once it fires, so closing the dialog afterwards
+      // does not re-save an old draft over a change made elsewhere while the dialog was open.
+      timer = undefined;
+      void autosave(settings, text);
+    }, 700);
   });
 
   /**
@@ -2114,12 +2560,30 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
       title={t("settings.title")}
       onClose={props.onClose}
       wide
+      tabs={
+        <div class="settings-tabs" role="tablist" aria-label={t("settings.title")}>
+          <For each={SETTINGS_TABS}>
+            {(tab, index) => (
+              <button
+                id={`settings-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                class="settings-tab"
+                aria-selected={activeTab() === tab.id}
+                aria-controls="settings-panel"
+                tabIndex={activeTab() === tab.id ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(event) => moveSettingsTab(event, index())}
+              >
+                {t(tab.labelKey)}
+              </button>
+            )}
+          </For>
+        </div>
+      }
       footer={
         <>
           <span class="left">{t("settings.data", { path: store.info?.dataDir ?? "" })}</span>
-          <button class="btn btn-ghost" onClick={props.onClose}>
-            {t("common.cancel")}
-          </button>
           <span class="hint">
             {saving() ? t("common.saving") : saved() ? t("common.saved") : ""}
             {ignored() > 0
@@ -2128,14 +2592,175 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
                 })}`
               : ""}
           </span>
+          <button class="btn btn-primary" onClick={props.onClose}>
+            {t("common.done")}
+          </button>
         </>
       }
     >
-      <div class="stack">
-        <LanguageSettingsSection />
+      {/* Every section stays in source order; only the active category's sections render.
+          The panel is the one tabpanel the tab strip controls, and its direct `.field`
+          children are styled as cards. */}
+      <div
+        class="settings-panel"
+        id="settings-panel"
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${activeTab()}`}
+      >
+        <Show when={activeTab() === "general"}>
+          <LanguageSettingsSection />
+        </Show>
 
-        <div class="field">
-          <label for="set-image">{t("settings.runtimeImage")}</label>
+        <Show when={activeTab() === "theme"}>
+          <div class="field">
+            <label>{t("settings.themeSection")}</label>
+            <span class="hint">{t("settings.themeHint")}</span>
+            <div class="theme-grid" role="radiogroup" aria-label={t("settings.themeSection")}>
+              <For each={THEMES}>
+                {(theme) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={currentTheme() === theme}
+                    class="theme-card"
+                    classList={{ "theme-card-selected": currentTheme() === theme }}
+                    data-theme-option={theme}
+                    onClick={() => chooseTheme(theme)}
+                  >
+                    <span class="theme-swatch" data-theme={theme} aria-hidden="true">
+                      <span class="theme-swatch-bar" />
+                      <span class="theme-swatch-line theme-swatch-line-a" />
+                      <span class="theme-swatch-line theme-swatch-line-b" />
+                      <span class="theme-swatch-pill" />
+                      <Show when={theme === "dino"}>
+                        <img class="theme-swatch-dino" src={dinoThumbUrl} alt="" draggable={false} />
+                      </Show>
+                    </span>
+                    <span class="theme-card-name">{t(THEME_NAME_KEYS[theme])}</span>
+                    <span class="theme-card-hint">{t(THEME_HINT_KEYS[theme])}</span>
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
+
+          <Show when={currentTheme() === "vaporwave"}>
+            <div class="field vaporwave-config">
+              <label>{t("settings.vaporwaveSection")}</label>
+              <span class="hint">{t("settings.vaporwaveHint")}</span>
+              <div
+                class="vaporwave-preview"
+                style={vaporwavePreviewStyle(vaporwave().palette)}
+                aria-hidden="true"
+              >
+                <span class="vaporwave-preview-sun" />
+                <span class="vaporwave-preview-grid" />
+              </div>
+
+              <label class="vaporwave-option-label">{t("settings.vaporwavePalette")}</label>
+              <div
+                class="vaporwave-palette-grid"
+                role="radiogroup"
+                aria-label={t("settings.vaporwavePalette")}
+              >
+                <For each={VAPORWAVE_PALETTE_ORDER}>
+                  {(palette) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={vaporwave().palette === palette}
+                      class="vaporwave-palette-card"
+                      classList={{
+                        "vaporwave-palette-card-selected": vaporwave().palette === palette,
+                      }}
+                      data-vaporwave-palette={palette}
+                      title={t(VAPORWAVE_PALETTE_LABEL_KEYS[palette])}
+                      onClick={() => setVaporwave({ palette })}
+                    >
+                      <span class="vaporwave-palette-chip" aria-hidden="true" />
+                      <span>{t(VAPORWAVE_PALETTE_LABEL_KEYS[palette])}</span>
+                    </button>
+                  )}
+                </For>
+              </div>
+              <span class="hint">{t("settings.vaporwavePaletteHint")}</span>
+
+              <div class="row-inline theme-speed-row">
+                <label for="set-vaporwave-bpm" class="theme-speed-label">
+                  {t("settings.vaporwaveBpm")}
+                </label>
+                <input
+                  id="set-vaporwave-bpm"
+                  class="theme-speed-slider"
+                  type="range"
+                  min={VAPORWAVE_MIN_BPM}
+                  max={VAPORWAVE_MAX_BPM}
+                  step="1"
+                  value={vaporwave().bpm}
+                  onInput={(event) =>
+                    setVaporwave({ bpm: Number(event.currentTarget.value) })
+                  }
+                />
+                <span class="theme-speed-value vaporwave-bpm-value">
+                  {t("settings.vaporwaveBpmValue", { bpm: vaporwave().bpm })}
+                </span>
+              </div>
+              <span class="hint">{t("settings.vaporwaveBpmHint")}</span>
+
+              <label class="settings-toggle">
+                <input
+                  type="checkbox"
+                  checked={vaporwave().scanlines}
+                  onChange={(event) =>
+                    setVaporwave({ scanlines: event.currentTarget.checked })
+                  }
+                />
+                <span>{t("settings.vaporwaveScanlines")}</span>
+              </label>
+              <span class="hint">{t("settings.vaporwaveScanlinesHint")}</span>
+            </div>
+          </Show>
+
+          <div class="field">
+            <label>{t("settings.themeMotion")}</label>
+            <label class="settings-toggle">
+              <input
+                type="checkbox"
+                checked={currentThemeAnimations()}
+                onChange={(event) =>
+                  setThemeAnimations(event.currentTarget.checked, currentThemeAnimationSpeed())
+                }
+              />
+              <span>{t("settings.themeAnimationsEnable")}</span>
+            </label>
+            <span class="hint">{t("settings.themeAnimationsHint")}</span>
+            <div class="row-inline theme-speed-row">
+              <label for="set-theme-animation-speed" class="theme-speed-label">
+                {t("settings.themeAnimationSpeed")}
+                <span class="theme-speed-theme">{t(THEME_NAME_KEYS[currentTheme()])}</span>
+              </label>
+              <input
+                id="set-theme-animation-speed"
+                class="theme-speed-slider"
+                type="range"
+                min={MIN_THEME_ANIMATION_SPEED}
+                max={MAX_THEME_ANIMATION_SPEED}
+                step="5"
+                value={currentThemeAnimationSpeed()}
+                disabled={!currentThemeAnimations()}
+                onInput={(event) =>
+                  setThemeAnimations(currentThemeAnimations(), Number(event.currentTarget.value))
+                }
+              />
+              <span class="theme-speed-value">{currentThemeAnimationSpeed()}%</span>
+            </div>
+            <span class="hint">{t("settings.themeAnimationSpeedHint")}</span>
+          </div>
+        </Show>
+
+        <Show when={activeTab() === "sandbox"}>
+          <div class="field">
+            <label for="set-image">{t("settings.runtimeImage")}</label>
           <div class="row-inline">
             <input
               id="set-image"
@@ -2165,7 +2790,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             </Show>
           </span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "agent"}>
         <div class="field">
           <label for="set-user-prompt">{t("settings.userPrompt")}</label>
           <textarea
@@ -2182,7 +2809,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
           />
           <span class="hint">{t("settings.userPromptHint")}</span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "sandbox"}>
         <div class="field">
           <label>{t("settings.networkNewProjects")}</label>
           <NetworkSlider
@@ -2203,7 +2832,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
             <div class="callout callout-warn">{t("settings.fullWarning")}</div>
           </Show>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "agent"}>
         <div class="field">
           <label>{t("settings.agentDefaults")}</label>
           <label class="row-inline small">
@@ -2242,6 +2873,30 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
 
         </div>
 
+        <div class="field">
+          <label>{t("settings.taskCompletion")}</label>
+          <SegmentedSlider
+            ariaLabel={t("settings.taskCompletion")}
+            value={draft().task_completion_policy ?? "silent"}
+            onChange={(value) =>
+              setDraft({
+                ...draft(),
+                task_completion_policy: value as TaskCompletionPolicy,
+              })
+            }
+            options={[
+              { value: "silent", label: t("settings.taskCompletionSilent") },
+              {
+                value: "image-approval",
+                label: t("settings.taskCompletionImageApproval"),
+              },
+            ]}
+          />
+          <span class="hint">{t("settings.taskCompletionHint")}</span>
+        </div>
+        </Show>
+
+        <Show when={activeTab() === "credentials"}>
         <div class="field">
           <label>{t("settings.defaultCredentials")}</label>
           <div class="row-inline">
@@ -2305,7 +2960,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
               : t("settings.apiKeyNone")}
           </span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "sandbox"}>
         <div class="field">
           <label for="set-allow">{t("settings.egressAllowlist")}</label>
           <textarea
@@ -2318,7 +2975,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
           />
           <span class="hint">{t("settings.egressHint")}</span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "general"}>
         <div class="field">
           <label>{t("settings.behaviour")}</label>
           <label class="row-inline small">
@@ -2392,9 +3051,18 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
         </div>
 
         <AutostartSection />
+        </Show>
 
-        <RemoteAccessSection />
+        {/* RemoteAccessSection has its own draft and Apply button, so it stays mounted and
+            hidden when another category is open; switching tabs must not discard an edit. */}
+        <div
+          class="settings-keep"
+          classList={{ "settings-hidden": activeTab() !== "remote" }}
+        >
+          <RemoteAccessSection />
+        </div>
 
+        <Show when={activeTab() === "sandbox"}>
         <div class="field">
           <label>{t("settings.hardening")}</label>
           <label class="row-inline small">
@@ -2454,7 +3122,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
           </label>
           <span class="hint">{t("settings.hardeningHint")}</span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "general"}>
         <div class="field">
           <label>{t("settings.closing")}</label>
           <label class="check">
@@ -2478,7 +3148,177 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
           </label>
           <span class="hint">{t("settings.stopDockerHint")}</span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "sounds"}>
+          <div class="field">
+            <label>{t("settings.soundEffects")}</label>
+            <label class="settings-toggle">
+              <input
+                type="checkbox"
+                checked={sound().enabled}
+                onChange={(event) => setSound({ enabled: event.currentTarget.checked })}
+              />
+              <span>{t("settings.soundEnabled")}</span>
+            </label>
+            <span class="hint">{t("settings.soundEffectsHint")}</span>
+          </div>
+
+          <div class="field">
+            <label>{t("settings.soundWhen")}</label>
+            <label class="settings-toggle">
+              <input
+                type="checkbox"
+                checked={sound().only_when_afk}
+                disabled={!sound().enabled}
+                onChange={(event) => setSound({ only_when_afk: event.currentTarget.checked })}
+              />
+              <span>{t("settings.soundOnlyAfk")}</span>
+            </label>
+            <div class="settings-subrow">
+              <label for="set-sound-afk">{t("settings.soundAfkAfter")}</label>
+              <select
+                id="set-sound-afk"
+                class="select-compact"
+                disabled={!sound().enabled || !sound().only_when_afk}
+                value={String(sound().afk_seconds)}
+                onChange={(event) =>
+                  setSound({ afk_seconds: Number(event.currentTarget.value) || 60 })
+                }
+              >
+                <option value="30">{t("settings.soundAfkSeconds30")}</option>
+                <option value="60">{t("settings.soundAfkSeconds60")}</option>
+                <option value="300">{t("settings.soundAfkSeconds300")}</option>
+                <option value="900">{t("settings.soundAfkSeconds900")}</option>
+              </select>
+            </div>
+            <label class="settings-toggle" style={{ "margin-top": "0.35rem" }}>
+              <input
+                type="checkbox"
+                checked={sound().only_when_unfocused}
+                disabled={!sound().enabled}
+                onChange={(event) =>
+                  setSound({ only_when_unfocused: event.currentTarget.checked })
+                }
+              />
+              <span>{t("settings.soundOnlyUnfocused")}</span>
+            </label>
+            <span class="hint">{t("settings.soundConditionsHint")}</span>
+          </div>
+
+          <div class="field">
+            <label>{t("settings.soundEvents")}</label>
+            <span class="hint">{t("settings.soundEventsHint")}</span>
+            <div class="sound-events">
+              <For each={SOUND_EVENT_ROWS}>
+                {(row) => (
+                  <div class="sound-event">
+                    <label class="settings-toggle">
+                      <input
+                        type="checkbox"
+                        checked={isEventEnabled(sound(), row.event)}
+                        disabled={!sound().enabled}
+                        onChange={(event) =>
+                          setEventEnabled(row.event, event.currentTarget.checked)
+                        }
+                      />
+                      <span>{t(row.labelKey)}</span>
+                    </label>
+                    <div class="sound-event-controls">
+                      <select
+                        class="sound-select"
+                        aria-label={t("settings.soundChoose")}
+                        value={effectiveEventSoundId(sound(), row.event)}
+                        disabled={!sound().enabled}
+                        onChange={(event) =>
+                          setEventSound(row.event, { sound: event.currentTarget.value })
+                        }
+                      >
+                        <For each={BUILTIN_SOUNDS}>
+                          {(preset) => (
+                            <option value={preset}>{t(SOUND_PRESET_LABEL_KEYS[preset])}</option>
+                          )}
+                        </For>
+                        <Show when={sound().custom_sounds.length > 0}>
+                          <optgroup label={t("settings.soundCustomGroup")}>
+                            <For each={sound().custom_sounds}>
+                              {(custom) => <option value={custom.id}>{custom.name}</option>}
+                            </For>
+                          </optgroup>
+                        </Show>
+                      </select>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        title={t("settings.soundTest")}
+                        onClick={() => previewEvent(row.event)}
+                      >
+                        {t("settings.soundPlay")}
+                      </button>
+                      <SoundVolumeControl
+                        value={sound()[row.event].volume}
+                        disabled={!sound().enabled}
+                        label={t("settings.soundVolume")}
+                        ariaLabel={t("settings.soundVolumeAria", { event: t(row.labelKey) })}
+                        onChange={(volume) => setEventSound(row.event, { volume })}
+                      />
+                    </div>
+                  </div>
+                )}
+              </For>
+            </div>
+            <span class="hint">{t("settings.soundVolumeHint")}</span>
+          </div>
+
+          <div class="field">
+            <label>{t("settings.soundCustomSounds")}</label>
+            <span class="hint">{t("settings.soundCustomHint")}</span>
+            <div class="row-inline" style={{ "margin-top": "0.25rem" }}>
+              <button
+                type="button"
+                class="btn"
+                disabled={soundUploadBusy()}
+                onClick={() => void uploadCustomSound()}
+              >
+                {soundUploadBusy() ? t("settings.soundUploading") : t("settings.soundUpload")}
+              </button>
+            </div>
+            <Show
+              when={sound().custom_sounds.length > 0}
+              fallback={<span class="hint">{t("settings.soundEmpty")}</span>}
+            >
+              <div class="sound-library">
+                <For each={sound().custom_sounds}>
+                  {(custom) => (
+                    <div class="sound-library-row">
+                      <span class="sound-library-name" title={custom.name}>
+                        {custom.name}
+                      </span>
+                      <span class="hint">{formatBytes(custom.bytes)}</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        title={t("settings.soundTest")}
+                        onClick={() => previewCustom(custom)}
+                      >
+                        {t("settings.soundPlay")}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        onClick={() => void removeCustomSound(custom)}
+                      >
+                        {t("common.remove")}
+                      </button>
+                    </div>
+                  )}
+                </For>
+              </div>
+            </Show>
+          </div>
+        </Show>
+
+        <Show when={activeTab() === "updates"}>
         <div class="field">
           <label>{t("settings.updates")}</label>
           <div class="row-inline">
@@ -2568,7 +3408,9 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
 
           <span class="hint">{t("settings.toolCheckHint")}</span>
         </div>
+        </Show>
 
+        <Show when={activeTab() === "sandbox"}>
         <Show when={dockerShares()}>
           {(shares) => (
             <div class="field">
@@ -2634,6 +3476,7 @@ export function SettingsDialog(props: { settings: AppSettings; onClose: () => vo
               </Show>
             </div>
           )}
+        </Show>
         </Show>
       </div>
     </Modal>
@@ -2725,7 +3568,7 @@ function ToastRow(props: { entry: Toast }) {
             : "callout-info"
       }`}
       style={{
-        "box-shadow": "0 10px 30px #00000090",
+        "box-shadow": "0 10px 30px var(--shadow-medium)",
         background: "var(--bg-raised)",
         // An error is not dismissed by a click: a click is how you start selecting the
         // text, and losing the message that way is the complaint this answers. The

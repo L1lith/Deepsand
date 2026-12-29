@@ -53,13 +53,19 @@ class HostBroker {
     this.spool = spool;
     this.requests = path.join(spool, "requests");
     this.responses = path.join(spool, "responses");
+    this.taskRequests = path.join(this.requests, "tasks");
+    this.taskResponses = path.join(this.responses, "tasks");
+    this.tasks = [];
+    this.taskLoop = null;
+    this.processingTaskActions = false;
     this.handled = new Set();
   }
 
   async init() {
-    for (const d of ["requests", "responses", "state"]) {
+    for (const d of ["requests", "responses", "state", "requests/tasks", "responses/tasks"]) {
       await fsp.mkdir(path.join(this.spool, d), { recursive: true });
     }
+    await this.writeTasks([]);
     await this.writeState("sandbox.json", {
       network_mode: "internet",
       // What the running image carries, as the host refreshes it from the image label.
@@ -142,6 +148,140 @@ class HostBroker {
 
   async respond(id, payload) {
     await fsp.writeFile(path.join(this.responses, `${id}.json`), JSON.stringify({ v: 1, id, ...payload }), "utf8");
+  }
+
+  /** Write the live task snapshot the bridge reads from the read-only state mount. */
+  async writeTasks(tasks = this.tasks, options = {}) {
+    if (options.defaultCompletionPolicy !== undefined) {
+      this.defaultCompletionPolicy = options.defaultCompletionPolicy;
+    }
+    this.tasks = tasks;
+    await this.writeState("tasks.json", {
+      default_completion_policy: this.defaultCompletionPolicy ?? "silent",
+      tasks,
+    });
+  }
+
+  async readTasks() {
+    return JSON.parse(await fsp.readFile(path.join(this.spool, "state", "tasks.json"), "utf8")).tasks ?? [];
+  }
+
+  /**
+   * Simulate the host broker processing task actions in `<requests>/tasks/`.
+   *
+   * The real host applies actions to its project store, rewrites `state/tasks.json`, and
+   * writes a result under `<responses>/tasks/`. This simulation does the same small subset
+   * the bridge tests need, on a timer like the 400 ms watcher.
+   */
+  startTaskActions() {
+    this.taskLoop = setInterval(() => {
+      void this.processTaskActions();
+    }, 20);
+    cleanups.push(() => clearInterval(this.taskLoop));
+  }
+
+  async processTaskActions() {
+    if (this.processingTaskActions) return;
+    this.processingTaskActions = true;
+    try {
+      let names = [];
+      try {
+        names = await fsp.readdir(this.taskRequests);
+      } catch {
+        return;
+      }
+      for (const name of names.filter((entry) => entry.endsWith(".json") && !entry.startsWith("."))) {
+        const actionPath = path.join(this.taskRequests, name);
+        let action;
+        try {
+          action = JSON.parse(await fsp.readFile(actionPath, "utf8"));
+        } catch {
+          continue;
+        }
+        await fsp.rm(actionPath, { force: true });
+        const result = { v: 1, id: action.id, ok: true };
+        if (action.action === "add") {
+          const task = {
+            id: `task_host_${this.tasks.length + 1}`,
+            text: action.text,
+            auto_submit: false,
+            status: "pending",
+            created_at_ms: Date.now(),
+          };
+          this.tasks.push(task);
+          result.task_id = task.id;
+          await this.writeTasks();
+        } else if (
+          action.action === "claim" ||
+          action.action === "complete" ||
+          action.action === "skip" ||
+          action.action === "ask"
+        ) {
+          const task = this.tasks.find((entry) => entry.id === action.task_id);
+          if (!task) {
+            result.ok = false;
+            result.error = "task not found";
+          } else if (action.action === "claim") {
+            const owner = String(action.agent || "agent");
+            if (task.status === "done") {
+              result.ok = false;
+              result.error = "that task is already done";
+            } else if (task.status === "waiting") {
+              result.ok = false;
+              result.error = "that task is waiting for the operator's answer";
+            } else if (task.claimed_by && task.claimed_by !== owner) {
+              result.ok = false;
+              result.error = `task '${task.id}' is already claimed by '${task.claimed_by}'`;
+            } else {
+              task.claimed_by = owner;
+              task.status = "submitted";
+              task.submitted_at_ms ??= Date.now();
+              task.updated_at_ms = Date.now();
+              result.task_id = task.id;
+              await this.writeTasks();
+            }
+          } else if (action.action === "complete") {
+            task.status = "done";
+            task.skipped = false;
+            if (action.summary) task.result = action.summary;
+            task.completed_at_ms = Date.now();
+            task.updated_at_ms = Date.now();
+            result.task_id = task.id;
+            await this.writeTasks();
+          } else if (action.action === "skip") {
+            if (!String(action.reason || "").trim()) {
+              result.ok = false;
+              result.error = "the skip reason cannot be empty";
+            } else {
+              task.status = "done";
+              task.skipped = true;
+              task.result = action.reason;
+              task.completed_at_ms = Date.now();
+              task.updated_at_ms = Date.now();
+              result.task_id = task.id;
+              await this.writeTasks();
+            }
+          } else {
+            task.status = "waiting";
+            task.question = action.question;
+            task.answer = "";
+            task.updated_at_ms = Date.now();
+            result.task_id = task.id;
+            await this.writeTasks();
+          }
+        } else {
+          result.ok = false;
+          result.error = "unknown task action";
+        }
+        await fsp.writeFile(
+          path.join(this.taskResponses, `${action.id}.json`),
+          JSON.stringify(result),
+          "utf8",
+        );
+      }
+    } finally {
+      this.processingTaskActions = false;
+    }
   }
 }
 
@@ -256,6 +396,7 @@ async function main() {
 
   const broker = new HostBroker(spool);
   await broker.init();
+  broker.startTaskActions();
 
   const bridge = new Bridge(spool);
   await bridge.start();
@@ -293,6 +434,13 @@ async function main() {
       "deepsand_request_secret",
       "deepsand_request_tool",
       "deepsand_sandbox_info",
+      "deepsand_suggest_tasks",
+      "deepsand_task_add",
+      "deepsand_task_ask",
+      "deepsand_task_claim",
+      "deepsand_task_complete",
+      "deepsand_task_skip",
+      "deepsand_tasks_list",
     ]);
   });
   check("every tool has a substantial description and an object schema", () => {
@@ -456,6 +604,11 @@ async function main() {
     assert.match(html.description, /static HTML preview/);
     const image = withDisplay.tools.find((tool) => tool.name === "deepsand_show_image");
     assert.match(image.description, /one image or a carousel of images/);
+    assert.match(image.description, /completion policy is image-approval/);
+    assert.ok(image.inputSchema.properties.task_review, "images can request host task review");
+    assert.ok(!html.inputSchema.properties.task_review, "HTML previews cannot request task review");
+    assert.deepEqual(image.inputSchema.properties.task_review.required, ["task_id"]);
+    assert.equal(image.inputSchema.properties.task_review.additionalProperties, false);
   });
   check("both display tools offer a question form", () => {
     const html = withDisplay.tools.find((tool) => tool.name === "deepsand_present_html");
@@ -657,6 +810,54 @@ async function main() {
     assert.match(imageQuestionsText, /action_id: submit/);
     assert.match(imageQuestionsText, /feel: Good/);
     assert.match(imageQuestionsText, /notes: More contrast/);
+  });
+
+  const publishTaskReview = broker.answer("show_image", {
+    decision: "allow",
+    presentation: {
+      status: "submitted",
+      values: { note: "Looks done" },
+      taskReview: { taskId: "task_abc", outcome: "complete" },
+    },
+  });
+  const taskReviewResult = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    purpose: "finishing the task",
+    task_review: { task_id: "task_abc" },
+    questions: [{ id: "note", label: "Any final note?" }],
+  });
+  const taskReviewReq = await publishTaskReview;
+  const taskReviewText = textOf(taskReviewResult);
+  check("show_image forwards only the task id to the host task review", () => {
+    assert.deepEqual(taskReviewReq.args.task_review, { task_id: "task_abc" });
+    assert.equal(taskReviewReq.args.actions.length, 0);
+    assert.equal(taskReviewReq.args.questions.length, 1);
+  });
+  check("a host task review answer reports the host outcome, not an action id", () => {
+    assert.match(taskReviewText, /SUBMITTED/);
+    assert.match(taskReviewText, /task_id: task_abc/);
+    assert.match(taskReviewText, /Task decision: COMPLETE/);
+    assert.match(taskReviewText, /note: Looks done/);
+    assert.doesNotMatch(taskReviewText, /action_id:/);
+  });
+  const reviewWithLabel = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    purpose: "trying to own the buttons",
+    task_review: { task_id: "task_abc", label: "Approve" },
+  });
+  check("a task review refuses agent-controlled labels or colours", () => {
+    assert.equal(reviewWithLabel.isError, true);
+    assert.match(textOf(reviewWithLabel), /only accepts task_id/);
+  });
+  const reviewWithButton = await bridge.callTool("deepsand_show_image", {
+    path: "/workspace/shot.png",
+    purpose: "trying to add a rival button",
+    task_review: { task_id: "task_abc" },
+    actions: [{ id: "approve", label: "Approve" }],
+  });
+  check("task review refuses agent button actions alongside its own buttons", () => {
+    assert.equal(reviewWithButton.isError, true);
+    assert.match(textOf(reviewWithButton), /task_review owns the decision buttons/);
   });
 
   const bothImages = await bridge.callTool("deepsand_show_image", {
@@ -1159,6 +1360,271 @@ async function main() {
     assert.match(textOf(afterSwitchOn), /PENDING/));
   check("and this time it did reach the spool", () =>
     assert.equal(publishedAfterSwitchOn.length, requestsBefore + 1));
+
+  /* --------------------------------------------------------------------- */
+  section("task queue");
+
+  await broker.writeTasks(
+    [
+      {
+        id: "task_1",
+        text: "Build the voxel renderer",
+        auto_submit: true,
+        completion_policy: "silent",
+        status: "pending",
+        attachments: [
+          { name: "brief.txt", is_dir: false, sandbox_path: "/workspace/brief.txt" },
+        ],
+        created_at_ms: 1,
+      },
+      {
+        id: "task_2",
+        text: "Fix the lighting shader",
+        auto_submit: true,
+        completion_policy: "silent",
+        status: "waiting",
+        question: "Use linear or gamma lighting?",
+        answer: "",
+        created_at_ms: 2,
+      },
+      {
+        id: "task_3",
+        text: "Write the docs",
+        auto_submit: false,
+        status: "done",
+        created_at_ms: 3,
+      },
+      {
+        id: "task_4",
+        text: "Profile the draw calls\nand report the slowest pass",
+        auto_submit: true,
+        status: "submitted",
+        question: "Which target?",
+        answer: "Gamma 2.2",
+        created_at_ms: 4,
+      },
+    ],
+    { defaultCompletionPolicy: "image-approval" },
+  );
+
+  const activeTasks = textOf(await bridge.callTool("deepsand_tasks_list", {}));
+  check("tasks_list shows the active queue and hides completed tasks by default", () => {
+    assert.match(activeTasks, /Task queue \(3 active\)/);
+    assert.match(activeTasks, /task_1.*Build the voxel renderer/);
+    assert.match(activeTasks, /task_2.*Fix the lighting shader/);
+    assert.match(activeTasks, /task_4.*Profile the draw calls/);
+    assert.doesNotMatch(activeTasks, /task_3/);
+    assert.doesNotMatch(activeTasks, /Write the docs/);
+  });
+  check("a waiting task carries the agent's question", () =>
+    assert.match(activeTasks, /question: Use linear or gamma lighting\?/));
+  check("the compact manifest flags an answered task instead of pasting the answer", () => {
+    assert.ok(activeTasks.includes("answered] task_4"));
+    assert.ok(!activeTasks.includes("Gamma 2.2"));
+  });
+  check("the compact manifest keeps task titles short", () => {
+    assert.match(activeTasks, /task_4.*Profile the draw calls and report the slowest pass/);
+    assert.match(activeTasks, /compact manifest/);
+  });
+  const withDone = textOf(await bridge.callTool("deepsand_tasks_list", { include_done: true }));
+  check("include_done shows completed tasks too", () =>
+    assert.match(withDone, /task_3.*Write the docs/));
+  const oneTask = textOf(await bridge.callTool("deepsand_tasks_list", { task_id: "task_4" }));
+  check("task_id returns one task in full", () => {
+    assert.match(oneTask, /Profile the draw calls\nand report the slowest pass/);
+    assert.match(oneTask, /operator answer: Gamma 2\.2/);
+  });
+  check("tasks_list shows each task's effective completion policy", () => {
+    assert.match(oneTask, /completion: image-approval/);
+    assert.match(oneTask, /task_review/);
+    assert.match(activeTasks, /image-approval.*task_4/);
+    assert.ok(
+      !/image-approval.*task_1/.test(activeTasks),
+      "a per-task silent override must not show the image-approval flag",
+    );
+    assert.ok(
+      !/image-approval.*task_2/.test(activeTasks),
+      "a per-task silent override must not show the image-approval flag",
+    );
+  });
+  const missingTask = textOf(await bridge.callTool("deepsand_tasks_list", { task_id: "task_nope" }));
+  check("an unknown task id explains how to find real ids", () =>
+    assert.match(missingTask, /No task with id task_nope.*deepsand_tasks_list/));
+
+  const claimResult = await bridge.callTool("deepsand_task_claim", {
+    task_id: "task_1",
+    agent: "agent-1",
+  });
+  const claimText = textOf(claimResult);
+  check("task_claim reserves a task and returns its full text", () => {
+    assert.notEqual(claimResult.isError, true);
+    assert.match(claimText, /claimed by agent-1/);
+    assert.match(claimText, /Build the voxel renderer/);
+    assert.match(claimText, /status    : submitted/);
+  });
+  const tasksAfterClaim = await broker.readTasks();
+  check("task_claim records the owner and submitted status on the host", () => {
+    const task = tasksAfterClaim.find((entry) => entry.id === "task_1");
+    assert.equal(task.claimed_by, "agent-1");
+    assert.equal(task.status, "submitted");
+  });
+  const conflictingClaim = await bridge.callTool("deepsand_task_claim", {
+    task_id: "task_1",
+    agent: "agent-2",
+  });
+  check("a second agent cannot claim the same task", () => {
+    assert.equal(conflictingClaim.isError, true);
+    assert.match(textOf(conflictingClaim), /already claimed by 'agent-1'/);
+  });
+  const claimMissing = await bridge.callTool("deepsand_task_claim", {});
+  check("task_claim requires a task id", () => assert.equal(claimMissing.isError, true));
+
+  const spoolBeforeTaskAsk = (await broker.published()).length;
+  const askResult = await bridge.callTool("deepsand_task_ask", {
+    task_id: "task_1",
+    question: "Which palette should I use?",
+  });
+  const askText = textOf(askResult);
+  check("task_ask returns immediately without holding the sandbox", () => {
+    assert.notEqual(askResult.isError, true);
+    assert.match(askText, /returned immediately and did not hold the sandbox/);
+    assert.match(askText, /continue with another task/);
+  });
+  const tasksAfterAsk = await broker.readTasks();
+  check("task_ask parks the task as waiting with the question", () => {
+    const task = tasksAfterAsk.find((entry) => entry.id === "task_1");
+    assert.equal(task.status, "waiting");
+    assert.equal(task.question, "Which palette should I use?");
+  });
+  const spoolAfterTaskAsk = (await broker.published()).length;
+  check("task actions never become permission dialog requests", () =>
+    assert.equal(spoolAfterTaskAsk, spoolBeforeTaskAsk));
+  const missingQuestion = await bridge.callTool("deepsand_task_ask", { task_id: "task_1" });
+  check("task_ask requires a question", () => {
+    assert.equal(missingQuestion.isError, true);
+    assert.match(textOf(missingQuestion), /question is required/);
+  });
+
+  const addResult = await bridge.callTool("deepsand_task_add", {
+    text: "Profile the particle system",
+  });
+  const tasksAfterAdd = await broker.readTasks();
+  check("task_add creates a pending task through the host", () => {
+    assert.match(textOf(addResult), /Added task task_host_\d+/);
+    assert.match(textOf(addResult), /do not auto-send/);
+    const added = tasksAfterAdd.find((entry) => entry.text === "Profile the particle system");
+    assert.ok(added, "the host task list carries the added task");
+    assert.equal(added.status, "pending");
+    assert.equal(added.auto_submit, false);
+  });
+  const missingText = await bridge.callTool("deepsand_task_add", {});
+  check("task_add requires text", () => assert.equal(missingText.isError, true));
+
+  const completeResult = await bridge.callTool("deepsand_task_complete", {
+    task_id: "task_2",
+    summary: "Fixed the gamma path and ran the shader tests",
+  });
+  const tasksAfterComplete = await broker.readTasks();
+  check("task_complete marks a task done and stores its summary", () => {
+    assert.match(textOf(completeResult), /Marked task task_2 as done/);
+    assert.match(textOf(completeResult), /summary was stored/);
+    const task = tasksAfterComplete.find((entry) => entry.id === "task_2");
+    assert.equal(task.status, "done");
+    assert.equal(task.result, "Fixed the gamma path and ran the shader tests");
+  });
+  const skipResult = await bridge.callTool("deepsand_task_skip", {
+    task_id: "task_4",
+    reason: "already profiled in the previous run",
+  });
+  const tasksAfterSkip = await broker.readTasks();
+  check("task_skip marks a task skipped with its reason", () => {
+    assert.match(textOf(skipResult), /Skipped task task_4/);
+    const task = tasksAfterSkip.find((entry) => entry.id === "task_4");
+    assert.equal(task.status, "done");
+    assert.equal(task.skipped, true);
+    assert.equal(task.result, "already profiled in the previous run");
+  });
+  const missingReason = await bridge.callTool("deepsand_task_skip", { task_id: "task_1" });
+  check("task_skip requires a reason", () => {
+    assert.equal(missingReason.isError, true);
+    assert.match(textOf(missingReason), /reason is required/);
+  });
+  const afterTaskMutations = textOf(await bridge.callTool("deepsand_tasks_list", {}));
+  check("the next listing reflects the question and the completion", () => {
+    assert.match(afterTaskMutations, /task_1: Build the voxel renderer/);
+    assert.match(afterTaskMutations, /question: Which palette should I use\?/);
+    assert.doesNotMatch(afterTaskMutations, /task_2.*Fix the lighting shader/);
+    assert.doesNotMatch(afterTaskMutations, /task_4.*Profile the draw calls/);
+  });
+  const infoWithTasks = textOf(await bridge.callTool("deepsand_sandbox_info", {}));
+  check("sandbox_info points the model at the task tools", () => {
+    assert.match(infoWithTasks, /deepsand_tasks_list/);
+    assert.match(infoWithTasks, /deepsand_task_claim/);
+    assert.match(infoWithTasks, /deepsand_task_complete/);
+    assert.match(infoWithTasks, /deepsand_task_skip/);
+    assert.match(infoWithTasks, /deepsand_task_ask/);
+    assert.match(infoWithTasks, /deepsand_suggest_tasks/);
+  });
+
+  const oneTaskWithAttachment = textOf(
+    await bridge.callTool("deepsand_tasks_list", { task_id: "task_1" }),
+  );
+  check("task detail names its sandbox attachments and never a host path", () => {
+    assert.match(oneTaskWithAttachment, /attachments:/);
+    assert.match(oneTaskWithAttachment, /\/workspace\/brief\.txt/);
+    assert.doesNotMatch(oneTaskWithAttachment, /C:\\\\operator/);
+  });
+
+  const suggestionMissingPurpose = await bridge.callTool("deepsand_suggest_tasks", {
+    tasks: [{ text: "One" }],
+  });
+  check("suggest_tasks requires a purpose", () => {
+    assert.equal(suggestionMissingPurpose.isError, true);
+    assert.match(textOf(suggestionMissingPurpose), /purpose is required/);
+  });
+  const suggestionEmpty = await bridge.callTool("deepsand_suggest_tasks", {
+    purpose: "No tasks",
+    tasks: [],
+  });
+  check("suggest_tasks requires at least one task", () => {
+    assert.equal(suggestionEmpty.isError, true);
+    assert.match(textOf(suggestionEmpty), /at least one task/);
+  });
+  const suggestionResult = await bridge.callTool("deepsand_suggest_tasks", {
+    title: "Next steps",
+    purpose: "Finish the remaining renderer work",
+    tasks: [
+      { text: " Add a shader regression test ", note: " catches WGSL drift " },
+      { text: "Document the palette" },
+    ],
+  });
+  check("suggest_tasks returns immediately as a non-blocking suggestion", () => {
+    assert.notEqual(suggestionResult.isError, true);
+    assert.match(textOf(suggestionResult), /SUGGESTED/);
+    assert.match(textOf(suggestionResult), /did not hold the sandbox/);
+  });
+  const suggestionFiles = await fsp
+    .readdir(path.join(broker.requests, "suggestions"))
+    .catch(() => []);
+  const suggestionFile = suggestionFiles.find((name) => name.startsWith("sug_") && name.endsWith(".json"));
+  check("suggest_tasks publishes a bounded suggestion file in the request spool", () => {
+    assert.ok(suggestionFile, "expected a suggestion file");
+  });
+  const suggestionPayload = suggestionFile
+    ? JSON.parse(await fsp.readFile(path.join(broker.requests, "suggestions", suggestionFile), "utf8"))
+    : null;
+  check("the suggestion file carries its id, purpose, tasks and notes", () => {
+    assert.ok(suggestionPayload.id.startsWith("sug_"));
+    assert.equal(suggestionPayload.title, "Next steps");
+    assert.equal(suggestionPayload.purpose, "Finish the remaining renderer work");
+    assert.equal(suggestionPayload.tasks.length, 2);
+    assert.equal(suggestionPayload.tasks[0].text, "Add a shader regression test");
+    assert.equal(suggestionPayload.tasks[0].note, "catches WGSL drift");
+    assert.equal(suggestionPayload.tasks[1].text, "Document the palette");
+  });
+  const publishedAfterSuggestion = (await broker.published()).map((request) => request.kind);
+  check("a suggestion is not a permission request", () =>
+    assert.ok(!publishedAfterSuggestion.includes("suggest_tasks")));
 
   /* --------------------------------------------------------------------- */
   section("resilience");

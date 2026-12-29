@@ -18,7 +18,7 @@ Deepsand está disponible para Windows, macOS y Linux. La página detecta su sis
 ## Después de instalar
 
 1. Inicie Deepsand.
-2. Abra **Ajustes** y guarde la clave de su modelo API.
+2. Abra **Configuración → Credenciales** y guarde la clave de su modelo API.
 3. Cree un proyecto y elija su directorio de trabajo.
 4. Presione **Correr** para iniciar la zona de pruebas.
 
@@ -27,4 +27,4 @@ Lea [Empezando](./guide/getting-started) para conocer el tutorial completo de pr
 ## Todos los lanzamientos
 
 Si la última versión aún se está publicando o necesita una versión anterior, abra el
-[Página de lanzamientos GitHub](https://github.com/L1lith/Deepsand/releases).
+[GitHub página de lanzamientos](https://github.com/L1lith/Deepsand/releases).

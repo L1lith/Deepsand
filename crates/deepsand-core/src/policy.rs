@@ -825,6 +825,7 @@ mod tests {
                 packages: Vec::new(),
                 user_prompt_mode: Default::default(),
                 user_prompt: String::new(),
+                tasks: Vec::new(),
             };
 
             Self {

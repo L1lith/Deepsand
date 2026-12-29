@@ -582,6 +582,16 @@ async fn dispatch(
         "project_disk_usage" => {
             to_value(commands::project_disk_usage_impl(state, arg(args, "projectId")?).await?)
         }
+        "project_diagnostics" => {
+            to_value(commands::project_diagnostics_impl(state, arg(args, "projectId")?)?)
+        }
+        "list_tasks" => to_value(commands::list_tasks_impl(state, arg(args, "projectId")?)?),
+        "list_agents" => to_value(commands::list_agents_impl(state, arg(args, "projectId")?)?),
+        "agent_feed" => to_value(commands::agent_feed_impl(
+            state,
+            arg(args, "projectId")?,
+            arg(args, "sessionId")?,
+        )?),
         "session_status" => to_value(commands::session_status_impl(state, arg(args, "projectId")?)?),
         "list_grants" => to_value(commands::list_grants_impl(state, arg(args, "projectId")?)?),
         "audit_log" => to_value(commands::audit_log_impl(
@@ -628,6 +638,96 @@ async fn dispatch(
             arg(args, "projectId")?,
             arg(args, "rows")?,
             arg(args, "cols")?,
+        )?),
+        "focus_agent" => to_value(commands::focus_agent_impl(
+            state,
+            arg(args, "projectId")?,
+            arg(args, "sessionId")?,
+        )?),
+        "add_task" => to_value(commands::add_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "text")?,
+            optional(args, "autoSubmit")?.unwrap_or(false),
+            optional::<Vec<String>>(args, "attachments")?,
+            optional::<deepsand_core::tasks::TaskCompletionPolicy>(args, "completionPolicy")?,
+        )?),
+        "set_task_completion_policy" => to_value(commands::set_task_completion_policy_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+            optional::<deepsand_core::tasks::TaskCompletionPolicy>(args, "policy")?,
+        )?),
+        "update_task" => to_value(commands::update_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+            optional(args, "text")?,
+            optional(args, "autoSubmit")?,
+            optional::<Vec<String>>(args, "attachments")?,
+        )?),
+        "probe_task_attachments" => to_value(commands::probe_task_attachments_impl(
+            state,
+            arg(args, "projectId")?,
+            optional::<Vec<String>>(args, "paths")?.unwrap_or_default(),
+        )?),
+        "list_task_suggestions" => to_value(commands::list_task_suggestions_impl(
+            state,
+            arg(args, "projectId")?,
+        )?),
+        "accept_task_suggestions" => to_value(commands::accept_task_suggestions_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "suggestionId")?,
+            optional::<Vec<String>>(args, "tasks")?.unwrap_or_default(),
+        )?),
+        "dismiss_task_suggestion" => to_value(commands::dismiss_task_suggestion_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "suggestionId")?,
+        )?),
+        "delete_task" => to_value(commands::delete_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+        )?),
+        "move_task" => to_value(commands::move_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+            arg(args, "toIndex")?,
+        )?),
+        "mark_task_done" => to_value(commands::mark_task_done_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+        )?),
+        "reopen_task" => to_value(commands::reopen_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+        )?),
+        "answer_task" => to_value(commands::answer_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
+            arg(args, "answer")?,
+        )?),
+        "submit_task" => to_value(commands::submit_task_impl(
+            app,
+            state,
+            arg(args, "projectId")?,
+            arg(args, "taskId")?,
         )?),
 
         // --- widening the boundary -----------------------------------------
@@ -725,10 +825,12 @@ async fn dispatch(
 
 /// The event names a remote subscriber may receive. Kept next to the server so the
 /// set is visible in one place.
-pub fn forwarded_events() -> [&'static str; 3] {
+pub fn forwarded_events() -> [&'static str; 5] {
     [
         events::TERMINAL_OUTPUT,
         events::TERMINAL_EXIT,
         events::BROKER_REQUEST,
+        events::AGENTS_CHANGED,
+        events::TASK_SUGGESTIONS_CHANGED,
     ]
 }

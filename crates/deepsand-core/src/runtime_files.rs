@@ -62,6 +62,14 @@ const SHIPPED: &[(&str, &[u8])] = &[
         include_bytes!("../../../runtime/bin/patch-deepcode-activity.mjs"),
     ),
     (
+        "bin/patch-deepcode-agents.mjs",
+        include_bytes!("../../../runtime/bin/patch-deepcode-agents.mjs"),
+    ),
+    (
+        "bin/patch-deepcode-mcp-status.mjs",
+        include_bytes!("../../../runtime/bin/patch-deepcode-mcp-status.mjs"),
+    ),
+    (
         "bin/patch-deepcode-mcp-timeout.mjs",
         include_bytes!("../../../runtime/bin/patch-deepcode-mcp-timeout.mjs"),
     ),
@@ -76,6 +84,10 @@ const SHIPPED: &[(&str, &[u8])] = &[
     (
         "bin/patch-deepcode-prompt-input.mjs",
         include_bytes!("../../../runtime/bin/patch-deepcode-prompt-input.mjs"),
+    ),
+    (
+        "bin/patch-deepcode-update-dialogue.mjs",
+        include_bytes!("../../../runtime/bin/patch-deepcode-update-dialogue.mjs"),
     ),
     (
         "bin/zero-breach.sh",
@@ -119,6 +131,10 @@ const SHIPPED: &[(&str, &[u8])] = &[
     (
         "skills/deepsand-zero-breach/SKILL.md",
         include_bytes!("../../../runtime/skills/deepsand-zero-breach/SKILL.md"),
+    ),
+    (
+        "skills/deepsand-tasks/SKILL.md",
+        include_bytes!("../../../runtime/skills/deepsand-tasks/SKILL.md"),
     ),
 ];
 
@@ -195,11 +211,13 @@ pub fn audit(dir: &Path) -> Vec<Damage> {
 /// files would report "patched" for the half-state that `repair` can create -- it restores
 /// missing files from the binary, including these scripts, while a Dockerfile that *differs* is
 /// deliberately left alone.
-pub const TUI_PATCHES: [(&str, &str); 8] = [
+pub const TUI_PATCHES: [(&str, &str); 11] = [
     ("ink-viewport-repaint", "patch-deepcode-ink.mjs --apply"),
     ("mention-index-deferred", "patch-deepcode-mentions.mjs --apply"),
     ("process-footer-single-line", "patch-deepcode-footer.mjs --apply"),
     ("activity-report", "patch-deepcode-activity.mjs --apply"),
+    ("agent-tree-and-focus", "patch-deepcode-agents.mjs --apply"),
+    ("mcp-status-deferred", "patch-deepcode-mcp-status.mjs --apply"),
     (
         "prompt-timeout-exempt",
         "patch-deepcode-mcp-timeout.mjs --apply",
@@ -215,6 +233,10 @@ pub const TUI_PATCHES: [(&str, &str); 8] = [
     (
         "prompt-input-draft-and-word-delete",
         "patch-deepcode-prompt-input.mjs --apply",
+    ),
+    (
+        "no-version-upgrade-dialogue",
+        "patch-deepcode-update-dialogue.mjs --apply",
     ),
 ];
 
@@ -514,10 +536,13 @@ mod damage_tests {
                 "mention-index-deferred",
                 "process-footer-single-line",
                 "activity-report",
+                "agent-tree-and-focus",
+                "mcp-status-deferred",
                 "prompt-timeout-exempt",
                 "model-request-redaction",
                 "session-image-compaction",
-                "prompt-input-draft-and-word-delete"
+                "prompt-input-draft-and-word-delete",
+                "no-version-upgrade-dialogue"
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

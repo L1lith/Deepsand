@@ -230,13 +230,20 @@ const TOOLS = [
       "it as a data URL and never gives the window a filesystem path. Actions and questions are optional and " +
       "entirely your choice: no buttons or fields are added for you, and the labels are your text. Add `questions` " +
       "when you want optional feedback or screenshots (one entry per question; `kind: 'image'` is an image-only " +
-      "drop/choose field, `kind: 'file'` accepts any file); a field-only form gets a Send button. A SUBMITTED result " +
-      "carries the action id, any typed values, attachment paths for image/file fields (one per line), and (for a " +
-      "carousel) the image index and count the operator was looking at; CLOSED means they dismissed it; BLOCKED " +
-      "means they also turned image display off for the project (do not retry). The sandbox is held while the " +
-      "panel is open, exactly as during a permission dialog, so the agent cannot act before the operator answers. " +
-      "The operator can browse the carousel with the " +
-      "arrows or dots, and can use the fullscreen control without changing your request.",
+      "drop/choose field, `kind: 'file'` accepts any file); a field-only form gets a Send button. When the image " +
+      "finishes an operator task, pass `task_review: { task_id }`: Deepsand adds its own fixed 'Mark task complete' " +
+      "and 'Mark task not complete' buttons, chooses their labels and colours itself, and updates the task list " +
+      "from the operator's click. You supply only the active task id; you cannot set the labels, colours, outcome " +
+      "or any other field, and you must not add button actions when task_review is present (use `questions` for " +
+      "feedback). A SUBMITTED result carries the action id, any typed values, attachment paths for image/file " +
+      "fields (one per line), and (for a carousel) the image index and count the operator was looking at; with " +
+      "task_review it carries `task_review: { task_id, outcome }` instead of an action id. Tasks whose completion " +
+      "policy is image-approval (per task or by the global default) refuse deepsand_task_complete; finish those " +
+      "with task_review. CLOSED means they " +
+      "dismissed it; BLOCKED means they also turned image display off for the project (do not retry). The sandbox " +
+      "is held while the panel is open, exactly as during a permission dialog, so the agent cannot act before the " +
+      "operator answers. The operator can browse the carousel with the arrows or dots, and can use the fullscreen " +
+      "control without changing your request.",
     inputSchema: {
       type: "object",
       properties: {
@@ -305,6 +312,23 @@ const TOOLS = [
             required: ["id", "label"],
             additionalProperties: false,
           },
+        },
+        task_review: {
+          type: "object",
+          description:
+            "Optional host-controlled task completion controls under the image. Supply only task_id for an active " +
+            "task (task_...). Deepsand renders its own fixed localized 'Mark task complete' and 'Mark task not " +
+            "complete' buttons with fixed green/red colours and applies the operator's click to the task list " +
+            "itself. The agent cannot set their labels, colours, outcome or approval; extra fields are rejected. " +
+            "When task_review is set, do not add button actions; use `questions` for optional feedback.",
+          properties: {
+            task_id: {
+              type: "string",
+              description: "The id of the active task this image is being shown to finish.",
+            },
+          },
+          required: ["task_id"],
+          additionalProperties: false,
         },
         purpose: {
           type: "string",
@@ -509,6 +533,191 @@ const TOOLS = [
     },
   },
   {
+    name: "deepsand_tasks_list",
+    description:
+      "Read the operator's task queue for this project. Without task_id this returns a COMPACT manifest " +
+      "(id, short title, status, owner and flags) so the queue does not flood your context; pass task_id " +
+      "to read one task's complete text, question, answer and result. Status is pending, submitted " +
+      "(claimed/in progress), waiting (question for the operator) or done; a task can also be skipped " +
+      "with a reason. Each task has a completion policy: silent allows deepsand_task_complete, while " +
+      "image-approval refuses it and requires deepsand_show_image with task_review. Use " +
+      "deepsand_task_claim before working on a task. Leave tasks with auto-send off alone unless the " +
+      "operator asked for them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: {
+          type: "string",
+          description: "Optional. Show one task in full, including its complete text and question/answer.",
+        },
+        include_done: {
+          type: "boolean",
+          description: "Optional, default false. Include completed/skipped tasks in the compact listing.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_task_claim",
+    description:
+      "Claim one task before working on it and return its full text. Claiming reserves the task for " +
+      "an agent name so parallel subagents do not duplicate work; the same owner may claim again, " +
+      "a different owner gets a conflict naming the current owner. A waiting task cannot be claimed. " +
+      "A subagent should call this itself with its own agent name (or the parent can claim with the " +
+      "child's name before spawning), so the full task text stays in the worker's context rather than " +
+      "the parent's.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: {
+          type: "string",
+          description: "The id of the task to claim, for example task_...",
+        },
+        agent: {
+          type: "string",
+          description: "Optional owner label. Use 'lead' for the main agent or the subagent's name, e.g. agent-1.",
+        },
+      },
+      required: ["task_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_task_add",
+    description:
+      "Add a task to the operator's task list for this project. Use this when you discover follow-up work " +
+      "that is outside the current task; it becomes a pending task the operator can see, edit, or queue. " +
+      "Tasks you add do not submit themselves automatically: the operator decides whether to turn on " +
+      "auto-send or send one manually. Keep the text self-contained because it may be submitted later.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "The task to add, written as an instruction the operator would recognise later.",
+        },
+      },
+      required: ["text"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_task_complete",
+    description:
+      "Mark one of the operator's tasks as done and optionally store a short completion summary. Use " +
+      "this when the task is finished so the task list reflects reality; the operator can still reopen " +
+      "it later. Refused while the task's completion policy requires image approval (per task or by " +
+      "the operator's global default): finish it with deepsand_show_image and task_review: { task_id }. " +
+      "Also refused after the operator marks a task not complete in an image review: show the work " +
+      "again instead of retrying this tool. Keep the summary concise (a few lines: what changed, tests " +
+      "run, blockers), because it is shown in the Tasks tab and may be returned to the parent agent.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: {
+          type: "string",
+          description: "The id of the task to mark done, for example task_...",
+        },
+        summary: {
+          type: "string",
+          description: "Optional short completion summary (bounded by the host; keep it concise).",
+        },
+      },
+      required: ["task_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_task_skip",
+    description:
+      "Skip one task as unnecessary or already handled, with a short reason. Use this instead of " +
+      "silently ignoring a task: it is marked done with the skipped flag and the reason is shown to " +
+      "the operator, who can reopen it. Do not use this for work you simply have not done yet.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: {
+          type: "string",
+          description: "The id of the task to skip, for example task_...",
+        },
+        reason: {
+          type: "string",
+          description: "Why this task is unnecessary or already handled.",
+        },
+      },
+      required: ["task_id", "reason"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_task_ask",
+    description:
+      "Attach a question to one of the operator's tasks and park it as waiting for input, WITHOUT holding " +
+      "the sandbox and WITHOUT starting a modal popup. The call returns immediately, so you can move on to " +
+      "another task while the operator answers in the Tasks tab; call deepsand_tasks_list later to read the " +
+      "answer (question and answer are both kept on the task). Use this when a task is missing information " +
+      "that does not need a permission decision. Permission requests and HTML/image presentations are still " +
+      "blocking questions and still hold the sandbox until the operator answers them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: {
+          type: "string",
+          description: "The id of the task the question belongs to.",
+        },
+        question: {
+          type: "string",
+          description: "One clear question for the operator; the task's status becomes waiting until answered.",
+        },
+      },
+      required: ["task_id", "question"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "deepsand_suggest_tasks",
+    description:
+      "Suggest a set of tasks to the operator in a non-blocking popup. Use this when you see a few " +
+      "follow-up tasks worth proposing as a plan; the operator can edit, check or uncheck every entry " +
+      "and add the chosen ones to the Tasks tab. Accepted tasks are pending with auto-send off. This " +
+      "call returns immediately and does NOT hold the sandbox, unlike a permission or presentation " +
+      "request; keep working and the operator can accept or dismiss the popup whenever they like. " +
+      "Use deepsand_task_add for a single quick follow-up instead.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: {
+          type: "string",
+          description: "Optional short title for the popup; defaults to 'Suggested tasks'.",
+        },
+        purpose: {
+          type: "string",
+          description: "One short sentence explaining why these tasks are being proposed.",
+        },
+        tasks: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          description:
+            "The proposed tasks. Each entry needs a self-contained text instruction and may include a " +
+            "short note shown under it, for example why it matters or a suggested order.",
+          items: {
+            type: "object",
+            properties: {
+              text: { type: "string", description: "The task text the operator would see in the Tasks tab." },
+              note: { type: "string", description: "Optional short rationale or hint." },
+            },
+            required: ["text"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["purpose", "tasks"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "deepsand_check_request",
     description:
       "Collect a request or presentation that previously returned 'pending'. For a permission request it returns the " +
@@ -648,6 +857,7 @@ async function readState() {
   for (const [key, file] of [
     ["sandbox", "sandbox.json"],
     ["grants", "grants.json"],
+    ["tasks", "tasks.json"],
   ]) {
     try {
       out[key] = JSON.parse(await fsp.readFile(path.join(STATE_DIR, file), "utf8"));
@@ -656,6 +866,180 @@ async function readState() {
     }
   }
   return out;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Task queue                                                                 */
+/* ------------------------------------------------------------------------- */
+
+const TASK_ACTIONS_DIR = path.join(REQUESTS_DIR, "tasks");
+const TASK_RESULTS_DIR = path.join(RESPONSES_DIR, "tasks");
+
+function newTaskActionId() {
+  return `taskact_${Date.now().toString(36)}_${crypto.randomBytes(6).toString("hex")}`;
+}
+
+/**
+ * Publish one task action and wait briefly for the host's result.
+ *
+ * Actions live in a subdirectory of the writable request mount, and results in a subdirectory
+ * of the read-only reply channel. Neither is a permission request: the host validates the
+ * shape, applies it to its own task store, and writes the result. A timeout is not an error --
+ * the host may be busy (or the app not running), and the task snapshot is the durable truth the
+ * model can re-read with deepsand_tasks_list.
+ */
+async function submitTaskAction(action) {
+  const id = newTaskActionId();
+  const payload = { v: 1, id, ...action };
+  await ensureSpool();
+  await fsp.mkdir(TASK_ACTIONS_DIR, { recursive: true });
+  const finalPath = path.join(TASK_ACTIONS_DIR, `${id}.json`);
+  const tmpPath = path.join(TASK_ACTIONS_DIR, `.${id}.json.part`);
+  await fsp.writeFile(tmpPath, JSON.stringify(payload), { encoding: "utf8", mode: 0o600 });
+  await fsp.rename(tmpPath, finalPath);
+  const deadline = Date.now() + 2500;
+  while (Date.now() < deadline) {
+    try {
+      const raw = await fsp.readFile(path.join(TASK_RESULTS_DIR, `${id}.json`), "utf8");
+      const result = JSON.parse(raw);
+      if (result && result.id === id) return result;
+    } catch {
+      /* the host has not written the result yet */
+    }
+    await new Promise((r) => setTimeout(r, POLL_MS));
+  }
+  return { id, ok: true, pending: true };
+}
+
+const TASK_SUGGESTIONS_DIR = path.join(REQUESTS_DIR, "suggestions");
+
+function newTaskSuggestionId() {
+  return `sug_${Date.now().toString(36)}_${crypto.randomBytes(6).toString("hex")}`;
+}
+
+/**
+ * Publish a proposed task set for the operator's non-blocking popup.
+ *
+ * It lives in its own subdirectory of the writable request mount, like task actions and the
+ * activity report, so the permission scanner never treats it as a decision. The host validates
+ * the whole file again as hostile input and only adds tasks the operator explicitly accepts.
+ */
+async function publishTaskSuggestion({ title, purpose, tasks }) {
+  const id = newTaskSuggestionId();
+  const payload = {
+    v: 1,
+    id,
+    title,
+    purpose,
+    tasks,
+    created_at_ms: Date.now(),
+  };
+  await ensureSpool();
+  await fsp.mkdir(TASK_SUGGESTIONS_DIR, { recursive: true });
+  const finalPath = path.join(TASK_SUGGESTIONS_DIR, `${id}.json`);
+  const tmpPath = path.join(TASK_SUGGESTIONS_DIR, `.${id}.json.part`);
+  await fsp.writeFile(tmpPath, JSON.stringify(payload), { encoding: "utf8", mode: 0o600 });
+  await fsp.rename(tmpPath, finalPath);
+  return id;
+}
+
+const TASK_MANIFEST_LIMIT = 60;
+const TASK_MANIFEST_SUMMARY_CHARS = 120;
+
+function flattenTaskText(value, limit) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+}
+
+function taskDetailText(task, defaultPolicy = "silent") {
+  const policy = task.completion_policy || defaultPolicy;
+  const policyText =
+    policy === "image-approval"
+      ? "image-approval (silent completion refused; finish with deepsand_show_image and task_review)"
+      : "silent (deepsand_task_complete allowed)";
+  const lines = [
+    `Task ${task.id}`,
+    `status    : ${task.status ?? "pending"}`,
+    `auto-send : ${task.auto_submit ? "on" : "off"}`,
+    `completion: ${policyText}`,
+  ];
+  if (task.claimed_by) lines.push(`claimed by: ${task.claimed_by}`);
+  if (task.skipped) lines.push("skipped   : yes");
+  lines.push("", String(task.text ?? ""));
+  const attachments = Array.isArray(task.attachments)
+    ? task.attachments.filter((item) => item && typeof item.sandbox_path === "string" && item.sandbox_path.trim())
+    : [];
+  if (attachments.length > 0) {
+    lines.push("", "attachments:");
+    for (const item of attachments) {
+      lines.push(`  - ${item.sandbox_path}${item.is_dir ? " (folder)" : ""}`);
+    }
+  }
+  if (task.question) lines.push("", `question  : ${task.question}`);
+  if (task.answer) lines.push("", `operator answer: ${task.answer}`);
+  if (task.result) lines.push("", `result    : ${task.result}`);
+  return lines.join("\n");
+}
+
+async function taskListText(args) {
+  const state = await readState();
+  const tasks = Array.isArray(state.tasks?.tasks) ? state.tasks.tasks : [];
+  const defaultPolicy = state.tasks?.default_completion_policy || "silent";
+  if (tasks.length === 0) return "The operator's task list is empty.";
+  const wanted = String(args?.task_id ?? "").trim();
+  if (wanted) {
+    const task = tasks.find((entry) => entry.id === wanted);
+    if (!task) {
+      return `No task with id ${wanted}. Call deepsand_tasks_list for the task ids.`;
+    }
+    return taskDetailText(task, defaultPolicy);
+  }
+  const includeDone = args?.include_done === true;
+  const visible = tasks.filter((task) => includeDone || task.status !== "done");
+  if (visible.length === 0) {
+    return "No active tasks. Pass include_done: true to include completed tasks.";
+  }
+  const shown = visible.slice(0, TASK_MANIFEST_LIMIT);
+  const lines = [`Task queue (${visible.length}${includeDone ? "" : " active"}):`];
+  for (const task of shown) {
+    const flags = [task.status || "pending"];
+    if (task.auto_submit) flags.push("auto-send");
+    const policy = task.completion_policy || defaultPolicy;
+    if (policy === "image-approval") flags.push("image-approval");
+    if (task.claimed_by) flags.push(`claimed:${task.claimed_by}`);
+    if (task.skipped) flags.push("skipped");
+    if (task.question) flags.push("has-question");
+    if (task.answer) flags.push("answered");
+    if (Array.isArray(task.attachments) && task.attachments.length > 0) {
+      flags.push(`attachments:${task.attachments.length}`);
+    }
+    const summary = flattenTaskText(task.text, TASK_MANIFEST_SUMMARY_CHARS);
+    lines.push(`- [${flags.join(", ")}] ${task.id}: ${summary}`);
+    if (task.status === "waiting" && task.question) {
+      lines.push(`    question: ${flattenTaskText(task.question, 160)}`);
+    }
+    if ((task.skipped || task.status === "done") && task.result) {
+      lines.push(`    result: ${flattenTaskText(task.result, 160)}`);
+    }
+  }
+  if (visible.length > shown.length) {
+    lines.push(
+      `... ${visible.length - shown.length} more not shown; call deepsand_tasks_list with task_id for one task.`,
+    );
+  }
+  lines.push(
+    "",
+    "This is a compact manifest. Call deepsand_tasks_list(task_id) or deepsand_task_claim(task_id, agent) for one task in full.",
+    "Work only on tasks marked auto-send or explicitly queued by the operator; auto-send off tasks are notes.",
+    "deepsand_task_complete(task_id, summary) marks one done where its completion policy allows silent completion; deepsand_task_skip(task_id, reason) skips an unnecessary/already-handled task.",
+    "A task flagged image-approval (per task or by the global default) refuses deepsand_task_complete; finish it with deepsand_show_image and task_review: { task_id }.",
+    "When showing an image that finishes a task, pass task_review: { task_id } to deepsand_show_image; Deepsand renders the fixed completion buttons and updates the task list itself.",
+    "After the operator marks a task not complete in an image review, the host refuses deepsand_task_complete for it until the operator approves a later review.",
+    "deepsand_task_ask(task_id, question) parks a question without holding the sandbox, so you can continue another task.",
+    "Tasks may list attached files as sandbox paths in their full detail; read those files directly.",
+    "deepsand_suggest_tasks proposes a set of tasks in a non-blocking popup; accepted tasks are pending with auto-send off.",
+  );
+  return lines.join("\n");
 }
 
 /**
@@ -944,6 +1328,16 @@ async function sandboxInfoText() {
     "  deepsand_request_packages          - a Debian package this image does not have",
     "  deepsand_request_secret            - a key, token or password this project needs",
     "",
+    "The operator's task queue is yours to read and use:",
+    "",
+    "  deepsand_tasks_list                - compact task manifest; pass task_id for one task in full",
+    "  deepsand_task_claim                - claim a task and read its full text before working on it",
+    "  deepsand_task_add                  - add a follow-up task for the operator",
+    "  deepsand_task_complete             - mark a task done with a short summary",
+    "  deepsand_task_skip                 - skip an unnecessary or already-handled task with a reason",
+    "  deepsand_task_ask                  - park a question on a task without holding the sandbox",
+    "  deepsand_suggest_tasks             - propose a set of tasks in a non-blocking popup",
+    "",
     "Approved directory access is applied by recreating this container, which restarts your session.",
     "Approved network access takes effect at once. An approved tool or package is installed into the",
     "image, which has to be rebuilt first, so it will not be usable until then. `apt-get install`",
@@ -1177,10 +1571,18 @@ function renderPresentation(response) {
   }
 
   if (answer.status === "submitted") {
-    const lines = [
-      "SUBMITTED. The operator answered the presentation.",
-      `action_id: ${answer.actionId ?? "submit"}`,
-    ];
+    const lines = ["SUBMITTED. The operator answered the presentation."];
+    const review = answer.taskReview ?? null;
+    if (!review) lines.push(`action_id: ${answer.actionId ?? "submit"}`);
+    if (review) {
+      lines.push(
+        `task_id: ${review.taskId}`,
+        `Task decision: ${review.outcome === "complete" ? "COMPLETE" : "NOT COMPLETE"}`,
+        review.outcome === "complete"
+          ? "Deepsand marked the task complete from the operator's click; the task list is updated."
+          : "The operator marked the task not complete; Deepsand kept it open and will refuse an agent completion until the operator approves a later review.",
+      );
+    }
     if (Number.isInteger(answer.imageIndex)) {
       lines.push(
         `image: ${answer.imageIndex + 1}${Number.isInteger(answer.imageCount) ? ` of ${answer.imageCount}` : ""}`,
@@ -1332,6 +1734,33 @@ async function callTool(name, args, requestState) {
         return textResult("path or images is required.", true);
       }
       if (!purpose) return textResult("purpose is required.", true);
+      const reviewInput = args?.task_review;
+      let taskReview = null;
+      if (reviewInput !== undefined && reviewInput !== null) {
+        if (typeof reviewInput !== "object" || Array.isArray(reviewInput)) {
+          return textResult("task_review must be an object with task_id.", true);
+        }
+        const extra = Object.keys(reviewInput).filter((key) => key !== "task_id");
+        if (extra.length > 0) {
+          return textResult(
+            "task_review only accepts task_id; Deepsand controls its labels, colours and outcome.",
+            true,
+          );
+        }
+        const taskId = String(reviewInput.task_id ?? "").trim();
+        if (!taskId) return textResult("task_review.task_id is required.", true);
+        taskReview = { task_id: taskId };
+      }
+      const actionsInput = Array.isArray(args?.actions) ? args.actions : [];
+      if (
+        taskReview &&
+        actionsInput.some((action) => (action?.kind ?? "button") === "button")
+      ) {
+        return textResult(
+          "task_review owns the decision buttons; use `questions` for feedback instead of button actions.",
+          true,
+        );
+      }
       const controls = presentationControls(args);
       const title = String(args?.title ?? "").trim();
       const alt = String(args?.alt ?? "").trim();
@@ -1341,6 +1770,7 @@ async function callTool(name, args, requestState) {
         alt,
         caption,
         ...controls,
+        ...(taskReview ? { task_review: taskReview } : {}),
         purpose,
       };
       if (images.length > 0) payload.images = images;
@@ -1533,6 +1963,127 @@ async function callTool(name, args, requestState) {
       const early = earlyOutcome(outcome, "package", "the decision");
       if (early) return early;
       return renderDecision("package", outcome.response);
+    }
+
+    case "deepsand_tasks_list":
+      return textResult(await taskListText(args));
+
+    case "deepsand_task_claim": {
+      const taskId = String(args?.task_id ?? "").trim();
+      if (!taskId) return textResult("task_id is required.", true);
+      const agent = String(args?.agent ?? "").trim() || "agent";
+      const outcome = await submitTaskAction({ action: "claim", task_id: taskId, agent });
+      if (outcome.pending) {
+        return textResult(
+          `The claim action was filed with id ${outcome.id} for ${agent}; call deepsand_tasks_list(task_id: "${taskId}") to confirm it is claimed before working.`,
+        );
+      }
+      if (!outcome.ok) {
+        return textResult(`The task could not be claimed: ${outcome.error || "the host refused it"}.`, true);
+      }
+      const detail = await taskListText({ task_id: taskId });
+      return textResult(
+        `Task ${outcome.task_id || taskId} is claimed by ${agent}.\n${detail}\n\n` +
+          "Work on this task only. When finished, call deepsand_task_complete with a short summary; " +
+          "if it is unnecessary, call deepsand_task_skip with a reason; if you need the operator, call deepsand_task_ask.",
+      );
+    }
+
+    case "deepsand_task_add": {
+      const text = String(args?.text ?? "").trim();
+      if (!text) return textResult("text is required.", true);
+      const outcome = await submitTaskAction({ action: "add", text });
+      if (outcome.pending) {
+        return textResult(
+          `The task action was filed with id ${outcome.id}; call deepsand_tasks_list to confirm it appeared.`,
+        );
+      }
+      if (!outcome.ok) {
+        return textResult(`The task could not be added: ${outcome.error || "the host refused it"}.`, true);
+      }
+      return textResult(
+        `Added task ${outcome.task_id}. It is pending for the operator; tasks you add do not auto-send until the operator queues them.`,
+      );
+    }
+
+    case "deepsand_task_complete": {
+      const taskId = String(args?.task_id ?? "").trim();
+      const summary = String(args?.summary ?? "").trim();
+      if (!taskId) return textResult("task_id is required.", true);
+      const outcome = await submitTaskAction({ action: "complete", task_id: taskId, summary });
+      if (outcome.pending) {
+        return textResult(
+          `The completion action was filed with id ${outcome.id}; call deepsand_tasks_list to confirm the task's status.`,
+        );
+      }
+      if (!outcome.ok) {
+        return textResult(`The task could not be marked done: ${outcome.error || "the host refused it"}.`, true);
+      }
+      return textResult(
+        `Marked task ${outcome.task_id || taskId} as done.` +
+          (summary ? " The summary was stored on the task for the operator." : ""),
+      );
+    }
+
+    case "deepsand_task_skip": {
+      const taskId = String(args?.task_id ?? "").trim();
+      const reason = String(args?.reason ?? "").trim();
+      if (!taskId) return textResult("task_id is required.", true);
+      if (!reason) return textResult("reason is required to skip a task.", true);
+      const outcome = await submitTaskAction({ action: "skip", task_id: taskId, reason });
+      if (outcome.pending) {
+        return textResult(
+          `The skip action was filed with id ${outcome.id}; call deepsand_tasks_list to confirm the task's status.`,
+        );
+      }
+      if (!outcome.ok) {
+        return textResult(`The task could not be skipped: ${outcome.error || "the host refused it"}.`, true);
+      }
+      return textResult(
+        `Skipped task ${outcome.task_id || taskId} with the reason stored for the operator. Work on another task if one remains.`,
+      );
+    }
+
+    case "deepsand_task_ask": {
+      const taskId = String(args?.task_id ?? "").trim();
+      const question = String(args?.question ?? "").trim();
+      if (!taskId) return textResult("task_id is required.", true);
+      if (!question) return textResult("question is required.", true);
+      const outcome = await submitTaskAction({ action: "ask", task_id: taskId, question });
+      if (outcome.pending) {
+        return textResult(
+          `The question was filed with id ${outcome.id}; call deepsand_tasks_list to check the task's status.`,
+        );
+      }
+      if (!outcome.ok) {
+        return textResult(`The question could not be attached: ${outcome.error || "the host refused it"}.`, true);
+      }
+      return textResult(
+        `Task ${taskId} is now waiting for the operator's answer. This call returned immediately and did not hold the sandbox: ` +
+          "you can continue with another task while waiting. Read the answer later with deepsand_tasks_list; do not repeat the question.",
+      );
+    }
+
+    case "deepsand_suggest_tasks": {
+      const title = String(args?.title ?? "").trim();
+      const purpose = String(args?.purpose ?? "").trim();
+      if (!purpose) return textResult("purpose is required.", true);
+      const rawTasks = Array.isArray(args?.tasks) ? args.tasks : [];
+      const tasks = [];
+      for (const item of rawTasks) {
+        const text = typeof item === "string" ? item.trim() : String(item?.text ?? "").trim();
+        if (!text) continue;
+        const note = item && typeof item === "object" ? String(item.note ?? "").trim() : "";
+        tasks.push(note ? { text, note } : { text });
+      }
+      if (tasks.length === 0) return textResult("tasks must contain at least one task.", true);
+      if (tasks.length > 20) return textResult("at most 20 tasks can be suggested at once.", true);
+      const id = await publishTaskSuggestion({ title, purpose, tasks });
+      return textResult(
+        `SUGGESTED. The operator will see ${tasks.length} proposed task(s) in a non-blocking popup (${id}). ` +
+          "This call returned immediately and did not hold the sandbox. Continue with your current work; " +
+          "the operator can edit, select and add any of them to the Tasks tab whenever they like.",
+      );
     }
 
     case "deepsand_check_request": {

@@ -19,6 +19,7 @@ import {
   store,
   toast,
 } from "../store";
+import { ProjectDiagnostics } from "./ProjectDiagnostics";
 
 export function ActivityPanel() {
   const project = () => selectedProject();
@@ -139,6 +140,15 @@ export function ActivityPanel() {
           {(text) => <pre class="output" style={{ "margin-top": "0.7rem" }}>{text()}</pre>}
         </Show>
       </div>
+
+      <Show when={project()}>
+        {(current) => (
+          <div class="card">
+            <h3>{t("diagnostics.title")}</h3>
+            <ProjectDiagnostics projectId={current().id} />
+          </div>
+        )}
+      </Show>
 
       <div class="card">
         <h3>{t("activity.containers")}</h3>

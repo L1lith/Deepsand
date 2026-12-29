@@ -29,6 +29,12 @@ The terminal has two modes, selected above the terminal:
 
 Switching between the modes leaves the agent's process and conversation alone. Deepsand repaints the terminal on a switch rather than leaving an empty pane. **Shell** mode still runs inside the sandbox's read-only root and permission boundary; it cannot install packages or reach anything the container does not already have.
 
+## Tasks and agents
+
+The **Tasks** tab is a queue of work for the agent. You can write a task, attach files or folders, choose **Auto-send**, and set a per-task **Completion** rule. The agent reads the same queue through its task tools, can claim tasks, ask questions on them (the task is parked as **Waiting for answer** so the agent can continue elsewhere), and can suggest follow-up tasks in a non-blocking card. A task's completion rule can allow silent completion or require image approval; the global default is in **Settings → Agent → Task completion**. See [Tasks and completion approval](./desktop#tasks-and-completion-approval) for the full flow.
+
+DeepCode can delegate independent work to subagents inside the same CLI process. The **Agents** tab shows the agent tree and read-only transcripts for those subagents, and lets you open a transcript pane or focus the shared terminal on one agent. That terminal is the same session as the **Terminal** tab, not a second agent. Subagents share the project's sandbox and permissions, so they cannot gain access the parent agent does not have.
+
 ## Ask DeepCode to do something
 
 Type a normal request and press **Enter**. For example:
@@ -105,7 +111,7 @@ Opening the find bar remembers what had focus and closing returns focus there; i
 Drag one or more files onto the terminal and their paths are inserted into the prompt as text; nothing is sent until you press `Enter`.
 
 - A file inside the project folder, or inside a directory you have shared with the project, is referred to where the sandbox already sees it (`/workspace/...` or `/grants/...`). Nothing is copied.
-- A small file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → Behaviour → Warn before dropping files from outside the project**.
+- A small file from anywhere else is copied into `/tmp/deepsand-incoming` inside the sandbox, and Deepsand asks first. That folder is not part of any repository, so a dropped file cannot end up in a commit, and it disappears when the sandbox is recreated. The dialog has a **Don't warn me again** switch, which is the same setting as **Settings → General → Behaviour → Warn before dropping files from outside the project**.
 - A file larger than 64 MiB does not go into the RAM-backed `/tmp` temporary filesystem, where a very large upload could exhaust the container's memory. It goes to the sandbox's disk-backed attachments folder in its persistent state volume instead. Files of 128 MiB or larger also ask for confirmation and show their size before anything is copied; if a file is both large and from outside the project, one dialog asks both questions. Large files are never placed in your project folder.
 - A dropped folder opens a decision instead: **Give read access**, **Give read/write access**, **Copy it in**, or **Cancel**. A grant adds the folder to the project's permissions and may restart the sandbox so it can be mounted; a copy goes to `/tmp/deepsand-incoming` immediately. Symlinks and special files are skipped, and large folders are bounded.
 - Pasted or picked bytes (a clipboard image or a file chosen with the native picker) are capped at 25 MB; a larger pick is refused with a message before any bytes are copied.
@@ -115,7 +121,9 @@ Drag one or more files onto the terminal and their paths are inserted into the p
 
 ## Previews from the assistant
 
-The terminal is not the only place DeepCode can communicate. If the project's agent-interface mode is enabled — image display is on by default, while HTML previews are opt-in — the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. It can add buttons, text fields, image fields, file fields or a short question form below the preview, and their labels are its own wording.
+The terminal is not the only place DeepCode can communicate. If the project's agent-interface mode is enabled — image display is on by default, while HTML previews are opt-in — the assistant can show a static HTML preview, a screenshot, or a carousel of images in an overlay over the terminal. For an ordinary preview it can add buttons, text fields, image fields, file fields or a short question form below the preview, with its own wording for those controls.
+
+When an image finishes an active task, the assistant can instead pass `task_review: { task_id }`. Deepsand then adds its own fixed **Mark task complete** and **Mark task not complete** buttons with localized labels and fixed green/red styling. The assistant supplies only the task id: it cannot set the labels, colours, outcome or approval flag, and it cannot add button actions alongside a task review. Your click updates the task queue itself: complete marks the task done, while not complete keeps it open and blocks the assistant's own completion tool for that task until you approve a later review. A task can require image approval per task or through **Settings → Agent → Task completion**. See [Host-controlled task review](./desktop#host-controlled-task-review).
 
 A preview is not a permission dialog. It cannot run JavaScript, load remote content, read host files or grant access. The red **×** closes it, the four-corner button makes it fullscreen, and the **…** menu can terminate the current agent run or block that display capability for the project. **Terminate agent run** closes the popup and sends Esc to the agent; the project stays running. Closing normally lets the model continue with the result. Fullscreen is remembered separately for HTML and images.
 
@@ -151,7 +159,7 @@ Read [How the sandbox works](./security) before sharing a directory that contain
 
 - **The image is missing:** Deepsand builds it first. Watch **Activity** for build progress.
 - **Docker Desktop is not running or is stuck:** start it and wait for the engine to finish starting. If Docker Desktop is running but its engine is not answering, restart Docker Desktop. Use the in-app **Restart Docker Desktop…** control when Deepsand shows it. Otherwise, on Windows right-click the Docker whale in the notification area and choose **Restart**; on macOS use the Docker menu bar icon; on Linux open Docker Desktop's **Troubleshoot** menu. Restarting Docker Desktop ends every container on the machine. See [the Docker FAQ](./faq#what-if-docker-desktop-is-not-running-or-has-stopped-responding).
-- **The API key is missing or rejected:** open **Settings** and save a valid key.
+- **The API key is missing or rejected:** open **Settings → Credentials** and save a valid key.
 - **DeepCode exited:** press **Run** again. The previous session can be resumed with `/resume`.
 
 ## Related pages

@@ -322,6 +322,75 @@ export interface ToolUpdateReport {
   checkedAt: number;
 }
 
+/** One event's selected sound and gain percentage. */
+export interface EventSoundSettings {
+  /** Built-in preset id, uploaded custom sound id, or empty for the event's default. */
+  sound: string;
+  /** Gain percentage; 100 is the normal mix and values above 100 amplify quiet audio. */
+  volume: number;
+}
+
+/** An uploaded audio file stored in Deepsand's data directory. Never carries a host path. */
+export interface CustomSound {
+  id: string;
+  name: string;
+  file: string;
+  mime: string;
+  bytes: number;
+}
+
+/** One uploaded sound's bytes as base64, read by the webview to decode for playback. */
+export interface CustomSoundAudio {
+  mime: string;
+  data: string;
+}
+
+/**
+ * Sound-effect configuration.
+ *
+ * Mirrors `SoundEffectsSettings` in `crates/deepsand-core/src/model.rs` by hand. The master
+ * switch is off by default; the two conditions are independent gates and both must hold when
+ * both are on.
+ */
+export interface SoundEffectsSettings {
+  enabled: boolean;
+  only_when_afk: boolean;
+  only_when_unfocused: boolean;
+  /** Seconds without mouse or keyboard activity before the operator counts as away. */
+  afk_seconds: number;
+  on_request: boolean;
+  on_presentation: boolean;
+  on_build: boolean;
+  on_session_exit: boolean;
+  /** Per-event sound choice and gain. */
+  request: EventSoundSettings;
+  presentation: EventSoundSettings;
+  build: EventSoundSettings;
+  session: EventSoundSettings;
+  custom_sounds: CustomSound[];
+}
+
+/** Atmosphere palettes for the Vaporwave sunset scene. */
+export type VaporwavePalette = "magenta-sunset" | "miami-aqua" | "chrome-midnight";
+
+/** Configuration for the Vaporwave theme's procedural sunset horizon. */
+export interface VaporwaveSettings {
+  palette: VaporwavePalette;
+  /** Horizon-speed dial in BPM (60–160; 112 is the reference default). */
+  bpm: number;
+  scanlines: boolean;
+}
+
+/** The colour themes the window can render in. */
+export type AppTheme =
+  | "midnight"
+  | "candy"
+  | "daylight"
+  | "aero"
+  | "ember"
+  | "dino"
+  | "vaporwave";
+
 export interface AppSettings {
   image: string;
   default_network: NetworkPolicy;
@@ -340,7 +409,24 @@ export interface AppSettings {
    * default; a project's `autoContinueOnStart` can override it.
    */
   auto_continue_on_start: boolean;
+  /**
+   * Default completion rule for tasks without a per-task override. `silent` allows the agent's
+   * completion tool; `image-approval` requires an operator decision on a task-review image.
+   */
+  task_completion_policy: TaskCompletionPolicy;
   notify_on_request: boolean;
+  /** Short sound effects for events that need attention while the operator is elsewhere. */
+  sound_effects: SoundEffectsSettings;
+  /** The colour theme the window renders in. Defaults to the original dark theme. */
+  theme: AppTheme;
+  /** Whether decorative theme animations such as the Frutiger Aero bubbles play. */
+  theme_animations: boolean;
+  /** Percent speed for theme animations; 100 is normal. Fallback for themes without their own. */
+  theme_animation_speed: number;
+  /** Per-theme animation speed percentages; missing themes fall back to theme_animation_speed. */
+  theme_animation_speeds?: Partial<Record<AppTheme, number>>;
+  /** Configuration for the Vaporwave theme's sunset horizon scene. */
+  vaporwave: VaporwaveSettings;
   /**
    * Warn before copying in a file dropped from outside the project's directories. On by
    * default; the drop dialog's "don't warn me again" turns it off, and Settings can put it
@@ -482,6 +568,153 @@ export interface ProjectDiskUsage {
   complete: boolean;
 }
 
+/** The project instruction file DeepCode will load, and its size estimate. */
+export interface ProjectInstructionDiagnostic {
+  /** The active file in DeepCode's relative spelling: `./AGENTS.md` or `./.deepcode/AGENTS.md`. */
+  path: string;
+  bytes: number;
+  /** Rough token estimate (`bytes / 4`), not a tokenizer count. */
+  estimatedTokens: number;
+  overBudget: boolean;
+  warningThresholdBytes: number;
+}
+
+/** The container limits a project will actually run with, beside what it requested. */
+export interface ProjectLimitsDiagnostic {
+  requestedMemoryMb: number;
+  requestedTmpfsMb: number;
+  requestedCpus: number;
+  effectiveMemoryMb: number;
+  effectiveTmpfsMb: number;
+  effectiveCpus: number;
+  /** `docker info`'s MemTotal in MiB, when the engine last reported it. */
+  engineMemoryMb?: number;
+  /** `docker info`'s NCPU, when the engine last reported it. */
+  engineCpus?: number;
+  /** True when Docker's VM memory reduced the requested memory or `/tmp`. */
+  reduced: boolean;
+  warning?: string;
+}
+
+/** Project settings/Activity diagnostics: instruction size and fitted container limits. */
+export interface ProjectDiagnostics {
+  projectId: string;
+  instructions?: ProjectInstructionDiagnostic;
+  limits: ProjectLimitsDiagnostic;
+}
+
+export type TaskStatus = "pending" | "submitted" | "waiting" | "done";
+
+/** How a task may be finished: silently, or only after the operator approves a reviewed image. */
+export type TaskCompletionPolicy = "silent" | "image-approval";
+
+/** One task in a project's operator-written queue. */
+export interface TaskView {
+  id: string;
+  text: string;
+  /** Whether the automatic dispatcher should send this task when the agent is free. */
+  autoSubmit: boolean;
+  /** Per-task completion rule; absent means it inherits the app-wide default. */
+  completionPolicy?: TaskCompletionPolicy;
+  status: TaskStatus;
+  /** The agent's question when `status` is `waiting`. */
+  question?: string;
+  /** The operator's answer, kept so the agent can read it later. */
+  answer?: string;
+  /** Which agent (main or a named subagent) claimed the task. */
+  claimedBy?: string;
+  /** Bounded completion or skip summary from the agent. */
+  result?: string;
+  /** True when the agent deliberately skipped the task; status is `done`. */
+  skipped: boolean;
+  /** Files/folders the operator attached; host paths stay in the host UI. */
+  attachments: TaskAttachmentView[];
+  updatedAtMs?: number;
+  createdAtMs: number;
+  submittedAtMs?: number;
+  completedAtMs?: number;
+}
+
+/** One file or folder attached to a task. `path` is the operator's host path. */
+export interface TaskAttachmentView {
+  name: string;
+  path: string;
+  isDir: boolean;
+  /** Present once the file is available inside the sandbox (workspace/grant or copied at dispatch). */
+  sandboxPath?: string;
+}
+
+/** Result of classifying a dropped/picked path before adding it to a task. */
+export interface TaskAttachmentProbeView {
+  path: string;
+  name: string;
+  isDir: boolean;
+  outside: boolean;
+  large: boolean;
+  problem?: string;
+}
+
+/** One proposed task inside an agent task suggestion. */
+export interface SuggestedTaskView {
+  text: string;
+  note?: string;
+}
+
+/** A non-blocking set of tasks proposed by the agent. */
+export interface TaskSuggestionView {
+  id: string;
+  title: string;
+  purpose?: string;
+  tasks: SuggestedTaskView[];
+  createdAtMs: number;
+}
+
+/** One agent in the active DeepCode tree, as the Agents tab draws it. */
+export interface AgentNodeView {
+  sessionId: string;
+  parentSessionId?: string;
+  rootSessionId?: string;
+  name: string;
+  depth: number;
+  description: string;
+  status: string;
+  activeTokens?: number;
+  updateTime?: string;
+  summary?: string;
+  assistantReply?: string;
+  tool?: string;
+  /** `permission` or `question` when the agent is blocked on the operator. */
+  attention?: "permission" | "question";
+}
+
+/** The bounded tree snapshot published by the patched CLI. */
+export interface AgentsView {
+  v: number;
+  rootSessionId?: string;
+  activeSessionId?: string;
+  activeStatus?: string;
+  updatedAtMs?: number;
+  agents: AgentNodeView[];
+}
+
+/** One recent message in an agent transcript pane. */
+export interface AgentFeedEvent {
+  id: string;
+  role: "user" | "assistant" | "tool" | "system";
+  kind: string;
+  text: string;
+  toolName?: string;
+  at?: string;
+}
+
+/** The recent transcript feed of one agent session. */
+export interface AgentFeedView {
+  v: number;
+  sessionId: string;
+  updatedAtMs?: number;
+  events: AgentFeedEvent[];
+}
+
 /** What one `importGitProject` did. */
 export interface GitImportResult {
   /** The project that was created, when the clone succeeded. */
@@ -546,6 +779,8 @@ export interface DockerStatus {
    * requested in that case.
    */
   memory_mb?: number;
+  /** `docker info`'s `NCPU`: the logical CPUs the engine's VM offers. */
+  cpus?: number;
   detail: string;
 }
 
@@ -689,11 +924,19 @@ export interface PresentationImageView {
   caption?: string;
 }
 
+/** Host-owned task decision attached to an image presentation. */
+export interface PresentationTaskReviewView {
+  taskId: string;
+  taskTitle: string;
+}
+
 /**
  * One thing the agent wants shown in this window.
  *
  * `document` is a complete, host-sanitised HTML document with its own CSP; it is rendered in
  * a sandboxed iframe with no scripts. `images` are host-validated data URLs, never paths.
+ * `taskReview` is host-owned: its labels, colours and the resulting task state never come
+ * from the agent.
  */
 export interface PresentationView {
   id: string;
@@ -708,6 +951,8 @@ export interface PresentationView {
   /** Present for an image presentation; one entry is a normal image, several are a carousel. */
   images?: PresentationImageView[];
   actions: PresentationActionView[];
+  /** Host-rendered completion controls for an image task review. */
+  taskReview?: PresentationTaskReviewView;
   receivedAtMs: number;
 }
 

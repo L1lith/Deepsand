@@ -196,6 +196,7 @@ pub fn docker_status_impl(state: &AppState) -> CmdResult<DockerStatus> {
             ..DockerStatus::default()
         },
     };
+    state.note_engine_resources(status.memory_mb, status.cpus);
     state.note_docker_available(status.available);
     Ok(status_with_verdict(
         status,
@@ -319,6 +320,652 @@ pub async fn project_disk_usage_impl(
         bytes: usage.bytes,
         complete: usage.complete,
     })
+}
+
+/// Project instruction size and effective container limits, for settings and the Activity tab.
+///
+/// Reads the active `AGENTS.md` metadata/content and the last engine resources the Docker probe
+/// reported. No Docker CLI runs here: the probe already caches `MemTotal` and `NCPU`, and opening
+/// a dialog must not pay for three more calls.
+#[tauri::command]
+pub async fn project_diagnostics(
+    app: AppHandle,
+    project_id: String,
+) -> CmdResult<ProjectDiagnosticsView> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = tauri::Manager::state::<AppState>(&handle);
+        project_diagnostics_impl(state.inner(), project_id)
+    })
+    .await
+    .map_err(|err| format!("project diagnostics could not be read: {err}"))?
+}
+
+pub fn project_diagnostics_impl(
+    state: &AppState,
+    project_id: String,
+) -> CmdResult<ProjectDiagnosticsView> {
+    let (root, limits) = {
+        let store = store(state);
+        let project = store.project(&project_id).cloned().map_err(fail)?;
+        (project.root_dir, project.limits)
+    };
+    let (engine_memory_mb, engine_cpus) = state.app_state().engine_resources();
+    let instructions = deepsand_core::diagnostics::instructions(Path::new(&root));
+    let fitted = deepsand_core::diagnostics::limits(&limits, engine_memory_mb, engine_cpus);
+    Ok(ProjectDiagnosticsView {
+        project_id,
+        instructions: instructions.map(|instruction| ProjectInstructionView {
+            path: instruction.path,
+            bytes: instruction.bytes,
+            estimated_tokens: instruction.estimated_tokens,
+            over_budget: instruction.over_budget,
+            warning_threshold_bytes: deepsand_core::diagnostics::INSTRUCTION_WARN_BYTES,
+        }),
+        limits: ProjectLimitsView {
+            requested_memory_mb: fitted.requested_memory_mb,
+            requested_tmpfs_mb: fitted.requested_tmpfs_mb,
+            requested_cpus: fitted.requested_cpus,
+            effective_memory_mb: fitted.effective_memory_mb,
+            effective_tmpfs_mb: fitted.effective_tmpfs_mb,
+            effective_cpus: fitted.effective_cpus,
+            engine_memory_mb: fitted.engine_memory_mb,
+            engine_cpus: fitted.engine_cpus,
+            reduced: fitted.reduced,
+            warning: fitted.warning,
+        },
+    })
+}
+
+/* ------------------------------------------------------------------------- */
+/* Task queue                                                                 */
+/* ------------------------------------------------------------------------- */
+
+fn task_views(state: &AppState, project_id: &str) -> CmdResult<Vec<TaskView>> {
+    let tasks = store(state).tasks(project_id).map_err(fail)?;
+    Ok(tasks.iter().map(TaskView::from_task).collect())
+}
+
+/// Keep `state/tasks.json` in step with the store so the bridge's task tools see live changes.
+fn sync_tasks_snapshot(state: &AppState, project_id: &str) {
+    let (tasks, default_policy) = {
+        let guard = store(state);
+        let Ok(tasks) = guard.tasks(project_id) else {
+            return;
+        };
+        (tasks, guard.settings().task_completion_policy)
+    };
+    let broker = state.broker(project_id);
+    if let Err(err) = broker.write_tasks_snapshot(&tasks, default_policy) {
+        tracing::warn!(
+            project = %project_id,
+            error = %err,
+            "could not write the task snapshot"
+        );
+    }
+}
+
+fn after_task_change(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: &str,
+) -> CmdResult<Vec<TaskView>> {
+    let views = task_views(state, project_id)?;
+    sync_tasks_snapshot(state, project_id);
+    let _ = app.emit(
+        events::STATE_CHANGED,
+        serde_json::json!({ "reason": "tasks" }),
+    );
+    Ok(views)
+}
+
+#[tauri::command]
+pub fn list_tasks(state: State<'_, AppState>, project_id: String) -> CmdResult<Vec<TaskView>> {
+    list_tasks_impl(&state, project_id)
+}
+
+pub fn list_tasks_impl(state: &AppState, project_id: String) -> CmdResult<Vec<TaskView>> {
+    task_views(state, &project_id)
+}
+
+/// The bounded agent tree published by the patched CLI. It is a view hint only: the host
+/// sanitizes it in `Broker::read_agents_snapshot`, and nothing here authorises anything.
+#[tauri::command]
+pub fn list_agents(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CmdResult<deepsand_core::agents::AgentsSnapshot> {
+    list_agents_impl(&state, project_id)
+}
+
+pub fn list_agents_impl(
+    state: &AppState,
+    project_id: String,
+) -> CmdResult<deepsand_core::agents::AgentsSnapshot> {
+    Ok(state
+        .broker(&project_id)
+        .read_agents_snapshot()
+        .map(|(_, snapshot)| snapshot)
+        .unwrap_or_default())
+}
+
+/// One session's recent transcript feed, or `None` before the CLI has published one.
+#[tauri::command]
+pub fn agent_feed(
+    state: State<'_, AppState>,
+    project_id: String,
+    session_id: String,
+) -> CmdResult<Option<deepsand_core::agents::AgentFeedSnapshot>> {
+    agent_feed_impl(&state, project_id, session_id)
+}
+
+pub fn agent_feed_impl(
+    state: &AppState,
+    project_id: String,
+    session_id: String,
+) -> CmdResult<Option<deepsand_core::agents::AgentFeedSnapshot>> {
+    Ok(state.broker(&project_id).read_agent_feed(&session_id))
+}
+
+/// Ask the CLI to show one agent in its terminal. The host writes the request into the
+/// sandbox-read-only state mount; the CLI validates the target against the live tree.
+#[tauri::command]
+pub fn focus_agent(
+    state: State<'_, AppState>,
+    project_id: String,
+    session_id: String,
+) -> CmdResult<()> {
+    focus_agent_impl(&state, project_id, session_id)
+}
+
+pub fn focus_agent_impl(
+    state: &AppState,
+    project_id: String,
+    session_id: String,
+) -> CmdResult<()> {
+    if !state.is_running(&project_id) {
+        return Err("start the sandbox before switching agents.".to_string());
+    }
+    let broker = state.broker(&project_id);
+    let known = broker
+        .read_agents_snapshot()
+        .map(|(_, snapshot)| {
+            snapshot
+                .agents
+                .iter()
+                .any(|agent| agent.session_id == session_id)
+        })
+        .unwrap_or(false);
+    if !known {
+        return Err("that agent is no longer in the active tree.".to_string());
+    }
+    let seq = state.next_agent_focus_seq();
+    broker.write_agent_focus(seq, &session_id).map_err(fail)
+}
+
+#[tauri::command]
+pub fn add_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    text: String,
+    auto_submit: bool,
+    attachments: Option<Vec<String>>,
+    completion_policy: Option<deepsand_core::tasks::TaskCompletionPolicy>,
+) -> CmdResult<Vec<TaskView>> {
+    add_task_impl(
+        &app,
+        state.inner(),
+        project_id,
+        text,
+        auto_submit,
+        attachments,
+        completion_policy,
+    )
+}
+
+pub fn add_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    text: String,
+    auto_submit: bool,
+    attachments: Option<Vec<String>>,
+    completion_policy: Option<deepsand_core::tasks::TaskCompletionPolicy>,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store
+            .add_task_with_policy(
+                &project_id,
+                &text,
+                auto_submit,
+                attachments.unwrap_or_default(),
+                completion_policy,
+            )
+            .map_err(fail)?;
+    }
+    after_task_change(app, state, &project_id)
+}
+
+/// Set or clear one task's completion approval override. `None` makes the task inherit the
+/// app-wide default again.
+#[tauri::command]
+pub fn set_task_completion_policy(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+    policy: Option<deepsand_core::tasks::TaskCompletionPolicy>,
+) -> CmdResult<Vec<TaskView>> {
+    set_task_completion_policy_impl(&app, state.inner(), project_id, task_id, policy)
+}
+
+pub fn set_task_completion_policy_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+    policy: Option<deepsand_core::tasks::TaskCompletionPolicy>,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store
+            .set_task_completion_policy(&project_id, &task_id, policy)
+            .map_err(fail)?;
+    }
+    after_task_change(app, state, &project_id)
+}
+
+#[tauri::command]
+pub fn update_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+    text: Option<String>,
+    auto_submit: Option<bool>,
+    attachments: Option<Vec<String>>,
+) -> CmdResult<Vec<TaskView>> {
+    update_task_impl(
+        &app,
+        state.inner(),
+        project_id,
+        task_id,
+        text,
+        auto_submit,
+        attachments,
+    )
+}
+
+pub fn update_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+    text: Option<String>,
+    auto_submit: Option<bool>,
+    attachments: Option<Vec<String>>,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store
+            .update_task_with_attachments(
+                &project_id,
+                &task_id,
+                text.as_deref(),
+                auto_submit,
+                attachments,
+            )
+            .map_err(fail)?;
+    }
+    after_task_change(app, state, &project_id)
+}
+
+/// Classify dropped/picked paths before adding them to a task draft: name, folder flag,
+/// whether they are outside the workspace/grants (and will be copied at dispatch), and whether
+/// a file is large enough to warn about.
+#[tauri::command]
+pub fn probe_task_attachments(
+    state: State<'_, AppState>,
+    project_id: String,
+    paths: Vec<String>,
+) -> CmdResult<Vec<TaskAttachmentProbeView>> {
+    probe_task_attachments_impl(state.inner(), project_id, paths)
+}
+
+pub fn probe_task_attachments_impl(
+    state: &AppState,
+    project_id: String,
+    paths: Vec<String>,
+) -> CmdResult<Vec<TaskAttachmentProbeView>> {
+    let (root, grants) = {
+        let guard = store(state);
+        let project = guard.project(&project_id).map_err(fail)?;
+        (
+            PathBuf::from(&project.root_dir),
+            guard.active_grants(&project_id),
+        )
+    };
+    let mut out = Vec::new();
+    for raw in paths {
+        let cleaned = raw.replace('\0', "");
+        let trimmed = cleaned.trim().to_string();
+        let fallback_name = Path::new(&trimmed)
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| trimmed.clone());
+        let failed = |problem: String| TaskAttachmentProbeView {
+            path: trimmed.clone(),
+            name: fallback_name.clone(),
+            is_dir: false,
+            outside: false,
+            large: false,
+            problem: Some(problem),
+        };
+        if trimmed.is_empty() {
+            out.push(failed("the path is empty".to_string()));
+            continue;
+        }
+        let canonical = match std::fs::canonicalize(&trimmed) {
+            Ok(path) => path,
+            Err(err) => {
+                out.push(failed(format!("could not be read: {err}")));
+                continue;
+            }
+        };
+        let metadata = match std::fs::metadata(&canonical) {
+            Ok(metadata) => metadata,
+            Err(err) => {
+                out.push(failed(format!("could not be read: {err}")));
+                continue;
+            }
+        };
+        if !metadata.is_file() && !metadata.is_dir() {
+            out.push(failed("not a file or folder".to_string()));
+            continue;
+        }
+        let name = canonical
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| fallback_name.clone());
+        let sandbox_path = deepsand_core::attachments::in_sandbox_path(&canonical, &root, &grants);
+        out.push(TaskAttachmentProbeView {
+            path: trimmed,
+            name,
+            is_dir: metadata.is_dir(),
+            outside: sandbox_path.is_none(),
+            large: metadata.is_file()
+                && deepsand_core::attachments::warns_about_size(metadata.len()),
+            problem: None,
+        });
+    }
+    Ok(out)
+}
+
+/// Pending agent task suggestions for the non-blocking popup.
+#[tauri::command]
+pub fn list_task_suggestions(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CmdResult<Vec<TaskSuggestionView>> {
+    list_task_suggestions_impl(&state, project_id)
+}
+
+pub fn list_task_suggestions_impl(
+    state: &AppState,
+    project_id: String,
+) -> CmdResult<Vec<TaskSuggestionView>> {
+    Ok(state
+        .broker(&project_id)
+        .list_task_suggestions()
+        .iter()
+        .map(TaskSuggestionView::from_suggestion)
+        .collect())
+}
+
+/// Accept the operator's chosen (and possibly edited) tasks from a suggestion. Accepted tasks
+/// are pending with auto-send off; the suggestion file is removed afterwards.
+#[tauri::command]
+pub fn accept_task_suggestions(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    suggestion_id: String,
+    tasks: Vec<String>,
+) -> CmdResult<Vec<TaskView>> {
+    accept_task_suggestions_impl(&app, state.inner(), project_id, suggestion_id, tasks)
+}
+
+pub fn accept_task_suggestions_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    suggestion_id: String,
+    tasks: Vec<String>,
+) -> CmdResult<Vec<TaskView>> {
+    let broker = state.broker(&project_id);
+    if broker.read_task_suggestion(&suggestion_id).is_none() {
+        return Err("that task suggestion is no longer waiting.".to_string());
+    }
+    {
+        let mut store = store(state);
+        store
+            .add_suggested_tasks(&project_id, &tasks)
+            .map_err(fail)?;
+    }
+    broker.clear_task_suggestion(&suggestion_id);
+    let views = after_task_change(app, state, &project_id)?;
+    let _ = app.emit(
+        events::TASK_SUGGESTIONS_CHANGED,
+        serde_json::json!({ "projectId": project_id }),
+    );
+    Ok(views)
+}
+
+/// Dismiss an agent task suggestion without adding anything.
+#[tauri::command]
+pub fn dismiss_task_suggestion(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    suggestion_id: String,
+) -> CmdResult<()> {
+    dismiss_task_suggestion_impl(&app, state.inner(), project_id, suggestion_id)
+}
+
+pub fn dismiss_task_suggestion_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    suggestion_id: String,
+) -> CmdResult<()> {
+    let broker = state.broker(&project_id);
+    if !broker.clear_task_suggestion(&suggestion_id) {
+        return Err("that task suggestion is no longer waiting.".to_string());
+    }
+    let _ = app.emit(
+        events::TASK_SUGGESTIONS_CHANGED,
+        serde_json::json!({ "projectId": project_id }),
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub fn delete_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    delete_task_impl(&app, state.inner(), project_id, task_id)
+}
+
+pub fn delete_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store.delete_task(&project_id, &task_id).map_err(fail)?;
+    }
+    state.clear_forced_task(&project_id, &task_id);
+    after_task_change(app, state, &project_id)
+}
+
+#[tauri::command]
+pub fn move_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+    to_index: usize,
+) -> CmdResult<Vec<TaskView>> {
+    move_task_impl(&app, state.inner(), project_id, task_id, to_index)
+}
+
+pub fn move_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+    to_index: usize,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store
+            .move_task(&project_id, &task_id, to_index)
+            .map_err(fail)?;
+    }
+    after_task_change(app, state, &project_id)
+}
+
+#[tauri::command]
+pub fn mark_task_done(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    mark_task_done_impl(&app, state.inner(), project_id, task_id)
+}
+
+pub fn mark_task_done_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store.mark_task_done(&project_id, &task_id).map_err(fail)?;
+    }
+    state.clear_forced_task(&project_id, &task_id);
+    after_task_change(app, state, &project_id)
+}
+
+#[tauri::command]
+pub fn reopen_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    reopen_task_impl(&app, state.inner(), project_id, task_id)
+}
+
+pub fn reopen_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store.reopen_task(&project_id, &task_id).map_err(fail)?;
+    }
+    state.clear_forced_task(&project_id, &task_id);
+    after_task_change(app, state, &project_id)
+}
+
+#[tauri::command]
+pub fn answer_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+    answer: String,
+) -> CmdResult<Vec<TaskView>> {
+    answer_task_impl(&app, state.inner(), project_id, task_id, answer)
+}
+
+pub fn answer_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+    answer: String,
+) -> CmdResult<Vec<TaskView>> {
+    {
+        let mut store = store(state);
+        store
+            .answer_task(&project_id, &task_id, &answer)
+            .map_err(fail)?;
+    }
+    after_task_change(app, state, &project_id)
+}
+
+/// Send one task as soon as the agent is at its prompt.
+///
+/// The request is queued in memory and the broker watcher dispatches it; if the agent is busy
+/// with the current task, that is exactly the wait the operator expects.
+#[tauri::command]
+pub fn submit_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    submit_task_impl(&app, state.inner(), project_id, task_id)
+}
+
+pub fn submit_task_impl(
+    app: &AppHandle,
+    state: &AppState,
+    project_id: String,
+    task_id: String,
+) -> CmdResult<Vec<TaskView>> {
+    let task = {
+        let store = store(state);
+        let project = store.project(&project_id).map_err(fail)?;
+        project
+            .tasks
+            .iter()
+            .find(|entry| entry.id == task_id)
+            .cloned()
+            .ok_or_else(|| format!("task '{task_id}' was not found"))?
+    };
+    match task.status {
+        deepsand_core::tasks::TaskStatus::Done => {
+            return Err("reopen the task before sending it.".to_string());
+        }
+        deepsand_core::tasks::TaskStatus::Submitted => {
+            return Err("that task has already been sent.".to_string());
+        }
+        deepsand_core::tasks::TaskStatus::Waiting if task.answer.trim().is_empty() => {
+            return Err("answer the task's question before sending it.".to_string());
+        }
+        _ => {}
+    }
+    if !state.is_running(&project_id) {
+        return Err("start the sandbox before sending a task.".to_string());
+    }
+    state.force_task(&project_id, &task_id);
+    let _ = app;
+    task_views(state, &project_id)
 }
 
 #[tauri::command]
@@ -655,6 +1302,7 @@ pub fn set_agent_interface_impl(
                 values: Default::default(),
                 image_index: None,
                 image_count: None,
+                task_review: None,
             };
             let message = "The operator turned this display capability off for the project.";
             let _ = broker.answer(&PermissionResponse::presentation(&request.id, message, answer));
@@ -714,12 +1362,13 @@ pub fn answer_presentation_impl(
     // eligible again on the next tick.
     state.note_user_input(&request.project);
 
-    let answer = deepsand_core::presentation::validate_answer(
+    let answer = deepsand_core::presentation::validate_answer_with_task_review(
         &request,
         &payload.status,
         payload.action_id.as_deref(),
         payload.image_index,
         &payload.values,
+        payload.task_review.as_deref(),
     )?;
 
     // Blocking is stored before the answer is written: if the setting cannot be saved, the
@@ -745,6 +1394,42 @@ pub fn answer_presentation_impl(
         let _ = state
             .broker(&request.project)
             .set_presentation_enabled(present_html, show_image);
+    }
+
+    // The operator's host task-review decision is applied here, by Deepsand. The agent
+    // supplied only the task id; it never supplies the outcome or the task transition.
+    // Applying it before the answer is written means a storage failure leaves the panel
+    // open for the operator to retry instead of reporting a decision that was not saved.
+    if let Some(review) = &answer.task_review {
+        {
+            let mut guard = state.store.lock().unwrap_or_else(|p| p.into_inner());
+            let project = guard.project_mut(&request.project).map_err(fail)?;
+            match review.outcome.as_str() {
+                "complete" => {
+                    deepsand_core::tasks::complete_task(project, &review.task_id, None)
+                        .map_err(fail)?;
+                }
+                "not_complete" => {
+                    deepsand_core::tasks::decline_task(project, &review.task_id).map_err(fail)?;
+                }
+                other => return Err(format!("unknown task review outcome '{other}'")),
+            }
+            guard.save().map_err(fail)?;
+        }
+        if review.outcome == "complete" {
+            state.clear_forced_task(&request.project, &review.task_id);
+        }
+        sync_tasks_snapshot(state, &request.project);
+        if let Ok(guard) = state.store.lock() {
+            guard.append_audit(
+                &request.project,
+                &format!(
+                    "TASK REVIEW  {}  {}",
+                    review.outcome.to_uppercase(),
+                    review.task_id
+                ),
+            );
+        }
     }
 
     let broker = state.broker(&request.project);
@@ -833,6 +1518,7 @@ pub fn terminate_agent_flow_impl(
         values: Default::default(),
         image_index: None,
         image_count: None,
+        task_review: None,
     };
     broker
         .answer(&PermissionResponse::presentation(
@@ -912,6 +1598,7 @@ pub fn dev_show_presentation(
     title: Option<String>,
     actions: Option<Vec<PresentationAction>>,
     questions: Option<Vec<serde_json::Value>>,
+    task_review_task_id: Option<String>,
 ) -> CmdResult<PresentationView> {
     #[cfg(not(debug_assertions))]
     {
@@ -926,6 +1613,7 @@ pub fn dev_show_presentation(
             &title,
             &actions,
             &questions,
+            &task_review_task_id,
         );
         return Err("dev_show_presentation is only available in a development build".to_string());
     }
@@ -970,6 +1658,15 @@ pub fn dev_show_presentation(
                     "questions".to_string(),
                     serde_json::json!(questions.unwrap_or_default()),
                 );
+                if let Some(task_id) = task_review_task_id
+                    .map(|value| value.trim().to_string())
+                    .filter(|value| !value.is_empty())
+                {
+                    args.insert(
+                        "task_review".to_string(),
+                        serde_json::json!({ "task_id": task_id }),
+                    );
+                }
                 args.insert(
                     "purpose".to_string(),
                     serde_json::json!("Development preview"),
@@ -1562,6 +2259,10 @@ fn prepare_plan(
             ..DockerStatus::default()
         },
     };
+    // A plan is also a probe: keep the cached engine resources fresh for project diagnostics.
+    state
+        .app_state()
+        .note_engine_resources(daemon.memory_mb, daemon.cpus);
 
     let broker = Broker::new(&data_dir, project_id);
     broker.ensure().map_err(fail)?;
@@ -1671,8 +2372,19 @@ fn prepare_plan(
         container_settings::operator_skill(&project, &app_settings).as_deref(),
     )
     .map_err(fail)?;
+    // The task list the agent reads lives in the read-only state mount, beside sandbox.json
+    // and grants.json. Written here as well as on every change so a start always begins with
+    // the current queue rather than whatever an earlier session left behind.
+    broker
+        .write_tasks_snapshot(&project.tasks, app_settings.task_completion_policy)
+        .map_err(fail)?;
 
     let mut warnings: Vec<String> = Vec::new();
+    if let Some(instruction) = deepsand_core::diagnostics::instructions(Path::new(&project.root_dir)) {
+        if let Some(warning) = instruction.warning() {
+            warnings.push(warning);
+        }
+    }
     let daemon_reachable = daemon.available;
     let docker_status = if assume_daemon && !daemon.available {
         warnings.push(
@@ -2645,7 +3357,10 @@ let mut restricted_proxy: Option<(deepsand_core::policy::ProxyEndpoint, String)>
     // Warnings used to exist only in the Activity tab's plan preview and in the returned
     // `SessionStatus`, which the terminal does not show. A limit that was reduced to fit the
     // engine is exactly the kind of thing that must be in the log when somebody later asks why
-    // the sandbox has less memory than the project asked for.
+    // the sandbox has less memory than the project asked for. `plan.warnings` carries the
+    // fitted-limit and any other plan-time notices; merge them here so both the log and the
+    // status carry the same list.
+    warnings.extend(plan.warnings.iter().cloned());
     for warning in &warnings {
         tracing::warn!(project = %project_id, "start: {warning}");
     }
@@ -2941,6 +3656,10 @@ fn spawn_session(
         state.note_user_input(project_id);
         let broker = state.broker(project_id);
         broker.clear_activity();
+        // The Agents tab must not show the previous CLI's tree, and an old focus request must
+        // not switch the new process the moment its prompt appears.
+        broker.clear_agents_snapshot();
+        broker.clear_agent_focus();
         // Anything already in the request spool predates this CLI process, so its MCP call is
         // gone whatever happened to the previous process. A clean stop writes the deferred
         // sidecar, but a crash or a killed app does not; marking them here is what guarantees
@@ -3184,7 +3903,10 @@ impl AppState {
         // The idle reason, the quiet clock and the input gate are all per-session too.
         self.forget_project_idle_state(project_id);
         // A report from this CLI process must not make the next one look idle before it paints.
-        self.broker(project_id).clear_activity();
+        let broker = self.broker(project_id);
+        broker.clear_activity();
+        broker.clear_agents_snapshot();
+        broker.clear_agent_focus();
         // `stop_broker` forgets the in-memory pending set, but it deliberately leaves request
         // files alone. An unanswered request is what the next start's broker announces again;
         // only an answer or an explicit close removes the file. That is what makes a popup
@@ -4118,6 +4840,7 @@ fn presentation_view(
         document: None,
         images: Vec::new(),
         actions,
+        task_review: None,
         received_at_ms: now_ms(),
     };
 
@@ -4135,6 +4858,27 @@ fn presentation_view(
                 Path::new(&root_dir),
                 &grants,
             )?;
+            let task_review = match parsed.task_review {
+                None => None,
+                Some(task_id) => {
+                    let guard = store(state);
+                    let project = guard.project(&request.project).map_err(fail)?;
+                    let task = project.tasks.iter().find(|task| task.id == task_id);
+                    let task = task.ok_or_else(|| {
+                        format!("task_review task '{task_id}' was not found.")
+                    })?;
+                    if task.status == deepsand_core::tasks::TaskStatus::Done {
+                        return Err(format!(
+                            "task_review task '{task_id}' is already done; only an active task \
+                             can be reviewed."
+                        ));
+                    }
+                    Some(PresentationTaskReviewView {
+                        task_id: task_id.clone(),
+                        task_title: review_task_title(&task.text),
+                    })
+                }
+            };
             let images = parsed
                 .slides
                 .into_iter()
@@ -4146,11 +4890,28 @@ fn presentation_view(
                 .collect();
             Ok(PresentationView {
                 images,
+                task_review,
                 ..common("image", parsed.title, parsed.actions)
             })
         }
         _ => Err("this request is not a presentation.".to_string()),
     }
+}
+
+/// First non-empty line of a task, shortened for the host review header. Data only: the
+/// labels and colours of the review buttons never come from here.
+fn review_task_title(text: &str) -> String {
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or("Task");
+    let mut chars = line.chars();
+    let mut title: String = chars.by_ref().take(120).collect();
+    if chars.next().is_some() {
+        title.push('…');
+    }
+    title
 }
 
 #[tauri::command]
@@ -5601,6 +6362,349 @@ fn sync_frozen_sandbox(app: &AppHandle, project_id: &str) {
     }
 }
 
+/* ------------------------------------------------------------------------- */
+/* Task actions and automatic dispatch                                        */
+/* ------------------------------------------------------------------------- */
+
+/// Apply task actions the bridge wrote into `<requests>/tasks/`.
+///
+/// The sandbox can ask to add a task, mark one done, or park one with a question. It cannot
+/// delete a task or change its auto-submit setting; those stay the operator's decisions. Every
+/// result is written to `<responses>/tasks/` so the bridge tool call learns what happened.
+fn process_task_actions(app: &AppHandle, state: &AppState, broker: &Broker, project_id: &str) {
+    let paths = broker.pending_task_actions();
+    if paths.is_empty() {
+        return;
+    }
+    let mut changed = false;
+    let mut results: Vec<deepsand_core::tasks::TaskActionResult> = Vec::new();
+    for path in paths {
+        let fallback_id = path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default()
+            .to_string();
+        match broker.read_task_action(&path) {
+            Ok(action) => {
+                let outcome = {
+                    let mut store = store(state);
+                    store.apply_task_action(project_id, &action)
+                };
+                let result = match outcome {
+                    Ok(task) => {
+                        changed = true;
+                        deepsand_core::tasks::TaskActionResult::ok(
+                            action.id.clone(),
+                            Some(task.id),
+                        )
+                    }
+                    Err(err) => deepsand_core::tasks::TaskActionResult::failed(
+                        action.id.clone(),
+                        err.to_string(),
+                    ),
+                };
+                results.push(result);
+            }
+            Err(err) => {
+                tracing::warn!(
+                    project = %project_id,
+                    file = %path.display(),
+                    error = %err,
+                    "refused a task action"
+                );
+                if deepsand_core::tasks::is_safe_action_id(&fallback_id) {
+                    results.push(deepsand_core::tasks::TaskActionResult::failed(
+                        fallback_id,
+                        err.to_string(),
+                    ));
+                }
+            }
+        }
+        broker.clear_task_action(&path);
+    }
+    // Rewrite the snapshot before the results wake the bridge: a tool call that sees `ok`
+    // and immediately calls deepsand_tasks_list must read the updated queue, not the old one.
+    if changed {
+        sync_tasks_snapshot(state, project_id);
+        let _ = app.emit(
+            events::STATE_CHANGED,
+            serde_json::json!({ "reason": "tasks" }),
+        );
+    }
+    for result in results {
+        if let Err(err) = broker.write_task_action_result(&result) {
+            tracing::warn!(
+                project = %project_id,
+                action = %result.id,
+                error = %err,
+                "could not write a task action result"
+            );
+        }
+    }
+}
+
+struct TaskDispatchGuard {
+    app: AppHandle,
+    project_id: String,
+}
+
+impl Drop for TaskDispatchGuard {
+    fn drop(&mut self) {
+        let state = self.app.state::<AppState>();
+        state.end_task_dispatch(&self.project_id);
+    }
+}
+
+/// Copy every outside attachment on a task that is being sent into the running sandbox and
+/// record the resulting sandbox path on the task.
+///
+/// Workspace/grant attachments already carry their sandbox path from when the task was saved.
+/// This is the only point where an outside file or folder is copied: the operator attached it
+/// to the task, so it enters through the same attachment rules as a terminal drop, and the
+/// agent only ever receives the sandbox path. Only tasks being dispatched now are prepared:
+/// queued auto-send tasks and tasks explicitly forced with Send now while still pending, plus
+/// a task already claimed (`submitted`) whose files must exist before the agent reads it. An
+/// auto-send-off note waits until the operator actually sends it. Any failure aborts the
+/// dispatch rather than sending the agent a task whose files are missing.
+fn prepare_task_attachments(state: &AppState, project_id: &str) -> CmdResult<()> {
+    use deepsand_core::tasks::TaskStatus;
+    let tasks = store(state).tasks(project_id).map_err(fail)?;
+    let forced = state.forced_tasks(project_id);
+    let mut changed = false;
+    for task in tasks {
+        let being_sent = match task.status {
+            TaskStatus::Pending => task.auto_submit || forced.contains(&task.id),
+            TaskStatus::Submitted => true,
+            TaskStatus::Waiting | TaskStatus::Done => false,
+        };
+        if !being_sent {
+            continue;
+        }
+        for attachment in task
+            .attachments
+            .iter()
+            .filter(|attachment| attachment.sandbox_path.is_none())
+        {
+            let host = attachment.path.trim();
+            if host.is_empty() {
+                continue;
+            }
+            let sandbox_path = if attachment.is_dir {
+                let view = copy_folder_impl(state, project_id, host)?;
+                view.paths.into_iter().next().ok_or_else(|| {
+                    if view.problems.is_empty() {
+                        format!("the folder '{host}' could not be attached")
+                    } else {
+                        format!(
+                            "the folder '{host}' could not be attached: {}",
+                            view.problems.join("; ")
+                        )
+                    }
+                })?
+            } else {
+                let view = attach_paths_confirmed_impl(
+                    state,
+                    project_id,
+                    vec![host.to_string()],
+                    true,
+                    true,
+                )?;
+                view.paths.into_iter().next().ok_or_else(|| {
+                    if view.problems.is_empty() {
+                        format!("the attachment '{host}' could not be attached")
+                    } else {
+                        format!(
+                            "the attachment '{host}' could not be attached: {}",
+                            view.problems.join("; ")
+                        )
+                    }
+                })?
+            };
+            {
+                let mut guard = store(state);
+                guard
+                    .set_task_attachment_sandbox_path(
+                        project_id,
+                        &task.id,
+                        &attachment.path,
+                        &sandbox_path,
+                    )
+                    .map_err(fail)?;
+            }
+            changed = true;
+        }
+    }
+    if changed {
+        sync_tasks_snapshot(state, project_id);
+    }
+    Ok(())
+}
+
+/// The compact task-queue lead prompt for the project, plus the forced task id it names as
+/// the starting point (when the operator clicked "Send now").
+///
+/// The prompt itself carries only counts and instructions; task text stays in the task store
+/// and is fetched by the agent with `deepsand_tasks_list` / `deepsand_task_claim`. That keeps
+/// repeated dispatches from copying the backlog into the main conversation.
+fn task_queue_prompt(
+    state: &AppState,
+    project_id: &str,
+) -> Option<(String, Option<String>)> {
+    let forced = state.forced_tasks(project_id);
+    let store = store(state);
+    let project = store.project(project_id).ok()?;
+    let prompt = deepsand_core::tasks::lead_prompt(project, &forced)?;
+    let forced_id = deepsand_core::tasks::forced_dispatchable(project, &forced).map(|t| t.id.clone());
+    Some((prompt, forced_id))
+}
+
+/// Spawn the one-per-project dispatcher when a task is eligible and the whole agent tree is
+/// idle at its prompt.
+///
+/// Called from the broker watcher every 400 ms. `ready_for_task_dispatch` requires
+/// `promptReady`, no running turn, and no active subagents/waiting_for_agent state: a queue
+/// lead prompt must not land while children are still working or their results are pending.
+/// Tasks marked `Waiting` are skipped by the eligibility check, so the prompt can still cover
+/// the other queued tasks while the operator thinks.
+fn maybe_spawn_task_dispatch(
+    app: &AppHandle,
+    state: &AppState,
+    broker: &Broker,
+    project_id: &str,
+) {
+    if state.is_shutting_down() || !state.is_running(project_id) {
+        return;
+    }
+    if replay_popup_holds(state, project_id) {
+        return;
+    }
+    if !broker.deferred_ids().is_empty()
+        || !broker.open_request_ids().is_empty()
+        || broker.has_replays()
+    {
+        return;
+    }
+    let Some((_, forced_id)) = task_queue_prompt(state, project_id) else {
+        return;
+    };
+    if broker.manual_stop_set() && forced_id.is_none() {
+        return;
+    }
+    let Some(activity) = broker.read_activity() else {
+        return;
+    };
+    if !activity.ready_for_task_dispatch(now_ms(), 30_000) {
+        return;
+    }
+    if !state.begin_task_dispatch(project_id) {
+        return;
+    }
+    let guard_app = app.clone();
+    let app_thread = app.clone();
+    let project_thread = project_id.to_string();
+    let spawned = std::thread::Builder::new()
+        .name(format!("deepsand-task-{project_id}"))
+        .spawn(move || {
+            let _guard = TaskDispatchGuard {
+                app: guard_app,
+                project_id: project_thread.clone(),
+            };
+            let state = app_thread.state::<AppState>();
+            // Let a one-tick transition settle before typing into the prompt. The watcher only
+            // spawns us after the CLI reported ready, so this is confirmation, not the wait.
+            std::thread::sleep(Duration::from_millis(300));
+            if state.is_shutting_down() || !state.is_running(&project_thread) {
+                return;
+            }
+            let broker = state.broker(&project_thread);
+            let _flush = state
+                .replay_flush
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            if state.is_shutting_down()
+                || !state.is_running(&project_thread)
+                || replay_popup_holds(&state, &project_thread)
+                || !broker.deferred_ids().is_empty()
+                || !broker.open_request_ids().is_empty()
+                || broker.has_replays()
+            {
+                return;
+            }
+            let Some((prompt, forced_id)) = task_queue_prompt(&state, &project_thread) else {
+                return;
+            };
+            if broker.manual_stop_set() && forced_id.is_none() {
+                return;
+            }
+            let Some(activity) = broker.read_activity() else {
+                return;
+            };
+            if !activity.ready_for_task_dispatch(now_ms(), 30_000) {
+                return;
+            }
+            if let Err(err) = prepare_task_attachments(&state, &project_thread) {
+                tracing::warn!(
+                    project = %project_thread,
+                    error = %err,
+                    "task attachments could not be prepared; holding the queue"
+                );
+                return;
+            }
+            state.begin_replay_input(&project_thread);
+            match deliver_replay_prompt(&state, &broker, &project_thread, &prompt) {
+                Ok(()) => {
+                    // No task status changes here: the agent claims each task it takes on with
+                    // deepsand_task_claim, and the task list stays pending until then. Clearing
+                    // the forced id only acknowledges that the "Send now" prompt was delivered;
+                    // the prompt itself names it as the starting task.
+                    if let Some(id) = forced_id {
+                        state.clear_forced_task(&project_thread, &id);
+                    }
+                    broker.clear_manual_stop();
+                    tracing::info!(
+                        project = %project_thread,
+                        context_tokens = ?activity.context_tokens,
+                        subagents_active = ?activity.subagents_active,
+                        "task queue lead prompt submitted to the agent"
+                    );
+                    // Release input typed while the prompt was in flight, after its Enter, so it
+                    // cannot join the prompt and is not lost.
+                    loop {
+                        let held = state.take_replay_input(&project_thread);
+                        if held.is_empty() {
+                            break;
+                        }
+                        if let Err(err) = write_replay_held(&state, &project_thread, held) {
+                            tracing::warn!(
+                                project = %project_thread,
+                                error = %err,
+                                "held operator input could not be delivered after a task prompt"
+                            );
+                            break;
+                        }
+                    }
+                }
+                Err(err) => {
+                    tracing::warn!(
+                        project = %project_thread,
+                        error = %err,
+                        "a task queue prompt could not be delivered"
+                    );
+                }
+            }
+            let tail = state.finish_replay_input(&project_thread);
+            let _ = write_replay_held(&state, &project_thread, tail);
+        });
+    if let Err(err) = spawned {
+        state.end_task_dispatch(project_id);
+        tracing::warn!(
+            project = %project_id,
+            error = %err,
+            "could not start the task dispatcher thread"
+        );
+    }
+}
+
 /// Background thread that surfaces requests from a running sandbox.
 fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
     let stop = Arc::new(AtomicBool::new(false));
@@ -5622,11 +6726,16 @@ fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
                 return;
             }
             let mut announced: HashMap<String, ()> = HashMap::new();
+            let mut last_agents_digest: Option<u64> = None;
+            let mut last_suggestions_digest: Option<u64> = None;
             while !stop.load(Ordering::Relaxed) {
                 let (requests, rejected) = broker.scan_detailed();
 
                 {
                     let state = app.state::<AppState>();
+                    // Task actions live in a subdirectory of the writable request mount, so they
+                    // are processed here beside the request scan and never surface as dialogs.
+                    process_task_actions(&app, &state, &broker, &project_id);
                     let open: Vec<String> = requests.iter().map(|r| r.id.clone()).collect();
                     state.reconcile_pending(&project_id, &open);
 
@@ -5722,6 +6831,33 @@ fn start_broker(app: &AppHandle, state: &AppState, project_id: &str) {
                     // that was refused on the way in is not a decision anybody is making, and it
                     // must not freeze anything.
                     sync_frozen_sandbox(&app, &project_id);
+                    // After the freeze decision: a task is only typed when the prompt is
+                    // actually ready, and the dispatcher re-checks that itself before writing.
+                    maybe_spawn_task_dispatch(&app, &state, &broker, &project_id);
+                }
+
+                // The Agents tab re-reads the tree and its open feeds when the snapshot's bytes
+                // change. Re-read after the state block so no store or pending lock is held.
+                let changed = match broker.read_agents_snapshot() {
+                    Some((digest, _)) => last_agents_digest.replace(digest) != Some(digest),
+                    None => last_agents_digest.take().is_some(),
+                };
+                if changed {
+                    let _ = app.emit(
+                        events::AGENTS_CHANGED,
+                        serde_json::json!({ "projectId": project_id }),
+                    );
+                }
+
+                // Pending agent task suggestions arrive as files in the spool. Announce only
+                // when their bounded digest changes; the window re-reads the parsed view.
+                let suggestions_digest = broker.task_suggestions_digest();
+                if suggestions_digest != last_suggestions_digest {
+                    last_suggestions_digest = suggestions_digest;
+                    let _ = app.emit(
+                        events::TASK_SUGGESTIONS_CHANGED,
+                        serde_json::json!({ "projectId": project_id }),
+                    );
                 }
 
                 // The proxy's refusals are surfaced so the operator can allow a
@@ -5782,8 +6918,8 @@ pub fn set_settings_impl(state: &AppState, settings: AppSettings) -> CmdResult<A
     // tri-state model alone.
     let app = store.settings().clone();
     let ids: Vec<String> = store.projects().iter().map(|project| project.id.clone()).collect();
-    for id in ids {
-        if let Ok(project) = store.project_mut(&id) {
+    for id in &ids {
+        if let Ok(project) = store.project_mut(id) {
             if project.tool_modes_initialized {
                 project.present_html = project.present_html_enabled(&app);
                 project.show_image = project.show_image_enabled(&app);
@@ -5792,7 +6928,14 @@ pub fn set_settings_impl(state: &AppState, settings: AppSettings) -> CmdResult<A
         }
     }
     store.save().map_err(fail)?;
-    Ok(store.settings().clone())
+    let saved = store.settings().clone();
+    drop(store);
+    // A changed global task-completion policy changes what tasks without an override resolve
+    // to, so running sessions need the snapshot rewritten as well.
+    for id in &ids {
+        sync_tasks_snapshot(state, id);
+    }
+    Ok(saved)
 }
 
 /// Whether the app-wide model API key is present, and its last four characters.
@@ -5825,6 +6968,256 @@ pub fn set_default_api_key(state: State<'_, AppState>, key: String) -> CmdResult
 pub fn clear_default_api_key(state: State<'_, AppState>) -> CmdResult<()> {
     let data_dir = store(&state).data_dir().to_path_buf();
     deepsand_core::secrets::clear_app_api_key(&data_dir).map_err(fail)
+}
+
+/* ------------------------------------------------------------------------- */
+/* Custom sound effects                                                      */
+/* ------------------------------------------------------------------------- */
+
+/// The largest uploaded sound Deepsand will copy and hand to the webview.
+const MAX_CUSTOM_SOUND_BYTES: u64 = 8 * 1024 * 1024;
+
+/// One uploaded sound's bytes as base64. Never a host path: the window only learns the
+/// contents of the file Deepsand itself copied into its data directory.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CustomSoundAudio {
+    pub mime: String,
+    pub data: String,
+}
+
+fn custom_sound_mime(extension: &str) -> Option<&'static str> {
+    match extension.to_ascii_lowercase().as_str() {
+        "mp3" => Some("audio/mpeg"),
+        "wav" => Some("audio/wav"),
+        "ogg" => Some("audio/ogg"),
+        "m4a" => Some("audio/mp4"),
+        "aac" => Some("audio/aac"),
+        "flac" => Some("audio/flac"),
+        "webm" => Some("audio/webm"),
+        _ => None,
+    }
+}
+
+/// A stored name is a single plain audio file name inside the sounds directory.
+fn valid_custom_sound_file(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 160
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
+        && name
+            .rsplit_once('.')
+            .and_then(|(_, extension)| custom_sound_mime(extension))
+            .is_some()
+}
+
+fn custom_sounds_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join("sounds")
+}
+
+/// Copy an operator-chosen audio file into Deepsand's data directory and describe it.
+///
+/// The bytes go to a sibling `.tmp` file and are synced before the rename, so a crash cannot
+/// leave a half-written sound that an event later tries to decode.
+pub fn import_custom_sound_impl(data_dir: &Path, source: &Path) -> CmdResult<CustomSound> {
+    let metadata = std::fs::metadata(source)
+        .map_err(|error| format!("could not read the selected file: {error}"))?;
+    if !metadata.is_file() {
+        return Err("the selected path is not a file".into());
+    }
+    if metadata.len() == 0 {
+        return Err("the selected file is empty".into());
+    }
+    if metadata.len() > MAX_CUSTOM_SOUND_BYTES {
+        return Err(format!(
+            "the selected file is larger than {} MB",
+            MAX_CUSTOM_SOUND_BYTES / (1024 * 1024)
+        ));
+    }
+    let extension = source
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let mime = custom_sound_mime(&extension).ok_or_else(|| {
+        "choose an MP3, WAV, OGG, M4A, AAC, FLAC or WebM audio file".to_string()
+    })?;
+    let bytes = std::fs::read(source)
+        .map_err(|error| format!("could not read the selected file: {error}"))?;
+    if bytes.len() as u64 > MAX_CUSTOM_SOUND_BYTES {
+        return Err(format!(
+            "the selected file is larger than {} MB",
+            MAX_CUSTOM_SOUND_BYTES / (1024 * 1024)
+        ));
+    }
+
+    let dir = custom_sounds_dir(data_dir);
+    std::fs::create_dir_all(&dir).map_err(fail)?;
+    let id = format!("sound-{}", uuid::Uuid::new_v4().simple());
+    let file = format!("{id}.{extension}");
+    let target = dir.join(&file);
+    let temp = dir.join(format!("{file}.tmp"));
+    let write_result = (|| -> std::io::Result<()> {
+        use std::io::Write as _;
+        let mut handle = std::fs::File::create(&temp)?;
+        handle.write_all(&bytes)?;
+        handle.sync_all()?;
+        drop(handle);
+        std::fs::rename(&temp, &target)
+    })();
+    if let Err(error) = write_result {
+        let _ = std::fs::remove_file(&temp);
+        return Err(format!("could not save the sound: {error}"));
+    }
+
+    let name = source
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("Custom sound")
+        .chars()
+        .take(80)
+        .collect::<String>();
+    Ok(CustomSound {
+        id,
+        name,
+        file,
+        mime: mime.to_string(),
+        bytes: bytes.len() as u64,
+    })
+}
+
+/// Read one stored custom sound as base64 for the webview's decoder.
+pub fn read_custom_sound_impl(data_dir: &Path, file: &str) -> CmdResult<CustomSoundAudio> {
+    if !valid_custom_sound_file(file) {
+        return Err("that is not a sound file in Deepsand's data directory".into());
+    }
+    let path = custom_sounds_dir(data_dir).join(file);
+    let metadata = std::fs::metadata(&path)
+        .map_err(|error| format!("could not read the sound file: {error}"))?;
+    if !metadata.is_file() || metadata.len() > MAX_CUSTOM_SOUND_BYTES {
+        return Err("the sound file is missing or too large".into());
+    }
+    let bytes = std::fs::read(&path)
+        .map_err(|error| format!("could not read the sound file: {error}"))?;
+    let extension = file.rsplit_once('.').map(|(_, value)| value).unwrap_or("");
+    let mime = custom_sound_mime(extension).ok_or_else(|| "unsupported sound format".to_string())?;
+    Ok(CustomSoundAudio {
+        mime: mime.to_string(),
+        data: base64::engine::general_purpose::STANDARD.encode(&bytes),
+    })
+}
+
+/// Remove one stored custom sound. A file that is already gone is not an error.
+pub fn delete_custom_sound_impl(data_dir: &Path, file: &str) -> CmdResult<()> {
+    if !valid_custom_sound_file(file) {
+        return Err("that is not a sound file in Deepsand's data directory".into());
+    }
+    let path = custom_sounds_dir(data_dir).join(file);
+    match std::fs::remove_file(&path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("could not remove the sound file: {error}")),
+    }
+}
+
+#[tauri::command]
+pub async fn import_custom_sound(
+    state: State<'_, AppState>,
+    path: String,
+) -> CmdResult<CustomSound> {
+    let data_dir = store(&state).data_dir().to_path_buf();
+    tokio::task::spawn_blocking(move || import_custom_sound_impl(&data_dir, Path::new(&path)))
+        .await
+        .map_err(|error| format!("the sound import did not finish: {error}"))?
+}
+
+#[tauri::command]
+pub async fn read_custom_sound(
+    state: State<'_, AppState>,
+    file: String,
+) -> CmdResult<CustomSoundAudio> {
+    let data_dir = store(&state).data_dir().to_path_buf();
+    tokio::task::spawn_blocking(move || read_custom_sound_impl(&data_dir, &file))
+        .await
+        .map_err(|error| format!("the sound could not be read: {error}"))?
+}
+
+#[tauri::command]
+pub fn delete_custom_sound(state: State<'_, AppState>, file: String) -> CmdResult<()> {
+    let data_dir = store(&state).data_dir().to_path_buf();
+    delete_custom_sound_impl(&data_dir, &file)
+}
+
+#[cfg(test)]
+mod custom_sound_tests {
+    use super::*;
+
+    fn scratch(prefix: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("deepsand-{prefix}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// The imported file lives inside Deepsand's own data directory, is read back as the
+    /// audio bytes it was, and a stored file name can never escape that directory.
+    #[test]
+    fn an_uploaded_sound_stays_inside_the_data_directory() {
+        let data_dir = scratch("sound-data");
+        let source_dir = scratch("sound-source");
+        let source = source_dir.join("Fanfare.wav");
+        std::fs::write(&source, b"RIFF....WAVEfmt ").unwrap();
+
+        let imported = import_custom_sound_impl(&data_dir, &source).expect("import");
+        assert_eq!(imported.name, "Fanfare");
+        assert_eq!(imported.mime, "audio/wav");
+        assert!(imported.id.starts_with("sound-"));
+        assert!(imported.file.ends_with(".wav"));
+        assert!(data_dir.join("sounds").join(&imported.file).is_file());
+
+        let audio = read_custom_sound_impl(&data_dir, &imported.file).expect("read");
+        assert_eq!(audio.mime, "audio/wav");
+        assert!(!audio.data.is_empty());
+
+        assert!(
+            read_custom_sound_impl(&data_dir, "../state.json").is_err(),
+            "a stored name must not walk out of the sounds directory"
+        );
+        assert!(read_custom_sound_impl(&data_dir, "..\\state.json").is_err());
+        assert!(delete_custom_sound_impl(&data_dir, "../state.json").is_err());
+
+        delete_custom_sound_impl(&data_dir, &imported.file).expect("delete");
+        assert!(!data_dir.join("sounds").join(&imported.file).is_file());
+        // Deleting an already missing sound is idempotent.
+        delete_custom_sound_impl(&data_dir, &imported.file).expect("delete again");
+
+        let _ = std::fs::remove_dir_all(&data_dir);
+        let _ = std::fs::remove_dir_all(&source_dir);
+    }
+
+    #[test]
+    fn a_sound_with_the_wrong_extension_or_too_large_is_refused() {
+        let data_dir = scratch("sound-limit-data");
+        let source_dir = scratch("sound-limit-source");
+        let text = source_dir.join("notes.txt");
+        std::fs::write(&text, b"not audio").unwrap();
+        assert!(import_custom_sound_impl(&data_dir, &text).is_err());
+
+        let empty = source_dir.join("empty.mp3");
+        std::fs::write(&empty, b"").unwrap();
+        assert!(import_custom_sound_impl(&data_dir, &empty).is_err());
+
+        let huge = source_dir.join("huge.mp3");
+        let handle = std::fs::File::create(&huge).unwrap();
+        handle.set_len(MAX_CUSTOM_SOUND_BYTES + 1).unwrap();
+        drop(handle);
+        assert!(import_custom_sound_impl(&data_dir, &huge).is_err());
+
+        let _ = std::fs::remove_dir_all(&data_dir);
+        let _ = std::fs::remove_dir_all(&source_dir);
+    }
 }
 
 #[tauri::command]
@@ -10386,6 +11779,9 @@ mod auto_continue_tests {
             busy: false,
             turn_busy: Some(false),
             prompt_ready: Some(true),
+            active_status: None,
+            subagents_active: None,
+            context_tokens: None,
             since_ms: 1,
             at_ms: 1_000,
             pid: None,

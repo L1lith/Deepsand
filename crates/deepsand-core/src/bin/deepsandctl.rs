@@ -740,6 +740,7 @@ fn build_plan(store: &Store, project: &Project, resume: bool, offline: bool) -> 
                 stopped: false,
                 image_present: false,
                 memory_mb: None,
+                cpus: None,
                 detail: "reviewed with --offline; nothing was started".into(),
             },
             None,

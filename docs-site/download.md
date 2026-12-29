@@ -18,7 +18,7 @@ Deepsand is available for Windows, macOS and Linux. The page detects your system
 ## After you install
 
 1. Start Deepsand.
-2. Open **Settings** and save your model API key.
+2. Open **Settings → Credentials** and save your model API key.
 3. Create a project and choose its working directory.
 4. Press **Run** to start the sandbox.
 

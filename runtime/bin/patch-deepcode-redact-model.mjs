@@ -51,11 +51,23 @@ const FETCH_MARKER = "deepsand: model request redaction";
 const PLACEHOLDER = "[SECRET REDACTED]";
 const MIN_SECRET_LEN = 8;
 
-const UPSTREAM_FETCH =
+// 0.7.x wrapped undici.fetch directly. 0.8.0 adds attribution headers on the way out,
+// rebuilding `headers` from the original init -- so the redacted init has to be the one
+// whose headers reach withAttributionHeaders, or a changed content-length would be lost.
+const UPSTREAM_FETCH_LEGACY =
   '    fetch: /* @__PURE__ */ __name((url2, init) => (0, import_undici.fetch)(url2, { ...init, dispatcher: keepAliveAgent }), "fetch")';
+const UPSTREAM_FETCH_ATTRIBUTION =
+  '    fetch: /* @__PURE__ */ __name((url, init) => (0, import_undici.fetch)(url, { ...init, headers: withAttributionHeaders(init?.headers), dispatcher: keepAliveAgent }), "fetch")';
 
-const PATCHED_FETCH =
+const PATCHED_FETCH_LEGACY =
   '    fetch: /* @__PURE__ */ __name((url2, init) => (0, import_undici.fetch)(url2, { ...__deepsandRedactFetchInit(init), dispatcher: keepAliveAgent }), "fetch")';
+const PATCHED_FETCH_ATTRIBUTION =
+  '    fetch: /* @__PURE__ */ __name((url, init) => (0, import_undici.fetch)(url, ((__deepsandRedacted) => ({ ...__deepsandRedacted, headers: withAttributionHeaders(__deepsandRedacted?.headers), dispatcher: keepAliveAgent }))(__deepsandRedactFetchInit(init))), "fetch")';
+
+const FETCH_SHAPES = [
+  { upstream: UPSTREAM_FETCH_LEGACY, patched: PATCHED_FETCH_LEGACY },
+  { upstream: UPSTREAM_FETCH_ATTRIBUTION, patched: PATCHED_FETCH_ATTRIBUTION },
+];
 
 const IMPORTS = `/* ${IMPORT_MARKER} */\nimport { readFileSync as __deepsandRedactRead } from "node:fs";`;
 
@@ -204,12 +216,18 @@ function carrying(entry) {
   return files;
 }
 
+function countOf(source, needle) {
+  return needle ? source.split(needle).length - 1 : 0;
+}
+
 function inspect(source) {
+  const upstreamShapes = FETCH_SHAPES.filter(({ upstream }) => source.includes(upstream));
   return {
     helper: source.includes(HELPER_MARKER),
     imports: source.includes(IMPORT_MARKER),
     fetch: source.includes(FETCH_MARKER),
-    upstream: source.includes(UPSTREAM_FETCH),
+    upstreamShapes,
+    upstream: upstreamShapes.length > 0,
   };
 }
 
@@ -241,16 +259,25 @@ function apply(source, file) {
   if (any && !all) {
     refuse(`${file}: the model redaction patch is only half present; refusing to guess`);
   }
-  if (all) return { source, changed: false };
-  if (!state.upstream) {
+  if (all) {
+    verify(source, file);
+    return { source, changed: false };
+  }
+  if (state.upstreamShapes.length !== 1) {
     refuse(`${file}: the OpenAI fetch wrapper has an unknown shape`);
+  }
+  const shape = state.upstreamShapes[0];
+  if (countOf(source, shape.upstream) !== 1) {
+    refuse(
+      `${file}: expected one OpenAI fetch wrapper, found ${countOf(source, shape.upstream)}`,
+    );
   }
   const firstImport = source.indexOf("\nimport ");
   const at = firstImport >= 0 ? firstImport + 1 : source.startsWith("#!") ? source.indexOf("\n") + 1 : 0;
   const withImports = source.slice(0, at) + `${IMPORTS}\n${HELPER}\n` + source.slice(at);
   const patched = withImports.replace(
-    UPSTREAM_FETCH,
-    `${PATCHED_FETCH} /* ${FETCH_MARKER} */`,
+    shape.upstream,
+    `${shape.patched} /* ${FETCH_MARKER} */`,
   );
   if (patched === withImports) {
     refuse(`${file}: the fetch wrapper was not replaced`);
@@ -264,6 +291,9 @@ function verify(source, file) {
   if (!state.helper || !state.imports || !state.fetch || state.upstream) {
     refuse(`${file}: the model request redaction patch is incomplete`);
   }
+  if (!FETCH_SHAPES.some(({ patched }) => source.includes(patched))) {
+    refuse(`${file}: the fetch wrapper does not call the redactor`);
+  }
   if (!source.includes("__deepsandRedactFetchInit")) {
     refuse(`${file}: the fetch wrapper does not call the redactor`);
   }
@@ -276,14 +306,37 @@ function argumentValue(flag) {
   return value && !value.startsWith("--") ? value : null;
 }
 
-function fixture() {
+function fixture(shipped = UPSTREAM_FETCH_LEGACY) {
   return [
     "import { fetch as __undici } from \"undici\";",
     "const keepAliveAgent = {};",
     "const client = {",
-    UPSTREAM_FETCH,
+    shipped,
     "};",
   ].join("\n");
+}
+
+/** Compile the patched `fetch` property from the source that will be written. */
+function compileFetch(patchedSource, redactInit, withAttributionHeaders) {
+  const line = patchedSource
+    .split("\n")
+    .find((candidate) => candidate.includes("fetch: /* @__PURE__ */") && candidate.includes(FETCH_MARKER));
+  if (!line) refuse("the patched fetch line is missing from the fixture");
+  const factory = new Function(
+    "__name",
+    "__deepsandRedactFetchInit",
+    "import_undici",
+    "withAttributionHeaders",
+    "keepAliveAgent",
+    `return { ${line.trim()} };`,
+  );
+  return factory(
+    (fn) => fn,
+    redactInit,
+    { fetch: (url, init) => ({ url, init }) },
+    withAttributionHeaders,
+    "keepalive-agent",
+  ).fetch;
 }
 
 function assert(condition, message) {
@@ -291,29 +344,54 @@ function assert(condition, message) {
 }
 
 function selfTest() {
-  const shipped = fixture();
-  assert(inspect(shipped).upstream, "the fixture must carry the shipped fetch wrapper");
-  let refused = false;
-  try {
-    verify(shipped, "fixture");
-  } catch {
-    refused = true;
-  }
-  assert(refused, "an unpatched fixture must not verify");
+  for (const [label, shape] of [
+    ["0.7 legacy", UPSTREAM_FETCH_LEGACY],
+    ["0.8 attribution", UPSTREAM_FETCH_ATTRIBUTION],
+  ]) {
+    const shipped = fixture(shape);
+    assert(inspect(shipped).upstream, `${label}: the fixture must carry the shipped fetch wrapper`);
+    let refused = false;
+    try {
+      verify(shipped, "fixture");
+    } catch {
+      refused = true;
+    }
+    assert(refused, `${label}: an unpatched fixture must not verify`);
 
-  const first = apply(shipped, "fixture");
-  assert(first.changed, "the first apply must change the fixture");
-  verify(first.source, "fixture");
-  const second = apply(first.source, "fixture");
-  assert(!second.changed && second.source === first.source, "a second apply must be a no-op");
-
-  let broken = false;
-  try {
-    apply(fixture().replace("...init, dispatcher", "...somethingElse, dispatcher"), "broken");
-  } catch {
-    broken = true;
+    const first = apply(shipped, "fixture");
+    assert(first.changed, `${label}: the first apply must change the fixture`);
+    verify(first.source, "fixture");
+    const second = apply(first.source, "fixture");
+    assert(
+      !second.changed && second.source === first.source,
+      `${label}: a second apply must be a no-op`,
+    );
   }
-  assert(broken, "an unrecognised fetch wrapper must be refused");
+
+  for (const [label, broken] of [
+    [
+      "legacy",
+      fixture(UPSTREAM_FETCH_LEGACY).replace(
+        "...init, dispatcher",
+        "...somethingElse, dispatcher",
+      ),
+    ],
+    [
+      "attribution",
+      fixture(UPSTREAM_FETCH_ATTRIBUTION).replace(
+        "withAttributionHeaders(init?.headers)",
+        "somethingElse(init?.headers)",
+      ),
+    ],
+  ]) {
+    let brokenRefused = false;
+    try {
+      apply(broken, "broken");
+    } catch {
+      brokenRefused = true;
+    }
+    assert(brokenRefused, `${label}: an unrecognised fetch wrapper must be refused`);
+  }
 
   // Compile the injected function from the text that will be written. The settings file is
   // supplied through the same environment override the helper reads.
@@ -351,6 +429,43 @@ function selfTest() {
       api.init({ method: "GET" }).method === "GET",
       "a bodiless request must be untouched",
     );
+
+    const withAttributionHeaders = (headers) => {
+      const result = new Headers(headers);
+      result.set("user-agent", "deepsand-test-agent");
+      return Object.fromEntries(result.entries());
+    };
+    for (const [label, shape, attributed] of [
+      ["0.7 legacy", UPSTREAM_FETCH_LEGACY, false],
+      ["0.8 attribution", UPSTREAM_FETCH_ATTRIBUTION, true],
+    ]) {
+      const patched = apply(fixture(shape), label).source;
+      const fetch = compileFetch(patched, api.init, withAttributionHeaders);
+      const sent = fetch("https://example.test/v1/chat/completions", {
+        method: "POST",
+        body,
+        headers: { "content-type": "application/json", "x-keep": "1" },
+      });
+      assert(sent.init.dispatcher === "keepalive-agent", `${label}: the dispatcher was lost`);
+      assert(
+        typeof sent.init.body === "string" && !sent.init.body.includes(secret),
+        `${label}: the secret survived the actual fetch wrapper`,
+      );
+      const headers = new Headers(sent.init.headers);
+      assert(headers.get("x-keep") === "1", `${label}: request headers were lost`);
+      assert(
+        headers.get("content-length") === String(Buffer.byteLength(sent.init.body, "utf8")),
+        `${label}: content-length does not follow the redacted body`,
+      );
+      if (attributed) {
+        assert(
+          headers.get("user-agent") === "deepsand-test-agent",
+          `${label}: attribution headers were not applied to the redacted request`,
+        );
+      }
+      const get = fetch("https://example.test/v1/models", { method: "GET" });
+      assert(get.init.method === "GET", `${label}: a bodiless request must be untouched`);
+    }
   } finally {
     if (previousSettings === undefined) delete process.env.DEEPSAND_REDACTION_SETTINGS;
     else process.env.DEEPSAND_REDACTION_SETTINGS = previousSettings;
